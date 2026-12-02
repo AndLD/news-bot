@@ -13,7 +13,7 @@ The concepts of the [glossary](../../../product/glossary.md) as typed entities w
 | [2.2](./2.2.md) | Compute the time window of a search run from the last successful run and the look-back limit | C2 | 2 | ✅ |
 | [2.3](./2.3.md) | Load and validate the owner-edited files: search criteria, topic list and template, with the first version's content | C2 | 3 | ✅ |
 | [2.4](./2.4.md) | Store search runs and news items in MongoDB, with the indexes the search needs | C2 | 3 | ✅ |
-| [2.5](./2.5.md) | Store posts with their post ids, news items, states and the message ids of every channel | C2 | 3 | ⬜ |
+| [2.5](./2.5.md) | Store posts with their post ids, news items, states and the message ids of every channel | C2 | 3 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

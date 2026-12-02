@@ -8,6 +8,8 @@ import type { DestinationStream } from 'pino'
 import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
 import { DropKnownLinks } from './application/deduplication/drop-known-links'
 import { AdminAccess } from './application/admin/admin-access'
+import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
+import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
 import { PublishOutcome, PublishRunPost, type PostResult } from './application/post/publish-run-post'
 import { RunSearch } from './application/search/run-search'
@@ -25,9 +27,11 @@ import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
 import { SystemClock } from './infrastructure/system-clock'
 import { TelegramAdminChatMembership } from './infrastructure/telegram/telegram-admin-chat-membership'
+import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-message-deleter'
 import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
 import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
+import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
 
 /** The running process: `stop` ends what it started and may be called more than once. */
@@ -139,6 +143,18 @@ export async function startApplication(
     }
   })
   schedule.start()
+  const deletePost = new DeletePost({
+    posts,
+    deleter: new TelegramMessageDeleter({ token: config.telegram.publisherToken, apiUrl: config.telegram.apiUrl }),
+    clock,
+    log: logger
+  })
+  const retention = new RetentionSchedule({
+    enabled: config.retention.enabled,
+    log: logger,
+    job: new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
+  })
+  retention.start()
 
   // The admin bot reads its updates by long polling (stack §1) and answers the members of the admin chat only
   const adminBot = createAdminBot({
@@ -169,6 +185,7 @@ export async function startApplication(
 
   const stop = async (): Promise<void> => {
     await schedule.stop()
+    await retention.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')
     })

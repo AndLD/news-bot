@@ -1,3 +1,6 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+
 import { MediaKind } from '../../../../src/domain/media-kind'
 import { Network } from '../../../../src/domain/network'
 import type { RenderedPost } from '../../../../src/domain/render-post'
@@ -172,5 +175,82 @@ describe('TelegramPublisher', () => {
 
     expect(publication.failed[0]?.reason).toBe('Telegram could not be reached for sendMessage')
     expect(JSON.stringify(publication)).not.toContain(TOKEN)
+  })
+
+  describe('against a Bot API that misbehaves', () => {
+    let server: Server | undefined
+
+    async function serving(handler: Parameters<typeof createServer>[1]): Promise<string> {
+      const created = createServer(handler)
+      server = created
+      await new Promise<void>((resolve) => created.listen(0, '127.0.0.1', resolve))
+      return `http://127.0.0.1:${String((created.address() as AddressInfo).port)}`
+    }
+
+    afterEach(async () => {
+      server?.closeAllConnections()
+      await new Promise((resolve) => server?.close(resolve))
+      server = undefined
+    })
+
+    function against(apiUrl: string, requestTimeoutMs?: number): TelegramPublisher {
+      return new TelegramPublisher({
+        token: TOKEN,
+        apiUrl,
+        channels: [CHANNELS[0] ?? ''],
+        logger: { warn: () => undefined },
+        sleep: (ms) => {
+          sleeps.push(ms)
+          return Promise.resolve()
+        },
+        ...(requestTimeoutMs === undefined ? {} : { requestTimeoutMs })
+      })
+    }
+
+    it('fails the channel on an answer that is not JSON', async () => {
+      const url = await serving((_request, response) => response.end('<html>bad gateway</html>'))
+
+      const publication = await against(url).publish(post)
+
+      expect(publication.failed[0]?.reason).toBe(
+        'Telegram answered sendMessage with status 200 and a body that is not JSON'
+      )
+    })
+
+    it('fails the channel on an ok answer that holds no message id', async () => {
+      const url = await serving((_request, response) => response.end(JSON.stringify({ ok: true, result: true })))
+
+      const publication = await against(url).publish(post)
+
+      expect(publication.failed[0]?.reason).toBe('Telegram refused sendMessage with status 200: no description')
+    })
+
+    it('fails the channel when Telegram does not answer in time', async () => {
+      const url = await serving(() => undefined)
+
+      const publication = await against(url, 50).publish(post)
+
+      expect(publication.failed[0]?.reason).toBe('Telegram did not answer sendMessage in time')
+    })
+
+    it('waits a second after a rate limit that gives no time', async () => {
+      let calls = 0
+      const url = await serving((_request, response) => {
+        calls += 1
+        response.statusCode = calls === 1 ? 429 : 200
+        response.end(JSON.stringify(calls === 1 ? { ok: false } : { ok: true, result: { message_id: 5 } }))
+      })
+
+      const publication = await against(url).publish(post)
+
+      expect(sleeps).toEqual([1000])
+      expect(publication.delivered[0]?.messageIds).toEqual(['5'])
+    })
+  })
+
+  it('does not hide a bug as a failed channel', async () => {
+    const broken = { ...post, media: { kind: 'audio', url: 'https://example.com/a.mp3' } } as unknown as RenderedPost
+
+    await expect(publisher.publish(broken)).rejects.toThrow(TypeError)
   })
 })

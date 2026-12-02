@@ -2,7 +2,9 @@
 
 # Administration
 
-The basic administration of news-bot is a separate **admin bot** in Telegram. It answers only its **administrators** (Q6).
+The basic administration of news-bot is a separate **admin bot** in Telegram. It answers only its **administrators**: the members of one
+private Telegram chat that is configured for it, the **admin chat**. Adding a person to the admin chat makes them an administrator, and removing
+them ends it; the admin bot ignores everyone else.
 
 ## What an administrator can do
 

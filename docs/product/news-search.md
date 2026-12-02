@@ -11,7 +11,8 @@ How news-bot finds the news it publishes.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day** (Q1).
 - Each run looks only at news published inside its **time window**: from the end of the previous run's window up to the start of this run. The
   first run, or a run after a gap, looks back over a configurable span (Q2). A run therefore never picks up old news again.
-- A news item that was already taken, by its link or as the same story from another source, is not taken again (Q3).
+- A news item is never taken twice. Two items are the same story when they share a link or when they report the same event, from the same
+  source or from different ones; the story becomes one post. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
 
 ## Search criteria
@@ -49,4 +50,6 @@ An item that is about any of these is never taken, even when it matches a topic.
 - **Local noise and trifles:** афіша, виставка, концерт, фестиваль, відкриття кафе, ДТП, погода, гороскоп, аварія на мережі, прорив труби,
   тимчасово призупинено.
 
-The excluding words are judged by the meaning of the item, not only by the words it contains (Q4).
+The excluding words are judged by the meaning of the item, not by the words it contains: an item is excluded when it is about one of these
+topics, and kept when it only mentions one in passing. A report of a shelling is excluded; news of an aid package that mentions a past attack
+is kept.

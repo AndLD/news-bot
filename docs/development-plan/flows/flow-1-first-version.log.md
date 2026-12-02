@@ -340,3 +340,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 4 (compose by topic within the news limit, render by the template in Telegram's HTML with media, the language check with one correction and the rules in an owner file, the split under the message limit, publishing to every channel media first, publishing after each run) and I-1 matches the worker's list from the fragments; no migration note, as for dev.1 and dev.2; checks seen on 486e622: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
 - **Worker's recommendation:** the orchestrator tags
 - **Choice:** the tag `0.1.0-dev.3` on 486e622, pushed from an up-to-date worktree (the main checkout's pre-push lint ran out of memory); #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-03 00:48 — step 7 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** fe6cc1ba-cfe6-4c0d-a363-24b73de03012 (tasks 5.1–5.6 and issue I-2) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 22 SP (19 and I-2's 3)
+- **Usage before:** 5-hour 42% (resets 2026-12-03T02:20:00Z) · weekly 24%
+
+### 2026-12-03 01:31 — step 7 ended: done
+- **Usage after:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26% (resets 2026-12-08T06:59:59Z) · **Measured:** 5-hour +14%, weekly +2% for 22 SP · **Pull requests merged:** #54–#60 · **Ids done:** 5.1–5.6, I-2
+- **Report:** a failed deletion of 5.1 is a warning log and the post stays published (a retry is safe); 5.4's adapter wired into `main.ts` by 5.5; I-2 adds an optional `missed` to a published post, read by 5.4's counts; I-2 archived by the plan summary; e2e 16 tests in 7 specs; the retry of a failed retention pass at the next hour is covered by unit and integration tests only
+
+### 2026-12-03 01:33 — decision D1: the worker's choices in phase 5
+- **Options:** keep them; change them
+- **Own analysis** (written after the worker's report was read): keep them: a channel's published count includes deleted posts (the history of what went out), a post with any message out is stored so its media can be deleted (I-2's purpose), the retention pass every hour is well inside the 3-day period, `/delete <post id>` matches the take-down of the specification; none changes a contract
+- **Worker's recommendation:** none needs the owner
+- **Choice:** keep them · **Decided by:** orchestrator

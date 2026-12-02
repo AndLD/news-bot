@@ -55,3 +55,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-02 17:58 — stop: usage
 - **Digest:** done none; decided alone none above D1; usage 5-hour 39%, weekly 6%: the gate says WAIT, step 1 is estimated at 64.8% of the 5-hour window; next step 1 after the reset at 2026-12-02T16:19:59Z
+
+### 2026-12-02 18:00 — decision D0: start step 1 before the usage reset
+- **Options:** wait for the reset at 2026-12-02T16:20Z (the gate's WAIT); start now
+- **Own analysis** (written before the worker's recommendation was read): wait, as the gate says; the risk of starting is small, since the window resets in 21 minutes while the first worker builds the early tasks
+- **Worker's recommendation:** — (no worker yet)
+- **Choice:** start now · **Decided by:** owner
+
+### 2026-12-02 18:01 — step 1 started
+- **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
+- **Usage before:** 5-hour 40% (resets 2026-12-02T16:20:00Z) · weekly 6% (resets 2026-12-08T07:00:00Z)

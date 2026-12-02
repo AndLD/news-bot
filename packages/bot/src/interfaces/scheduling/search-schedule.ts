@@ -63,9 +63,9 @@ export class SearchSchedule {
 
   /** The next time after `from` that a run starts, or undefined when no time is configured. */
   nextRunAfter(from: Date): Date | undefined {
-    const upcoming = this.options.times.flatMap(
-      (time) => new Cron(cronPatternOf(time), { timezone: SCHEDULE_TIME_ZONE }).nextRun(from) ?? []
-    )
+    const upcoming = this.options.times
+      .map((time) => new Cron(cronPatternOf(time), { timezone: SCHEDULE_TIME_ZONE }).nextRun(from))
+      .filter((next): next is Date => next !== null)
     return upcoming.length === 0 ? undefined : new Date(Math.min(...upcoming.map((time) => time.getTime())))
   }
 
@@ -93,6 +93,5 @@ export class SearchSchedule {
 
 /** The cron pattern of a time of day: minute, hour, every day. */
 function cronPatternOf(time: string): string {
-  const [hour = '', minute = ''] = time.split(':')
-  return `${String(Number(minute))} ${String(Number(hour))} * * *`
+  return `${String(Number(time.slice(3, 5)))} ${String(Number(time.slice(0, 2)))} * * *`
 }

@@ -19,11 +19,11 @@ is updated in the change that starts or finishes it.
 | ----- | ----- | ------------ | ---------------- | ------ |
 | 1 | Project scaffolding | 22 | C1–C3 | ✅ Done |
 | 2 | Domain model and the store | 14 | C2 | ✅ Done |
-| 3 | News search | 23 | C2–C3 | 🟡 In progress |
+| 3 | News search | 26 | C2–C3 | 🟡 In progress |
 | 4 | Post and Telegram publishing | 20 | C1–C3 | ⬜ Not started |
 | 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
 | 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **108** | | |
+|  | **Total of Phases 1–6** | **111** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -78,7 +78,7 @@ Before the first version is deployed for real channels:
 <!-- plan-contents:start -->
 - [Phase 1 — Project scaffolding (22 SP)](./phases/phase-1-project-scaffolding/README.md)
 - [Phase 2 — Domain model and the store (14 SP)](./phases/phase-2-domain-and-store/README.md)
-- [Phase 3 — News search (23 SP)](./phases/phase-3-news-search/README.md)
+- [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (20 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
 - [Phase 6 — Deployment and the first version in use (10 SP)](./phases/phase-6-deployment/README.md)

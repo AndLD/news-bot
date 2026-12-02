@@ -30,7 +30,11 @@ is updated in the change that starts or finishes it.
 **Issue queue** (not a phase; its size is not in the totals above): [0 open](./issues/README.md), 0 SP; 0 archived.
 <!-- plan-issues:end -->
 
-**Order of development.** The numbering. Within a phase, the `Needs` of each task give the order; tasks whose needs are met may go in any order.
+**Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
+
+<!-- plan-releases:start -->
+No release is being developed. Next: `0.1.0-dev.1` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+<!-- plan-releases:end -->
 
 ---
 

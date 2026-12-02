@@ -42,3 +42,16 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): seamless, keeping only the stop of step 9, since tasks 6.2 and 6.4 are the owner's work on the VM; the stop of step 3 goes, and the orchestrator accepts design record 0001 with the decision in its digest
 - **Worker's recommendation:** — (no worker; the flow has not started)
 - **Choice:** seamless, step 3 without a stop, step 9 stops for the owner · **Decided by:** owner
+
+### 2026-12-02 17:57 — running
+- **Orchestrator:** a session of the desktop app, account andrey.larionov.me@gmail.com · **Mode:** seamless · **Steps:** 1 to 10
+- **Usage:** 5-hour 39% (resets 2026-12-02T16:19:59Z) · weekly 6% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-02 17:58 — decision D0: one worker for a step whose model changes at task 1.8 (C3)
+- **Options:** one Sonnet worker for all; one Opus worker for all; Sonnet for 1.1–1.7, Opus for 1.8, Sonnet for 2.1–2.5
+- **Own analysis** (written before the worker's recommendation was read): the third, as the step's Model column says; `dispatch` printed one model string that joins the two (`claude-sonnet-5-5,-opus-5-5-for-the-c3-tasks`), which no runtime takes, so the orchestrator splits the worker at the C3 task
+- **Worker's recommendation:** — (no worker yet)
+- **Choice:** the third · **Decided by:** orchestrator
+
+### 2026-12-02 17:58 — stop: usage
+- **Digest:** done none; decided alone none above D1; usage 5-hour 39%, weekly 6%: the gate says WAIT, step 1 is estimated at 64.8% of the 5-hour window; next step 1 after the reset at 2026-12-02T16:19:59Z

@@ -38,7 +38,8 @@ describeWithImage('the container image', () => {
       await world.telegram.waitForCall((call) => call.token === adminToken && call.method === TelegramMethod.GetUpdates)
       expect(execFileSync('docker', ['exec', name, 'id', '-u']).toString().trim()).toBe(NON_ROOT_USER_ID)
       execFileSync('docker', ['stop', '--time', String(STOP_GRACE_SECONDS), name])
-      expect(await exited).toBe(0)
+      const code = await exited
+      expect({ code, stdout }).toEqual({ code: 0, stdout: expect.stringContaining('stopped') as unknown })
       const messages = stdout
         .split('\n')
         .filter((line) => line.trim().length > 0)

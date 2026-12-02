@@ -1,0 +1,145 @@
+import { z } from 'zod'
+
+import { LogLevel } from '../logger/log-level'
+import type { Config } from './config'
+
+const TELEGRAM_TOKEN = /^\d+:[\w-]{20,}$/
+const CHANNEL = /^(@[A-Za-z]\w{3,}|-100\d+)$/
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
+const MONGODB_URI = /^mongodb(\+srv)?:\/\/\S+$/
+
+const text = z.string().min(1)
+const positiveWholeNumber = z.coerce.number().int().positive()
+const list = (item: z.ZodString): z.ZodType<string[], string> =>
+  z
+    .string()
+    .transform((value) =>
+      value
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+    )
+    .pipe(z.array(item).min(1))
+
+/** Each environment variable, its schema and what it expects (the error names the variable and this, never the value). */
+const VARIABLES = {
+  PUBLISHER_BOT_TOKEN: {
+    schema: z.string().regex(TELEGRAM_TOKEN),
+    expected: 'a Telegram bot token'
+  },
+  ADMIN_BOT_TOKEN: {
+    schema: z.string().regex(TELEGRAM_TOKEN),
+    expected: 'a Telegram bot token'
+  },
+  ADMIN_CHAT_ID: {
+    schema: z.coerce.number().int(),
+    expected: 'a Telegram chat id, a whole number'
+  },
+  TELEGRAM_CHANNELS: {
+    schema: list(z.string().regex(CHANNEL)),
+    expected: 'channels separated by commas, each an @username or a -100… id'
+  },
+  MONGODB_URI: {
+    schema: z.string().regex(MONGODB_URI),
+    expected: 'a mongodb:// or mongodb+srv:// connection string'
+  },
+  TAVILY_API_KEY: { schema: text, expected: 'a Tavily API key' },
+  GEMINI_API_KEY: { schema: text, expected: 'a Gemini API key' },
+  GEMINI_MODEL: { schema: text, expected: 'the name of a Gemini model' },
+  SEARCH_SCHEDULE: {
+    schema: list(z.string().regex(TIME_OF_DAY)).default(['07:00', '16:00']),
+    expected: 'times of day in Kyiv time as HH:MM, separated by commas'
+  },
+  LOOK_BACK_HOURS: {
+    schema: positiveWholeNumber.default(24),
+    expected: 'a positive whole number of hours'
+  },
+  NEWS_LIMIT: {
+    schema: positiveWholeNumber.default(30),
+    expected: 'a positive whole number of news items'
+  },
+  RETENTION_ENABLED: {
+    schema: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+    expected: 'true or false'
+  },
+  RETENTION_DAYS: {
+    schema: positiveWholeNumber.default(3),
+    expected: 'a positive whole number of days'
+  },
+  SEARCH_CRITERIA_FILE: {
+    schema: text,
+    expected: 'the path of the search criteria file'
+  },
+  TOPICS_FILE: { schema: text, expected: 'the path of the topic list file' },
+  POST_TEMPLATE_FILE: {
+    schema: text,
+    expected: 'the path of the post template file'
+  },
+  LOG_LEVEL: {
+    schema: z.enum(LogLevel).default(LogLevel.Info),
+    expected: 'a pino log level'
+  }
+} as const
+
+type VariableName = keyof typeof VARIABLES
+
+const environmentSchema = z.object(
+  Object.fromEntries(Object.entries(VARIABLES).map(([name, { schema }]) => [name, schema])) as {
+    [Name in VariableName]: (typeof VARIABLES)[Name]['schema']
+  }
+)
+
+/** The configuration could not be read: `variables` names every variable that is missing or invalid. */
+export class ConfigError extends Error {
+  constructor(
+    readonly variables: readonly string[],
+    problems: readonly string[]
+  ) {
+    super(`Invalid configuration: ${problems.join('; ')}`)
+    this.name = 'ConfigError'
+  }
+}
+
+/** Reads the configuration from the environment; an empty variable counts as missing, so its default applies. */
+export function loadConfig(environment: Readonly<Record<string, string | undefined>>): Config {
+  const present = Object.fromEntries(
+    Object.keys(VARIABLES).map((name) => [name, environment[name] === '' ? undefined : environment[name]])
+  )
+  const result = environmentSchema.safeParse(present)
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))]
+    const problems = names.map((name) =>
+      present[name] === undefined
+        ? `${name} is missing`
+        : `${name} is invalid: expected ${VARIABLES[name as VariableName].expected}`
+    )
+    throw new ConfigError(names, problems)
+  }
+  const env = result.data
+  return {
+    telegram: {
+      publisherToken: env.PUBLISHER_BOT_TOKEN,
+      adminToken: env.ADMIN_BOT_TOKEN,
+      adminChatId: env.ADMIN_CHAT_ID,
+      channels: env.TELEGRAM_CHANNELS
+    },
+    mongodb: { uri: env.MONGODB_URI },
+    tavily: { apiKey: env.TAVILY_API_KEY },
+    gemini: { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL },
+    search: {
+      schedule: env.SEARCH_SCHEDULE,
+      lookBackHours: env.LOOK_BACK_HOURS
+    },
+    post: { newsLimit: env.NEWS_LIMIT },
+    retention: { enabled: env.RETENTION_ENABLED, days: env.RETENTION_DAYS },
+    files: {
+      searchCriteria: env.SEARCH_CRITERIA_FILE,
+      topics: env.TOPICS_FILE,
+      postTemplate: env.POST_TEMPLATE_FILE
+    },
+    logLevel: env.LOG_LEVEL
+  }
+}

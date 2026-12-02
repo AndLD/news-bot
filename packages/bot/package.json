@@ -10,6 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:boundaries": "depcruise src --config .dependency-cruiser.js --output-type err",
     "start": "node dist/main.js",
     "lint": "eslint . && prettier --check . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
     "format": "prettier --write . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.7",
+    "dependency-cruiser": "^18.9.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3"

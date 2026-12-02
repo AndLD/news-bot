@@ -11,7 +11,7 @@ Posts leave the networks after the retention period, and the administrators of t
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [5.1](./5.1.md) | Delete a post from every channel and mark it deleted in the store | C2 | 3 | ⬜ |
+| [5.1](./5.1.md) | Delete a post from every channel and mark it deleted in the store | C2 | 3 | ✅ |
 | [5.2](./5.2.md) | Delete the published posts older than the retention period on a schedule, with its end-to-end spec | C2 | 2 | ⬜ |
 | [5.3](./5.3.md) | Answer only the members of the admin chat in the admin bot, by long polling, in Ukrainian | C2 | 3 | ✅ |
 | [5.4](./5.4.md) | Query the statistics: counts by period, the last runs, the posts of each channel and the recent posts | C2 | 5 | ⬜ |

@@ -2,6 +2,7 @@ import { StubServer, type RecordedRequest, type StubReply } from './stub-server'
 
 /** The methods of the Telegram Bot API the stub answers with more than `true`. */
 export const TelegramMethod = {
+  DeleteMessage: 'deleteMessage',
   GetChatMember: 'getChatMember',
   GetMe: 'getMe',
   GetUpdates: 'getUpdates',

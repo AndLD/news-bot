@@ -65,6 +65,7 @@
     "lint": "npm run lint",
     "test": "npm test",
     "testCoverage": "npm run test:coverage",
+    "e2e": "npm run e2e",
     "lintQuiet": "npm run --silent lint",
     "typecheckQuiet": "npm run --silent typecheck",
     "formatQuiet": "npm run --silent format -- --log-level warn",
@@ -99,7 +100,8 @@
     "securityReviews": "harness/core/reviews/security/README.md",
     "securityBindings": "docs/quality-reviews/security/bindings.md",
     "riskRegister": "docs/development-plan/cross-cutting/risk-register.md",
-    "rfcs": "docs/development-plan/cross-cutting/decisions/README.md"
+    "rfcs": "docs/development-plan/cross-cutting/decisions/README.md",
+    "e2eMatrix": "docs/engineering/e2e-matrix.md"
   },
   "productKnowledge": {
     "root": "docs/product",

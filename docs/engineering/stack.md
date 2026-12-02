@@ -75,7 +75,9 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
 | End-to-end | Jest, the project's `e2e` command | packages/bot/test/e2e/ | the built process started as in production, against the MongoDB container and stub servers of the Telegram Bot API, Tavily and Gemini, with a seeded clock; a spec drives the admin bot by sending updates and reads what the stub Telegram received |
 
 The node-ts adapter's end-to-end runner is Cypress, which drives a browser; news-bot has no web page, so its end-to-end specs run in Jest
-against the stub servers. The flows and the task that owns each spec are the end-to-end coverage matrix, which the scaffolding phase creates.
+against the stub servers. The flows and the task that owns each spec are the [end-to-end coverage matrix](./e2e-matrix.md); how a spec
+starts the process, drives the stubs and moves its clock (a preload that replaces `Date` in the process, so the process itself is unchanged) is
+in the [README of the specs](../../packages/bot/test/e2e/README.md).
 
 The coverage gate applies to `packages/bot`; the exclusions (`src/main.ts`, type-only files) are listed with their reason in its Jest
 configuration. The fixtures of the external services are recorded answers, committed under `test/fixtures/`, with no key or token in them.

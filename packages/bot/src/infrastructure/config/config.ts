@@ -11,10 +11,12 @@ export interface Config {
     readonly adminChatId: number
     /** The channels every post is published to, each an @username or a -100… id. */
     readonly channels: readonly string[]
+    /** The address of the Telegram Bot API, with no trailing slash. */
+    readonly apiUrl: string
   }
   readonly mongodb: { readonly uri: string }
-  readonly tavily: { readonly apiKey: string }
-  readonly gemini: { readonly apiKey: string; readonly model: string }
+  readonly tavily: { readonly apiKey: string; readonly apiUrl: string }
+  readonly gemini: { readonly apiKey: string; readonly model: string; readonly apiUrl: string }
   readonly search: {
     /** The times of day of the search runs, HH:MM in Kyiv time. */
     readonly schedule: readonly string[]

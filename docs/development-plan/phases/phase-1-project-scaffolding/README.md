@@ -16,7 +16,7 @@ The workspace of the application, with every quality gate working before any fea
 | [1.5](./1.5.md) | Run typecheck, the boundaries and the coverage job of `packages/bot` in CI | C2 | 3 | ✅ |
 | [1.6](./1.6.md) | Load the typed configuration from the environment and start a logger in a composition root that stops cleanly | C2 | 3 | ✅ |
 | [1.7](./1.7.md) | Run integration tests against MongoDB in a container, one database per test worker | C2 | 3 | ✅ |
-| [1.8](./1.8.md) | Build the end-to-end harness: stub servers of Telegram, Tavily and Gemini, a controllable clock and the `e2e` command | C3 | 5 | ⬜ |
+| [1.8](./1.8.md) | Build the end-to-end harness: stub servers of Telegram, Tavily and Gemini, a controllable clock and the `e2e` command | C3 | 5 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

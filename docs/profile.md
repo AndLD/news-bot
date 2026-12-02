@@ -91,6 +91,7 @@ Run from the repository root unless a package is named.
 | Dependency audit (needs the network) | `npm audit --audit-level=high` |
 | Every check of the framework (`harness check all`): the vendored copy, the profile file, the layer map, links, backticked paths, the CORE scan, the plan summary, the changelog fragments and the product knowledge | `npm run docs:check` |
 | Take the framework again from its source into `harness/`; regenerate the managed files only; show a local change of `harness/` | `npm run harness -- sync`; `npm run harness -- sync --local`; `npm run harness -- diff` |
+| End-to-end tests | `npm run e2e` |
 
 
 ## 9. Review values
@@ -146,6 +147,7 @@ A file keeps the stack terms that are part of its product: `productKnowledge.all
 | Plan method | [`harness/core/plan/README.md`](../harness/core/plan/README.md) |
 | Risk register | [`development-plan/cross-cutting/risk-register.md`](./development-plan/cross-cutting/risk-register.md) |
 | Design records (RFCs) | [`development-plan/cross-cutting/decisions/README.md`](./development-plan/cross-cutting/decisions/README.md) |
+| End-to-end coverage matrix | [`engineering/e2e-matrix.md`](./engineering/e2e-matrix.md) |
 | Releases | [`operations/releasing.md`](./operations/releasing.md) |
 | Code quality reviews | [`harness/core/reviews/code/README.md`](../harness/core/reviews/code/README.md) |
 | Harness quality reviews | [`harness/core/reviews/harness/README.md`](../harness/core/reviews/harness/README.md) |

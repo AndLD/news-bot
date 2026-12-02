@@ -1,0 +1,50 @@
+[← Flows](./README.md)
+
+# Flow 1 — First version
+
+**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
+
+Delivers the first version of news-bot, from the project scaffolding to the deployment on the VM, one release of the [releases file](../releases.md)
+after another, each closed by its cut, so that every checkpoint is a tagged version whose checks are green. The owner approved it on 2026-12-02.
+The design record of the search (task 3.1) and the work on the VM (tasks 6.2 and 6.4) need the owner, so their steps stop for them.
+
+## Settings
+
+The orchestrator reads this block (the procedure `run-flow`); a setting left out takes its default. Change a setting in its own commit, with a log entry that says why.
+
+```json
+{
+  "mode": "brainstorm",
+  "askAt": "D2",
+  "executor": "session",
+  "reuse": "auto",
+  "commits": "per-step",
+  "commands": "any",
+  "usage": {
+    "subscription": "local",
+    "stopAt": { "fiveHour": 85, "weekly": 90 },
+    "safetyFactor": 1.2,
+    "maxWaitMinutes": 300
+  }
+}
+```
+
+## Steps
+
+| # | Kind | Scope | Needs | Stops for | SP | Est. usage | Model | State |
+| - | ---- | ----- | ----- | --------- | -- | ---------- | ----- | ----- |
+| 1 | tasks | `0.1.0-dev.1` | — | — | 36 | 9% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 2 | cut | `0.1.0-dev.1` | 1 | — | 1 | 0.7% | — | ⬜ |
+| 3 | tasks | `0.1.0-dev.2` | 2 | owner review | 23 | 5.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 4 | cut | `0.1.0-dev.2` | 3 | — | 1 | 0.7% | — | ⬜ |
+| 5 | tasks | `0.1.0-dev.3` | 4 | — | 20 | 5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ⬜ |
+| 7 | tasks | `0.1.0-dev.4` | 6 | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ⬜ |
+| 9 | tasks | `0.1.0` | 8 | owner review | 10 | 2.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 10 | cut | `0.1.0` | 9 | — | 1 | 0.7% | — | ⬜ |
+
+State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
+
+Step 3 stops for the owner to accept design record 0001 (task 3.1) before the search is built; step 9 stops for the owner's work on the VM (tasks 6.2
+and 6.4). The final cut of step 10 is a D3 decision, above `askAt`, so the orchestrator asks the owner before it.

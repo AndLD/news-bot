@@ -38,7 +38,9 @@
     "issues": "docs/development-plan/issues",
     "offPlan": "docs/development-plan/off-plan",
     "changelog": "CHANGELOG.md",
-    "changelogFragments": "changelog.d"
+    "changelogFragments": "changelog.d",
+    "releases": "docs/development-plan/releases.md",
+    "flows": "docs/development-plan/flows"
   },
   "plan": {
     "taskId": "`<phase>.<number>`, with an optional letter suffix (`2.1`, `2.1a`)",

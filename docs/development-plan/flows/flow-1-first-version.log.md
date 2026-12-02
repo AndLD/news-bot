@@ -138,3 +138,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 21:40 — step 2 started
 - **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 45% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z); the app refused the start on a turn that a worker's end began, so it waited for the owner's next message
+
+### 2026-12-02 21:48 — decision D3: a `permissions` setting for flow 1
+- **Options:** none (every step waits for the owner's message when the app refuses a session start on a worker's end); `auto` mode with the tools a worker needs
+- **Own analysis** (written before the worker's recommendation was read): `auto` with Bash, Edit, Write, Read, Glob, Grep and Agent: the app refuses a session start on a turn that a worker's end began, so the next step falls back to `claude -p`, which without this setting is refused every edit and command; `auto` is the orchestrator's own mode, so a session worker starts as before, and the shell and edit guards of the project still hold
+- **Worker's recommendation:** —
+- **Choice:** `{ "mode": "auto", "allow": ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "Agent"] }` · **Decided by:** owner (the setting is the owner's, asked for on 2026-12-02)

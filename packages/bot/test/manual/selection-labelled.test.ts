@@ -4,7 +4,7 @@ import { GeminiLanguageModel } from '../../src/infrastructure/gemini/gemini-lang
 import { labelledCandidates, ownerCriteria, type SelectionLabel } from '../support/labelled-candidates'
 
 // The labelled fixture of the selection against the real model (task 3.4): run by hand with `npm run test:manual -w packages/bot` and a
-// GEMINI_API_KEY in the environment; GEMINI_MODEL picks the model to compare (Flash-Lite by default, as in the configuration).
+// GEMINI_API_KEY in the environment (the script loads it from .env.manual at the root); without the key the suite is skipped; GEMINI_MODEL picks the model to compare (Flash-Lite by default, as in the configuration).
 const apiKey = process.env.GEMINI_API_KEY ?? ''
 const model = process.env.GEMINI_MODEL ?? 'gemini-flash-lite-latest'
 const apiUrl = process.env.GEMINI_API_URL ?? 'https://generativelanguage.googleapis.com'
@@ -28,13 +28,13 @@ function verdictOf(selection: Selection, link: string): SelectionLabel | undefin
     : undefined
 }
 
-describe(`the labelled candidates against ${model}`, () => {
+// A run without the key skips the suite instead of failing
+const describeWithKey = apiKey === '' ? describe.skip : describe
+
+describeWithKey(`the labelled candidates against ${model}`, () => {
   let selection: Selection
 
   beforeAll(async () => {
-    if (apiKey === '') {
-      throw new Error('set GEMINI_API_KEY to run the labelled fixture against the real model')
-    }
     selection = await new SelectNews(new GeminiLanguageModel({ apiKey, apiUrl, model })).select(
       labelled.map(({ candidate }) => candidate),
       ownerCriteria()

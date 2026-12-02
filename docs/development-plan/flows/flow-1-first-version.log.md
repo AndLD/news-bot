@@ -260,3 +260,69 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 23:47 — step 3 ended: done
 - **Usage after:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20% (resets 2026-12-08T07:00:00Z) · **Measured:** weekly +5% against 6.5% estimated; the 5-hour window reset in between · **Pull requests merged:** #27–#38 · **Ids done:** 3.1–3.8
 - **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet
+
+### 2026-12-02 23:46 — step 4 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20%; issue I-1 ran beside it on its own cli worker (7bc69506-a036-4f15-a428-756d127c1821), as the owner asked
+
+### 2026-12-02 23:55 — step 4 ended: done
+- **Usage after:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% · **Measured:** 5-hour +5% for the step and I-1 together · **Pull requests merged:** #41 (close phase 3), #40 (I-1) · **Ids done:** phase 3 closed, I-1
+- **Report:** develop merged into `release/0.1.0` (d9a60ea), version `0.1.0-dev.2` (e950748), set by hand because `release/0.1.0` was checked out in an older worktree; 13 changelog fragments, those of phases 1–2 written from the plan on the release branch; #25's checks green
+
+### 2026-12-02 23:56 — decision D1: cut `0.1.0-dev.2`
+- **Options:** tag e950748 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my own list of what phase 3 changes (Tavily and Gemini adapters, the selection, the deduplication, the search run, the schedule, the wiring into the process) and of phases 1–2 matches the 13 fragments; no migration note, as for dev.1 (the profile sets none, the project has no consumers); checks seen on e950748: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator decides the tag
+- **Choice:** the tag `0.1.0-dev.2` on e950748, pushed; #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-02 23:57 — decision D0: the fragments of phases 1–2 live on the release branch until the final merge back
+- **Options:** leave them there; copy them to develop now
+- **Own analysis** (written after the worker's report was read): leave them: the final release merges back into develop, and develop has no fragment of the same names, so the next merges of develop into the release branch do not conflict
+- **Worker's recommendation:** —
+- **Choice:** leave them · **Decided by:** orchestrator
+
+### 2026-12-02 23:59 — decision D0: one Opus worker for 4.1–4.3, then Sonnet for 4.4–4.6
+- **Options:** Sonnet 4.1–4.2, Opus 4.3, Sonnet 4.4–4.6; Opus 4.1–4.3, Sonnet 4.4–4.6
+- **Own analysis** (written before the worker's recommendation was read): the second: 4.1 and 4.2 are small (5 SP) and lead into 4.3, the one C3 task; one worker fewer and a warm context outweigh the higher rate of Opus on 5 SP
+- **Worker's recommendation:** —
+- **Choice:** Opus for 4.1–4.3, Sonnet for 4.4–4.6 · **Decided by:** orchestrator
+
+### 2026-12-02 23:59 — step 5 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
+- **Usage before:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% (resets 2026-12-08T07:00:00Z)
+
+### 2026-12-03 00:08 — step 5 ended: partial
+- **Usage after:** not sampled · **Pull requests merged:** #43, #44, #45 · **Ids done:** 4.1, 4.2, 4.3 (worker f98cfa19-0a90-44bf-8744-6c9a6acbbeb6)
+- **Report:** no deviations (logs 4.1–4.3 in phase 4); next 4.4; 4.3 leaves to 4.6 storing the corrected texts and recording a `LanguageModelFailed` on the post; the language check has run only against a fake model and a stub
+
+### 2026-12-03 00:09 — decision D1: the language check reads the item texts, not the rendered HTML
+- **Options:** the item texts the template shows; the rendered HTML
+- **Own analysis** (written after the worker's report was read): the item texts: the model never writes markup or links (record 0001, R4), and the owner's template and topic names are the owner's own text
+- **Worker's recommendation:** the same, D1
+- **Choice:** the item texts · **Decided by:** orchestrator
+
+### 2026-12-03 00:10 — decision D2: the language rules as an owner-edited file
+- **Options:** keep the typed constant and the instruction in `prompts.ts`; add a task that moves them into an owner-edited file
+- **Own analysis** (written after the worker's report was read): add task 4.3a (2 SP, C2): the product says the template, "like the language rules", is configurable without a change of the product, so a constant in the code breaks the specification; the loader of 2.3 already reads and validates the owner's files; the release `0.1.0-dev.3` keeps phase 4 and step 5 grows to 22 SP
+- **Worker's recommendation:** keep or add a task, D2
+- **Choice:** task 4.3a, built by the next worker of step 5 · **Decided by:** orchestrator
+
+### 2026-12-03 00:10 — step 5 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
+- **Usage before:** 5-hour 29% (resets 2026-12-03T02:19:59Z) · weekly 23%
+
+### 2026-12-03 00:36 — step 5 ended: done
+- **Usage after:** 5-hour 38% (resets 2026-12-03T02:19:59Z) · weekly 24% (resets 2026-12-08T06:59:59Z) · **Measured:** 5-hour +21% and weekly +3% for 22 SP against 5.5% · **Pull requests merged:** #43–#50 · **Ids done:** 4.1–4.6, 4.3a
+- **Report:** no deviations; fragments for 4.3a and 4.6 only (4.4 and 4.5 are reached through 4.6); no real-model check run; the final message of the cli worker only pointed at its report, which the orchestrator read from the worker's transcript
+
+### 2026-12-03 00:40 — decision D1: how publishing fails
+- **Options:** for each of a failed model, a post no channel took, a failed media: as the worker built it, or the other way
+- **Own analysis** (written after the worker's report was read): as built: a model that fails the language check stores the post rejected with the reason (the product keeps a post that fails the check as rejected); a post no channel took stays composed and is logged, one that some channels took is published; a failed media fails its channel, so no digest goes out without the media the template sets
+- **Worker's recommendation:** the same (D0, D0, D1)
+- **Choice:** as built · **Decided by:** orchestrator
+
+### 2026-12-03 00:41 — decision D2: the channels that missed a post
+- **Options:** a task in phase 5; an issue of the queue; leave it
+- **Own analysis** (written after the worker's report was read): issue I-2: a channel that missed a post is invisible to the deletion, the take-down and the statistics, and media left by a failed text is never deleted; it is a defect found in use of the plan's own work, not a phase goal, and it is built after phase 5's tasks that it touches
+- **Worker's recommendation:** consider a task in phase 5
+- **Choice:** issue I-2 (3 SP), built with step 7 after 5.1 · **Decided by:** orchestrator

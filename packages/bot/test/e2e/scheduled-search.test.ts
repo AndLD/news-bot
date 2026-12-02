@@ -7,7 +7,8 @@ import { useE2eWorld } from './support/e2e-world'
 
 // The spec of a scheduled search run (task 3.8): the built process, started a few seconds before a time of the schedule, searches Tavily,
 // selects and deduplicates with Gemini, stores the news items and records the run in MongoDB; a failed run is recorded with its error and the
-// next run covers its window. Both services are the stub servers; the clock of the process is controlled.
+// next run covers its window; the post of the items is the spec of a scheduled digest. The services are the stub servers; the clock of the
+// process is controlled.
 const PLACEMENTS = (
   JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
 ).include.length
@@ -55,13 +56,15 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
 
     const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
     const finished = await bot.waitForLog('a search run finished', 30000)
 
     expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
     expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(PLACEMENTS)
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(2)
+    // The selection, the grouping by event and the language check of the post the run's items make
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
 
     const items = await world
       .db()
@@ -75,7 +78,7 @@ describe('a scheduled search run', () => {
     expect(items.find((item) => item['importance'] === 5)).toMatchObject({
       title: 'Новий порядок військового обліку',
       placement: { topicId: 'mobilisation' },
-      state: 'taken'
+      state: 'listed'
     })
     const runs = await world
       .db()
@@ -117,6 +120,7 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
     const second = world.startBot({
       clockStart: SECOND_TICK,
       changes: { SEARCH_SCHEDULE: '16:00', LOOK_BACK_HOURS: '48' }

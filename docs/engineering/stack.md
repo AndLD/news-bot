@@ -80,7 +80,10 @@ starts the process, drives the stubs and moves its clock (a preload that replace
 in the [README of the specs](../../packages/bot/test/e2e/README.md).
 
 Manual tests (`packages/bot/test/manual/`, the `test:manual` command) call the real services with the owner's keys; no CI job and no coverage
-runs them. The labelled fixture of the selection (task 3.4) is one.
+runs them. The labelled fixture of the selection (task 3.4) is one. The script loads the git-ignored `.env.manual` at the root (only `GEMINI_API_KEY` and
+`TAVILY_API_KEY`) with `--env-file-if-exists`, so a suite without its key is skipped; `.worktreeinclude` lists the file so that the runtime copies it into
+its worktrees (a worktree made by `git worktree add` needs the copy by hand). Agents never read it (the `Read` denial of `.env` files stays); a worker runs
+`test:manual` only when its task says so.
 
 The coverage gate applies to `packages/bot`; the exclusions (`src/main.ts`, type-only files) are listed with their reason in its Jest
 configuration. The fixtures of the external services are recorded answers, committed under `test/fixtures/`, with no key or token in them.

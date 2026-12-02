@@ -8,4 +8,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 <!-- issue-queue:start -->
 | Issue | Title | Area | SP | Reported |
 | ----- | ----- | ---- | -- | -------- |
+| [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | 2 | — |
 <!-- issue-queue:end -->

@@ -3,7 +3,7 @@
 ## Running the process
 
 The process is the workspace `packages/bot` (Node.js 22). It reads its configuration from the environment: every variable, its example value
-and its default are in [`.env.example`](./.env.example). Copy it to `.env`, which Git ignores, and fill in the real values; a missing or invalid
+and its default are in [`.env.example`](.env.example). Copy it to `.env`, which Git ignores, and fill in the real values; a missing or invalid
 variable stops the start with an error that names the variable, never its value.
 
 ```bash
@@ -15,7 +15,7 @@ The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard o
 
 ## The files the owner edits
 
-Three JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE` and `POST_TEMPLATE_FILE` give their paths, and
+Four JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE` and `LANGUAGE_RULES_FILE` give their paths, and
 a relative path is read from the folder `packages/bot`. The first version's files are in [`packages/bot/config/`](./packages/bot/config).
 An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start.
 
@@ -28,6 +28,8 @@ An invalid file stops the start with an error that names the file and the field.
   `style` (`plain`, `bold` or `italic`). A text may hold placeholders: `{date}` in the header and the footer, `{name}` in a topic and a
   part, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link to
   the news. The optional `media` (`kind` `photo` or `video`, and an `https` `url`) is sent before the text of every post.
+- **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
+  optional `notes`, sentences added to the instruction of the model that checks the post's language.
 
 ## Working on this repository
 

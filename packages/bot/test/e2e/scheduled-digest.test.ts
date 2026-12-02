@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
+import { TelegramMethod } from '../support/stubs/telegram-stub'
+import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import { useE2eWorld } from './support/e2e-world'
+
+// The spec of a scheduled digest (task 4.6, the exit criteria of phase 4): the built process, started a few seconds before a time of the
+// schedule, searches, selects and deduplicates as in the spec of a scheduled search run, then composes the post, checks its language,
+// publishes it to every channel of the stub Telegram and stores it with the ids of its messages. The services are the stub servers.
+const PLACEMENTS = (
+  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
+).include.length
+const FIRST_TICK = new Date('2026-12-02T04:59:55Z')
+const CHANNELS = ['@first_channel', '@second_channel']
+const MEDIA_TEMPLATE = 'test/fixtures/templates/post-template-media.json'
+
+describe('a scheduled digest', () => {
+  const world = useE2eWorld()
+
+  const queueRun = (language: string, times = 1): void => {
+    for (let placement = 0; placement < PLACEMENTS; placement++) {
+      world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
+    }
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    for (let check = 0; check < times; check++) {
+      world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: language })
+    }
+  }
+
+  const startAtTick = (changes: Record<string, string> = {}): BotProcess =>
+    world.startBot({
+      clockStart: FIRST_TICK,
+      changes: { SEARCH_SCHEDULE: '07:00', TELEGRAM_CHANNELS: CHANNELS.join(','), ...changes }
+    })
+
+  it('publishes the digest to every channel in topic order, and stores the post with the ids of its messages', async () => {
+    queueRun('gemini/generate-content-run-language-ok.json')
+
+    const bot = startAtTick()
+    await bot.waitForLog('a post was published', 30000)
+
+    const sent = world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
+    expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
+    const text = String(sent[0]?.params['text'])
+    expect(text.startsWith('<b>Новини України за 2 грудня</b>\n\n<b>Економіка, фінанси та світ</b>\n• ')).toBe(true)
+    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('Мобілізація та військовий облік'))
+    expect(text).toContain('<a href="https://news5.example.ua/2026/12/01/story-5">Новий порядок військового обліку</a>')
+    expect(sent[1]?.params['text']).toBe(text)
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
+
+    const posts = await world
+      .db()
+      .collection('posts')
+      .find({}, { projection: { _id: 0 } })
+      .toArray()
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({
+      state: 'published',
+      skippedItemIds: [],
+      messages: [
+        { channel: { network: 'telegram', address: CHANNELS[0] }, messageIds: ['1'] },
+        { channel: { network: 'telegram', address: CHANNELS[1] }, messageIds: ['2'] }
+      ]
+    })
+    expect(posts[0]?.['listedItemIds']).toHaveLength(2)
+    expect(await world.db().collection('news_items').countDocuments({ state: 'listed' })).toBe(2)
+
+    expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
+    expect(bot.stderr).toBe('')
+  })
+
+  it('sends the media first, and a channel that fails does not stop the other', async () => {
+    queueRun('gemini/generate-content-run-language-ok.json')
+    // The first channel's photo goes out; its text is refused
+    world.telegram.failNext(TelegramMethod.SendMessage, {
+      error_code: 403,
+      description: 'Forbidden: the bot was kicked'
+    })
+
+    const bot = startAtTick({ POST_TEMPLATE_FILE: MEDIA_TEMPLATE })
+    const published = await bot.waitForLog('a post was published', 30000)
+
+    expect(published).toMatchObject({ failedChannels: 1 })
+    const sends = world.telegram
+      .calls()
+      .filter((call) => call.method.startsWith('send') && call.method !== 'sendChatAction')
+    expect(sends.map((call) => [call.method, call.params['chat_id']])).toEqual([
+      ['sendPhoto', CHANNELS[0]],
+      ['sendMessage', CHANNELS[0]],
+      ['sendPhoto', CHANNELS[1]],
+      ['sendMessage', CHANNELS[1]]
+    ])
+    expect(sends[0]?.params).toEqual({ chat_id: CHANNELS[0], photo: 'https://example.com/cover.jpg' })
+    const post = await world.db().collection('posts').findOne({})
+    expect(post).toMatchObject({
+      state: 'published',
+      messages: [{ channel: { address: CHANNELS[1] }, messageIds: ['4', '5'] }]
+    })
+    await bot.stop('SIGTERM')
+  })
+
+  it('does not publish a post that fails the language check twice, and stores it as rejected with the reason', async () => {
+    queueRun('gemini/generate-content-run-language-wrong.json', 2)
+
+    const bot = startAtTick()
+    await bot.waitForLog('a post was rejected', 30000)
+
+    expect(world.telegram.calls(TelegramMethod.SendMessage)).toHaveLength(0)
+    const post = await world.db().collection('posts').findOne({})
+    expect(post).toMatchObject({ state: 'rejected' })
+    expect(String(post?.['rejectionReason'])).toContain('the language check failed after the correction')
+    await bot.stop('SIGTERM')
+  })
+})

@@ -8,6 +8,8 @@ import type { DestinationStream } from 'pino'
 
 import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
 import { DropKnownLinks } from './application/deduplication/drop-known-links'
+import { CheckPostLanguage } from './application/language/check-post-language'
+import { PublishOutcome, PublishRunPost, type PostResult } from './application/post/publish-run-post'
 import { RunSearch } from './application/search/run-search'
 import { SelectNews } from './application/selection/select-news'
 import { RunOutcome } from './domain/run-outcome'
@@ -17,10 +19,12 @@ import { createLogger, type Logger } from './infrastructure/logger/create-logger
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
+import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
 import { SystemClock } from './infrastructure/system-clock'
+import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
 
@@ -42,6 +46,23 @@ const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
 // The relative paths of the owner-edited files are read from the package folder, from the sources and from dist/ alike
 const PACKAGE_ROOT = resolve(__dirname, '..')
 
+/** Logs what became of the post of a run: an error for a post no channel took, a warning for a rejected post, and the channels that failed. */
+function logPost(logger: Logger, runId: string, result: PostResult): void {
+  switch (result.outcome) {
+    case PublishOutcome.NoPost:
+      break
+    case PublishOutcome.Published:
+      logger.info({ runId, postId: result.post.id, failedChannels: result.failed.length }, 'a post was published')
+      break
+    case PublishOutcome.Rejected:
+      logger.warn({ runId, postId: result.post.id, reason: result.post.rejectionReason }, 'a post was rejected')
+      break
+    case PublishOutcome.NotDelivered:
+      logger.error({ runId, postId: result.post.id, failed: result.failed }, 'a post reached no channel')
+      break
+  }
+}
+
 /**
  * Reads the configuration and the files the owner edits, connects the store and starts the process; throws a `ConfigError` when the
  * environment is invalid, an `OwnerFileError` when a file is, and the error of the MongoDB driver when the store cannot be reached or prepared.
@@ -58,8 +79,9 @@ export async function startApplication(
   const db = client.db()
   const items = new MongoNewsItemRepository(db)
   const runs = new MongoSearchRunRepository(db)
+  const posts = new MongoPostRepository(db, Math.random)
   try {
-    await Promise.all([items.ensureIndexes(), runs.ensureIndexes()])
+    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes()])
   } catch (error) {
     await client.close()
     throw error
@@ -70,6 +92,7 @@ export async function startApplication(
     apiUrl: config.gemini.apiUrl,
     model: config.gemini.model
   })
+  const clock = new SystemClock()
   const runSearch = new RunSearch({
     searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }),
     selectNews: new SelectNews(model),
@@ -77,10 +100,25 @@ export async function startApplication(
     deduplicateEvents: new DeduplicateEvents(model, items),
     items,
     runs,
-    clock: new SystemClock(),
+    clock,
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours
+  })
+  const publishRunPost = new PublishRunPost({
+    items,
+    posts,
+    checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
+    publisher: new TelegramPublisher({
+      token: config.telegram.publisherToken,
+      apiUrl: config.telegram.apiUrl,
+      channels: config.telegram.channels,
+      logger
+    }),
+    clock,
+    topics: ownerFiles.topics,
+    template: ownerFiles.template,
+    newsLimit: config.post.newsLimit
   })
   const schedule = new SearchSchedule({
     times: config.search.schedule,
@@ -90,6 +128,9 @@ export async function startApplication(
         const finished = await runSearch.run()
         if (finished.outcome === RunOutcome.Failed) {
           logger.error({ runId: finished.id, error: finished.error }, 'a search run failed')
+        } else if (finished.counts.taken > 0) {
+          const result = await publishRunPost.publish(finished.id)
+          logPost(logger, finished.id, result)
         }
         return finished
       }

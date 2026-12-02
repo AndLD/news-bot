@@ -34,6 +34,11 @@ export interface Config {
     readonly days: number
   }
   /** The paths of the files the owner edits. */
-  readonly files: { readonly searchCriteria: string; readonly topics: string; readonly postTemplate: string }
+  readonly files: {
+    readonly searchCriteria: string
+    readonly topics: string
+    readonly postTemplate: string
+    readonly languageRules: string
+  }
   readonly logLevel: LogLevel
 }

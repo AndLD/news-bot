@@ -1,0 +1,52 @@
+[← Product specification](./README.md)
+
+# News search
+
+How news-bot finds the news it publishes.
+
+## The search run
+
+- A **search run** asks an AI service that can search the web for news that matches the [search criteria](#search-criteria), and keeps the
+  items it returns as **news items**.
+- Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day** (Q1).
+- Each run looks only at news published inside its **time window**: from the end of the previous run's window up to the start of this run. The
+  first run, or a run after a gap, looks back over a configurable span (Q2). A run therefore never picks up old news again.
+- A news item that was already taken, by its link or as the same story from another source, is not taken again (Q3).
+- A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
+
+## Search criteria
+
+The **search criteria** are read from a file the owner edits, text or JSON, without a change of the product. They hold the topics to include,
+the words that exclude an item, and the geographic scope. The criteria below are the first version's.
+
+**Scope.** Only news about Ukraine, international news included when it concerns Ukraine.
+
+### Topics to include
+
+- **Economy, finance and the world:** економіка, курс валют, НБУ, інфляція, податки, єРобота, гранти, соцвиплати, пенсії, МВФ, Євросоюз,
+  інвестиції, відбудова.
+- **Armed forces, weapons and international aid:** ЗСУ, озброєння, пакет допомоги, снаряди, техніка, ППО (as a system or a delivery), оборонний
+  бюджет, ВПК, Рамштайн.
+- **Mobilisation and military registration:** мобілізація, ТЦК, Резерв+, Оберіг, повістка, відстрочка, бронювання, ВЛК, військовий облік,
+  штрафи ТЦК, рекрутинг.
+- **Public services and laws:** Дія, перетин кордону, закон, реформа, освіта, медицина, НСЗУ, ЦНАП.
+- **Infrastructure and transport (national):** Укрзалізниця, поїзд, новий маршрут, ремонт доріг, пункт пропуску, черга на кордоні, тарифи,
+  комунальні послуги.
+- **Energy and daily life:** графік відключень, Укренерго, ДТЕК, світло, опалювальний сезон, енергоефективність, субсидії.
+- **Culture, sport, IT:** кіно, прем'єра, музика, спорт, перемога, чемпіонат, IT, технології, стартап, Дія.City.
+- **Local news of Kyiv, Kharkiv and Kryvyi Rih, only changes that affect the whole city:**
+  - cities and their councils: Київ, Харків, Кривий Ріг, Київрада, Харківська міськрада, Криворізька міськрада, рішення, сесія, бюджет міста;
+  - systemic changes: вартість проїзду, зміна тарифів, відкриття мосту, нова станція, міська програма, єВідновлення, нові графіки,
+    перейменування.
+
+### Words that exclude an item
+
+An item that is about any of these is never taken, even when it matches a topic.
+
+- **Shelling and alerts:** обстріл, тривога, приліт, ракета, шахед, дрон, БПЛА, вибухи, руйнування, уламки, КАБ, балістика. "ППО" is not an
+  excluding word, so that news about air-defence systems delivered by partners is kept.
+- **The front and combat:** фронт, наступ, оборона, штурм, позиції, бої, втрати, зведення, Генштаб, окупація.
+- **Local noise and trifles:** афіша, виставка, концерт, фестиваль, відкриття кафе, ДТП, погода, гороскоп, аварія на мережі, прорив труби,
+  тимчасово призупинено.
+
+The excluding words are judged by the meaning of the item, not only by the words it contains (Q4).

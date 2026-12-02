@@ -1,6 +1,9 @@
 # Development plan
 
-The plan of news-bot: phases of tasks, each task one pull request. The method is the [plan method](../../harness/core/plan/README.md).
+The plan of news-bot's first version: phases of tasks, each task one pull request. The method is the [plan method](../../harness/core/plan/README.md).
+The phases build from the bottom up: the quality gates first, then the domain and the store, then the news search, the post and its publishing,
+the retention and the admin bot, and the deployment last, so that every phase ships green and each one uses only what the phases before it
+delivered.
 
 **Phase status legend:** ⬜ not started · 🟡 in progress · ✅ done. A phase's status is kept in the summary table and in the phase file, and
 is updated in the change that starts or finishes it.
@@ -14,12 +17,43 @@ is updated in the change that starts or finishes it.
 <!-- plan-summary:start -->
 | Phase | Theme | Story points | Status |
 | ----- | ----- | ------------ | ------ |
-|  | **Total** | **0** | |
+| 1 | Project scaffolding | 22 | ⬜ Not started |
+| 2 | Domain model and the store | 14 | ⬜ Not started |
+| 3 | News search | 23 | ⬜ Not started |
+| 4 | Post and Telegram publishing | 20 | ⬜ Not started |
+| 5 | Retention and the admin bot | 19 | ⬜ Not started |
+| 6 | Deployment and the first version in use | 10 | ⬜ Not started |
+|  | **Total of Phases 1–6** | **108** | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
 **Issue queue** (not a phase; its size is not in the totals above): [0 open](./issues/README.md), 0 SP; 0 archived.
 <!-- plan-issues:end -->
+
+**Order of development.** The numbering. Within a phase, the `Needs` of each task give the order; tasks whose needs are met may go in any order.
+
+---
+
+## Scope definition
+
+The first version of the [product specification](../product/README.md#versions-of-the-product): the search runs on the schedule with their
+criteria and deduplication, one post per run as a digest by topic in checked Ukrainian, publishing to Telegram channels only, the deletion after
+the retention period, and the admin bot with its statistics and take-down; it runs on the Oracle Cloud Always Free VM with every external
+service on a free tier ([stack](../engineering/stack.md#1-tech-stack-and-test-tooling)).
+
+Excluded: Instagram, Facebook, Threads and X, and video for YouTube and TikTok (the [product backlog](../product/backlog.md)); any web page or
+dashboard.
+
+---
+
+## Gates
+
+Before the first version is deployed for real channels:
+
+- Every core user flow has its end-to-end spec: the scheduled digest (4.6), the retention deletion (5.2), the statistics (5.5) and the take-down (5.6).
+- The CI runs every check of the definition of done on each pull request (1.5, 1.8).
+- The search design and its free-tier budget are accepted (3.1).
+- The deployment guide is followed on the VM (6.2), and the acceptance run, with the free-tier use measured, passes (6.4).
 
 ---
 
@@ -31,6 +65,17 @@ is updated in the change that starts or finishes it.
 
 ## Contents
 
-<!-- plan-contents:start -->
+- Cross-cutting: the [risk register](./cross-cutting/risk-register.md), the [design records](./cross-cutting/decisions/README.md), the
+  [definition of done](../../harness/core/plan/definition-of-done.md) and the [guiding principles](../../harness/core/plan/guiding-principles.md).
+- Work logs: each phase's `log.md` in its folder, linked from its index, and a log beside each task.
+- Records of the work no task covers: the [off-plan record](./off-plan/README.md).
+- Phases (written by the plan-summary command):
 
+<!-- plan-contents:start -->
+- [Phase 1 — Project scaffolding (22 SP)](./phases/phase-1-project-scaffolding/README.md)
+- [Phase 2 — Domain model and the store (14 SP)](./phases/phase-2-domain-and-store/README.md)
+- [Phase 3 — News search (23 SP)](./phases/phase-3-news-search/README.md)
+- [Phase 4 — Post and Telegram publishing (20 SP)](./phases/phase-4-post-publishing/README.md)
+- [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
+- [Phase 6 — Deployment and the first version in use (10 SP)](./phases/phase-6-deployment/README.md)
 <!-- plan-contents:end -->

@@ -1,0 +1,25 @@
+[← Development plan](../../README.md)
+
+# Phase 6 — Deployment and the first version in use (10 SP)
+
+**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+
+news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up and keep it running, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)).
+
+<!-- phase-tasks:start -->
+| # | Task | SP | Status |
+| - | ---- | -- | ------ |
+| [6.1](./6.1.md) | Build the container image of the process and check it in CI | 2 | ⬜ |
+| [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | 3 | ⬜ |
+| [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | 2 | ⬜ |
+| [6.4](./6.4.md) | Run the acceptance of the first version on a test channel and measure the use of the free tiers | 3 | ⬜ |
+<!-- phase-tasks:end -->
+
+Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done.
+
+**Exit criteria:** The process runs on the VM and survives a restart of the VM; an acceptance run on a test channel shows two scheduled digests, a take-down and a deletion after a shortened retention period; the measured use of Tavily and Gemini per day is within their free tiers, recorded in the task log of 6.4.
+
+## Implementation log
+
+Printed from the merged pull requests: the plan-log command of the profile (every squash commit carries a `Plan: <task id>` line). Each task writes
+its own log, `<id>.log.md`, beside its task file.

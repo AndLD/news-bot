@@ -13,6 +13,22 @@ node --env-file=.env packages/bot/dist/main.js
 
 The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard output and never logs a token, a key or a connection string.
 
+## The files the owner edits
+
+Three JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE` and `POST_TEMPLATE_FILE` give their paths, and
+a relative path is read from the folder `packages/bot`. The first version's files are in [`packages/bot/config/`](./packages/bot/config).
+An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start.
+
+- **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
+  the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).
+- **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
+  `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
+  item about them, judged by meaning.
+- **Template** (`post-template.json`): the lines `header`, `topic`, `topicPart`, `item` and the optional `footer`, each a `text` and a
+  `style` (`plain`, `bold` or `italic`). A text may hold placeholders: `{date}` in the header and the footer, `{name}` in a topic and a
+  part, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link to
+  the news. The optional `media` (`kind` `photo` or `video`, and an `https` `url`) is sent before the text of every post.
+
 ## Working on this repository
 
 - The rules for agents and people: [AGENTS.md](./AGENTS.md).

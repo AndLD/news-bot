@@ -1,4 +1,7 @@
 import { EventEmitter } from 'node:events'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { run, startApplication, type HostProcess } from '../../src/main'
 import { LogLines } from '../support/log-lines'
@@ -82,5 +85,17 @@ describe('the composition root against the stub Telegram', () => {
     expect(out.lines.find((line) => line['msg'] === 'the admin bot stopped polling')).toMatchObject({ level: 50 })
     expect(out.messages().at(-1)).toBe('stopped')
     expect(out.text.join('')).not.toContain(ADMIN_TOKEN)
+  })
+
+  it('ends with exit code 1 and names the file and the field when an owner-edited file is invalid', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'news-bot-')), 'topics.json')
+    writeFileSync(file, JSON.stringify({ topics: [{ id: 'economy', name: '' }] }))
+    const out = new LogLines()
+    const host = new FakeHost({ ...environment, TOPICS_FILE: file })
+    expect(run(host, out)).toBeUndefined()
+    expect(host.exitCode).toBe(1)
+    expect(out.lines[0]).toMatchObject({ level: 60, msg: 'the process could not start' })
+    expect(out.text.join('')).toContain(`${file}: topics.0.name: must not be empty`)
+    expect(telegram.calls(TelegramMethod.GetMe)).toEqual([])
   })
 })

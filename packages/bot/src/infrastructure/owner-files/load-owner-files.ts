@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import type { z } from 'zod'
+
+import type { PostTemplate } from '../../domain/post-template'
+import type { SearchCriteria } from '../../domain/search-criteria'
+import { criteriaMismatches } from '../../domain/search-criteria'
+import type { Topic } from '../../domain/topic'
+import type { Config } from '../config/config'
+import { OwnerFileError } from './owner-file-error'
+import { postTemplateSchema, searchCriteriaSchema, topicListSchema } from './owner-file-schemas'
+
+/** The content of the files the owner edits, validated. */
+export interface OwnerFiles {
+  readonly criteria: SearchCriteria
+  readonly topics: readonly Topic[]
+  readonly template: PostTemplate
+}
+
+/** Reads the text of a file by the path the configuration gives. */
+export type ReadText = (file: string) => string
+
+/** A reader of files whose relative paths are read from `directory`, whatever the working directory of the process. */
+export function readTextFrom(directory: string): ReadText {
+  return (file) => readFileSync(resolve(directory, file), 'utf8')
+}
+
+/** Reads and validates the three files the owner edits; throws an `OwnerFileError` that names the file and the field. */
+export function loadOwnerFiles(files: Config['files'], read: ReadText): OwnerFiles {
+  const topics = parseFile(files.topics, read, topicListSchema).topics
+  const criteria = parseFile(files.searchCriteria, read, searchCriteriaSchema)
+  const [mismatch] = criteriaMismatches(criteria, topics)
+  if (mismatch !== undefined) {
+    throw new OwnerFileError(files.searchCriteria, 'include', `${mismatch} (${files.topics})`)
+  }
+  const template = parseFile(files.postTemplate, read, postTemplateSchema)
+  return { criteria, topics, template }
+}
+
+function parseFile<T>(file: string, read: ReadText, schema: z.ZodType<T>): T {
+  let content: unknown
+  try {
+    content = JSON.parse(read(file))
+  } catch (error) {
+    const problem =
+      error instanceof SyntaxError
+        ? `is not valid JSON (${error.message})`
+        : `cannot be read (${String((error as NodeJS.ErrnoException).code)})`
+    throw new OwnerFileError(file, '', problem)
+  }
+  const result = schema.safeParse(content)
+  if (!result.success) {
+    // A failed parse has at least one issue; the first one is enough for the owner to fix the file and start again
+    const [issue] = result.error.issues as [z.core.$ZodIssue, ...z.core.$ZodIssue[]]
+    throw new OwnerFileError(file, issue.path.map(String).join('.'), issue.message)
+  }
+  return result.data
+}

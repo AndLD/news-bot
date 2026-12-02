@@ -1,11 +1,14 @@
 // The composition root of the process (stack §2): it reads the configuration, builds the adapters and starts the jobs; it is the only file that
 // knows every layer. The later tasks add the adapters, the use cases, the scheduled jobs and the admin bot here.
+import { resolve } from 'node:path'
+
 import { Bot } from 'grammy'
 import type { DestinationStream } from 'pino'
 
 import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
+import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 
 /** The running process: `stop` ends what it started and may be called more than once. */
 export interface Application {
@@ -22,14 +25,24 @@ export interface HostProcess {
 
 const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
 
-/** Reads the configuration and starts the process; throws a `ConfigError` when the environment is invalid. */
+// The relative paths of the owner-edited files are read from the package folder, from the sources and from dist/ alike
+const PACKAGE_ROOT = resolve(__dirname, '..')
+
+/**
+ * Reads the configuration and the files the owner edits, and starts the process; throws a `ConfigError` when the environment is invalid
+ * and an `OwnerFileError` when a file is.
+ */
 export function startApplication(
   environment: Readonly<Record<string, string | undefined>>,
   destination?: DestinationStream
 ): Application {
   const config = loadConfig(environment)
+  const ownerFiles = loadOwnerFiles(config.files, readTextFrom(PACKAGE_ROOT))
   const logger = createLogger(config.logLevel, destination)
-  logger.info({ channels: config.telegram.channels.length, schedule: config.search.schedule }, 'started')
+  logger.info(
+    { channels: config.telegram.channels.length, schedule: config.search.schedule, topics: ownerFiles.topics.length },
+    'started'
+  )
 
   // The admin bot reads its updates by long polling (stack §1); its commands come with the admin bot's tasks, until then it reads and drops them
   const adminBot = new Bot(config.telegram.adminToken, { client: { apiRoot: config.telegram.apiUrl } })

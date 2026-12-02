@@ -110,3 +110,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-02 19:56 — stop: escalation
 - **Digest:** done 1.1–1.7 (#8–#14), 1.8 built (#15 open); decided alone D2 [the framework defect, left to the owner](#2026-12-02-1906--decision-d2-a-framework-defect-packages-under-a-folder-break-the-ci-shard-names-and-the-local-gates-packageof); usage 5-hour 9%, weekly 9% at 19:04; next: #15 merges after GitHub Actions recovers, then 2.1–2.5 on a Sonnet worker
+
+### 2026-12-02 20:41 — decision D3: an outage mode for flow 1, stacked task branches while GitHub Actions is down
+- **Options:** wait for GitHub; stack each next task on the previous task's branch while Actions is down, back to the integration branch once it recovers
+- **Own analysis** (written before the worker's recommendation was read): wait, since `agent.stack` allows one level only and only for a task that needs the previous one; stacking deeper is a change of a core rule, the owner's; the idea is filed for the framework as AndLD/harness-framework#270
+- **Worker's recommendation:** —
+- **Choice:** stack while Actions is down: each task branches from the previous task's branch and its pull request targets that branch; the local gate must pass before a task is stacked on; before each task the worker reads the Actions status, and once it is operational it waits until the stack below merges (bottom-up: retarget to develop, `harness branch update`, push) and starts the next task from develop. The cap is the end of step 1 (task 2.5), since the cut of step 2 needs green checks. · **Decided by:** owner (an exception to `agent.stack` for this flow, during this outage)

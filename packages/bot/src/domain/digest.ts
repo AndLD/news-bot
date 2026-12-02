@@ -66,3 +66,18 @@ export function composeDigest(
   const skipped = byImportance.filter((entry) => !kept.has(entry.item)).map((entry) => entry.item)
   return { sections, listed, skipped }
 }
+
+/** The digest with each of its news items replaced by the item of `items` that has its id (the language check's corrected texts); the grouping and the order stay. */
+export function withItems(digest: Digest, items: readonly NewsItem[]): Digest {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const replaced = (list: readonly NewsItem[]): NewsItem[] => list.map((item) => byId.get(item.id) ?? item)
+  return {
+    sections: digest.sections.map((section) => ({
+      ...section,
+      items: replaced(section.items),
+      parts: section.parts.map((entry) => ({ ...entry, items: replaced(entry.items) }))
+    })),
+    listed: replaced(digest.listed),
+    skipped: digest.skipped
+  }
+}

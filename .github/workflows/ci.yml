@@ -74,11 +74,39 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:boundaries
       - run: npm run docs:check
+
+  bot:
+    # The tests of packages/bot with the coverage gate (Jest's threshold, from the profile file). The node-ts layout names a job and its shard after the
+    # package, which cannot hold the slash of packages/bot (a job id and an artifact name allow none), so this one job keeps its raw coverage as
+    # `coverage-bot` and the aggregator summarizes it instead of merging shards.
+    name: packages/bot tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Run the tests with coverage and hold the coverage gate
+        run: npm run test:coverage -w packages/bot
+      - name: Keep the coverage for the aggregator
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-bot
+          path: packages/bot/coverage/coverage-final.json
+          if-no-files-found: error
 
   verify:
     # A required check. It waits for every job above and reports green when they passed, or were skipped because the change is documentation only
-    needs: [changes, static]
+    needs: [changes, static, bot]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -104,15 +132,15 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         with:
           node-version-file: .nvmrc
-      - name: Download the coverage of the shards
+      - name: Download the coverage of packages/bot
         if: needs.changes.outputs.code == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: coverage-*
-          path: coverage-artifacts
-      - name: Merge the coverage and apply the coverage gate
+          name: coverage-bot
+          path: packages/bot/coverage
+      - name: Summarize the coverage (the job bot held the package to the coverage gate)
         if: needs.changes.outputs.code == 'true'
-        run: node harness/tools/harness.mjs coverage merge coverage-artifacts
+        run: node harness/tools/harness.mjs coverage summarize packages/bot
       - name: Coverage report
         if: always() && needs.changes.outputs.code == 'true'
         run: |

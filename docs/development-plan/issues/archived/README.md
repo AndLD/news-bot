@@ -9,4 +9,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | Issue | Title | Area | SP | Reported |
 | ----- | ----- | ---- | -- | -------- |
 | [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | 2 | — |
+| [I-2](./I-2.md) | Store the channels that missed a post, and the media left behind when its text failed | Unclassified | 3 | — |
 <!-- issue-queue:end -->

@@ -6,8 +6,9 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 
 | Term | Code name | Aliases | Definition |
 | ---- | --------- | ------- | ---------- |
-| **administrator** | `Admin` | admin | a person whom the admin bot answers |
+| **administrator** | `Admin` | admin | a member of the admin chat, whom the admin bot answers |
 | **admin bot** | `AdminBot` | – | the separate Telegram bot through which an administrator reads statistics and takes posts down |
+| **admin chat** | `adminChatId` | – | the private Telegram chat whose members are the administrators |
 | **channel** | `Channel` | group | a group or a channel on a social network that news-bot publishes to |
 | **news** | – | – | news about Ukraine, international news that concerns Ukraine included |
 | **news item** | `NewsItem` | – | one piece of news that a search run found and took |

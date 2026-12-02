@@ -124,3 +124,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 21:10 — step 1 worker ended: partial (2.1–2.5 built and stacked, waiting for Actions)
 - **Usage after:** not sampled · **Pull requests merged:** none · **Ids done:** 1.8 and 2.1–2.5 built, local gate green; stack bottom-up #15 ← develop, #16, #17, #18, #19, #20
 - **Report:** deviations: 2.1 adds the states `NewsItemState.Taken` and `PostState.Composed`; 2.3 reads relative paths from `packages/bot`; 2.4 and 2.5 are not wired into `main.ts` until 3.6 (logs 2.1–2.5 in the phase-2 folder); next: merge the stack bottom-up once Actions is operational, then finish phases 1 and 2. Actions still `major_outage` at 19:09Z, webhooks operational since 19:08Z.
+
+### 2026-12-02 21:14 — decision D0: leave the outage mode
+- **Options:** stack 3.1–3.3 (the owner's choice at 21:12, made while Actions was down); merge the stack and go back to the regular mode
+- **Own analysis** (written before the worker's recommendation was read): back to the regular mode: Actions turned `operational` at 19:12Z, and the owner's rule of the outage mode (20:41) says to switch back once it recovers, so the choice to stack 3.1–3.3 no longer applies
+- **Worker's recommendation:** merge one pull request at a time, waiting for each squash merge
+- **Choice:** the worker of 2.1–2.5 merges the stack bottom-up from #15 (assigned to it, its worker having ended), then the flow goes on to step 2 · **Decided by:** orchestrator, by the owner's rule

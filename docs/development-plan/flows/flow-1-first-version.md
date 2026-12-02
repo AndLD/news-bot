@@ -19,6 +19,10 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
   "reuse": "auto",
   "commits": "per-step",
   "commands": "any",
+  "permissions": {
+    "mode": "auto",
+    "allow": ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "Agent"]
+  },
   "usage": {
     "subscription": "local",
     "stopAt": { "fiveHour": 85, "weekly": 90 },

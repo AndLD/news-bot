@@ -1,0 +1,23 @@
+{
+  "name": "harness-framework",
+  "version": "0.6.0",
+  "license": "MIT",
+  "adapters": {
+    "stack": ["node-ts", "python"],
+    "runtime": ["claude-code", "cursor"],
+    "host": ["github"]
+  },
+  "distributable": [
+    "core",
+    "profile",
+    "adapters",
+    "tools",
+    "migrations",
+    "framework.json",
+    "README.md",
+    "BOOTSTRAP.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "excluded": [".test.mjs"]
+}

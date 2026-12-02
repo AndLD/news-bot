@@ -1,4 +1,4 @@
-import type { ChannelMessages } from './channel'
+import type { ChannelMessages, MissedChannel } from './channel'
 import { isSameChannel } from './channel'
 import { DomainRuleViolation } from './domain-rule-violation'
 import { PostState } from './post-state'
@@ -26,6 +26,8 @@ export interface PublishedPost extends PostFields {
   readonly state: typeof PostState.Published
   readonly publishedAt: Date
   readonly messages: readonly ChannelMessages[]
+  /** The channels that did not get the post whole, with the messages that did go out there; absent in a post stored before they were kept. */
+  readonly missed?: readonly MissedChannel[]
 }
 
 /** A post that failed the language check twice and was never published. */
@@ -40,6 +42,7 @@ export interface DeletedPost extends PostFields {
   readonly state: typeof PostState.Deleted
   readonly publishedAt: Date
   readonly messages: readonly ChannelMessages[]
+  readonly missed?: readonly MissedChannel[]
   readonly deletedAt: Date
 }
 
@@ -62,12 +65,26 @@ export function composePost(fields: PostFields): ComposedPost {
   return { ...fields, state: PostState.Composed }
 }
 
-/** The post once it is on every channel, with the ids of its messages in each. */
-export function publishPost(post: Post, messages: readonly ChannelMessages[], at: Date): PublishedPost {
+/**
+ * The post once it is on the channels, with the ids of its messages in each, and the channels that missed it with the messages that went out
+ * there. A post must have at least one message somewhere; the media that went out before a text failed counts.
+ */
+export function publishPost(
+  post: Post,
+  messages: readonly ChannelMessages[],
+  at: Date,
+  missed: readonly MissedChannel[] = []
+): PublishedPost {
   const composed = expectState(post, PostState.Composed)
-  if (messages.length === 0) {
+  if (messages.length === 0 && !missed.some((miss) => miss.messageIds.length > 0)) {
     throw new DomainRuleViolation(`the post ${post.id} was published to no channel`)
   }
+  missed.forEach((miss, index) => {
+    const named = [...messages.map((entry) => entry.channel), ...missed.slice(0, index).map((other) => other.channel)]
+    if (named.some((channel) => isSameChannel(channel, miss.channel))) {
+      throw new DomainRuleViolation(`the post ${post.id} names the channel ${miss.channel.address} twice`)
+    }
+  })
   messages.forEach((entry, index) => {
     if (entry.messageIds.length === 0) {
       throw new DomainRuleViolation(`the post ${post.id} has no message id in ${entry.channel.address}`)
@@ -77,7 +94,7 @@ export function publishPost(post: Post, messages: readonly ChannelMessages[], at
     }
   })
   expectNotBefore(post.id, at, composed.composedAt)
-  return { ...base(composed), state: PostState.Published, publishedAt: at, messages }
+  return { ...base(composed), state: PostState.Published, publishedAt: at, messages, missed }
 }
 
 /** The post as the language check left it, unpublished, with the reason. */

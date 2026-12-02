@@ -44,11 +44,13 @@ export interface RunSummary {
   readonly error?: string | undefined
 }
 
-/** The posts of one channel: those ever published to it, and those of them deleted from it. */
+/** The posts of one channel: those ever published to it whole, those of them deleted from it, and those it missed. */
 export interface ChannelPostCounts {
   readonly channel: ChannelMessages['channel']
   readonly published: number
   readonly deleted: number
+  /** Posts published to other channels that this one did not get whole. */
+  readonly missed: number
 }
 
 /** A post as the statistics list it: enough to find the post id of a post to take down. */

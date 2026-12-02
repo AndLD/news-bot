@@ -64,6 +64,24 @@ describe('MongoPostRepository', () => {
     expect(await repository.findById(published.id)).toEqual(deleted)
   })
 
+  it('keeps the channels that missed the post and the media that went out there, through the deletion', async () => {
+    const missed = [
+      { channel: { network: Network.Telegram, address: '@late' }, reason: 'the text was refused', messageIds: ['31'] },
+      {
+        channel: { network: Network.Telegram, address: '@down' },
+        reason: 'Telegram could not be reached',
+        messageIds: []
+      }
+    ]
+    const published = publishPost(await repository.add(fields), messages, at('2026-12-01T05:02:00Z'), missed)
+    await repository.save(published)
+    expect(await repository.findById(published.id)).toEqual(published)
+
+    const deleted = deletePost(published, at('2026-12-04T05:02:00Z'))
+    await repository.save(deleted)
+    expect(await repository.findById(published.id)).toMatchObject({ state: PostState.Deleted, missed })
+  })
+
   it('keeps the reason of a rejection', async () => {
     const rejected = rejectPost(await repository.add(fields), 'орфографія: «новиа»', at('2026-12-01T05:02:00Z'))
     await repository.save(rejected)

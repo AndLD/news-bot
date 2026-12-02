@@ -77,6 +77,14 @@ describe('DeletePost', () => {
     expect(posts.saved).toEqual([{ ...published, state: PostState.Deleted, deletedAt: now }])
   })
 
+  it('deletes the media left in a channel that missed the post, and keeps the misses on the deleted post', async () => {
+    const missed = [{ channel: at('@c'), reason: 'text failed', messageIds: ['30'] }]
+    const { posts, deleter, useCase } = setup({ ...published, missed })
+    expect(await useCase.delete('ABC234')).toEqual({ outcome: DeleteOutcome.Deleted })
+    expect(deleter.deleted).toEqual(['@a/1', '@a/2', '@b/7', '@c/30'])
+    expect(posts.saved).toEqual([{ ...published, missed, state: PostState.Deleted, deletedAt: now }])
+  })
+
   it('does nothing for a post that is already deleted', async () => {
     const { posts, deleter, useCase } = setup({ ...published, state: PostState.Deleted, deletedAt: now })
     expect(await useCase.delete('ABC234')).toEqual({ outcome: DeleteOutcome.AlreadyDeleted })

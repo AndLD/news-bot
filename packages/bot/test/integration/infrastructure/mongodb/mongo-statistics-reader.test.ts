@@ -136,8 +136,38 @@ describe('MongoStatisticsReader', () => {
       await seedPost(db(), 'P4', '2026-12-03T06:00:00Z', { state: PostState.Rejected })
 
       expect(await reader.channelPosts()).toEqual([
-        { channel: channel('@a'), published: 2, deleted: 1 },
-        { channel: channel('@b'), published: 1, deleted: 0 }
+        { channel: channel('@a'), published: 2, deleted: 1, missed: 0 },
+        { channel: channel('@b'), published: 1, deleted: 0, missed: 0 }
+      ])
+    })
+  })
+
+  describe('channelPosts with the channels that missed a post', () => {
+    it('counts the posts a channel missed, also for a channel that took none, and ignores a post stored before the misses were kept', async () => {
+      const miss = (address: string): Record<string, unknown> => ({
+        channel: channel(address),
+        reason: 'x',
+        messageIds: []
+      })
+      await seedPost(db(), 'P1', '2026-12-01T05:00:00Z', {
+        state: PostState.Published,
+        messages: [{ channel: channel('@a'), messageIds: ['1'] }],
+        missed: [miss('@b')]
+      })
+      await seedPost(db(), 'P2', '2026-12-02T05:00:00Z', {
+        state: PostState.Deleted,
+        messages: [{ channel: channel('@a'), messageIds: ['2'] }],
+        missed: [miss('@a2'), miss('@b')]
+      })
+      await seedPost(db(), 'P3', '2026-12-03T05:00:00Z', {
+        state: PostState.Published,
+        messages: [{ channel: channel('@a'), messageIds: ['3'] }]
+      })
+
+      expect(await reader.channelPosts()).toEqual([
+        { channel: channel('@a'), published: 3, deleted: 1, missed: 0 },
+        { channel: channel('@a2'), published: 0, deleted: 0, missed: 1 },
+        { channel: channel('@b'), published: 0, deleted: 0, missed: 2 }
       ])
     })
   })

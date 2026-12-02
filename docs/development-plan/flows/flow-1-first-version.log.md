@@ -120,3 +120,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 20:43 — step 1 continued (outage mode)
 - **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
 - **Usage before:** not sampled
+
+### 2026-12-02 21:10 — step 1 worker ended: partial (2.1–2.5 built and stacked, waiting for Actions)
+- **Usage after:** not sampled · **Pull requests merged:** none · **Ids done:** 1.8 and 2.1–2.5 built, local gate green; stack bottom-up #15 ← develop, #16, #17, #18, #19, #20
+- **Report:** deviations: 2.1 adds the states `NewsItemState.Taken` and `PostState.Composed`; 2.3 reads relative paths from `packages/bot`; 2.4 and 2.5 are not wired into `main.ts` until 3.6 (logs 2.1–2.5 in the phase-2 folder); next: merge the stack bottom-up once Actions is operational, then finish phases 1 and 2. Actions still `major_outage` at 19:09Z, webhooks operational since 19:08Z.

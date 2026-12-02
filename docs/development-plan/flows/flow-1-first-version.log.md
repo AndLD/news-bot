@@ -116,3 +116,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): wait, since `agent.stack` allows one level only and only for a task that needs the previous one; stacking deeper is a change of a core rule, the owner's; the idea is filed for the framework as AndLD/harness-framework#270
 - **Worker's recommendation:** —
 - **Choice:** stack while Actions is down: each task branches from the previous task's branch and its pull request targets that branch; the local gate must pass before a task is stacked on; before each task the worker reads the Actions status, and once it is operational it waits until the stack below merges (bottom-up: retarget to develop, `harness branch update`, push) and starts the next task from develop. The cap is the end of step 1 (task 2.5), since the cut of step 2 needs green checks. · **Decided by:** owner (an exception to `agent.stack` for this flow, during this outage)
+
+### 2026-12-02 20:43 — step 1 continued (outage mode)
+- **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
+- **Usage before:** not sampled

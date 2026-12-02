@@ -2,7 +2,7 @@
 
 # Phase 5 — Retention and the admin bot (19 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 Posts leave the networks after the retention period, and the administrators of the admin chat read statistics and take a post down through the admin bot, in Ukrainian ([publishing: deletion after the retention period](../../../product/publishing.md#deletion-after-the-retention-period), [administration](../../../product/administration.md)).
 

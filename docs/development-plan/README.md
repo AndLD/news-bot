@@ -21,7 +21,7 @@ is updated in the change that starts or finishes it.
 | 2 | Domain model and the store | 14 | C2 | ✅ Done |
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
-| 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
+| 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
 |  | **Total of Phases 1–6** | **113** | | |
 <!-- plan-summary:end -->

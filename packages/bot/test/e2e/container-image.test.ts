@@ -8,6 +8,8 @@ import { useE2eWorld } from './support/e2e-world'
 const IMAGE_VARIABLE = 'NEWS_BOT_IMAGE'
 const image = process.env[IMAGE_VARIABLE]
 const NON_ROOT_USER_ID = '1000'
+// The process stops after the long poll of its admin bot returns (30 s at most), so Docker waits longer than its default 10 s before it kills it
+const STOP_GRACE_SECONDS = 40
 
 // The image of task 6.1: the container starts from the example environment against the stubs and the MongoDB container (the host network
 // reaches both on a Linux runner), runs as a non-root user, and stops cleanly on the stop signal of Docker
@@ -35,7 +37,7 @@ describeWithImage('the container image', () => {
       const adminToken = world.environment()['ADMIN_BOT_TOKEN'] ?? ''
       await world.telegram.waitForCall((call) => call.token === adminToken && call.method === TelegramMethod.GetUpdates)
       expect(execFileSync('docker', ['exec', name, 'id', '-u']).toString().trim()).toBe(NON_ROOT_USER_ID)
-      execFileSync('docker', ['stop', '--time', '10', name])
+      execFileSync('docker', ['stop', '--time', String(STOP_GRACE_SECONDS), name])
       expect(await exited).toBe(0)
       const messages = stdout
         .split('\n')

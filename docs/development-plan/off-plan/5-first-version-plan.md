@@ -1,6 +1,6 @@
 # Plan the first version and fill the stack and the risk register
 
-**What changed:** the development plan of the first version (six phases, from project scaffolding to the deployment), the empty sections of
+**What changed:** the development plan of the first version (six phases, 36 tasks, from project scaffolding to the deployment), with the agent-complexity markers turned on in the profile and every task rated, the empty sections of
 the stack file (layers, conventions, test tooling, the stack items of the definition of done) with the hosting and the libraries, and the
 risks R1–R12 in the risk register.
 

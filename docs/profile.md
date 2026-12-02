@@ -70,6 +70,7 @@ Branch types:
 | Resume phrases | "Start Phase N", "Continue Phase N", "Work the issue queue", "Fix I-<n>"; the phrase approves the pull requests of the named phases and issues |
 | Issue queue | [`development-plan/issues`](./development-plan/issues): the defects and improvements found in use, not a phase; a file `I-<n>.md` per issue with its log beside it, branch `bugfix/I-<n>-<slug>`, the open ones in the folder's `README.md`, the finished ones in `archived/` |
 | Off-plan record | [`development-plan/off-plan`](./development-plan/off-plan): the record of work that no task covers (documentation, tooling, CI, a change of the plan), one fragment per pull request named `<pull request number>-<slug>.md` (what changed, why and who asked, what it leaves to do), printed by `harness plan log --off-plan`; a merged pull request has a `Plan: <task id>` line or a fragment (`harness check off-plan`) |
+| Agent complexity | every open task carries a marker in the `Agent` column of its phase file: `C1` routine: mechanical, fully specified, obvious to verify; `C2` standard engineering: a component to a clear specification with tests, tools to work out; `C3` judgment: research, correctness-critical design, synthesis |
 
 ## 7. Runtime versions
 

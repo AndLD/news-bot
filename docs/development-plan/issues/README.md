@@ -11,6 +11,6 @@ Before adding an issue, look for the same or a close problem in this index and t
 the `Reported:` line of the issue that holds it.
 
 <!-- issue-queue:start -->
-| Issue | Title | Area | SP | Status | Reported |
-| ----- | ----- | ---- | -- | ------ | -------- |
+| Issue | Title | Area | Agent | SP | Status | Reported |
+| ----- | ----- | ---- | ----- | -- | ------ | -------- |
 <!-- issue-queue:end -->

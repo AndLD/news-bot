@@ -15,15 +15,15 @@ is updated in the change that starts or finishes it.
 **Summary** (written from the phase files by `harness plan summary`; edit a phase file, not this table)
 
 <!-- plan-summary:start -->
-| Phase | Theme | Story points | Status |
-| ----- | ----- | ------------ | ------ |
-| 1 | Project scaffolding | 22 | ⬜ Not started |
-| 2 | Domain model and the store | 14 | ⬜ Not started |
-| 3 | News search | 23 | ⬜ Not started |
-| 4 | Post and Telegram publishing | 20 | ⬜ Not started |
-| 5 | Retention and the admin bot | 19 | ⬜ Not started |
-| 6 | Deployment and the first version in use | 10 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **108** | |
+| Phase | Theme | Story points | Agent complexity | Status |
+| ----- | ----- | ------------ | ---------------- | ------ |
+| 1 | Project scaffolding | 22 | C1–C3 | ⬜ Not started |
+| 2 | Domain model and the store | 14 | C2 | ⬜ Not started |
+| 3 | News search | 23 | C2–C3 | ⬜ Not started |
+| 4 | Post and Telegram publishing | 20 | C1–C3 | ⬜ Not started |
+| 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
+| 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
+|  | **Total of Phases 1–6** | **108** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->

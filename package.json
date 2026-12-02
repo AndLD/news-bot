@@ -8,7 +8,8 @@
     "docs:check": "node harness/tools/harness.mjs check all",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run --silent typecheck --workspaces --if-present",
-    "lint": "echo \"No linter yet: install ESLint and Prettier and replace this script (the stack file).\"",
+    "lint": "eslint . && prettier --check . --log-level warn",
+    "format": "prettier --write . --log-level warn",
     "test": "echo \"No test runner yet: install Jest and replace this script (the stack file).\"",
     "test:coverage": "echo \"No test runner yet: install Jest with coverage and replace this script (the stack file).\""
   },
@@ -17,5 +18,13 @@
   ],
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
   }
 }

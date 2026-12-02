@@ -2,12 +2,15 @@
 // knows every layer. The later tasks add the adapters, the use cases, the scheduled jobs and the admin bot here.
 import { resolve } from 'node:path'
 
-import { Bot } from 'grammy'
 import { MongoClient } from 'mongodb'
 import type { DestinationStream } from 'pino'
 
 import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
 import { DropKnownLinks } from './application/deduplication/drop-known-links'
+import { AdminAccess } from './application/admin/admin-access'
+import { QueryStatistics } from './application/statistics/query-statistics'
+import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
+import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
 import { PublishOutcome, PublishRunPost, type PostResult } from './application/post/publish-run-post'
 import { RunSearch } from './application/search/run-search'
@@ -21,11 +24,16 @@ import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-mod
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
+import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
 import { SystemClock } from './infrastructure/system-clock'
+import { TelegramAdminChatMembership } from './infrastructure/telegram/telegram-admin-chat-membership'
+import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-message-deleter'
 import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
+import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
+import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
 
 /** The running process: `stop` ends what it started and may be called more than once. */
@@ -80,8 +88,9 @@ export async function startApplication(
   const items = new MongoNewsItemRepository(db)
   const runs = new MongoSearchRunRepository(db)
   const posts = new MongoPostRepository(db, Math.random)
+  const statistics = new MongoStatisticsReader(db)
   try {
-    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes()])
+    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes(), statistics.ensureIndexes()])
   } catch (error) {
     await client.close()
     throw error
@@ -137,9 +146,36 @@ export async function startApplication(
     }
   })
   schedule.start()
+  const deletePost = new DeletePost({
+    posts,
+    deleter: new TelegramMessageDeleter({ token: config.telegram.publisherToken, apiUrl: config.telegram.apiUrl }),
+    clock,
+    log: logger
+  })
+  const retention = new RetentionSchedule({
+    enabled: config.retention.enabled,
+    log: logger,
+    job: new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
+  })
+  retention.start()
 
-  // The admin bot reads its updates by long polling (stack §1); its commands come with the admin bot's tasks, until then it reads and drops them
-  const adminBot = new Bot(config.telegram.adminToken, { client: { apiRoot: config.telegram.apiUrl } })
+  // The admin bot reads its updates by long polling (stack §1) and answers the members of the admin chat only
+  const adminBot = createAdminBot({
+    token: config.telegram.adminToken,
+    apiUrl: config.telegram.apiUrl,
+    access: new AdminAccess({
+      membership: new TelegramAdminChatMembership({
+        token: config.telegram.adminToken,
+        apiUrl: config.telegram.apiUrl,
+        chatId: config.telegram.adminChatId
+      }),
+      clock,
+      log: logger
+    }),
+    statistics: new QueryStatistics({ reader: statistics, clock }),
+    deletePost,
+    log: logger
+  })
   let stopped: Promise<void> | undefined
   const polling = adminBot
     .start({
@@ -155,6 +191,7 @@ export async function startApplication(
 
   const stop = async (): Promise<void> => {
     await schedule.stop()
+    await retention.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')
     })

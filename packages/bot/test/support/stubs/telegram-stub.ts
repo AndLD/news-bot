@@ -2,6 +2,8 @@ import { StubServer, type RecordedRequest, type StubReply } from './stub-server'
 
 /** The methods of the Telegram Bot API the stub answers with more than `true`. */
 export const TelegramMethod = {
+  DeleteMessage: 'deleteMessage',
+  GetChatMember: 'getChatMember',
   GetMe: 'getMe',
   GetUpdates: 'getUpdates',
   SendMessage: 'sendMessage',
@@ -58,6 +60,7 @@ export class TelegramStub extends StubServer {
   private readonly queued = new Map<string, Required<Pick<TelegramUpdate, 'update_id'>>[]>()
   private readonly arrived = new EventTarget()
   private readonly failures = new Map<string, TelegramFailure[]>()
+  private readonly members = new Map<string, string>()
   private nextUpdateId = 1
   private nextMessageId = 1
 
@@ -88,6 +91,11 @@ export class TelegramStub extends StubServer {
     return updateId
   }
 
+  /** Sets the status (`member`, `left`, `kicked`, …) the chat reports for a person; a person never set is unknown to the chat (`getChatMember` fails with 400). */
+  setChatMember(chatId: number, userId: number, status: string): void {
+    this.members.set(`${String(chatId)}:${String(userId)}`, status)
+  }
+
   /** Makes the next call of `method`, by any bot, fail as the Bot API reports a failure. */
   failNext(method: string, failure: TelegramFailure): void {
     this.failures.set(method, [...(this.failures.get(method) ?? []), failure])
@@ -104,6 +112,9 @@ export class TelegramStub extends StubServer {
     }
     if (call.method === TelegramMethod.GetUpdates) {
       return this.updates(call, closing)
+    }
+    if (call.method === TelegramMethod.GetChatMember) {
+      return this.chatMember(call)
     }
     if (call.method === TelegramMethod.GetMe) {
       return ok(this.botOf(call.token))
@@ -135,6 +146,19 @@ export class TelegramStub extends StubServer {
       closing.addEventListener('abort', done)
     })
     return ok((this.queued.get(call.token) ?? []).filter((update) => update.update_id >= offset))
+  }
+
+  private chatMember(call: TelegramCall): StubReply {
+    const { chat_id: chatId, user_id: userId } = call.params
+    const status = this.members.get(`${String(chatId)}:${String(userId)}`)
+    if (status === undefined) {
+      return { status: 400, body: { ok: false, error_code: 400, description: 'Bad Request: user not found' } }
+    }
+    return ok({
+      status,
+      user: { id: userId, is_bot: false, first_name: 'Person' },
+      ...(status === 'restricted' ? { is_member: false } : {})
+    })
   }
 
   private botOf(token: string): Record<string, unknown> {

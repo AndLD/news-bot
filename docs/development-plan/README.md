@@ -21,19 +21,19 @@ is updated in the change that starts or finishes it.
 | 2 | Domain model and the store | 14 | C2 | ✅ Done |
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
-| 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
+| 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
 |  | **Total of Phases 1–6** | **113** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [1 open](./issues/README.md), 3 SP; 1 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [0 open](./issues/README.md), 0 SP; 2 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.3` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.4` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---

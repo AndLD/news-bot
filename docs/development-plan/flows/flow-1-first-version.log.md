@@ -326,3 +326,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written after the worker's report was read): issue I-2: a channel that missed a post is invisible to the deletion, the take-down and the statistics, and media left by a failed text is never deleted; it is a defect found in use of the plan's own work, not a phase goal, and it is built after phase 5's tasks that it touches
 - **Worker's recommendation:** consider a task in phase 5
 - **Choice:** issue I-2 (3 SP), built with step 7 after 5.1 · **Decided by:** orchestrator
+
+### 2026-12-03 00:36 — step 6 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 0d2b59b0-2e29-4b2d-a2e6-0ed49cf98f82 (closes phase 4, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 38% (resets 2026-12-03T02:19:59Z) · weekly 24%
+
+### 2026-12-03 00:45 — step 6 ended: done
+- **Usage after:** 5-hour 42% (resets 2026-12-03T02:20:00Z) · weekly 24% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +4% · **Pull requests merged:** #52 (close phase 4) · **Ids done:** phase 4 closed
+- **Report:** develop merged into `release/0.1.0`, version `0.1.0-dev.3` (486e622) set by hand, `harness release --dev` refusing while the branch is checked out in an older worktree; fragments added for 4.4 and 4.5; "a run with no item publishes nothing" is covered by a unit test only, not by the e2e spec
+
+### 2026-12-03 00:47 — decision D1: cut `0.1.0-dev.3`
+- **Options:** tag 486e622 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 4 (compose by topic within the news limit, render by the template in Telegram's HTML with media, the language check with one correction and the rules in an owner file, the split under the message limit, publishing to every channel media first, publishing after each run) and I-1 matches the worker's list from the fragments; no migration note, as for dev.1 and dev.2; checks seen on 486e622: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator tags
+- **Choice:** the tag `0.1.0-dev.3` on 486e622, pushed from an up-to-date worktree (the main checkout's pre-push lint ran out of memory); #25 stays open · **Decided by:** orchestrator

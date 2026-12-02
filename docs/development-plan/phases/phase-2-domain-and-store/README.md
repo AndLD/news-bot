@@ -2,7 +2,7 @@
 
 # Phase 2 — Domain model and the store (14 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The concepts of the [glossary](../../../product/glossary.md) as typed entities with their pure rules, the owner-edited files loaded and validated, and the MongoDB repositories that keep search runs, news items and posts. The search and the publishing phases build on these without touching the store's shape.
 

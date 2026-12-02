@@ -17,8 +17,8 @@ is updated in the change that starts or finishes it.
 <!-- plan-summary:start -->
 | Phase | Theme | Story points | Agent complexity | Status |
 | ----- | ----- | ------------ | ---------------- | ------ |
-| 1 | Project scaffolding | 22 | C1–C3 | 🟡 In progress |
-| 2 | Domain model and the store | 14 | C2 | 🟡 In progress |
+| 1 | Project scaffolding | 22 | C1–C3 | ✅ Done |
+| 2 | Domain model and the store | 14 | C2 | ✅ Done |
 | 3 | News search | 23 | C2–C3 | ⬜ Not started |
 | 4 | Post and Telegram publishing | 20 | C1–C3 | ⬜ Not started |
 | 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |

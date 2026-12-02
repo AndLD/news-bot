@@ -2,7 +2,7 @@
 
 # Phase 1 — Project scaffolding (22 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The workspace of the application, with every quality gate working before any feature exists: TypeScript, lint, the layer boundaries, unit tests with the coverage gate, integration tests against MongoDB in a container, the end-to-end harness with stub servers of the external services, and CI that runs them all. Every later task ships green on this base ([stack §2](../../../engineering/stack.md#2-architecture-and-layering), [stack §4](../../../engineering/stack.md#4-test-tooling)).
 

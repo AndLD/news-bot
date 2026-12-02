@@ -84,12 +84,12 @@ the rule that an item is excluded when it is *about* an excluding topic and kept
 reference each (`c1`, `c2`, … — never the link, so the model cannot alter it). The answer:
 
 ```json
-{ "items": [ { "ref": "c1", "verdict": "keep", "topicId": "economy", "partId": null, "importance": 4 },
-             { "ref": "c2", "verdict": "excluded", "excludedGroup": "Обстріли та тривоги", "topicId": null, "partId": null, "importance": null },
-             { "ref": "c3", "verdict": "out_of_scope", "topicId": null, "partId": null, "importance": null } ] }
+{ "items": [ { "ref": "c1", "verdict": "keep", "topicId": "economy", "partId": null, "importance": 4, "excludedGroup": null },
+             { "ref": "c2", "verdict": "excluded", "topicId": null, "partId": null, "importance": null, "excludedGroup": "Обстріли та тривоги" },
+             { "ref": "c3", "verdict": "out_of_scope", "topicId": null, "partId": null, "importance": null, "excludedGroup": null } ] }
 ```
 
-- `verdict` is `keep`, `excluded` or `out_of_scope`; a kept item has a placement of the criteria and an importance; an excluded one names its
+- `verdict` is `keep`, `excluded` or `out_of_scope` (outside the scope, or matching no topic); every field is present, null where the verdict does not use it; a kept item has a placement of the criteria and an importance; an excluded one names its
   group. The answer is malformed when a reference is unknown, repeated or missing, or a placement or group is not in the criteria.
 - **Importance** is an integer from 1 to 5: 5 changes the daily life or the money of most people in Ukraine now (a law in force, a new rate,
   an outage schedule); 4 a national decision or a large aid package; 3 a national development without an immediate effect; 2 of one city

@@ -79,6 +79,9 @@ against the stub servers. The flows and the task that owns each spec are the [en
 starts the process, drives the stubs and moves its clock (a preload that replaces `Date` in the process, so the process itself is unchanged) is
 in the [README of the specs](../../packages/bot/test/e2e/README.md).
 
+Manual tests (`packages/bot/test/manual/`, the `test:manual` command) call the real services with the owner's keys; no CI job and no coverage
+runs them. The labelled fixture of the selection (task 3.4) is one.
+
 The coverage gate applies to `packages/bot`; the exclusions (`src/main.ts`, type-only files) are listed with their reason in its Jest
 configuration. The fixtures of the external services are recorded answers, committed under `test/fixtures/`, with no key or token in them.
 

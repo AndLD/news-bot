@@ -173,6 +173,7 @@ export async function startApplication(
       log: logger
     }),
     statistics: new QueryStatistics({ reader: statistics, clock }),
+    deletePost,
     log: logger
   })
   let stopped: Promise<void> | undefined

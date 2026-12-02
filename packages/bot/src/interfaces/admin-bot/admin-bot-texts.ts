@@ -8,7 +8,8 @@ export const AdminBotText = {
     '/stats — кількість новин і дописів за сьогодні, 7 і 30 днів',
     '/runs — останні запуски пошуку',
     '/channels — дописи кожного каналу',
-    '/posts — останні дописи з їхніми кодами'
+    '/posts — останні дописи з їхніми кодами',
+    '/delete <код> — зняти допис з усіх каналів'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -17,7 +18,14 @@ export const AdminBotText = {
   ChannelsTitle: 'Дописи за каналами:',
   NoChannels: 'Жоден допис ще не опубліковано.',
   PostsTitle: 'Останні дописи:',
-  NoPosts: 'Дописів ще немає.'
+  NoPosts: 'Дописів ще немає.',
+  DeleteUsage: 'Вкажіть код допису: /delete <код>. Коди — у /posts.',
+  PostDeleted: (postId: string): string => `Допис ${postId} видалено з усіх каналів.`,
+  PostNotFound: (postId: string): string => `Допису з кодом ${postId} немає.`,
+  PostAlreadyDeleted: (postId: string): string => `Допис ${postId} уже видалено.`,
+  PostNotPublished: (postId: string): string => `Допис ${postId} не було опубліковано, видаляти нічого.`,
+  PostDeleteFailed: (postId: string, messages: number): string =>
+    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */

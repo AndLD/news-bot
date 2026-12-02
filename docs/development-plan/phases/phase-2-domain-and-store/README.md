@@ -2,14 +2,14 @@
 
 # Phase 2 — Domain model and the store (14 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The concepts of the [glossary](../../../product/glossary.md) as typed entities with their pure rules, the owner-edited files loaded and validated, and the MongoDB repositories that keep search runs, news items and posts. The search and the publishing phases build on these without touching the store's shape.
 
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [2.1](./2.1.md) | Model the domain: news item, post, search run, channel and topic, with typed constants for every state | C2 | 3 | ⬜ |
+| [2.1](./2.1.md) | Model the domain: news item, post, search run, channel and topic, with typed constants for every state | C2 | 3 | ✅ |
 | [2.2](./2.2.md) | Compute the time window of a search run from the last successful run and the look-back limit | C2 | 2 | ⬜ |
 | [2.3](./2.3.md) | Load and validate the owner-edited files: search criteria, topic list and template, with the first version's content | C2 | 3 | ⬜ |
 | [2.4](./2.4.md) | Store search runs and news items in MongoDB, with the indexes the search needs | C2 | 3 | ⬜ |

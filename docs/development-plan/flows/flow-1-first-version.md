@@ -41,7 +41,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 3 | tasks | `0.1.0-dev.2` | 2 | — | 26 | 6.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 4 | cut | `0.1.0-dev.2` | 3 | — | 1 | 0.7% | — | ✅ |
 | 5 | tasks | `0.1.0-dev.3` | 4 | — | 22 | 5.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
-| 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ⬜ |
+| 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ✅ |
 | 7 | tasks | `0.1.0-dev.4` | 6 | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ⬜ |
 | 9 | tasks | `0.1.0` | 8 | owner review | 10 | 2.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |

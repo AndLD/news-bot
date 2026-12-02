@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 4 — Post and Telegram publishing (20 SP)
+# Phase 4 — Post and Telegram publishing (22 SP)
 
 **Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -12,6 +12,7 @@ Every search run that takes news items makes one post: a digest by topic within 
 | [4.1](./4.1.md) | Compose a post: the topics in their order, the news limit by importance, the other items skipped | C2 | 2 | ✅ |
 | [4.2](./4.2.md) | Render a post by the template in Telegram's HTML, with its media | C2 | 3 | ✅ |
 | [4.3](./4.3.md) | Check the post's Ukrainian language and spelling, correct it once, and reject it with a reason | C3 | 3 | ✅ |
+| [4.3a](./4.3a.md) | Load the language rules of the post check from an owner-edited file, validated at start like the template | C2 | 2 | ⬜ |
 | [4.4](./4.4.md) | Split a long digest between news items under Telegram's message limit | C1 | 2 | ⬜ |
 | [4.5](./4.5.md) | Publish a post to every Telegram channel, media first, keeping every message id | C2 | 5 | ⬜ |
 | [4.6](./4.6.md) | Compose and publish the post after each search run, with the end-to-end spec of a scheduled digest | C2 | 5 | ⬜ |

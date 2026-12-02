@@ -280,3 +280,29 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written after the worker's report was read): leave them: the final release merges back into develop, and develop has no fragment of the same names, so the next merges of develop into the release branch do not conflict
 - **Worker's recommendation:** —
 - **Choice:** leave them · **Decided by:** orchestrator
+
+### 2026-12-02 23:59 — decision D0: one Opus worker for 4.1–4.3, then Sonnet for 4.4–4.6
+- **Options:** Sonnet 4.1–4.2, Opus 4.3, Sonnet 4.4–4.6; Opus 4.1–4.3, Sonnet 4.4–4.6
+- **Own analysis** (written before the worker's recommendation was read): the second: 4.1 and 4.2 are small (5 SP) and lead into 4.3, the one C3 task; one worker fewer and a warm context outweigh the higher rate of Opus on 5 SP
+- **Worker's recommendation:** —
+- **Choice:** Opus for 4.1–4.3, Sonnet for 4.4–4.6 · **Decided by:** orchestrator
+
+### 2026-12-02 23:59 — step 5 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
+- **Usage before:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% (resets 2026-12-08T07:00:00Z)
+
+### 2026-12-03 00:08 — step 5 ended: partial
+- **Usage after:** not sampled · **Pull requests merged:** #43, #44, #45 · **Ids done:** 4.1, 4.2, 4.3 (worker f98cfa19-0a90-44bf-8744-6c9a6acbbeb6)
+- **Report:** no deviations (logs 4.1–4.3 in phase 4); next 4.4; 4.3 leaves to 4.6 storing the corrected texts and recording a `LanguageModelFailed` on the post; the language check has run only against a fake model and a stub
+
+### 2026-12-03 00:09 — decision D1: the language check reads the item texts, not the rendered HTML
+- **Options:** the item texts the template shows; the rendered HTML
+- **Own analysis** (written after the worker's report was read): the item texts: the model never writes markup or links (record 0001, R4), and the owner's template and topic names are the owner's own text
+- **Worker's recommendation:** the same, D1
+- **Choice:** the item texts · **Decided by:** orchestrator
+
+### 2026-12-03 00:10 — decision D2: the language rules as an owner-edited file
+- **Options:** keep the typed constant and the instruction in `prompts.ts`; add a task that moves them into an owner-edited file
+- **Own analysis** (written after the worker's report was read): add task 4.3a (2 SP, C2): the product says the template, "like the language rules", is configurable without a change of the product, so a constant in the code breaks the specification; the loader of 2.3 already reads and validates the owner's files; the release `0.1.0-dev.3` keeps phase 4 and step 5 grows to 22 SP
+- **Worker's recommendation:** keep or add a task, D2
+- **Choice:** task 4.3a, built by the next worker of step 5 · **Decided by:** orchestrator

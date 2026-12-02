@@ -1,0 +1,147 @@
+import type { ScheduledRun } from '../../../src/interfaces/scheduling/search-schedule'
+import { SearchSchedule } from '../../../src/interfaces/scheduling/search-schedule'
+
+const DEFAULT_TIMES = ['07:00', '16:00']
+
+const finished = (id: string): ScheduledRun => ({ id, outcome: 'succeeded', counts: { found: 3, taken: 1 } })
+
+class RecordingLog {
+  readonly lines: { level: string; message: string; fields: object }[] = []
+  info(fields: object, message: string): void {
+    this.lines.push({ level: 'info', message, fields })
+  }
+  warn(fields: object, message: string): void {
+    this.lines.push({ level: 'warn', message, fields })
+  }
+  error(fields: object, message: string): void {
+    this.lines.push({ level: 'error', message, fields })
+  }
+  messages(level: string): string[] {
+    return this.lines.filter((line) => line.level === level).map((line) => line.message)
+  }
+}
+
+describe('the search schedule', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  const scheduleOf = (
+    run: () => Promise<ScheduledRun>,
+    log = new RecordingLog(),
+    times = DEFAULT_TIMES
+  ): { schedule: SearchSchedule; log: RecordingLog } => ({
+    schedule: new SearchSchedule({ times, job: { run }, log }),
+    log
+  })
+
+  const upcoming = (schedule: SearchSchedule, from: string, count: number): string[] => {
+    const times: string[] = []
+    let at = new Date(from)
+    for (let index = 0; index < count; index++) {
+      const next = schedule.nextRunAfter(at)
+      if (next === undefined) {
+        break
+      }
+      times.push(next.toISOString())
+      at = next
+    }
+    return times
+  }
+
+  it('runs at 07:00 and 16:00 Kyiv time, which is an hour later in UTC after the clocks go back', () => {
+    const { schedule } = scheduleOf(() => Promise.resolve(finished('r')))
+
+    expect(upcoming(schedule, '2026-10-24T00:00:00Z', 4)).toEqual([
+      '2026-10-24T04:00:00.000Z',
+      '2026-10-24T13:00:00.000Z',
+      '2026-10-25T05:00:00.000Z',
+      '2026-10-25T14:00:00.000Z'
+    ])
+  })
+
+  it('runs an hour earlier in UTC after the clocks go forward', () => {
+    const { schedule } = scheduleOf(() => Promise.resolve(finished('r')))
+
+    expect(upcoming(schedule, '2026-03-28T00:00:00Z', 4)).toEqual([
+      '2026-03-28T05:00:00.000Z',
+      '2026-03-28T14:00:00.000Z',
+      '2026-03-29T04:00:00.000Z',
+      '2026-03-29T13:00:00.000Z'
+    ])
+  })
+
+  it('has no next run when no time is configured', () => {
+    const { schedule } = scheduleOf(() => Promise.resolve(finished('r')), new RecordingLog(), [])
+
+    expect(schedule.nextRunAfter(new Date('2026-12-01T00:00:00Z'))).toBeUndefined()
+  })
+
+  it('starts a run at each time and logs its outcome', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r1')))
+    const { schedule, log } = scheduleOf(run)
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+    expect(run).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(9 * 60 * 60 * 1000)
+
+    expect(run).toHaveBeenCalledTimes(2)
+    expect(log.messages('info')).toContain('a search run finished')
+    await schedule.stop()
+  })
+
+  it('skips and logs a tick while a run is still working', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    let finish: (run: ScheduledRun) => void = () => undefined
+    const run = jest.fn(() => new Promise<ScheduledRun>((resolve) => (finish = resolve)))
+    const { schedule, log } = scheduleOf(run)
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(15 * 60 * 60 * 1000)
+
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(log.messages('warn')).toEqual(['a search run is still working, so this tick is skipped'])
+    finish(finished('r1'))
+    await schedule.stop()
+  })
+
+  it('logs a run that fails to be recorded and runs again at the next time', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn().mockRejectedValueOnce(new Error('the store is down')).mockResolvedValue(finished('r2'))
+    const { schedule, log } = scheduleOf(run)
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(15 * 60 * 60 * 1000)
+
+    expect(log.messages('error')).toEqual(['a search run could not be recorded'])
+    expect(run).toHaveBeenCalledTimes(2)
+    await schedule.stop()
+  })
+
+  it('starts each time once when it is started twice', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r')))
+    const { schedule } = scheduleOf(run)
+    schedule.start()
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+
+    expect(run).toHaveBeenCalledTimes(1)
+    await schedule.stop()
+  })
+
+  it('starts no run after it is stopped', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r')))
+    const { schedule } = scheduleOf(run)
+    schedule.start()
+    await schedule.stop()
+
+    await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+
+    expect(run).not.toHaveBeenCalled()
+  })
+})

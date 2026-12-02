@@ -3,9 +3,9 @@
 The answers the stub servers of `test/support/stubs/` replay ([stack §4](../../../../docs/engineering/stack.md#4-test-tooling)), one folder per
 service. They hold no key, no token and no personal data.
 
-| File | Answer of |
-| ---- | --------- |
-| `tavily/search.json` | Tavily, `POST /search` |
+| File                           | Answer of                                             |
+| ------------------------------ | ----------------------------------------------------- |
+| `tavily/search.json`           | Tavily, `POST /search`                                |
 | `gemini/generate-content.json` | Gemini, `POST /v1beta/models/<model>:generateContent` |
 
 The two files were written in the shape of the public API references, with example values, when the end-to-end harness was built (task 1.8),

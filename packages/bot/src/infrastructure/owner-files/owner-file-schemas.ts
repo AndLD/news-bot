@@ -1,0 +1,90 @@
+import { z } from 'zod'
+
+import { MediaKind } from '../../domain/media-kind'
+import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
+import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
+import { TextStyle } from '../../domain/text-style'
+
+// The schemas of the files the owner edits (stack §3: validated at the adapter). Objects are strict, so a misspelt field is named
+// rather than ignored.
+
+const text = z.string().trim().min(1, 'must not be empty')
+const id = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]*$/, 'must be lower-case letters, digits and hyphens, starting with a letter')
+const words = z.array(text).min(1, 'must hold at least one word')
+
+/** Adds an issue for each value of `ids` that appears before, at the path of that value. */
+function refuseRepeats(ids: readonly string[], path: (index: number) => PropertyKey[], context: z.RefinementCtx): void {
+  ids.forEach((value, index) => {
+    if (ids.indexOf(value) !== index) {
+      context.addIssue({ code: 'custom', path: path(index), message: `repeats the id "${value}"` })
+    }
+  })
+}
+
+const topicSchema = z
+  .strictObject({
+    id,
+    name: text,
+    parts: z.array(z.strictObject({ id, name: text })).default([])
+  })
+  .superRefine((topic, context) => {
+    refuseRepeats(
+      topic.parts.map((part) => part.id),
+      (index) => ['parts', index, 'id'],
+      context
+    )
+  })
+
+export const topicListSchema = z
+  .strictObject({ topics: z.array(topicSchema).min(1, 'must hold at least one topic') })
+  .superRefine((list, context) => {
+    refuseRepeats(
+      list.topics.map((topic) => topic.id),
+      (index) => ['topics', index, 'id'],
+      context
+    )
+  })
+
+export const searchCriteriaSchema = z.strictObject({
+  scope: text,
+  include: z
+    .array(z.strictObject({ topicId: id, partId: id.optional(), words }))
+    .min(1, 'must hold at least one topic'),
+  exclude: z.array(z.strictObject({ group: text, words }))
+})
+
+const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)) })
+
+export const postTemplateSchema = z
+  .strictObject({
+    header: line,
+    topic: line,
+    topicPart: line,
+    item: line.extend({ linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional() }),
+    footer: line.optional(),
+    media: z.strictObject({ kind: z.enum(Object.values(MediaKind)), url: z.url({ protocol: /^https$/ }) }).optional()
+  })
+  .superRefine((template, context) => {
+    for (const [name, allowed] of Object.entries(ALLOWED_PLACEHOLDERS)) {
+      const value = template[name as keyof typeof ALLOWED_PLACEHOLDERS]
+      for (const placeholder of placeholdersOf(value?.text ?? '')) {
+        if (!(allowed as readonly string[]).includes(placeholder)) {
+          context.addIssue({
+            code: 'custom',
+            path: [name, 'text'],
+            message: `has the placeholder {${placeholder}}; this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
+          })
+        }
+      }
+    }
+    const { linked } = template.item
+    if (linked !== undefined && !placeholdersOf(template.item.text).includes(linked)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['item', 'linked'],
+        message: `links {${linked}}, which the item's text does not hold`
+      })
+    }
+  })

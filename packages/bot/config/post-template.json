@@ -1,0 +1,6 @@
+{
+  "header": { "text": "Новини України за {date}", "style": "bold" },
+  "topic": { "text": "{name}", "style": "bold" },
+  "topicPart": { "text": "{name}", "style": "italic" },
+  "item": { "text": "• {title} ({source})", "style": "plain", "linked": "title" }
+}

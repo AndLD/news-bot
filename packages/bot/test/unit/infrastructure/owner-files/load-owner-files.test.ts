@@ -1,0 +1,180 @@
+import { MediaKind } from '../../../../src/domain/media-kind'
+import { TextStyle } from '../../../../src/domain/text-style'
+import { loadOwnerFiles, type ReadText } from '../../../../src/infrastructure/owner-files/load-owner-files'
+import { OwnerFileError } from '../../../../src/infrastructure/owner-files/owner-file-error'
+
+const files = { searchCriteria: 'criteria.json', topics: 'topics.json', postTemplate: 'template.json' }
+
+const valid: Record<string, unknown> = {
+  'topics.json': {
+    topics: [
+      { id: 'economy', name: 'Економіка' },
+      { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста та влада' }] }
+    ]
+  },
+  'criteria.json': {
+    scope: 'Україна',
+    include: [
+      { topicId: 'economy', words: ['НБУ'] },
+      { topicId: 'local', partId: 'cities', words: ['Київрада'] }
+    ],
+    exclude: [{ group: 'Обстріли', words: ['обстріл'] }]
+  },
+  'template.json': {
+    header: { text: 'Новини за {date}', style: 'bold' },
+    topic: { text: '{name}', style: 'bold' },
+    topicPart: { text: '{name}', style: 'italic' },
+    item: { text: '• {title} ({source})', style: 'plain', linked: 'title' },
+    media: { kind: 'photo', url: 'https://example.com/cover.jpg' }
+  }
+}
+
+/** A reader of the files above, with `changes` laid over them: a string is the raw text of a file. */
+function reader(changes: Record<string, unknown> = {}): ReadText {
+  const contents = { ...valid, ...changes }
+  return (file) => {
+    const content = contents[file]
+    if (content === undefined) {
+      throw Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' })
+    }
+    return typeof content === 'string' ? content : JSON.stringify(content)
+  }
+}
+
+function failure(changes: Record<string, unknown>): OwnerFileError {
+  try {
+    loadOwnerFiles(files, reader(changes))
+  } catch (error) {
+    if (error instanceof OwnerFileError) {
+      return error
+    }
+    throw error
+  }
+  throw new Error('the files loaded')
+}
+
+const template = valid['template.json'] as Record<string, unknown>
+
+describe('loadOwnerFiles', () => {
+  it('loads the three files, with the parts of a topic defaulting to none', () => {
+    const loaded = loadOwnerFiles(files, reader())
+    expect(loaded.topics.map((topic) => [topic.id, topic.parts.length])).toEqual([
+      ['economy', 0],
+      ['local', 1]
+    ])
+    expect(loaded.criteria.exclude[0]?.words).toEqual(['обстріл'])
+    expect(loaded.template.header.style).toBe(TextStyle.Bold)
+    expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
+    expect(loaded.template.footer).toBeUndefined()
+  })
+
+  it('names a file that cannot be read', () => {
+    expect(failure({ 'template.json': undefined }).message).toBe('template.json: cannot be read (ENOENT)')
+  })
+
+  it('names a file that is not JSON', () => {
+    const error = failure({ 'topics.json': '{ "topics": [' })
+    expect(error).toMatchObject({ file: 'topics.json', field: '' })
+    expect(error.message).toMatch(/^topics\.json: is not valid JSON/)
+  })
+
+  it.each([
+    ['an empty topic list', { topics: [] }, 'topics', 'must hold at least one topic'],
+    ['a topic with no name', { topics: [{ id: 'economy', name: ' ' }] }, 'topics.0.name', 'must not be empty'],
+    [
+      'a topic id that is not lower-case',
+      { topics: [{ id: 'Economy', name: 'x' }] },
+      'topics.0.id',
+      'must be lower-case'
+    ],
+    ['a misspelt field', { topics: [{ id: 'economy', name: 'x', part: [] }] }, 'topics.0', 'part'],
+    [
+      'two topics with one id',
+      {
+        topics: [
+          { id: 'economy', name: 'x' },
+          { id: 'economy', name: 'y' }
+        ]
+      },
+      'topics.1.id',
+      'repeats the id "economy"'
+    ],
+    [
+      'two parts with one id',
+      {
+        topics: [
+          {
+            id: 'local',
+            name: 'x',
+            parts: [
+              { id: 'cities', name: 'a' },
+              { id: 'cities', name: 'b' }
+            ]
+          }
+        ]
+      },
+      'topics.0.parts.1.id',
+      'repeats the id "cities"'
+    ]
+  ])('names the field of %s in the topic list', (_case, content, field, problem) => {
+    const error = failure({ 'topics.json': content })
+    expect(error).toMatchObject({ file: 'topics.json', field })
+    expect(error.message).toContain(problem)
+  })
+
+  it.each([
+    ['no scope', { scope: '', include: [{ topicId: 'economy', words: ['a'] }], exclude: [] }, 'scope'],
+    [
+      'a topic with no words',
+      { scope: 'x', include: [{ topicId: 'economy', words: [] }], exclude: [] },
+      'include.0.words'
+    ],
+    ['no excluding groups field', { scope: 'x', include: [{ topicId: 'economy', words: ['a'] }] }, 'exclude']
+  ])('names the field of %s in the criteria', (_case, content, field) => {
+    expect(failure({ 'criteria.json': content })).toMatchObject({ file: 'criteria.json', field })
+  })
+
+  it('names the criteria and the topic list when they disagree', () => {
+    const criteria = valid['criteria.json'] as Record<string, unknown>
+    const error = failure({ 'criteria.json': { ...criteria, include: [{ topicId: 'economy', words: ['НБУ'] }] } })
+    expect(error.message).toBe('criteria.json: include: the topic "local/cities" has no words to include (topics.json)')
+  })
+
+  it.each([
+    [
+      'an unknown style',
+      { ...template, topic: { text: '{name}', style: 'underline' } },
+      'topic.style',
+      'Invalid option'
+    ],
+    [
+      'a placeholder the line does not allow',
+      { ...template, header: { text: '{title}', style: 'bold' } },
+      'header.text',
+      'has the placeholder {title}; this line allows {date}'
+    ],
+    [
+      'a footer with an unknown placeholder',
+      { ...template, footer: { text: '{dat}', style: 'plain' } },
+      'footer.text',
+      '{dat}'
+    ],
+    [
+      'a link to a placeholder the item lacks',
+      { ...template, item: { text: '• {title}', style: 'plain', linked: 'source' } },
+      'item.linked',
+      'links {source}'
+    ],
+    ['a media kind of none', { ...template, media: { kind: 'audio', url: 'https://example.com/a' } }, 'media.kind', ''],
+    ['media over plain HTTP', { ...template, media: { kind: 'photo', url: 'http://example.com/a' } }, 'media.url', ''],
+    ['no item line', { ...template, item: undefined }, 'item', '']
+  ])('names the field of %s in the template', (_case, content, field, problem) => {
+    const error = failure({ 'template.json': content })
+    expect(error).toMatchObject({ file: 'template.json', field })
+    expect(error.message).toContain(problem)
+  })
+
+  it('names the file alone when its content is not an object', () => {
+    expect(failure({ 'template.json': [] })).toMatchObject({ file: 'template.json', field: '' })
+  })
+})

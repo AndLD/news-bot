@@ -11,9 +11,8 @@ digest in Ukrainian that lists its news grouped by **topic** and is written by a
 social networks, and deletes it from them once it is older than the **retention period**. An **administrator** reads statistics and takes a
 post down through a separate **admin bot**.
 
-The owner's original requirements, in their own words, are in the [project requirements](../project-requirements/project-requirements.txt),
-the [news search criteria](../project-requirements/news-search-criteria.txt) and the [news topics](../project-requirements/news-topics.txt);
-this folder is their decided form.
+This folder is the decided form of the owner's original requirements, which are kept, unchanged and no longer maintained, in the
+[archive](./archived/initial-product-requirements/README.md). Where the two differ, this folder holds.
 
 | Document | What it holds |
 | -------- | ------------- |
@@ -23,6 +22,7 @@ this folder is their decided form.
 | [Glossary](./glossary.md) | one row per concept: the term, its name in code, its aliases, its definition |
 | [Open questions](./open-questions.md) | the register of what is undecided; a question is cited as `Q<n>` (its number) where it matters |
 | [Backlog](./backlog.md) | ideas and wishes that no plan holds yet |
+| [Initial product requirements](./archived/initial-product-requirements/README.md) | the owner's original requirement files, kept as they were written |
 
 ## Versions of the product
 

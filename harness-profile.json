@@ -109,7 +109,7 @@
   "checks": {
     "documentationPaths": [
       "**/*.md",
-      "docs/project-requirements/**"
+      "docs/product/archived/**"
     ]
   }
 }

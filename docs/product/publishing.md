@@ -13,11 +13,17 @@ How the news items of a search run become one post on the social networks, and h
 
 ## Topics
 
-- The **topics** come from a list the owner edits, without a change of the product. The first version's topics are the ones in the
-  [news topics](../project-requirements/news-topics.txt) list, the same groups as the [topics to include](./news-search.md#topics-to-include) of
-  the search criteria: economy, finance and the world; armed forces, weapons and international aid; mobilisation and military registration;
-  public services and laws; infrastructure and transport; energy and daily life; culture, sport and IT; and the local news of Kyiv, Kharkiv
-  and Kryvyi Rih, split into cities and their councils, and systemic changes.
+- The **topics** come from a list the owner edits, without a change of the product. They are the same groups as the
+  [topics to include](./news-search.md#topics-to-include) of the search criteria. The first version's topics, in order, with the names a post
+  shows:
+  1. Економіка, фінанси та світ
+  2. ЗСУ, озброєння та міжнародна допомога
+  3. Мобілізація та військовий облік
+  4. Держпослуги та закони
+  5. Інфраструктура та транспорт (загальнодержавні)
+  6. Енергетика та побут
+  7. Культура, спорт, IT
+  8. Локальні (Київ, Харків, Кривий Ріг — лише глобальні зміни), in two parts: Міста та влада; Системні зміни
 - Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this
   run is left out.
 - One post lists at most the **news limit**, configurable and 30 by default. When a run takes more news items than that, the most important

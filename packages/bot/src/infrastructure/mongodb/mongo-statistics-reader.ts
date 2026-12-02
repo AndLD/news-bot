@@ -1,4 +1,4 @@
-import type { Collection, Db, Document } from 'mongodb'
+import type { Collection, Db } from 'mongodb'
 
 import type { StatisticsReader } from '../../application/ports/statistics-reader'
 import type { Post } from '../../domain/post'

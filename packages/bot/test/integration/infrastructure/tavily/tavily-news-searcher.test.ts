@@ -1,0 +1,157 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+
+import { SearchFailed } from '../../../../src/application/errors/search-failed'
+import { createTimeWindow } from '../../../../src/domain/time-window'
+import { TavilyNewsSearcher } from '../../../../src/infrastructure/tavily/tavily-news-searcher'
+import { createTavilyStub, readFixture, TavilyRoute } from '../../../support/stubs/replay-stub'
+import { StubServer, type RecordedRequest, type StubReply } from '../../../support/stubs/stub-server'
+
+const window = createTimeWindow(new Date('2026-12-01T00:00:00Z'), new Date('2026-12-01T12:00:00Z'))
+const QUERY = 'Україна: економіка, податки'
+
+describe('TavilyNewsSearcher', () => {
+  const stub = createTavilyStub()
+  const sleeps: number[] = []
+  let searcher: TavilyNewsSearcher
+
+  beforeAll(async () => {
+    await stub.start()
+  })
+
+  afterAll(async () => {
+    await stub.stop()
+  })
+
+  beforeEach(() => {
+    stub.clearRequests()
+    sleeps.length = 0
+    searcher = new TavilyNewsSearcher({
+      apiKey: 'tvly-test-key',
+      apiUrl: stub.url,
+      sleep: (ms) => {
+        sleeps.push(ms)
+        return Promise.resolve()
+      }
+    })
+  })
+
+  it('asks for the news of the window and returns the candidates inside it', async () => {
+    stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+
+    const candidates = await searcher.search(QUERY, window)
+
+    expect(candidates).toEqual([
+      {
+        title: 'Уряд ухвалив зміни до податкового кодексу',
+        link: 'https://news.example.ua/2026/12/01/tax-code',
+        source: 'news.example.ua',
+        summary: 'Приклад новини з фікстури: уряд ухвалив зміни до податкового кодексу.',
+        publishedAt: new Date('2026-12-01T09:30:00Z')
+      }
+    ])
+    const [request] = stub.requestsOf(TavilyRoute.Search)
+    expect(request?.headers.authorization).toBe('Bearer tvly-test-key')
+    expect(request?.body).toEqual({
+      query: QUERY,
+      topic: 'news',
+      search_depth: 'basic',
+      max_results: 20,
+      start_date: '2026-12-01',
+      end_date: '2026-12-02',
+      include_answer: false,
+      include_raw_content: false
+    })
+  })
+
+  it('tries a rate-limited request again with a growing wait', async () => {
+    stub.queueReply(TavilyRoute.Search, { status: 429, body: { detail: 'rate limit' } })
+    stub.queueReply(TavilyRoute.Search, { status: 429, body: { detail: 'rate limit' } })
+    stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+
+    await expect(searcher.search(QUERY, window)).resolves.toHaveLength(1)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(3)
+    expect(sleeps).toEqual([1000, 2000])
+  })
+
+  it('fails after three rate-limited tries', async () => {
+    for (let i = 0; i < 3; i++) {
+      stub.queueReply(TavilyRoute.Search, { status: 429, body: { detail: 'rate limit' } })
+    }
+
+    await expect(searcher.search(QUERY, window)).rejects.toThrow(SearchFailed)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(3)
+  })
+
+  it('fails at once on any other error status, without the key in the message', async () => {
+    stub.queueReply(TavilyRoute.Search, { status: 401, body: { detail: 'bad key' } })
+
+    const failure: unknown = await searcher.search(QUERY, window).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(SearchFailed)
+    expect((failure as SearchFailed).message).toContain('401')
+    expect((failure as SearchFailed).message).not.toContain('tvly-test-key')
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(1)
+  })
+
+  it('fails on an answer of an unexpected shape', async () => {
+    stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-malformed.json' })
+
+    await expect(searcher.search(QUERY, window)).rejects.toThrow(/unexpected shape/)
+  })
+
+  it('fails when the answer is not JSON', async () => {
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/html' }).end('<html>maintenance</html>')
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const plain = new TavilyNewsSearcher({ apiKey: 'k', apiUrl: `http://127.0.0.1:${String(port)}` })
+      await expect(plain.search(QUERY, window)).rejects.toThrow(/not JSON/)
+    } finally {
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('fails when the service cannot be reached', async () => {
+    const unreachable = new TavilyNewsSearcher({ apiKey: 'k', apiUrl: 'http://127.0.0.1:1' })
+    await expect(unreachable.search(QUERY, window)).rejects.toThrow(/could not be reached/)
+  })
+
+  it('tries again when the service does not answer in time', async () => {
+    const slow = new SlowThenFixtureStub()
+    await slow.start()
+    try {
+      const impatient = new TavilyNewsSearcher({
+        apiKey: 'k',
+        apiUrl: slow.url,
+        requestTimeoutMs: 50,
+        sleep: () => Promise.resolve()
+      })
+      await expect(impatient.search(QUERY, window)).resolves.toHaveLength(1)
+      expect(slow.requests).toHaveLength(2)
+    } finally {
+      await slow.stop()
+    }
+  })
+})
+
+/** Does not answer the first request until the client gives up, then answers with the fixture. */
+class SlowThenFixtureStub extends StubServer {
+  protected override async handle(request: RecordedRequest, closing: AbortSignal): Promise<StubReply> {
+    if (this.requests.indexOf(request) === 0) {
+      await new Promise<void>((resolve) => {
+        closing.addEventListener(
+          'abort',
+          () => {
+            resolve()
+          },
+          { once: true }
+        )
+      })
+    }
+    return { status: 200, body: readFixture('tavily/search-news.json') }
+  }
+}

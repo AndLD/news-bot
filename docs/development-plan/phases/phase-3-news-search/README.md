@@ -10,7 +10,7 @@ Search runs on the schedule that ask the web for news inside their time window, 
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
 | [3.1](./3.1.md) | Write design record 0001: how the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | C3 | 2 | ✅ |
-| [3.2](./3.2.md) | Search the web for news through the Tavily adapter of the `NewsSearcher` port | C2 | 3 | ⬜ |
+| [3.2](./3.2.md) | Search the web for news through the Tavily adapter of the `NewsSearcher` port | C2 | 3 | ✅ |
 | [3.3](./3.3.md) | Ask the language model through the Gemini adapter of the `LanguageModel` port, with validated structured answers | C2 | 3 | ⬜ |
 | [3.4](./3.4.md) | Select the news: the scope of Ukraine, the excluding words judged by meaning, one topic and an importance for each item | C3 | 3 | ⬜ |
 | [3.5](./3.5.md) | Take each story once: deduplicate by link and by event, inside a run and across runs | C3 | 5 | ⬜ |

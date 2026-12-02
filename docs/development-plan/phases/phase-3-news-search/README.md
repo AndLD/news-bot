@@ -14,7 +14,7 @@ Search runs on the schedule that ask the web for news inside their time window, 
 | [3.3](./3.3.md) | Ask the language model through the Gemini adapter of the `LanguageModel` port, with validated structured answers | C2 | 3 | ✅ |
 | [3.4](./3.4.md) | Select the news: the scope of Ukraine, the excluding words judged by meaning, one topic and an importance for each item | C3 | 3 | ✅ |
 | [3.5](./3.5.md) | Take each story once: deduplicate by link and by event, inside a run and across runs | C3 | 5 | ✅ |
-| [3.6](./3.6.md) | Run a search: window, search, select, deduplicate, store the news items and record the run | C2 | 5 | ⬜ |
+| [3.6](./3.6.md) | Run a search: window, search, select, deduplicate, store the news items and record the run | C2 | 5 | ✅ |
 | [3.7](./3.7.md) | Start the search runs on the schedule in Kyiv time, one at a time | C2 | 2 | ⬜ |
 <!-- phase-tasks:end -->
 

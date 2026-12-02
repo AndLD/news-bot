@@ -1,0 +1,130 @@
+[← Design records](./README.md)
+
+# 0001 — How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers
+
+**Status:** accepted · **Date:** 2026-12-02 · **Deciders:** the orchestrator of flow 1 (accepts), the owner (reviews its digest)
+
+## Context
+
+A search run ([news search](../../../product/news-search.md)) turns the owner's search criteria into web searches inside its time window,
+keeps the items in scope that are not about an excluding topic, gives each one topic and an importance, and takes each story once, by link
+and by event, inside a run and across runs. Tasks 3.2–3.6 build it; they need the queries, the Tavily parameters, the Gemini model and the
+shape of its answers, the test of "the same event", and a budget per run. The limits:
+
+- **Tavily, free plan:** 1,000 credits a month; a `basic` search costs 1 credit, `advanced` 2; at most 20 results a request; 100 requests a
+  minute. Date filters `start_date` and `end_date` take whole days (`YYYY-MM-DD`); `topic: "news"` returns `published_date` (marked beta).
+  Read from the Tavily documentation (search endpoint, credits, rate limits) on 2026-12-02.
+- **Gemini, free tier:** Google does not publish the numbers; reports of AI Studio's rate-limit page in late 2026 give about 5 requests a
+  minute and **20 a day** for the Flash models, about 15 a minute and 500 a day for Flash-Lite, and none for Pro. The quotas change without
+  notice ([R2](../risk-register.md)), so the budget must hold under the tightest reading.
+- Two runs a day by default (about 62 a month). The post of each run uses the model too ([publishing](../../../product/publishing.md#writing-the-post)):
+  writing, the language check, and at most one correction and second check.
+- The criteria today have 8 topics, one of them in 2 parts: **9 placements** (`IncludedTopic`), each with its words.
+- What is in place: `normalizeLink`, `takeNewsItem` (a finite `importance`, higher is more important), and `NewsItemRepository.addNew` and
+  `publishedSince`.
+
+## Options
+
+**Queries**
+
+1. **One query for the whole criteria** — 1 credit a run; 20 results cannot cover 9 topics, and the words of all topics do not fit one query.
+2. **One query per placement** — 9 credits a run, about 560 a month; each topic gets its own 20 results.
+3. **Several queries per placement, a few words each** — the best recall; 25–40 credits a run, over the tier at two runs a day.
+
+**Model and calls**
+
+1. **One call per candidate** — simple prompts; 100+ requests a run, impossible on any free tier.
+2. **One call for everything** (select and deduplicate) — the fewest requests; mixes the use cases of 3.4 and 3.5 in one prompt and one
+   answer, and a malformed answer loses both.
+3. **One batched call per use case** — one call that selects all candidates (3.4), one that groups the selected ones by event, against the
+   stored items too (3.5): 2 requests a run plus at most one retry each.
+
+**Model line:** Flash (the better judgement; about 20 requests a day, which a day of 2 runs × (2 search + up to 4 post requests) = 12, with
+retries up to 20, would exhaust) or Flash-Lite (about 500 a day, room for retries and manual runs; weaker judgement).
+
+## Decision
+
+**Queries: option 2, one per placement.**
+
+- The query of a placement is `Україна: ` followed by its words, joined by `, `, cut at a whole word to at most 400 characters. The scope is
+  in the query; the excluding words are not, because they are judged by meaning, not by the words an item contains.
+- A run makes at most **12 searches**. Criteria with more placements than that fail the run at its start with a configuration error naming
+  the limit, so a growing list never spends past the tier unnoticed.
+
+**Tavily parameters** (adapter of 3.2): `POST /search` with `query`, `topic: "news"`, `search_depth: "basic"`, `max_results: 20`,
+`start_date` = the date (UTC) of the window's start, `end_date` = the date (UTC) of the window's end plus one day (whether the end date is
+inclusive is not documented), `include_answer: false`, `include_raw_content: false`. The day filter is coarse, so the adapter keeps only
+the results whose `published_date` is inside the window, and drops a result with no date or an unparsable one. A candidate carries the
+title, the link, the source (the host of the link), the content snippet (cut to 500 characters) and the published time, all from Tavily: the
+summary of a news item is the snippet and is never written by the model ([R4](../risk-register.md)).
+
+**Budget per run:** 9 credits (12 at most), about 560 a month at two runs a day, leaving more than 400 for runs after a failure, manual
+runs and growth ([R1](../risk-register.md)). A rate limit (HTTP 429) is retried with backoff, at most 3 tries; any other failure fails the
+run, which keeps its window.
+
+**Order of a run** (use case of 3.6): search every placement → normalize the links and drop the duplicates of the run and the links already
+in the store → select (one model call) → deduplicate by event (one model call) → store with `addNew`, which drops a link stored meanwhile.
+Links are matched deterministically before the model sees any item ([R5](../risk-register.md)); 3.5 adds the store lookup by normalized
+links that the second step needs. At most 180 candidates reach the model (9 × 20).
+
+**Model: option 3, one batched call per use case, on the Flash-Lite line.**
+
+- The model name is configuration (`GEMINI_MODEL`), default `gemini-flash-lite-latest`, the alias that follows the current Flash-Lite model,
+  so a retired model does not stop the bot ([R2](../risk-register.md)). The owner may pin a dated name, or switch to Flash when the labelled
+  fixture of 3.4, run against the real model, shows Flash-Lite misjudging and the daily quota allows it; 3.4 records that result.
+- Requests use the structured output of the Gen AI SDK (`responseMimeType: "application/json"` with a `responseSchema`), temperature 0;
+  every answer is still parsed by a zod schema. A malformed answer is retried once (3.3); a second malformed answer fails the run.
+- **Requests a day:** 2 runs × (2 search requests + up to 4 for the post) = 12, at most 20 with every retry; within the Flash-Lite quota by
+  far, and within the tightest Flash reading only without retries.
+- **Tokens:** 180 candidates × about 150 tokens plus the criteria: under 30,000 input tokens and about 5,000 output tokens for the
+  selection; well under the reported 250,000 tokens a minute.
+
+**Selection answer** (3.4). The request sends the scope, the placements (their ids and words), the excluding groups (their names and words),
+the rule that an item is excluded when it is *about* an excluding topic and kept when it only mentions one, and the candidates with a short
+reference each (`c1`, `c2`, … — never the link, so the model cannot alter it). The answer:
+
+```json
+{ "items": [ { "ref": "c1", "verdict": "keep", "topicId": "economy", "partId": null, "importance": 4 },
+             { "ref": "c2", "verdict": "excluded", "excludedGroup": "Обстріли та тривоги", "topicId": null, "partId": null, "importance": null },
+             { "ref": "c3", "verdict": "out_of_scope", "topicId": null, "partId": null, "importance": null } ] }
+```
+
+- `verdict` is `keep`, `excluded` or `out_of_scope`; a kept item has a placement of the criteria and an importance; an excluded one names its
+  group. The answer is malformed when a reference is unknown, repeated or missing, or a placement or group is not in the criteria.
+- **Importance** is an integer from 1 to 5: 5 changes the daily life or the money of most people in Ukraine now (a law in force, a new rate,
+  an outage schedule); 4 a national decision or a large aid package; 3 a national development without an immediate effect; 2 of one city
+  or one sector; 1 minor. Over the news limit, the post lists the highest importance first, ties by the newest publication.
+
+**The same event** (3.5). Two items report the same event when they describe the same happening: the same actors, the same action and the
+same occasion, whatever the source, the language or the wording. A later step of a story (a bill adopted after it was submitted, a second
+aid package) is a new event; an article that adds commentary or details to a happening already reported is the same event. The request sends
+the kept candidates (references `n1`, `n2`, …) and the stored items published in the **72 hours** before the window's start up to its end
+(references by stored id: the look-back limit three times over, the retention period by default), each by title and the first 200
+characters of its summary. The answer:
+
+```json
+{ "events": [ { "refs": ["n1", "n4"], "storedId": null }, { "refs": ["n2"], "storedId": "6750…" } ] }
+```
+
+- Every new reference is in exactly one event; `storedId` names the stored item of the same event, or is null. Malformed otherwise.
+- An event with a stored item takes nothing: the story is already in the store. Otherwise the event becomes one news item: the one of the
+  highest importance, ties by the earliest publication.
+- No call when nothing was kept; the call still runs with no stored items, for the duplicates inside the run.
+
+## Consequences
+
+- 3.2 builds the Tavily request and the window filter above; 3.3 the Gemini client, `GEMINI_MODEL` and the structured requests; 3.4 and 3.5
+  the two prompts and answer schemas, each in the one prompts module; 3.6 the order of a run and the limit of 12 searches. 6.4 measures the
+  real credits and requests of a day against this budget.
+- Easier: the budget of a run is fixed and countable (9 credits, 2 requests), and the model never sees or writes a link or a summary.
+- Harder: the recall of one query per topic is limited to its 20 newest matches, and Tavily's news index may favour English sources. If the
+  acceptance run shows missing topics, a later record may split a placement into more queries within the remaining credits.
+- Risks left: the free tiers change ([R1](../risk-register.md), [R2](../risk-register.md)); the model judges wrongly ([R3](../risk-register.md)),
+  checked by the fixture of 3.4; an event merged wrongly or missed ([R5](../risk-register.md)), tested by 3.5. `published_date` is beta: when
+  Tavily stops returning it, every result is dropped and the run takes nothing, which the run's counts make visible.
+
+## Cited by
+
+Tasks [3.2](../../phases/phase-3-news-search/3.2.md), [3.3](../../phases/phase-3-news-search/3.3.md),
+[3.4](../../phases/phase-3-news-search/3.4.md), [3.5](../../phases/phase-3-news-search/3.5.md),
+[3.6](../../phases/phase-3-news-search/3.6.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).

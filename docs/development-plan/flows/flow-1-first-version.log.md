@@ -65,3 +65,35 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 18:01 — step 1 started
 - **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
 - **Usage before:** 5-hour 40% (resets 2026-12-02T16:20:00Z) · weekly 6% (resets 2026-12-08T07:00:00Z)
+
+### 2026-12-02 19:04 — step 1 worker ended: partial (1.1–1.7 done, as split)
+- **Usage after:** 5-hour 9% (resets 2026-12-02T21:19:59Z, the window reset during the worker) · weekly 9% (resets 2026-12-08T06:59:59Z) · **Measured:** about 3% of the weekly window for 17 SP, within the estimate · **Pull requests merged:** #8–#14 · **Ids done:** 1.1–1.7
+- **Report:** deviations: `packages/bot` joined `coveragePackages` in 1.5, not 1.3 ([1.3.log.md](../phases/phase-1-project-scaffolding/1.3.log.md)); the node-ts CI layout cannot name `packages/bot`, so a hand-written `bot` job holds the coverage gate ([1.5.log.md](../phases/phase-1-project-scaffolding/1.5.log.md)); no report filed; next 1.8 on Opus. Worker context 28%.
+
+### 2026-12-02 19:05 — decision D1: the production MongoDB version and the driver
+- **Options:** MongoDB 8.0 (the Atlas free tier) or another the owner names; driver 6.22 now, or 7.x with a Jest workaround
+- **Own analysis** (written after the worker's recommendations were seen with the report): 8.0 and driver 6.22; both are one constant or one dependency to move later, and 7.9's handshake fails in Jest's sandbox
+- **Worker's recommendation:** the same
+- **Choice:** MongoDB 8.0, driver 6.22 · **Decided by:** orchestrator
+
+### 2026-12-02 19:05 — decision D0: TypeScript 6.0, not 7
+- **Options:** 6.0; 7
+- **Own analysis** (written after the worker's recommendations were seen with the report): 6.0, since typescript-eslint and ts-jest do not accept 7
+- **Worker's recommendation:** the same
+- **Choice:** 6.0 · **Decided by:** orchestrator
+
+### 2026-12-02 19:06 — decision D2: a framework defect, packages under a folder break the CI shard names and the local gate's `packageOf`
+- **Options:** record it now for the update-framework procedure; leave it to the owner's review
+- **Own analysis** (written after the worker's recommendations were seen with the report): leave it to the owner's review: the hand-written `bot` job works around it for this flow, and a framework report is outside step 1's scope
+- **Worker's recommendation:** file a framework defect (details in 1.5.log.md)
+- **Choice:** listed in the digest for the owner · **Decided by:** orchestrator; the worker's point holds, but filing it is not this step's work
+
+### 2026-12-02 19:07 — decision D0: gate the rest of step 1 by its remaining SP
+- **Options:** wait for the reset at 2026-12-02T21:19:59Z (the gate's WAIT for the whole step, 64.8%); start the remaining 19 SP (about 34%) now
+- **Own analysis** (written before the worker's recommendation was read): start now: 9% + 34% stays well under 85%; the gate measures the whole step, of which 17 SP are done
+- **Worker's recommendation:** —
+- **Choice:** start now · **Decided by:** orchestrator
+
+### 2026-12-02 19:07 — step 1 continued
+- **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
+- **Usage before:** 5-hour 9% (resets 2026-12-02T21:19:59Z) · weekly 9% (resets 2026-12-08T06:59:59Z)

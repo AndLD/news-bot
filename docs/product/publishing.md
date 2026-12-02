@@ -20,7 +20,7 @@ How the news items of a search run become one post on the social networks, and h
   and Kryvyi Rih, split into cities and their councils, and systemic changes.
 - Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this
   run is left out.
-- One post lists at most the **news limit**, configurable and 10 by default. When a run takes more news items than that, the most important
+- One post lists at most the **news limit**, configurable and 30 by default. When a run takes more news items than that, the most important
   ones are listed, and the others are not and stay in news-bot's store as skipped.
 
 ## Writing the post
@@ -37,7 +37,9 @@ How the news items of a search run become one post on the social networks, and h
   every configured channel.
 - The first version publishes to **Telegram** only. Instagram, Facebook, Threads and X follow in later versions, each on its own (see the
   [versions](./README.md#versions-of-the-product)).
-- Each post keeps, for each channel, the id the network gave it there, so that the post can be found and deleted on every network later.
+- A post too long for one message on a network is published there as several messages in a row, split between news items, never inside one.
+- Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
+  it, on every network later.
 
 ## Deletion after the retention period
 

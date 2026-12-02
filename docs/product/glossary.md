@@ -12,7 +12,7 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 | **channel** | `Channel` | group | a group or a channel on a social network that news-bot publishes to |
 | **news** | – | – | news about Ukraine, international news that concerns Ukraine included |
 | **look-back limit** | `lookBackLimit` | – | the longest time window a search run may have; 24 hours by default |
-| **news limit** | `newsLimit` | – | the most news items one post lists; 10 by default |
+| **news limit** | `newsLimit` | – | the most news items one post lists; 30 by default |
 | **news item** | `NewsItem` | – | one piece of news that a search run found and took |
 | **post** | `Post` | digest, publication | the one message a search run publishes to every channel: its news items grouped by topic, written by the template |
 | **post id** | `postId` | – | the id of a post in news-bot's own store, which an administrator uses to name it |

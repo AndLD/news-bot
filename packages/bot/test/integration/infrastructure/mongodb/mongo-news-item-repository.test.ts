@@ -27,6 +27,15 @@ describe('MongoNewsItemRepository', () => {
     expect(await repository.ofRun('run-2')).toEqual([items[2]])
   })
 
+  it('tells which normalized links a stored item has', async () => {
+    await repository.addNew([aNewsItem({ id: 'a', link: 'https://www.example.com/story/?utm_source=x' })])
+
+    expect(await repository.storedLinks(['example.com/story', 'example.com/other'])).toEqual(
+      new Set(['example.com/story'])
+    )
+    expect(await repository.storedLinks([])).toEqual(new Set())
+  })
+
   it('keeps the normalized link unique, across runs and inside a batch', async () => {
     await repository.addNew([aNewsItem({ id: 'a', link: 'https://example.com/story' })])
     const again = aNewsItem({ id: 'b', runId: 'run-2', link: 'http://www.example.com/story/?utm_source=x' })

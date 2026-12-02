@@ -46,7 +46,8 @@ describe('loadConfig', () => {
       files: {
         searchCriteria: 'config/search-criteria.json',
         topics: 'config/topics.json',
-        postTemplate: 'config/post-template.json'
+        postTemplate: 'config/post-template.json',
+        languageRules: 'config/language-rules.json'
       },
       logLevel: 'info'
     })

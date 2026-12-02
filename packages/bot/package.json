@@ -1,0 +1,19 @@
+{
+  "name": "@news-bot/bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The process of news-bot: the scheduled search runs, the publisher, the retention job and the admin bot",
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.3"
+  }
+}

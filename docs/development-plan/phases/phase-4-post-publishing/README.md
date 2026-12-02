@@ -2,7 +2,7 @@
 
 # Phase 4 — Post and Telegram publishing (22 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 Every search run that takes news items makes one post: a digest by topic within the news limit, written by the template in checked Ukrainian, and published to every Telegram channel with each message id kept ([publishing: the post](../../../product/publishing.md#the-post), [publishing: topics](../../../product/publishing.md#topics), [publishing: writing the post](../../../product/publishing.md#writing-the-post), [publishing: channels and networks](../../../product/publishing.md#channels-and-networks)).
 

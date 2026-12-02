@@ -14,6 +14,9 @@ service. They hold no key, no token and no personal data.
 | `tavily/search-run.json`                           | Tavily, `POST /search`, five Ukrainian news results of 1 December 2026 for the spec of a scheduled run (task 3.8) |
 | `gemini/generate-content-run-selection.json`       | Gemini, the selection of those five: two kept in economy (one event), one excluded, one out of scope, one kept    |
 | `gemini/generate-content-run-events.json`          | Gemini, the grouping of the three kept by event: the first two are one event                                      |
+| `gemini/generate-content-run-language-ok.json`      | Gemini, the language check of the two texts of that run's post: no problem (task 4.6)                              |
+| `gemini/generate-content-run-language-wrong.json`   | Gemini, the same check: a problem in the first text whose correction is still wrong                                |
+| `templates/post-template-media.json`                | no service: a post template with a photo, for the spec of a scheduled digest                                       |
 | `selection/labelled-candidates.json`               | no service: candidates written by hand with the verdict a reader expects (task 3.4)                               |
 
 The two files were written in the shape of the public API references, with example values, when the end-to-end harness was built (task 1.8),

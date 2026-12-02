@@ -1,4 +1,4 @@
-import { composeDigest } from '../../../src/domain/digest'
+import { composeDigest, withItems } from '../../../src/domain/digest'
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import type { Topic } from '../../../src/domain/topic'
 import { aNewsItem } from '../../support/builders/news-item'
@@ -99,5 +99,28 @@ describe('composeDigest', () => {
 
   it.each([0, -1, 2.5, Number.NaN])('refuses the news limit %p', (limit) => {
     expect(() => composeDigest([aNewsItem()], topics, limit)).toThrow(/the news limit must be a whole number/)
+  })
+})
+
+describe('withItems', () => {
+  it('replaces the items by the ones of the same id in every place, keeping the grouping, the order and the skipped', () => {
+    const digest = composeDigest(
+      [
+        aNewsItem({ id: 'a', importance: 5 }),
+        aNewsItem({ id: 'b', importance: 4 }),
+        aNewsItem({ id: 'c', importance: 1 })
+      ],
+      topics,
+      2
+    )
+    if (digest === undefined) {
+      throw new Error('no digest')
+    }
+
+    const corrected = withItems(digest, [aNewsItem({ id: 'b', title: 'Виправлено' })])
+
+    expect(corrected.listed.map((item) => item.title)).toEqual(['Новина a', 'Виправлено'])
+    expect(corrected.sections[0]?.items.map((item) => item.title)).toEqual(['Новина a', 'Виправлено'])
+    expect(corrected.skipped).toEqual(digest.skipped)
   })
 })

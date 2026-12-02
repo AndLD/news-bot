@@ -48,7 +48,7 @@ const command = (userId: number, text: string): Parameters<ReturnType<typeof cre
     from: { id: userId, is_bot: false, first_name: 'Person' },
     chat: { id: userId, type: 'private', first_name: 'Person' },
     text,
-    entities: [{ type: 'bot_command', offset: 0, length: text.length }]
+    entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0]?.length ?? 0 }]
   }
 })
 

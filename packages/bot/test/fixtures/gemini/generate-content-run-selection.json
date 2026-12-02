@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"items\":[{\"ref\":\"c1\",\"verdict\":\"keep\",\"topicId\":\"economy\",\"partId\":null,\"importance\":4,\"excludedGroup\":null},{\"ref\":\"c2\",\"verdict\":\"keep\",\"topicId\":\"economy\",\"partId\":null,\"importance\":3,\"excludedGroup\":null},{\"ref\":\"c3\",\"verdict\":\"excluded\",\"topicId\":null,\"partId\":null,\"importance\":null,\"excludedGroup\":\"Обстріли та тривоги\"},{\"ref\":\"c4\",\"verdict\":\"out_of_scope\",\"topicId\":null,\"partId\":null,\"importance\":null,\"excludedGroup\":null},{\"ref\":\"c5\",\"verdict\":\"keep\",\"topicId\":\"mobilisation\",\"partId\":null,\"importance\":5,\"excludedGroup\":null}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 900,
+    "candidatesTokenCount": 150,
+    "totalTokenCount": 1050
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

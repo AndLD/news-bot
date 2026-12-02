@@ -3,7 +3,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { MongoClient } from 'mongodb'
+
 import { run, startApplication, type HostProcess } from '../../src/main'
+import { connectionString, workerDatabaseName } from './support/test-database'
 import { LogLines } from '../support/log-lines'
 import { TelegramMethod, TelegramStub } from '../support/stubs/telegram-stub'
 import { validEnvironment } from '../support/valid-environment'
@@ -23,7 +26,10 @@ describe('the composition root against the stub Telegram', () => {
 
   beforeAll(async () => {
     await telegram.start()
-    environment = { ...validEnvironment, TELEGRAM_API_URL: telegram.url }
+    const uri = new URL(connectionString())
+    uri.pathname = `/${workerDatabaseName()}`
+    uri.searchParams.set('directConnection', 'true')
+    environment = { ...validEnvironment, TELEGRAM_API_URL: telegram.url, MONGODB_URI: uri.toString() }
   })
   afterEach(() => {
     telegram.clearRequests()
@@ -40,7 +46,7 @@ describe('the composition root against the stub Telegram', () => {
 
   it('starts the admin bot polling for updates, reads a queued update and stops once', async () => {
     const out = new LogLines()
-    const application = startApplication(environment, out)
+    const application = await startApplication(environment, out)
     await telegram.waitForCall((call) => call.token === ADMIN_TOKEN && call.method === TelegramMethod.GetUpdates)
 
     const updateId = telegram.queueUpdate(ADMIN_TOKEN, { message: { message_id: 1, chat: { id: 1, type: 'private' } } })
@@ -53,10 +59,23 @@ describe('the composition root against the stub Telegram', () => {
     expect(out.text.join('')).not.toContain(validEnvironment['PUBLISHER_BOT_TOKEN'])
   })
 
+  it('connects the store, prepares its indexes and closes it on stop', async () => {
+    const application = await startApplication(environment, new LogLines())
+    const db = new MongoClient(environment['MONGODB_URI'] ?? '', { directConnection: true })
+    try {
+      const indexes = await db.db().collection('search_runs').indexes()
+      expect(indexes.map((index) => index.name)).toContain('unique_id')
+      expect(await db.db().collection('news_items').indexes()).not.toHaveLength(1)
+    } finally {
+      await db.close()
+      await application.stop()
+    }
+  })
+
   it.each(['SIGTERM', 'SIGINT'])('stops cleanly on %s', async (signal) => {
     const out = new LogLines()
     const host = new FakeHost(environment)
-    expect(run(host, out)).toBeDefined()
+    expect(await run(host, out)).toBeDefined()
     await telegram.waitForCall((call) => call.method === TelegramMethod.GetUpdates)
 
     const exited = new Promise<void>((resolve) => {
@@ -77,7 +96,7 @@ describe('the composition root against the stub Telegram', () => {
   it('logs an error when Telegram refuses the admin bot, and still stops', async () => {
     telegram.failNext(TelegramMethod.GetMe, { error_code: 401, description: 'Unauthorized' })
     const out = new LogLines()
-    const application = startApplication(environment, out)
+    const application = await startApplication(environment, out)
     await telegram.waitForCall((call) => call.method === TelegramMethod.GetMe)
     await new Promise((resolve) => setTimeout(resolve, 50))
 
@@ -87,12 +106,12 @@ describe('the composition root against the stub Telegram', () => {
     expect(out.text.join('')).not.toContain(ADMIN_TOKEN)
   })
 
-  it('ends with exit code 1 and names the file and the field when an owner-edited file is invalid', () => {
+  it('ends with exit code 1 and names the file and the field when an owner-edited file is invalid', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'news-bot-')), 'topics.json')
     writeFileSync(file, JSON.stringify({ topics: [{ id: 'economy', name: '' }] }))
     const out = new LogLines()
     const host = new FakeHost({ ...environment, TOPICS_FILE: file })
-    expect(run(host, out)).toBeUndefined()
+    expect(await run(host, out)).toBeUndefined()
     expect(host.exitCode).toBe(1)
     expect(out.lines[0]).toMatchObject({ level: 60, msg: 'the process could not start' })
     expect(out.text.join('')).toContain(`${file}: topics.0.name: must not be empty`)

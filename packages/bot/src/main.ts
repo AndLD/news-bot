@@ -3,12 +3,26 @@
 import { resolve } from 'node:path'
 
 import { Bot } from 'grammy'
+import { MongoClient } from 'mongodb'
 import type { DestinationStream } from 'pino'
 
+import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
+import { DropKnownLinks } from './application/deduplication/drop-known-links'
+import { RunSearch } from './application/search/run-search'
+import { SelectNews } from './application/selection/select-news'
+import { RunOutcome } from './domain/run-outcome'
+import type { FinishedSearchRun } from './domain/search-run'
 import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
+import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
+import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
+import { RandomIdGenerator } from './infrastructure/random-id-generator'
+import { SystemClock } from './infrastructure/system-clock'
+import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
+import { SearchSchedule } from './interfaces/scheduling/search-schedule'
 
 /** The running process: `stop` ends what it started and may be called more than once. */
 export interface Application {
@@ -29,20 +43,59 @@ const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
 const PACKAGE_ROOT = resolve(__dirname, '..')
 
 /**
- * Reads the configuration and the files the owner edits, and starts the process; throws a `ConfigError` when the environment is invalid
- * and an `OwnerFileError` when a file is.
+ * Reads the configuration and the files the owner edits, connects the store and starts the process; throws a `ConfigError` when the
+ * environment is invalid, an `OwnerFileError` when a file is, and the error of the MongoDB driver when the store cannot be reached or prepared.
  */
-export function startApplication(
+export async function startApplication(
   environment: Readonly<Record<string, string | undefined>>,
   destination?: DestinationStream
-): Application {
+): Promise<Application> {
   const config = loadConfig(environment)
   const ownerFiles = loadOwnerFiles(config.files, readTextFrom(PACKAGE_ROOT))
   const logger = createLogger(config.logLevel, destination)
-  logger.info(
-    { channels: config.telegram.channels.length, schedule: config.search.schedule, topics: ownerFiles.topics.length },
-    'started'
-  )
+
+  const client = await MongoClient.connect(config.mongodb.uri)
+  const db = client.db()
+  const items = new MongoNewsItemRepository(db)
+  const runs = new MongoSearchRunRepository(db)
+  try {
+    await Promise.all([items.ensureIndexes(), runs.ensureIndexes()])
+  } catch (error) {
+    await client.close()
+    throw error
+  }
+
+  const model = new GeminiLanguageModel({
+    apiKey: config.gemini.apiKey,
+    apiUrl: config.gemini.apiUrl,
+    model: config.gemini.model
+  })
+  const runSearch = new RunSearch({
+    searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }),
+    selectNews: new SelectNews(model),
+    dropKnownLinks: new DropKnownLinks(items),
+    deduplicateEvents: new DeduplicateEvents(model, items),
+    items,
+    runs,
+    clock: new SystemClock(),
+    ids: new RandomIdGenerator(),
+    criteria: ownerFiles.criteria,
+    lookBackHours: config.search.lookBackHours
+  })
+  const schedule = new SearchSchedule({
+    times: config.search.schedule,
+    log: logger,
+    job: {
+      run: async (): Promise<FinishedSearchRun> => {
+        const finished = await runSearch.run()
+        if (finished.outcome === RunOutcome.Failed) {
+          logger.error({ runId: finished.id, error: finished.error }, 'a search run failed')
+        }
+        return finished
+      }
+    }
+  })
+  schedule.start()
 
   // The admin bot reads its updates by long polling (stack §1); its commands come with the admin bot's tasks, until then it reads and drops them
   const adminBot = new Bot(config.telegram.adminToken, { client: { apiRoot: config.telegram.apiUrl } })
@@ -60,12 +113,18 @@ export function startApplication(
     })
 
   const stop = async (): Promise<void> => {
+    await schedule.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')
     })
     await polling
+    await client.close()
     logger.info('stopped')
   }
+  logger.info(
+    { channels: config.telegram.channels.length, schedule: config.search.schedule, topics: ownerFiles.topics.length },
+    'started'
+  )
   return {
     logger,
     stop: (): Promise<void> => (stopped ??= stop())
@@ -73,10 +132,10 @@ export function startApplication(
 }
 
 /** Starts the process and stops it on SIGTERM or SIGINT; an invalid configuration is logged and ends the process with exit code 1. */
-export function run(host: HostProcess, destination?: DestinationStream): Application | undefined {
+export async function run(host: HostProcess, destination?: DestinationStream): Promise<Application | undefined> {
   let application: Application
   try {
-    application = startApplication(host.env, destination)
+    application = await startApplication(host.env, destination)
   } catch (error) {
     createLogger(LogLevel.Info, destination).fatal({ err: error }, 'the process could not start')
     host.exitCode = 1
@@ -94,5 +153,5 @@ export function run(host: HostProcess, destination?: DestinationStream): Applica
 }
 
 if (require.main === module) {
-  run(process)
+  void run(process)
 }

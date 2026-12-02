@@ -1,0 +1,68 @@
+import { DomainRuleViolation } from './domain-rule-violation'
+import type { NewsItem } from './news-item'
+import type { Topic, TopicPart } from './topic'
+import { resolvePlacement } from './topic-placement'
+
+/** The news items of one part of a topic shown in parts, most important first. */
+export interface DigestPart {
+  readonly part: TopicPart
+  readonly items: readonly NewsItem[]
+}
+
+/**
+ * One topic of a digest with its listed news items, most important first. A topic without parts holds its items in `items` and no `parts`;
+ * a topic shown in parts holds them in `parts`, in the order of the list, and `items` is empty.
+ */
+export interface DigestSection {
+  readonly topic: Topic
+  readonly items: readonly NewsItem[]
+  readonly parts: readonly DigestPart[]
+}
+
+/** What a run's post lists: its topics in the order of the list, the items it lists in the order it shows them, and the items over the news limit. */
+export interface Digest {
+  readonly sections: readonly DigestSection[]
+  readonly listed: readonly NewsItem[]
+  readonly skipped: readonly NewsItem[]
+}
+
+/**
+ * The digest of a run's news items ([publishing: the post, topics](../../../../docs/product/publishing.md#topics)): the most important items up
+ * to the news limit are listed (on a tie, the earlier item of the run), grouped by topic in the order of the list, a topic or part with no
+ * listed item left out; the others are skipped. A run with no item makes no post: `undefined`.
+ */
+export function composeDigest(
+  items: readonly NewsItem[],
+  topics: readonly Topic[],
+  newsLimit: number
+): Digest | undefined {
+  if (!Number.isInteger(newsLimit) || newsLimit < 1) {
+    throw new DomainRuleViolation(`the news limit must be a whole number of at least 1, not ${String(newsLimit)}`)
+  }
+  if (items.length === 0) {
+    return undefined
+  }
+  const placed = items.map((item) => ({ item, ...resolvePlacement(item.placement, topics) }))
+  const byImportance = [...placed].sort((a, b) => b.item.importance - a.item.importance)
+  const kept = new Set(byImportance.slice(0, newsLimit).map((entry) => entry.item))
+  const listedOf = (topic: Topic, part?: TopicPart): NewsItem[] =>
+    byImportance
+      .filter((entry) => kept.has(entry.item) && entry.topic === topic && entry.part === part)
+      .map((entry) => entry.item)
+
+  const sections = topics
+    .map((topic): DigestSection => {
+      if (topic.parts.length === 0) {
+        return { topic, items: listedOf(topic), parts: [] }
+      }
+      const parts = topic.parts
+        .map((part) => ({ part, items: listedOf(topic, part) }))
+        .filter((entry) => entry.items.length > 0)
+      return { topic, items: [], parts }
+    })
+    .filter((section) => section.items.length > 0 || section.parts.length > 0)
+
+  const listed = sections.flatMap((section) => [...section.items, ...section.parts.flatMap((entry) => entry.items)])
+  const skipped = byImportance.filter((entry) => !kept.has(entry.item)).map((entry) => entry.item)
+  return { sections, listed, skipped }
+}

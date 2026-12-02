@@ -20,7 +20,7 @@ is updated in the change that starts or finishes it.
 | 1 | Project scaffolding | 22 | C1–C3 | ✅ Done |
 | 2 | Domain model and the store | 14 | C2 | ✅ Done |
 | 3 | News search | 26 | C2–C3 | ✅ Done |
-| 4 | Post and Telegram publishing | 20 | C1–C3 | ⬜ Not started |
+| 4 | Post and Telegram publishing | 20 | C1–C3 | 🟡 In progress |
 | 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
 | 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
 |  | **Total of Phases 1–6** | **111** | | |

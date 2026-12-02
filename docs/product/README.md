@@ -6,11 +6,27 @@ What news-bot is and does, written as decisions that hold however it is built. T
 plan task and no source path (the documentation check holds that), and it shows no build status. The plan tracks what is built, the engineering
 documents say how, and this folder says what and why.
 
+news-bot finds fresh **news** about Ukraine on a **schedule**, selects it by the **search criteria**, writes each item as a **post** in Ukrainian
+by a **template**, publishes it to the **channels** of the social networks, and deletes it from them once it is older than the **retention
+period**. An **administrator** reads statistics and takes a post down through a separate **admin bot**.
+
+The owner's original requirements, in their own words, are in the [project requirements](../project-requirements/project-requirements.txt) and
+the [news search criteria](../project-requirements/news-search-criteria.txt); this folder is their decided form.
+
 | Document | What it holds |
 | -------- | ------------- |
+| [News search](./news-search.md) | the search run, its schedule and time window, the search criteria, and how a news item is never taken twice |
+| [Publishing](./publishing.md) | the post, its template and language rules, the channels and networks, and the deletion after the retention period |
+| [Administration](./administration.md) | the admin bot: statistics, and taking a post down from every network |
 | [Glossary](./glossary.md) | one row per concept: the term, its name in code, its aliases, its definition |
 | [Open questions](./open-questions.md) | the register of what is undecided; a question is cited as `Q<n>` (its number) where it matters |
 | [Backlog](./backlog.md) | ideas and wishes that no plan holds yet |
+
+## Versions of the product
+
+- **First version:** the news search, publishing to Telegram channels only, the deletion after the retention period, and the admin bot. Every
+  external service the first version uses must be free of charge.
+- **Later versions,** one network at a time: Instagram, Facebook, Threads, X. Video for YouTube and TikTok is in the [backlog](./backlog.md).
 
 ## Writing the specification
 

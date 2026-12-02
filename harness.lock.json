@@ -319,18 +319,18 @@
     "AGENTS.md#git-rules": "e07a109ef86de27c860ef6867f1ae3fa87e0a6afbd0514975859044c3ad101df",
     ".claude/skills/change-plan/SKILL.md": "3d768f6e1abeb357416fb3d4d26152ae4920acd17679e34df333f6a9b8c5729b",
     ".claude/skills/code-review/SKILL.md": "c4349b680ad16183496373306f552b50dcadaf3a76f7a5177165dc511988c2a9",
-    ".claude/skills/end-session/SKILL.md": "b754b37c1be4de3c025f04d5fb44eec5cbb36447407f63567115abde90a08322",
+    ".claude/skills/end-session/SKILL.md": "e5f86c93614a929d7eebf3f93349ef79dadc395fdc15551cc6b18c0c0ef22a0a",
     ".claude/skills/finish-phase/SKILL.md": "f3eda68cb0531ae238c24ba72140b1a44d3c27822f636246af82b99a3b922f27",
     ".claude/skills/harness-review/SKILL.md": "10bdc29a6cb4b18a6c804bf40eb38056f57ad32ffd40284c2020ceb1fca2f4c4",
     ".claude/skills/new-adapter/SKILL.md": "59c45440c88897a90b3dcc5cdd59b6cd4143dd3b1d2853b64e80b655994ef81b",
-    ".claude/skills/open-pull-request/SKILL.md": "92687c1b27f2dec7eee97fc3da344efedb6ea0e020f33b7791963e7cff61b33d",
-    ".claude/skills/release/SKILL.md": "d3011d4e7699a0e00b2133449833440a7116955750d5015fb0163877a11897c5",
+    ".claude/skills/open-pull-request/SKILL.md": "93646ffb32f47c1fd9774d0dedcaf5b74d823038052438ae3eb8fb5b34ef0100",
+    ".claude/skills/release/SKILL.md": "d98d27c35ad761f02fcb368b30c8b0bceb10db98590c93a1a97a758a762ba774",
     ".claude/skills/run-flow/SKILL.md": "ae61f6fa154b2660c9e813a2a67cdf37a47cc85422074f87e9cd3d7f53c6fb69",
     ".claude/skills/security-review/SKILL.md": "90aa84272685c195f6a03115dc8af075de4f692adb09b91be09077de1982182e",
     ".claude/skills/start-task/SKILL.md": "d9f2384cffcad786bd8b54ae36b814bf9b513da13c0a80e089f4dc23d83e83bc",
-    ".claude/skills/update-framework/SKILL.md": "018c80fa89d9610e1f88854d215a13592454e974014f88ab864a13d10eaccd14"
+    ".claude/skills/update-framework/SKILL.md": "16442f8f63fa35be9eb3667d539a80c716aace6993d1ae031f18b7cede39142f"
   },
-  "profile": "9dc28c5eebb1931fb4e9e50b733635852684bb71de968d757feec1a996079466",
+  "profile": "33e5432a062cbe7376b4baa0ba35256d29fd7fe645ca6a1092a931ffa1dbd54b",
   "overrides": [],
   "seen": {
     "0.6.0": "d5ccb49a71e34846d4fae5e521a7d805819a3697"

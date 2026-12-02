@@ -70,7 +70,7 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
 
 | Kind | Runner | Where | What it uses |
 | ---- | ------ | ----- | ------------ |
-| Unit | Jest (ts-jest), with Istanbul coverage | packages/bot/test/unit/ | hand-written fakes of the ports and a fixed `Clock`; no I/O |
+| Unit | Jest (ts-jest), with Istanbul coverage | `packages/bot/test/unit/` | hand-written fakes of the ports and a fixed `Clock`; no I/O |
 | Integration | Jest | packages/bot/test/integration/ | MongoDB of the production version in a container (Testcontainers), one database per test worker, emptied between tests; the adapters of Tavily, Gemini and Telegram against local stub HTTP servers that replay recorded answers |
 | End-to-end | Jest, the project's `e2e` command | packages/bot/test/e2e/ | the built process started as in production, against the MongoDB container and stub servers of the Telegram Bot API, Tavily and Gemini, with a seeded clock; a spec drives the admin bot by sending updates and reads what the stub Telegram received |
 

@@ -10,7 +10,8 @@ How a news item becomes a post on the social networks, and how the post leaves t
   its own **post id**, whatever happens to it on the networks.
 - A post is written **strictly in Ukrainian**, and its language and spelling are checked before it is published. A post that fails the check is
   corrected once and checked again; if it fails again, it is not published, and it stays in news-bot's store as rejected, with the reason.
-- How many posts one search run may publish at most is undecided (Q8).
+- One search run publishes at most the **post limit**, configurable and 10 by default. When a run takes more news items than that, the most
+  important ones are published, and the others are not published and stay in news-bot's store as skipped.
 - The post is written by the **template**: a description the owner edits (for example a JSON file) that sets the text and its formatting
   (bold, italics, links) and the media of the post (a photo or a video). The template, like the language rules, is configurable without a
   change of the product.

@@ -1,6 +1,7 @@
 import { LanguageModelFailed } from '../../../../src/application/errors/language-model-failed'
 import { CheckPostLanguage } from '../../../../src/application/language/check-post-language'
 import type { PostRepository } from '../../../../src/application/ports/post-repository'
+import type { LanguageRules } from '../../../../src/domain/language-rules'
 import { LanguageVerdict } from '../../../../src/domain/language-verdict'
 import type { Post } from '../../../../src/domain/post'
 import { composePost } from '../../../../src/domain/post'
@@ -45,12 +46,13 @@ class RecordingPosts implements PostRepository {
   }
 }
 
+const rules: LanguageRules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: ['Latin names are fine.'] }
 const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
 
 function setUp(): { model: FakeLanguageModel; posts: RecordingPosts; check: CheckPostLanguage } {
   const model = new FakeLanguageModel()
   const posts = new RecordingPosts()
-  return { model, posts, check: new CheckPostLanguage(model, posts, { now: () => now }) }
+  return { model, posts, check: new CheckPostLanguage(model, posts, { now: () => now }, rules) }
 }
 
 describe('CheckPostLanguage', () => {

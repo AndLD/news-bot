@@ -3,7 +3,12 @@ import { TextStyle } from '../../../../src/domain/text-style'
 import { loadOwnerFiles, type ReadText } from '../../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../../src/infrastructure/owner-files/owner-file-error'
 
-const files = { searchCriteria: 'criteria.json', topics: 'topics.json', postTemplate: 'template.json' }
+const files = {
+  searchCriteria: 'criteria.json',
+  topics: 'topics.json',
+  postTemplate: 'template.json',
+  languageRules: 'rules.json'
+}
 
 const valid: Record<string, unknown> = {
   'topics.json': {
@@ -20,6 +25,7 @@ const valid: Record<string, unknown> = {
     ],
     exclude: [{ group: 'Обстріли', words: ['обстріл'] }]
   },
+  'rules.json': { nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] },
   'template.json': {
     header: { text: 'Новини за {date}', style: 'bold' },
     topic: { text: '{name}', style: 'bold' },
@@ -56,7 +62,7 @@ function failure(changes: Record<string, unknown>): OwnerFileError {
 const template = valid['template.json'] as Record<string, unknown>
 
 describe('loadOwnerFiles', () => {
-  it('loads the three files, with the parts of a topic defaulting to none', () => {
+  it('loads the four files, with the parts of a topic defaulting to none', () => {
     const loaded = loadOwnerFiles(files, reader())
     expect(loaded.topics.map((topic) => [topic.id, topic.parts.length])).toEqual([
       ['economy', 0],
@@ -66,6 +72,27 @@ describe('loadOwnerFiles', () => {
     expect(loaded.template.header.style).toBe(TextStyle.Bold)
     expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
     expect(loaded.template.footer).toBeUndefined()
+    expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
+  })
+
+  it('lets the notes of the language rules be left out', () => {
+    const loaded = loadOwnerFiles(files, reader({ 'rules.json': { nonUkrainianLetters: ['ъ'] } }))
+    expect(loaded.languageRules.notes).toEqual([])
+  })
+
+  it.each([
+    ['no letters', { nonUkrainianLetters: [] }, 'nonUkrainianLetters', 'at least one letter'],
+    ['a word for a letter', { nonUkrainianLetters: ['ыо'] }, 'nonUkrainianLetters.0', 'one letter'],
+    ['an empty note', { nonUkrainianLetters: ['ы'], notes: [' '] }, 'notes.0', 'must not be empty'],
+    ['a misspelt field', { nonUkrainianLetters: ['ы'], note: [] }, '', 'note']
+  ])('names the field of %s in the language rules', (_case, content, field, problem) => {
+    const error = failure({ 'rules.json': content })
+    expect(error).toMatchObject({ file: 'rules.json', field })
+    expect(error.message).toContain(problem)
+  })
+
+  it('names a language rules file that is missing', () => {
+    expect(failure({ 'rules.json': undefined }).message).toBe('rules.json: cannot be read (ENOENT)')
   })
 
   it('names a file that cannot be read', () => {

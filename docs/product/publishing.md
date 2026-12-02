@@ -37,7 +37,10 @@ How the news items of a search run become one post on the social networks, and h
   every configured channel.
 - The first version publishes to **Telegram** only. Instagram, Facebook, Threads and X follow in later versions, each on its own (see the
   [versions](./README.md#versions-of-the-product)).
-- A post too long for one message on a network is published there as several messages in a row, split between news items, never inside one.
+- A post with media is published as two messages in a row: the media (a photo or a video) first, then the text of the digest. A post without
+  media is the text message alone.
+- A text too long for one message on a network, which a usual digest is not, is published there as several messages in a row, split between
+  news items, never inside one.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
 

@@ -144,3 +144,25 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): `auto` with Bash, Edit, Write, Read, Glob, Grep and Agent: the app refuses a session start on a turn that a worker's end began, so the next step falls back to `claude -p`, which without this setting is refused every edit and command; `auto` is the orchestrator's own mode, so a session worker starts as before, and the shell and edit guards of the project still hold
 - **Worker's recommendation:** —
 - **Choice:** `{ "mode": "auto", "allow": ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "Agent"] }` · **Decided by:** owner (the setting is the owner's, asked for on 2026-12-02)
+
+### 2026-12-02 21:50 — step 2 ended: done
+- **Usage after:** 5-hour 54% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z) · **Measured:** weekly +2% against 0.7% estimated (it also closed phases 1 and 2) · **Pull requests merged:** #22, #24 · **Ids done:** phases 1 and 2 closed
+- **Report:** release pull request #25 (`release/0.1.0` → main) open, checks green; deviations: `harness release --dev` refused (0.1.0 is not above the bootstrap's 0.1.0), versions set by its own writers; #22's squash lost its `Plan:` lines, fixed by the off-plan record #24; `changelog.d/` has no fragments, so the changelog is empty
+
+### 2026-12-02 21:51 — decision D1: the migration note of `0.1.0-dev.1`
+- **Options:** none (the profile sets no `release.migrations`); turn the notes on now
+- **Own analysis** (written before the worker's recommendation was read): none: news-bot has no consumers, and the procedure asks for a note only when the profile names its folder. My own list of what the version changes, from the plan: the `packages/bot` workspace and its quality gates, the CI jobs, the typed configuration and the composition root, the MongoDB integration tests and the e2e harness, the domain model and the time window, the owner-edited files, the MongoDB stores; the worker's list matches it
+- **Worker's recommendation:** keep it off, D1
+- **Choice:** no note · **Decided by:** orchestrator
+
+### 2026-12-02 21:52 — decision D1: cut `0.1.0-dev.1`
+- **Options:** merge #25 into main and tag there; tag the release branch and keep #25 open for the final cut
+- **Own analysis** (written before the worker's recommendation was read): tag the release branch: the procedure `release` tags a development version on the release branch and merges into the production branch only for the final release; #25 stays open and takes the later development versions until `0.1.0`
+- **Worker's recommendation:** merge #25 by merge commit, tag the release branch, merge main back into develop
+- **Choice:** the tag `0.1.0-dev.1` on 7ffb097 of `release/0.1.0`, pushed; #25 stays open; checks seen: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green · **Decided by:** orchestrator; merging a development version into main would put an unreleased version on the production branch
+
+### 2026-12-02 21:53 — decision D2: the changelog fragments of the tasks
+- **Options:** leave the changelog empty until the final cut; ask every task worker of the next steps to add its fragment; let the worker of the final cut write the changelog from the plan
+- **Own analysis** (written before the worker's recommendation was read): the task workers of steps 3, 5, 7 and 9 add a fragment per user-visible change, and the worker of the final cut writes the fragments of phases 1 and 2 from the plan, so `0.1.0` does not ship an empty changelog
+- **Worker's recommendation:** decide it before 0.1.0
+- **Choice:** the second and third together · **Decided by:** orchestrator

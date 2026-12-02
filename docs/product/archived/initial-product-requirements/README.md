@@ -1,4 +1,4 @@
-[← Archive](../README.md)
+[← Product specification](../../README.md)
 
 # Initial product requirements
 

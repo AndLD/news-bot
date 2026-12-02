@@ -1,0 +1,163 @@
+import { StubServer, type RecordedRequest, type StubReply } from './stub-server'
+
+/** The methods of the Telegram Bot API the stub answers with more than `true`. */
+export const TelegramMethod = {
+  GetMe: 'getMe',
+  GetUpdates: 'getUpdates',
+  SendMessage: 'sendMessage',
+  SendPhoto: 'sendPhoto',
+  SendVideo: 'sendVideo'
+} as const
+export type TelegramMethod = (typeof TelegramMethod)[keyof typeof TelegramMethod]
+
+/** A call of a bot the stub received: which bot (its token), which method and with what parameters. */
+export interface TelegramCall {
+  readonly token: string
+  readonly method: string
+  readonly params: Readonly<Record<string, unknown>>
+  readonly request: RecordedRequest
+}
+
+/** An update as the Bot API serves it; the stub numbers it when `update_id` is left out. */
+export type TelegramUpdate = Readonly<Record<string, unknown>> & { readonly update_id?: number }
+
+/** A failure the stub answers instead of the next call of a method, as the Bot API reports one. */
+export interface TelegramFailure {
+  readonly error_code: number
+  readonly description: string
+  readonly parameters?: Readonly<Record<string, unknown>>
+}
+
+const BOT_PATH = /^\/bot([^/]+)\/([A-Za-z]+)$/
+/** The longest a long poll is held, whatever `timeout` the bot asks for, so a test never waits on a forgotten poll. */
+const MAX_HOLD_SECONDS = 30
+const MESSAGE_METHODS: readonly string[] = [
+  TelegramMethod.SendMessage,
+  TelegramMethod.SendPhoto,
+  TelegramMethod.SendVideo
+]
+
+const ok = (result: unknown): StubReply => ({ status: 200, body: { ok: true, result } })
+
+function callOf(request: RecordedRequest): TelegramCall | undefined {
+  const match = BOT_PATH.exec(request.path)
+  if (!match?.[1] || !match[2]) {
+    return undefined
+  }
+  const body =
+    typeof request.body === 'object' && request.body !== null ? (request.body as Record<string, unknown>) : {}
+  return { token: match[1], method: match[2], params: { ...request.query, ...body }, request }
+}
+
+/**
+ * A stub of the Telegram Bot API (stack §4). It records every call of every bot, serves the updates a test queues to the bot's long polling
+ * (`getUpdates` waits until one is queued or its `timeout` ends), answers the methods that send with a message of increasing id, and any other
+ * method with `true`. The bots reach it by its `url` as their API root: `<url>/bot<token>/<method>`.
+ */
+export class TelegramStub extends StubServer {
+  private readonly queued = new Map<string, Required<Pick<TelegramUpdate, 'update_id'>>[]>()
+  private readonly arrived = new EventTarget()
+  private readonly failures = new Map<string, TelegramFailure[]>()
+  private nextUpdateId = 1
+  private nextMessageId = 1
+
+  /** The calls received so far, oldest first; with a method, only the calls of that method. */
+  calls(method?: string): TelegramCall[] {
+    return this.requests
+      .map(callOf)
+      .filter((call): call is TelegramCall => call !== undefined && (method === undefined || call.method === method))
+  }
+
+  /** Resolves with the first call, received or still to come, that matches. */
+  async waitForCall(matches: (call: TelegramCall) => boolean, timeoutMs?: number): Promise<TelegramCall> {
+    const request = await this.waitForRequest((candidate) => {
+      const call = callOf(candidate)
+      return call !== undefined && matches(call)
+    }, timeoutMs)
+    return callOf(request) as TelegramCall
+  }
+
+  /** Queues an update for the bot of `token` and returns its `update_id`; a waiting long poll of that bot gets it at once. */
+  queueUpdate(token: string, update: TelegramUpdate): number {
+    const updateId = update.update_id ?? this.nextUpdateId
+    this.nextUpdateId = Math.max(this.nextUpdateId, updateId + 1)
+    const queue = this.queued.get(token) ?? []
+    queue.push({ ...update, update_id: updateId })
+    this.queued.set(token, queue)
+    this.arrived.dispatchEvent(new Event(token))
+    return updateId
+  }
+
+  /** Makes the next call of `method`, by any bot, fail as the Bot API reports a failure. */
+  failNext(method: string, failure: TelegramFailure): void {
+    this.failures.set(method, [...(this.failures.get(method) ?? []), failure])
+  }
+
+  protected override handle(request: RecordedRequest, closing: AbortSignal): StubReply | Promise<StubReply> {
+    const call = callOf(request)
+    if (!call) {
+      return { status: 404, body: { ok: false, error_code: 404, description: 'Not Found' } }
+    }
+    const failure = this.failures.get(call.method)?.shift()
+    if (failure) {
+      return { status: failure.error_code, body: { ok: false, ...failure } }
+    }
+    if (call.method === TelegramMethod.GetUpdates) {
+      return this.updates(call, closing)
+    }
+    if (call.method === TelegramMethod.GetMe) {
+      return ok(this.botOf(call.token))
+    }
+    if (MESSAGE_METHODS.includes(call.method)) {
+      return ok(this.messageOf(call))
+    }
+    return ok(true)
+  }
+
+  private async updates(call: TelegramCall, closing: AbortSignal): Promise<StubReply> {
+    const offset = Number(call.params['offset'] ?? 0)
+    const holdSeconds = Math.min(Number(call.params['timeout'] ?? 0), MAX_HOLD_SECONDS)
+    // An offset confirms every update before it, as in the Bot API
+    const pending = (this.queued.get(call.token) ?? []).filter((update) => update.update_id >= offset)
+    this.queued.set(call.token, pending)
+    if (pending.length > 0 || holdSeconds <= 0) {
+      return ok(pending)
+    }
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer)
+        this.arrived.removeEventListener(call.token, done)
+        closing.removeEventListener('abort', done)
+        resolve()
+      }
+      const timer = setTimeout(done, holdSeconds * 1000)
+      this.arrived.addEventListener(call.token, done)
+      closing.addEventListener('abort', done)
+    })
+    return ok((this.queued.get(call.token) ?? []).filter((update) => update.update_id >= offset))
+  }
+
+  private botOf(token: string): Record<string, unknown> {
+    const id = Number(token.split(':')[0])
+    return {
+      id,
+      is_bot: true,
+      first_name: `Stub bot ${String(id)}`,
+      username: `stub_${String(id)}_bot`,
+      can_join_groups: true,
+      can_read_all_group_messages: false,
+      supports_inline_queries: false
+    }
+  }
+
+  private messageOf(call: TelegramCall): Record<string, unknown> {
+    const { chat_id: chatId, text, caption } = call.params
+    return {
+      message_id: this.nextMessageId++,
+      date: Math.floor(call.request.receivedAt.getTime() / 1000),
+      chat: { id: chatId, type: 'channel' },
+      ...(text === undefined ? {} : { text }),
+      ...(caption === undefined ? {} : { caption })
+    }
+  }
+}

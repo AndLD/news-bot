@@ -104,9 +104,25 @@ jobs:
           path: packages/bot/coverage/coverage-final.json
           if-no-files-found: error
 
+  e2e:
+    # The end-to-end specs of packages/bot (stack §4): the e2e command builds the process and starts it against the stub servers and a MongoDB
+    # container (Docker is on the runner)
+    name: packages/bot end-to-end
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e
+
   verify:
     # A required check. It waits for every job above and reports green when they passed, or were skipped because the change is documentation only
-    needs: [changes, static, bot]
+    needs: [changes, static, bot, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:

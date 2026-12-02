@@ -8,7 +8,19 @@ const CHANNEL = /^(@[A-Za-z]\w{3,}|-100\d+)$/
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 const MONGODB_URI = /^mongodb(\+srv)?:\/\/\S+$/
 
+/** Where each external service answers: its public address by default; the tests point it at a local stub server. */
+export const SERVICE_URLS = {
+  telegram: 'https://api.telegram.org',
+  tavily: 'https://api.tavily.com',
+  gemini: 'https://generativelanguage.googleapis.com'
+} as const
+
 const text = z.string().min(1)
+const serviceUrl = (fallback: string): z.ZodType<string, string | undefined> =>
+  z
+    .url({ protocol: /^https?$/ })
+    .default(fallback)
+    .transform((value) => value.replace(/\/+$/, ''))
 const positiveWholeNumber = z.coerce.number().int().positive()
 const list = (item: z.ZodString): z.ZodType<string[], string> =>
   z
@@ -39,12 +51,24 @@ const VARIABLES = {
     schema: list(z.string().regex(CHANNEL)),
     expected: 'channels separated by commas, each an @username or a -100… id'
   },
+  TELEGRAM_API_URL: {
+    schema: serviceUrl(SERVICE_URLS.telegram),
+    expected: 'the http(s) address of the Telegram Bot API'
+  },
   MONGODB_URI: {
     schema: z.string().regex(MONGODB_URI),
     expected: 'a mongodb:// or mongodb+srv:// connection string'
   },
   TAVILY_API_KEY: { schema: text, expected: 'a Tavily API key' },
+  TAVILY_API_URL: {
+    schema: serviceUrl(SERVICE_URLS.tavily),
+    expected: 'the http(s) address of the Tavily API'
+  },
   GEMINI_API_KEY: { schema: text, expected: 'a Gemini API key' },
+  GEMINI_API_URL: {
+    schema: serviceUrl(SERVICE_URLS.gemini),
+    expected: 'the http(s) address of the Gemini API'
+  },
   GEMINI_MODEL: { schema: text, expected: 'the name of a Gemini model' },
   SEARCH_SCHEDULE: {
     schema: list(z.string().regex(TIME_OF_DAY)).default(['07:00', '16:00']),
@@ -124,11 +148,12 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
       publisherToken: env.PUBLISHER_BOT_TOKEN,
       adminToken: env.ADMIN_BOT_TOKEN,
       adminChatId: env.ADMIN_CHAT_ID,
-      channels: env.TELEGRAM_CHANNELS
+      channels: env.TELEGRAM_CHANNELS,
+      apiUrl: env.TELEGRAM_API_URL
     },
     mongodb: { uri: env.MONGODB_URI },
-    tavily: { apiKey: env.TAVILY_API_KEY },
-    gemini: { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL },
+    tavily: { apiKey: env.TAVILY_API_KEY, apiUrl: env.TAVILY_API_URL },
+    gemini: { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, apiUrl: env.GEMINI_API_URL },
     search: {
       schedule: env.SEARCH_SCHEDULE,
       lookBackHours: env.LOOK_BACK_HOURS

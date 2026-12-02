@@ -10,7 +10,7 @@ export function workerDatabaseName(): string {
 }
 
 /** The connection string of the run's container: a worker's parent is Jest's main process; a run in band is that process itself. */
-function connectionString(): string {
+export function connectionString(): string {
   const file = [process.ppid, process.pid].map(connectionFile).find((path) => existsSync(path))
   if (!file) {
     throw new Error('No MongoDB for the tests: run the integration tests through Jest, whose global setup starts it')

@@ -1,5 +1,6 @@
 // The composition root of the process (stack §2): it reads the configuration, builds the adapters and starts the jobs; it is the only file that
 // knows every layer. The later tasks add the adapters, the use cases, the scheduled jobs and the admin bot here.
+import { Bot } from 'grammy'
 import type { DestinationStream } from 'pino'
 
 import { loadConfig } from './infrastructure/config/load-config'
@@ -30,16 +31,31 @@ export function startApplication(
   const logger = createLogger(config.logLevel, destination)
   logger.info({ channels: config.telegram.channels.length, schedule: config.search.schedule }, 'started')
 
-  let stopped = false
+  // The admin bot reads its updates by long polling (stack §1); its commands come with the admin bot's tasks, until then it reads and drops them
+  const adminBot = new Bot(config.telegram.adminToken, { client: { apiRoot: config.telegram.apiUrl } })
+  let stopped: Promise<void> | undefined
+  const polling = adminBot
+    .start({
+      onStart: () => {
+        logger.info('admin bot polling')
+      }
+    })
+    .catch((error: unknown) => {
+      if (!stopped) {
+        logger.error({ err: error }, 'the admin bot stopped polling')
+      }
+    })
+
+  const stop = async (): Promise<void> => {
+    await adminBot.stop().catch((error: unknown) => {
+      logger.warn({ err: error }, 'the admin bot could not confirm its last update')
+    })
+    await polling
+    logger.info('stopped')
+  }
   return {
     logger,
-    stop: (): Promise<void> => {
-      if (!stopped) {
-        stopped = true
-        logger.info('stopped')
-      }
-      return Promise.resolve()
-    }
+    stop: (): Promise<void> => (stopped ??= stop())
   }
 }
 

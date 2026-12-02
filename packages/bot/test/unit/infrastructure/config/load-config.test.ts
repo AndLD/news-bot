@@ -23,11 +23,16 @@ describe('loadConfig', () => {
         publisherToken: validEnvironment['PUBLISHER_BOT_TOKEN'],
         adminToken: validEnvironment['ADMIN_BOT_TOKEN'],
         adminChatId: -1001234567890,
-        channels: ['@news_test_channel', '-1009876543210']
+        channels: ['@news_test_channel', '-1009876543210'],
+        apiUrl: 'https://api.telegram.org'
       },
       mongodb: { uri: 'mongodb://localhost:27017/news-bot' },
-      tavily: { apiKey: 'tvly-test-key' },
-      gemini: { apiKey: 'gemini-test-key', model: 'gemini-2.5-flash' },
+      tavily: { apiKey: 'tvly-test-key', apiUrl: 'https://api.tavily.com' },
+      gemini: {
+        apiKey: 'gemini-test-key',
+        model: 'gemini-2.5-flash',
+        apiUrl: 'https://generativelanguage.googleapis.com'
+      },
       search: { schedule: ['07:00', '16:00'], lookBackHours: 24 },
       post: { newsLimit: 30 },
       retention: { enabled: true, days: 3 },
@@ -54,6 +59,19 @@ describe('loadConfig', () => {
     expect(config.post.newsLimit).toBe(10)
     expect(config.retention).toEqual({ enabled: false, days: 7 })
     expect(config.logLevel).toBe('debug')
+  })
+
+  it('reads the address of each external service, with no trailing slash', () => {
+    const config = loadWith({
+      TELEGRAM_API_URL: 'http://127.0.0.1:4100/',
+      TAVILY_API_URL: 'http://127.0.0.1:4101',
+      GEMINI_API_URL: 'http://localhost:4102//'
+    })
+    expect([config.telegram.apiUrl, config.tavily.apiUrl, config.gemini.apiUrl]).toEqual([
+      'http://127.0.0.1:4100',
+      'http://127.0.0.1:4101',
+      'http://localhost:4102'
+    ])
   })
 
   it('treats an empty variable as missing, so its default applies', () => {
@@ -91,7 +109,9 @@ describe('loadConfig', () => {
     ['NEWS_LIMIT', 'thirty'],
     ['RETENTION_ENABLED', 'yes'],
     ['RETENTION_DAYS', '-3'],
-    ['LOG_LEVEL', 'verbose']
+    ['LOG_LEVEL', 'verbose'],
+    ['TELEGRAM_API_URL', 'not a url'],
+    ['GEMINI_API_URL', 'ftp://files.example.net']
   ])('rejects %s=%s', (name, value) => {
     const error = errorOf({ [name]: value })
     expect(error.variables).toEqual([name])

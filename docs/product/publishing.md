@@ -2,19 +2,34 @@
 
 # Publishing
 
-How a news item becomes a post on the social networks, and how the post leaves them.
+How the news items of a search run become one post on the social networks, and how the post leaves them.
 
 ## The post
 
-- Each news item taken by a [search run](./news-search.md#the-search-run) becomes one **post**. Every post is kept in news-bot's own store with
-  its own **post id**, whatever happens to it on the networks.
+- A post is not one news item: it is a **digest**. Each [search run](./news-search.md#the-search-run) that takes news items makes **one post**,
+  which lists them grouped by **topic**, and that post is published once to every [channel](#channels-and-networks). A run that takes no news
+  item makes no post.
+- Every post is kept in news-bot's own store with its own **post id**, with the news items it lists, whatever happens to it on the networks.
+
+## Topics
+
+- The **topics** come from a list the owner edits, without a change of the product. The first version's topics are the ones in the
+  [news topics](../project-requirements/news-topics.txt) list, the same groups as the [topics to include](./news-search.md#topics-to-include) of
+  the search criteria: economy, finance and the world; armed forces, weapons and international aid; mobilisation and military registration;
+  public services and laws; infrastructure and transport; energy and daily life; culture, sport and IT; and the local news of Kyiv, Kharkiv
+  and Kryvyi Rih, split into cities and their councils, and systemic changes.
+- Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this
+  run is left out.
+- One post lists at most the **news limit**, configurable and 10 by default. When a run takes more news items than that, the most important
+  ones are listed, and the others are not and stay in news-bot's store as skipped.
+
+## Writing the post
+
 - A post is written **strictly in Ukrainian**, and its language and spelling are checked before it is published. A post that fails the check is
   corrected once and checked again; if it fails again, it is not published, and it stays in news-bot's store as rejected, with the reason.
-- One search run publishes at most the **post limit**, configurable and 10 by default. When a run takes more news items than that, the most
-  important ones are published, and the others are not published and stay in news-bot's store as skipped.
-- The post is written by the **template**: a description the owner edits (for example a JSON file) that sets the text and its formatting
-  (bold, italics, links) and the media of the post (a photo or a video). The template, like the language rules, is configurable without a
-  change of the product.
+- The post is written by the **template**: a description the owner edits (for example a JSON file) that sets the post's header, how a topic
+  and each news item in it are shown, the text formatting (bold, italics, links), and the media of the post (a photo or a video). The
+  template, like the language rules, is configurable without a change of the product.
 
 ## Channels and networks
 

@@ -1,8 +1,10 @@
-# Decide the open questions Q1, Q2, Q7 and Q8 of the product specification
+# Decide the remaining open questions, and make the post a digest by topic
 
-**What changed:** the owner's answers to Q1 (the default schedule), Q2 (the look-back limit), Q7 (the admin bot's statistics) and Q8 (the post
-limit), written into the product specification; the register of open questions is empty.
+**What changed:** the owner's answers to Q1 (the default schedule), Q2 (the look-back limit), Q7 (the admin bot's statistics) and Q8 (a limit
+of 10), written into the product specification, which leaves the register of open questions empty. The owner then clarified that a search run
+makes one post, a digest of its news items grouped by the topics of the new news topics file, published to every channel; the limit of Q8 is
+the news limit of that post.
 
-**Why and who asked:** the owner chose to decide every open question before the development plan is written.
+**Why and who asked:** the owner chose to decide every open question before the development plan is written, and added the topics.
 
 **What it leaves to do:** the development plan of the first version.

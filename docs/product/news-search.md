@@ -14,7 +14,7 @@ How news-bot finds the news it publishes.
 - The time window is never longer than the **look-back limit**, configurable and 24 hours by default. The first run looks back over the whole
   limit; a run after a gap (news-bot was down, or runs failed) covers the whole gap up to the limit, and news older than that is not taken.
 - A news item is never taken twice. Two items are the same story when they share a link or when they report the same event, from the same
-  source or from different ones; the story becomes one post. This holds inside a run and across runs.
+  source or from different ones; the story becomes one news item. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
 
 ## Search criteria

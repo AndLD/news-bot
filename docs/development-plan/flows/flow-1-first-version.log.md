@@ -340,3 +340,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 4 (compose by topic within the news limit, render by the template in Telegram's HTML with media, the language check with one correction and the rules in an owner file, the split under the message limit, publishing to every channel media first, publishing after each run) and I-1 matches the worker's list from the fragments; no migration note, as for dev.1 and dev.2; checks seen on 486e622: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
 - **Worker's recommendation:** the orchestrator tags
 - **Choice:** the tag `0.1.0-dev.3` on 486e622, pushed from an up-to-date worktree (the main checkout's pre-push lint ran out of memory); #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-03 01:35 — step 8 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** d5d104e7-2221-46ef-b9ff-ffee1e6067e7 (closes phase 5, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26%
+
+### 2026-12-03 01:45 — step 8 ended: done
+- **Usage after:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +3% · **Pull requests merged:** #62 (close phase 5) · **Ids done:** phase 5 closed
+- **Report:** develop merged into `release/0.1.0`, version `0.1.0-dev.4` (1324585) set by hand as for dev.2 and dev.3; no new fragment needed (5.1 and 5.4 are internal); every exit criterion of phase 5 holds by `npm run e2e` (7 suites, 16 tests)
+
+### 2026-12-03 01:46 — decision D1: cut `0.1.0-dev.4`
+- **Options:** tag 1324585 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 5 (the retention deletion every hour, the admin bot answering only the admin chat, the statistics, the take-down by post id) and I-2 (the missed channels and the media left behind) matches the worker's list from the fragments; no migration note, as for the earlier cuts; checks seen on 1324585: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator tags
+- **Choice:** the tag `0.1.0-dev.4` on 1324585, pushed; #25 stays open · **Decided by:** orchestrator

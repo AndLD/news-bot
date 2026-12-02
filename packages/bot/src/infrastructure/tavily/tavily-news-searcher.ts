@@ -2,6 +2,7 @@ import { SearchFailed } from '../../application/errors/search-failed'
 import type { NewsSearcher } from '../../application/ports/news-searcher'
 import type { NewsCandidate } from '../../domain/news-candidate'
 import type { TimeWindow } from '../../domain/time-window'
+import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
 import { candidatesInWindow, tavilySearchResponseSchema } from './tavily-results'
 
 const MAX_RESULTS = 20
@@ -22,15 +23,7 @@ export interface TavilyNewsSearcherOptions {
   readonly requestTimeoutMs?: number
 }
 
-const wait = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
-
 const day = (date: Date): string => date.toISOString().slice(0, 10)
-
-/** Why a try did not answer; a rate limit and a timeout are tried again, anything else is final. */
-class RetryableFailure extends Error {}
 
 /**
  * The news search through Tavily (design record 0001): `POST /search` in the news topic, basic depth, the window as days, then the window
@@ -67,20 +60,13 @@ export class TavilyNewsSearcher implements NewsSearcher {
     return candidatesInWindow(parsed.data.results, window)
   }
 
-  private async post(body: string): Promise<unknown> {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await this.tryOnce(body)
-      } catch (error) {
-        if (!(error instanceof RetryableFailure)) {
-          throw error
-        }
-        if (attempt >= MAX_TRIES) {
-          throw new SearchFailed(`${error.message}, ${String(MAX_TRIES)} tries made`, error)
-        }
-        await this.sleep(this.firstBackoffMs * 2 ** (attempt - 1))
-      }
-    }
+  private post(body: string): Promise<unknown> {
+    return retryWithBackoff(() => this.tryOnce(body), {
+      maxTries: MAX_TRIES,
+      firstBackoffMs: this.firstBackoffMs,
+      sleep: this.sleep,
+      exhausted: (failure) => new SearchFailed(`${failure.message}, ${String(MAX_TRIES)} tries made`, failure)
+    })
   }
 
   private async tryOnce(body: string): Promise<unknown> {

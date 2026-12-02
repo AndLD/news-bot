@@ -17,6 +17,13 @@ const errorOf = (changes: Record<string, string | undefined>): ConfigError => {
 }
 
 describe('loadConfig', () => {
+  it('uses the Flash-Lite alias when no model is named', () => {
+    const withoutModel = Object.fromEntries(
+      Object.entries(validEnvironment).filter(([name]) => name !== 'GEMINI_MODEL')
+    )
+    expect(loadConfig(withoutModel).gemini.model).toBe('gemini-flash-lite-latest')
+  })
+
   it('reads a valid environment into typed values, with the defaults of the specification', () => {
     expect(loadConfig(validEnvironment)).toEqual({
       telegram: {

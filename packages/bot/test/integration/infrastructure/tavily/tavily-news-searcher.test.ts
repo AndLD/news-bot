@@ -74,6 +74,14 @@ describe('TavilyNewsSearcher', () => {
     expect(sleeps).toEqual([1000, 2000])
   })
 
+  it('waits for real between tries when no sleep is injected', async () => {
+    const real = new TavilyNewsSearcher({ apiKey: 'k', apiUrl: stub.url, firstBackoffMs: 5 })
+    stub.queueReply(TavilyRoute.Search, { status: 429, body: {} })
+    stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+
+    await expect(real.search(QUERY, window)).resolves.toHaveLength(1)
+  })
+
   it('fails after three rate-limited tries', async () => {
     for (let i = 0; i < 3; i++) {
       stub.queueReply(TavilyRoute.Search, { status: 429, body: { detail: 'rate limit' } })

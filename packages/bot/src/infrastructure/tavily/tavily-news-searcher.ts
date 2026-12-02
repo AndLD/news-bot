@@ -17,6 +17,8 @@ export interface TavilyNewsSearcherOptions {
   readonly apiUrl: string
   /** Waits between two tries of a rate-limited request; a test passes a fake. */
   readonly sleep?: (ms: number) => Promise<void>
+  /** The wait before the second try; it doubles for the third. */
+  readonly firstBackoffMs?: number
   readonly requestTimeoutMs?: number
 }
 
@@ -37,10 +39,12 @@ class RetryableFailure extends Error {}
 export class TavilyNewsSearcher implements NewsSearcher {
   private readonly sleep: (ms: number) => Promise<void>
   private readonly requestTimeoutMs: number
+  private readonly firstBackoffMs: number
 
   constructor(private readonly options: TavilyNewsSearcherOptions) {
     this.sleep = options.sleep ?? wait
     this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
+    this.firstBackoffMs = options.firstBackoffMs ?? FIRST_BACKOFF_MS
   }
 
   async search(query: string, window: TimeWindow): Promise<NewsCandidate[]> {
@@ -74,7 +78,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
         if (attempt >= MAX_TRIES) {
           throw new SearchFailed(`${error.message}, ${String(MAX_TRIES)} tries made`, error)
         }
-        await this.sleep(FIRST_BACKOFF_MS * 2 ** (attempt - 1))
+        await this.sleep(this.firstBackoffMs * 2 ** (attempt - 1))
       }
     }
   }

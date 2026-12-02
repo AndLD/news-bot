@@ -36,3 +36,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 ```
 
 ## Entries
+
+### 2026-12-02 12:00 — decision D2: the mode of flow 1
+- **Options:** brainstorm with `askAt` D2 (as written); brainstorm with `askAt` D3; seamless
+- **Own analysis** (written before the worker's recommendation was read): seamless, keeping only the stop of step 9, since tasks 6.2 and 6.4 are the owner's work on the VM; the stop of step 3 goes, and the orchestrator accepts design record 0001 with the decision in its digest
+- **Worker's recommendation:** — (no worker; the flow has not started)
+- **Choice:** seamless, step 3 without a stop, step 9 stops for the owner · **Decided by:** owner

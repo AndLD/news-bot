@@ -130,3 +130,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): back to the regular mode: Actions turned `operational` at 19:12Z, and the owner's rule of the outage mode (20:41) says to switch back once it recovers, so the choice to stack 3.1–3.3 no longer applies
 - **Worker's recommendation:** merge one pull request at a time, waiting for each squash merge
 - **Choice:** the worker of 2.1–2.5 merges the stack bottom-up from #15 (assigned to it, its worker having ended), then the flow goes on to step 2 · **Decided by:** orchestrator, by the owner's rule
+
+### 2026-12-02 21:32 — step 1 ended: done
+- **Usage after:** 5-hour 44% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z) · **Measured:** weekly +7% against 9% estimated; the 5-hour window reset in between · **Pull requests merged:** #8–#20 · **Ids done:** 1.1–1.8, 2.1–2.5
+- **Report:** the stack #15–#20 merged bottom-up with green CI after the outage, the squash conflicts in the phase index resolved by `harness branch update`; phases 1 and 2 not closed yet (finish-phase); no decisions; next: close phases 1 and 2, then step 2

@@ -13,4 +13,5 @@ the `Reported:` line of the issue that holds it.
 <!-- issue-queue:start -->
 | Issue | Title | Area | Agent | SP | Status | Reported |
 | ----- | ----- | ---- | ----- | -- | ------ | -------- |
+| [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | C2 | 2 | ⬜ | — |
 <!-- issue-queue:end -->

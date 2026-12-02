@@ -10,5 +10,6 @@ export const validEnvironment: Readonly<Record<string, string>> = {
   GEMINI_MODEL: 'gemini-2.5-flash',
   SEARCH_CRITERIA_FILE: 'config/search-criteria.json',
   TOPICS_FILE: 'config/topics.json',
-  POST_TEMPLATE_FILE: 'config/post-template.json'
+  POST_TEMPLATE_FILE: 'config/post-template.json',
+  LANGUAGE_RULES_FILE: 'config/language-rules.json'
 }

@@ -8,7 +8,8 @@ const PACKAGE_ROOT = resolve(__dirname, '../../..')
 const files = {
   searchCriteria: validEnvironment['SEARCH_CRITERIA_FILE'] ?? '',
   topics: validEnvironment['TOPICS_FILE'] ?? '',
-  postTemplate: validEnvironment['POST_TEMPLATE_FILE'] ?? ''
+  postTemplate: validEnvironment['POST_TEMPLATE_FILE'] ?? '',
+  languageRules: validEnvironment['LANGUAGE_RULES_FILE'] ?? ''
 }
 
 // The committed files of the first version (packages/bot/config/), read from disk by the paths of the example environment
@@ -40,6 +41,11 @@ describe('the owner-edited files of the first version', () => {
   it('give the post a header with its date and items linked by their title', () => {
     expect(loaded.template.header.text).toContain('{date}')
     expect(loaded.template.item.linked).toBe('title')
+  })
+
+  it('forbid the four letters Ukrainian does not use, and tell the model that Latin names are fine', () => {
+    expect(loaded.languageRules.nonUkrainianLetters).toEqual(['ё', 'ы', 'э', 'ъ'])
+    expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
   it('name a file that is not there', () => {

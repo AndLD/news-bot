@@ -1,6 +1,7 @@
 import { LanguageVerdict } from '../../domain/language-verdict'
 import type { NewsItem } from '../../domain/news-item'
-import { nonUkrainianLettersOf } from '../../domain/non-ukrainian-letters'
+import type { LanguageRules } from '../../domain/language-rules'
+import { forbiddenLettersOf } from '../../domain/language-rules'
 import type { ComposedPost, RejectedPost } from '../../domain/post'
 import { rejectPost } from '../../domain/post'
 import type { PostTemplate } from '../../domain/post-template'
@@ -8,7 +9,7 @@ import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-place
 import type { Clock } from '../ports/clock'
 import type { LanguageModel } from '../ports/language-model'
 import type { PostRepository } from '../ports/post-repository'
-import { LANGUAGE_CHECK_INSTRUCTION, languageCheckInput } from '../prompts'
+import { languageCheckInput, languageCheckInstruction } from '../prompts'
 import { languageCheckAnswerSchema, readLanguageCheck } from './language-check-answer'
 
 /** What the language check made of a post: its listed items as the post may show them, or the post stored as rejected. */
@@ -34,7 +35,7 @@ const REASON_LENGTH = 1000
 
 /**
  * Checks the Ukrainian of a post (task 4.3, [publishing: writing the post](../../../../../docs/product/publishing.md#writing-the-post)): the
- * texts of its items that the template shows (the title and the summary) are checked for the letters Ukrainian does not use, and by the model
+ * texts of its items that the template shows (the title and the summary) are checked for the letters the language rules forbid, and by the model
  * for their language and spelling, in one request that also corrects them. A post with a problem is corrected once and checked again; a
  * second failure stores it as rejected with the reason. The owner's template and topic names are not checked, and the model never writes
  * a link. Throws `LanguageModelFailed` when the model gives no usable answer, and `StoreFailed` when the rejection cannot be stored.
@@ -43,7 +44,8 @@ export class CheckPostLanguage {
   constructor(
     private readonly model: LanguageModel,
     private readonly posts: PostRepository,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    private readonly rules: LanguageRules
   ) {}
 
   /** The verdict on `post`, whose listed items are `items` in the order it shows them; at most two requests to the model. */
@@ -79,13 +81,13 @@ export class CheckPostLanguage {
     }
     const byRef = new Map(texts.map((text, index) => [`t${String(index + 1)}`, text]))
     const answer = await this.model.generateStructured({
-      instruction: LANGUAGE_CHECK_INSTRUCTION,
+      instruction: languageCheckInstruction(this.rules),
       input: languageCheckInput(new Map([...byRef].map(([ref, text]) => [ref, text.text]))),
       answer: languageCheckAnswerSchema([...byRef.keys()])
     })
     const problems: string[] = []
     const corrections = readLanguageCheck(answer, byRef).map(({ text, check }) => {
-      const letters = nonUkrainianLettersOf(text.text)
+      const letters = forbiddenLettersOf(text.text, this.rules)
       const found = [
         ...(letters.length > 0 ? [`letters Ukrainian does not use: ${letters.join(', ')}`] : []),
         ...check.problems

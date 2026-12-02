@@ -88,3 +88,10 @@ export const postTemplateSchema = z
       })
     }
   })
+
+export const languageRulesSchema = z.strictObject({
+  nonUkrainianLetters: z
+    .array(z.string().regex(/^\p{L}$/u, 'must be one letter'))
+    .min(1, 'must hold at least one letter'),
+  notes: z.array(text).default([])
+})

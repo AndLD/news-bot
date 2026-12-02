@@ -4,6 +4,7 @@ import type { PostTemplate } from '../../../../src/domain/post-template'
 import { PostState } from '../../../../src/domain/post-state'
 import { GeminiLanguageModel } from '../../../../src/infrastructure/gemini/gemini-language-model'
 import { MongoPostRepository } from '../../../../src/infrastructure/mongodb/mongo-post-repository'
+import type { LanguageRules } from '../../../../src/domain/language-rules'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { createGeminiStub, GeminiRoute } from '../../../support/stubs/replay-stub'
 import { useTestDatabase } from '../../support/test-database'
@@ -16,6 +17,8 @@ const template: PostTemplate = {
   item: { text: '• {title} ({source})', style: 'plain', linked: 'title' }
 }
 const russian = aNewsItem({ id: 'ru', title: 'Объявлена эвакуация' })
+
+const rules: LanguageRules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }
 
 describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
   const db = useTestDatabase()
@@ -40,7 +43,7 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
       apiUrl: stub.url,
       model: 'gemini-flash-lite-latest'
     })
-    check = new CheckPostLanguage(model, posts, { now: () => now })
+    check = new CheckPostLanguage(model, posts, { now: () => now }, rules)
   })
 
   async function composed(): Promise<Awaited<ReturnType<MongoPostRepository['add']>>> {

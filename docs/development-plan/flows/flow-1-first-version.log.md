@@ -252,3 +252,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written after the worker's report was read): return it: the product specification records a failed run with its error and keeps its window, and the 12-placement limit fails the run the same way
 - **Worker's recommendation:** the same, D0
 - **Choice:** return a failed run · **Decided by:** orchestrator
+
+### 2026-12-02 23:38 — step 3 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
+- **Usage before:** 5-hour 6% (resets 2026-12-03T02:19:59Z) · weekly 20%
+
+### 2026-12-02 23:47 — step 3 ended: done
+- **Usage after:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20% (resets 2026-12-08T07:00:00Z) · **Measured:** weekly +5% against 6.5% estimated; the 5-hour window reset in between · **Pull requests merged:** #27–#38 · **Ids done:** 3.1–3.8
+- **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet

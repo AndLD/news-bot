@@ -306,3 +306,23 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written after the worker's report was read): add task 4.3a (2 SP, C2): the product says the template, "like the language rules", is configurable without a change of the product, so a constant in the code breaks the specification; the loader of 2.3 already reads and validates the owner's files; the release `0.1.0-dev.3` keeps phase 4 and step 5 grows to 22 SP
 - **Worker's recommendation:** keep or add a task, D2
 - **Choice:** task 4.3a, built by the next worker of step 5 · **Decided by:** orchestrator
+
+### 2026-12-03 00:10 — step 5 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
+- **Usage before:** 5-hour 29% (resets 2026-12-03T02:19:59Z) · weekly 23%
+
+### 2026-12-03 00:36 — step 5 ended: done
+- **Usage after:** 5-hour 38% (resets 2026-12-03T02:19:59Z) · weekly 24% (resets 2026-12-08T06:59:59Z) · **Measured:** 5-hour +21% and weekly +3% for 22 SP against 5.5% · **Pull requests merged:** #43–#50 · **Ids done:** 4.1–4.6, 4.3a
+- **Report:** no deviations; fragments for 4.3a and 4.6 only (4.4 and 4.5 are reached through 4.6); no real-model check run; the final message of the cli worker only pointed at its report, which the orchestrator read from the worker's transcript
+
+### 2026-12-03 00:40 — decision D1: how publishing fails
+- **Options:** for each of a failed model, a post no channel took, a failed media: as the worker built it, or the other way
+- **Own analysis** (written after the worker's report was read): as built: a model that fails the language check stores the post rejected with the reason (the product keeps a post that fails the check as rejected); a post no channel took stays composed and is logged, one that some channels took is published; a failed media fails its channel, so no digest goes out without the media the template sets
+- **Worker's recommendation:** the same (D0, D0, D1)
+- **Choice:** as built · **Decided by:** orchestrator
+
+### 2026-12-03 00:41 — decision D2: the channels that missed a post
+- **Options:** a task in phase 5; an issue of the queue; leave it
+- **Own analysis** (written after the worker's report was read): issue I-2: a channel that missed a post is invisible to the deletion, the take-down and the statistics, and media left by a failed text is never deleted; it is a defect found in use of the plan's own work, not a phase goal, and it is built after phase 5's tasks that it touches
+- **Worker's recommendation:** consider a task in phase 5
+- **Choice:** issue I-2 (3 SP), built with step 7 after 5.1 · **Decided by:** orchestrator

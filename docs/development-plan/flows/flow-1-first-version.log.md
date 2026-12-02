@@ -97,3 +97,16 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 19:07 — step 1 continued
 - **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
 - **Usage before:** 5-hour 9% (resets 2026-12-02T21:19:59Z) · weekly 9% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-02 19:55 — step 1 worker ended: blocked (1.8 built, #15 not merged)
+- **Usage after:** not sampled · **Pull requests merged:** none (#15 open, auto-merge on) · **Ids done:** none
+- **Report:** 1.8 green in the dispatched run 46932659854, but no `pull_request` run on #15, even after an empty commit; deviations: the admin bot long-polls in `main.ts`, the `*_API_URL` settings were added, the Tavily and Gemini fixtures are hand-written ([1.8.log.md](../phases/phase-1-project-scaffolding/1.8.log.md)); next: a `pull_request` run on #15, then 2.1
+
+### 2026-12-02 19:56 — decision D0: #15 has no pull request checks
+- **Options:** wait for GitHub; close and reopen #15; an administrator's bypass (a hard limit, excluded)
+- **Own analysis** (written before the worker's recommendation was read): wait: githubstatus.com reports a major outage of Actions and degraded webhooks and pull requests ("Incident with Webhooks and Actions"), so no `pull_request` event runs for any pull request since 17:01Z; a reopen fires the same lost event
+- **Worker's recommendation:** close and reopen #15, or check the repository's Actions events
+- **Choice:** wait for GitHub, then re-fire the event if it is still missing · **Decided by:** orchestrator; the outage explains why the empty commit got no run, so a reopen during it gains nothing
+
+### 2026-12-02 19:56 — stop: escalation
+- **Digest:** done 1.1–1.7 (#8–#14), 1.8 built (#15 open); decided alone D2 [the framework defect, left to the owner](#2026-12-02-1906--decision-d2-a-framework-defect-packages-under-a-folder-break-the-ci-shard-names-and-the-local-gates-packageof); usage 5-hour 9%, weekly 9% at 19:04; next: #15 merges after GitHub Actions recovers, then 2.1–2.5 on a Sonnet worker

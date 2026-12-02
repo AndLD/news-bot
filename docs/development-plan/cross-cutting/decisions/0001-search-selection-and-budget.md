@@ -2,7 +2,7 @@
 
 # 0001 — How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers
 
-**Status:** proposed · **Date:** 2026-12-02 · **Deciders:** the orchestrator of flow 1 (accepts), the owner (reviews its digest)
+**Status:** accepted · **Date:** 2026-12-02 · **Deciders:** the orchestrator of flow 1 (accepts), the owner (reviews its digest)
 
 ## Context
 

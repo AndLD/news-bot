@@ -8,6 +8,7 @@
     "docs:check": "node harness/tools/harness.mjs check all",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run --silent typecheck --workspaces --if-present",
+    "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present",
     "lint": "eslint . && prettier --check . --log-level warn",
     "format": "prettier --write . --log-level warn",
     "test": "npm run test --workspaces --if-present",

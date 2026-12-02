@@ -17,7 +17,7 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "e2e": "npm run build && jest -c jest.e2e.config.js",
-    "test:manual": "jest -c jest.manual.config.js"
+    "test:manual": "node --env-file-if-exists=../../.env.manual ../../node_modules/jest/bin/jest.js -c jest.manual.config.js"
   },
   "devDependencies": {
     "@testcontainers/mongodb": "^12.2.2",

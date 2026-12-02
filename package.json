@@ -10,8 +10,8 @@
     "typecheck": "npm run --silent typecheck --workspaces --if-present",
     "lint": "eslint . && prettier --check . --log-level warn",
     "format": "prettier --write . --log-level warn",
-    "test": "echo \"No test runner yet: install Jest and replace this script (the stack file).\"",
-    "test:coverage": "echo \"No test runner yet: install Jest with coverage and replace this script (the stack file).\""
+    "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present"
   },
   "workspaces": [
     "packages/*"

@@ -1,6 +1,7 @@
 import { Importance } from '../domain/importance'
 import type { NewsCandidate } from '../domain/news-candidate'
 import type { NewsItem } from '../domain/news-item'
+import { NON_UKRAINIAN_LETTERS } from '../domain/non-ukrainian-letters'
 import type { SearchCriteria } from '../domain/search-criteria'
 import type { SelectedCandidate } from '../domain/selected-candidate'
 import { SelectionVerdict } from '../domain/selection-verdict'
@@ -81,4 +82,21 @@ export function eventInput(selected: ReadonlyMap<string, SelectedCandidate>, sto
       summary: item.summary.slice(0, EVENT_SUMMARY_LENGTH)
     }))
   })
+}
+
+/** What the language check asks (task 4.3): the problems of every text of a post, and a corrected text for each one that has some. */
+export const LANGUAGE_CHECK_INSTRUCTION = [
+  'You proofread the texts of a news digest that is published strictly in Ukrainian.',
+  'The input is JSON: the texts, each with a reference.',
+  'For every text, by its reference, list its problems: a word or a sentence not in Ukrainian (Russian, English or another language),',
+  `a letter Ukrainian does not use (${NON_UKRAINIAN_LETTERS.join(', ')}), a spelling, grammar or punctuation mistake. Proper names, brands,`,
+  'abbreviations and numbers written in Latin letters (NATO, IT, F-16) are not problems.',
+  'Describe each problem in a few words. A text with no problem has an empty list and corrected set to null.',
+  'For a text with problems, set corrected to the whole text in correct Ukrainian, with the same meaning and facts, translated where it is not',
+  'in Ukrainian, and nothing added.'
+].join(' ')
+
+/** The input of the language check: the texts by their references, as JSON. */
+export function languageCheckInput(texts: ReadonlyMap<string, string>): string {
+  return JSON.stringify({ texts: [...texts].map(([ref, text]) => ({ ref, text })) })
 }

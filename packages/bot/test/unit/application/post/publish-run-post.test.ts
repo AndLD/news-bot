@@ -216,7 +216,18 @@ describe('PublishRunPost', () => {
     const result = await useCase.publish('run-1')
 
     expect(result).toMatchObject({ outcome: PublishOutcome.Published, failed: [failure] })
-    expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Published })
+    expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Published, missed: [failure] })
+  })
+
+  it('stores a post whose media went out in a channel whose text failed, so its media can be deleted', async () => {
+    const failure = { channel: telegram('@a'), reason: 'Forbidden', messageIds: ['9'] }
+    const { useCase, posts, model } = setUp({ publication: { delivered: [], failed: [failure] } })
+    model.reply({ answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } })
+
+    const result = await useCase.publish('run-1')
+
+    expect(result).toMatchObject({ outcome: PublishOutcome.Published, failed: [failure] })
+    expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Published, messages: [], missed: [failure] })
   })
 
   it('leaves the post composed when no channel took it', async () => {

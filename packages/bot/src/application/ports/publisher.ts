@@ -1,12 +1,8 @@
-import type { Channel, ChannelMessages } from '../../domain/channel'
+import type { ChannelMessages, MissedChannel } from '../../domain/channel'
 import type { RenderedPost } from '../../domain/render-post'
 
 /** A channel the post did not reach whole: why, and the ids of the messages that did go out there before it failed. */
-export interface ChannelFailure {
-  readonly channel: Channel
-  readonly reason: string
-  readonly messageIds: readonly string[]
-}
+export type ChannelFailure = MissedChannel
 
 /** What publishing a post came to: the ids of its messages in each channel that has it whole, and the channels that failed. */
 export interface Publication {

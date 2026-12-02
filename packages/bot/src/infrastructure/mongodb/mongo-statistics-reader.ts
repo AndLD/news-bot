@@ -1,6 +1,7 @@
 import type { Collection, Db } from 'mongodb'
 
 import type { StatisticsReader } from '../../application/ports/statistics-reader'
+import { channelKey } from '../../domain/channel'
 import type { Post } from '../../domain/post'
 import { PostState } from '../../domain/post-state'
 import type { SearchRun } from '../../domain/search-run'
@@ -84,25 +85,51 @@ export class MongoStatisticsReader implements StatisticsReader {
 
   async channelPosts(): Promise<readonly ChannelPostCounts[]> {
     return storeCall('count the posts of each channel', async () => {
-      const rows = await this.posts
-        .aggregate([
-          { $match: { state: { $in: [PostState.Published, PostState.Deleted] } } },
-          { $unwind: '$messages' },
-          {
-            $group: {
-              _id: { network: '$messages.channel.network', address: '$messages.channel.address' },
-              published: { $sum: 1 },
-              deleted: { $sum: { $cond: [{ $eq: ['$state', PostState.Deleted] }, 1, 0] } }
+      const onNetwork = { network: '$messages.channel.network', address: '$messages.channel.address' }
+      const published = { state: { $in: [PostState.Published, PostState.Deleted] } }
+      const [reached, missed] = await Promise.all([
+        this.posts
+          .aggregate([
+            { $match: published },
+            { $unwind: '$messages' },
+            {
+              $group: {
+                _id: onNetwork,
+                published: { $sum: 1 },
+                deleted: { $sum: { $cond: [{ $eq: ['$state', PostState.Deleted] }, 1, 0] } }
+              }
             }
-          },
-          { $sort: { '_id.network': 1, '_id.address': 1 } }
-        ])
-        .toArray()
-      return rows.map((row): ChannelPostCounts => ({
-        channel: row['_id'] as ChannelPostCounts['channel'],
-        published: row['published'] as number,
-        deleted: row['deleted'] as number
-      }))
+          ])
+          .toArray(),
+        this.posts
+          .aggregate([
+            { $match: published },
+            { $unwind: '$missed' },
+            {
+              $group: {
+                _id: { network: '$missed.channel.network', address: '$missed.channel.address' },
+                missed: { $sum: 1 }
+              }
+            }
+          ])
+          .toArray()
+      ])
+      const byChannel = new Map<string, ChannelPostCounts>()
+      const entry = (channel: ChannelPostCounts['channel']): ChannelPostCounts =>
+        byChannel.get(channelKey(channel)) ?? { channel, published: 0, deleted: 0, missed: 0 }
+      for (const row of reached) {
+        const channel = row['_id'] as ChannelPostCounts['channel']
+        byChannel.set(channelKey(channel), {
+          ...entry(channel),
+          published: row['published'] as number,
+          deleted: row['deleted'] as number
+        })
+      }
+      for (const row of missed) {
+        const channel = row['_id'] as ChannelPostCounts['channel']
+        byChannel.set(channelKey(channel), { ...entry(channel), missed: row['missed'] as number })
+      }
+      return [...byChannel.values()].sort((a, b) => channelKey(a.channel).localeCompare(channelKey(b.channel)))
     })
   }
 

@@ -68,7 +68,8 @@ export class DeletePost {
     }
 
     const failures: MessageFailure[] = []
-    for (const { channel, messageIds } of post.messages) {
+    // The messages of a channel that missed the post whole (the media sent before its text failed) are in the channel too
+    for (const { channel, messageIds } of [...post.messages, ...(post.missed ?? [])]) {
       for (const messageId of messageIds) {
         try {
           await deleter.deleteMessage(channel, messageId)

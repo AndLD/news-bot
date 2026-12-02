@@ -13,6 +13,13 @@ export interface ChannelMessages {
   readonly messageIds: readonly string[]
 }
 
+/** A channel that did not get the post whole: why, and the ids of the messages that did go out there before it failed (the media sent before its text failed). */
+export interface MissedChannel {
+  readonly channel: Channel
+  readonly reason: string
+  readonly messageIds: readonly string[]
+}
+
 /** The key of a channel, unique across the networks: the network and the address. */
 export function channelKey(channel: Channel): string {
   return `${channel.network}:${channel.address}`

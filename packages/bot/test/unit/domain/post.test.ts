@@ -42,6 +42,30 @@ describe('publishPost', () => {
     expect(published).toMatchObject({ state: PostState.Published, publishedAt, messages, listedItemIds: ['a', 'b'] })
   })
 
+  it('keeps the channels that missed the post, with the messages that went out there', () => {
+    const missed = [
+      { channel: { network: Network.Telegram, address: '@late' }, reason: 'Forbidden', messageIds: ['5'] }
+    ]
+    expect(publishPost(composed, messages, publishedAt, missed)).toMatchObject({ messages, missed })
+  })
+
+  it('accepts a post only a failed channel got the media of', () => {
+    const missed = [{ channel: news, reason: 'Forbidden', messageIds: ['5'] }]
+    expect(publishPost(composed, [], publishedAt, missed)).toMatchObject({ messages: [], missed })
+  })
+
+  it('refuses a publication when the missed channels sent nothing either', () => {
+    const missed = [{ channel: news, reason: 'Forbidden', messageIds: [] }]
+    expect(() => publishPost(composed, [], publishedAt, missed)).toThrow('published to no channel')
+  })
+
+  it('refuses a channel both delivered and missed, or missed twice', () => {
+    const miss = { channel: news, reason: 'x', messageIds: [] }
+    expect(() => publishPost(composed, messages, publishedAt, [miss])).toThrow('names the channel @news twice')
+    const other = { channel: { network: Network.Telegram, address: '@o' }, reason: 'x', messageIds: [] }
+    expect(() => publishPost(composed, messages, publishedAt, [other, other])).toThrow('names the channel @o twice')
+  })
+
   it('refuses a publication to no channel', () => {
     expect(() => publishPost(composed, [], publishedAt)).toThrow('published to no channel')
   })

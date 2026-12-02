@@ -22,7 +22,7 @@ export const PublishOutcome = {
   Published: 'published',
   /** The post failed the language check, or the check could not be made; it is stored as rejected. */
   Rejected: 'rejected',
-  /** The post is composed and checked, and no channel took it; it stays composed. */
+  /** The post is composed and checked, and no message of it went out anywhere; it stays composed. */
   NotDelivered: 'not-delivered'
 } as const
 export type PublishOutcome = (typeof PublishOutcome)[keyof typeof PublishOutcome]
@@ -84,10 +84,10 @@ export class PublishRunPost {
     }
     const rendered = renderPost(withItems(digest, checked.items), template, clock.now())
     const { delivered, failed } = await this.deps.publisher.publish(rendered)
-    if (delivered.length === 0) {
+    if (delivered.length === 0 && !failed.some((miss) => miss.messageIds.length > 0)) {
       return { outcome: PublishOutcome.NotDelivered, post: composed, failed }
     }
-    const published = publishPost(composed, delivered, clock.now())
+    const published = publishPost(composed, delivered, clock.now(), failed)
     await posts.save(published)
     return { outcome: PublishOutcome.Published, post: published, failed }
   }

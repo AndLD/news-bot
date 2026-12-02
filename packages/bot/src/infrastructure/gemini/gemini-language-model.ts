@@ -1,0 +1,142 @@
+import { z } from 'zod'
+
+import { LanguageModelFailed } from '../../application/errors/language-model-failed'
+import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
+import { STRUCTURED_ANSWER_INSTRUCTION } from '../../application/prompts'
+import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
+
+const MAX_TRIES_OF_RATE_LIMIT = 3
+const MAX_TRIES_OF_ANSWER = 2
+const FIRST_BACKOFF_MS = 2000
+const REQUEST_TIMEOUT_MS = 60_000
+const HTTP_TOO_MANY_REQUESTS = 429
+
+export interface GeminiLanguageModelOptions {
+  readonly apiKey: string
+  /** The address of the Gemini API, with no trailing slash. */
+  readonly apiUrl: string
+  /** The model name, from the configuration. */
+  readonly model: string
+  /** Waits between two tries of a rate-limited request; a test passes a fake. */
+  readonly sleep?: (ms: number) => Promise<void>
+  readonly firstBackoffMs?: number
+  readonly requestTimeoutMs?: number
+}
+
+/** The answer of `generateContent` that the adapter reads: the text of the first candidate, which may be missing. */
+const generateContentResponseSchema = z.object({
+  candidates: z
+    .array(
+      z.object({
+        content: z.object({ parts: z.array(z.object({ text: z.string().optional() })).optional() }).optional()
+      })
+    )
+    .optional()
+})
+
+/** The answer was not usable: this is the model's fault and worth one more request. */
+class MalformedAnswer extends Error {}
+
+/**
+ * The Gemini API as the language model (design record 0001): structured output with a JSON schema made from the zod schema of the request,
+ * temperature 0. A rate limit or a timeout is retried with backoff (3 tries); an answer that is not JSON of the schema is asked for once
+ * more, and a second one fails with `LanguageModelFailed`.
+ */
+export class GeminiLanguageModel implements LanguageModel {
+  private readonly sleep: (ms: number) => Promise<void>
+  private readonly firstBackoffMs: number
+  private readonly requestTimeoutMs: number
+
+  constructor(private readonly options: GeminiLanguageModelOptions) {
+    this.sleep = options.sleep ?? wait
+    this.firstBackoffMs = options.firstBackoffMs ?? FIRST_BACKOFF_MS
+    this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
+  }
+
+  async generateStructured<Answer>(request: StructuredRequest<Answer>): Promise<Answer> {
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: `${STRUCTURED_ANSWER_INSTRUCTION}\n\n${request.instruction}` }] },
+      contents: [{ role: 'user', parts: [{ text: request.input }] }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: 'application/json',
+        responseJsonSchema: z.toJSONSchema(request.answer)
+      }
+    })
+    let lastMalformed: MalformedAnswer | undefined
+    for (let tries = 1; tries <= MAX_TRIES_OF_ANSWER; tries++) {
+      const text = await this.post(body)
+      const answer = parseAnswer(text, request.answer)
+      if (!(answer instanceof MalformedAnswer)) {
+        return answer
+      }
+      lastMalformed = answer
+    }
+    throw new LanguageModelFailed(`${String(MAX_TRIES_OF_ANSWER)} answers in a row were not usable`, lastMalformed)
+  }
+
+  /** The text of the model's answer; a rate limit and a timeout are tried again. */
+  private post(body: string): Promise<string | undefined> {
+    return retryWithBackoff(() => this.tryOnce(body), {
+      maxTries: MAX_TRIES_OF_RATE_LIMIT,
+      firstBackoffMs: this.firstBackoffMs,
+      sleep: this.sleep,
+      exhausted: (failure) =>
+        new LanguageModelFailed(`${failure.message}, ${String(MAX_TRIES_OF_RATE_LIMIT)} tries made`, failure)
+    })
+  }
+
+  private async tryOnce(body: string): Promise<string | undefined> {
+    let response: Response
+    try {
+      response = await fetch(
+        `${this.options.apiUrl}/v1beta/models/${encodeURIComponent(this.options.model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': this.options.apiKey },
+          body,
+          signal: AbortSignal.timeout(this.requestTimeoutMs)
+        }
+      )
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        throw new RetryableFailure('Gemini did not answer in time')
+      }
+      throw new LanguageModelFailed('Gemini could not be reached', error)
+    }
+    if (response.status === HTTP_TOO_MANY_REQUESTS) {
+      throw new RetryableFailure('Gemini limited the rate of requests')
+    }
+    if (!response.ok) {
+      throw new LanguageModelFailed(`Gemini answered with status ${String(response.status)}`)
+    }
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch (error) {
+      throw new LanguageModelFailed('Gemini answered with a body that is not JSON', error)
+    }
+    const parsed = generateContentResponseSchema.safeParse(payload)
+    if (!parsed.success) {
+      throw new LanguageModelFailed('Gemini answered in an unexpected shape', parsed.error)
+    }
+    return parsed.data.candidates?.[0]?.content?.parts?.[0]?.text
+  }
+}
+
+/** The parsed answer, or the reason it is not usable. */
+function parseAnswer<Answer>(text: string | undefined, schema: z.ZodType<Answer>): Answer | MalformedAnswer {
+  if (text === undefined) {
+    return new MalformedAnswer('the model gave no text')
+  }
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch (error) {
+    return new MalformedAnswer('the answer is not JSON', { cause: error })
+  }
+  const parsed = schema.safeParse(json)
+  return parsed.success
+    ? parsed.data
+    : new MalformedAnswer('the answer does not follow the schema', { cause: parsed.error })
+}

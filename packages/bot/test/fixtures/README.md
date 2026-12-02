@@ -14,4 +14,4 @@ The two files were written in the shape of the public API references, with examp
 before any adapter called the services. The task that builds an adapter replaces its fixture with an answer it recorded from the service, keys
 removed, and adds the fixtures of the other cases it tests next to it.
 
-The Tavily fixtures of task 3.2 were written by hand in the shape of the API reference (no key was available to record an answer); replace them with a recorded answer when the first real run has one.
+The Tavily fixtures of task 3.2 and the Gemini fixtures of task 3.3 were written by hand in the shape of the API reference (no key was available to record an answer); replace them with a recorded answer when the first real run has one.

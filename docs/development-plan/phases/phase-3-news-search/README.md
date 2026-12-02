@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 3 — News search (23 SP)
+# Phase 3 — News search (26 SP)
 
 **Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -16,6 +16,7 @@ Search runs on the schedule that ask the web for news inside their time window, 
 | [3.5](./3.5.md) | Take each story once: deduplicate by link and by event, inside a run and across runs | C3 | 5 | ✅ |
 | [3.6](./3.6.md) | Run a search: window, search, select, deduplicate, store the news items and record the run | C2 | 5 | ✅ |
 | [3.7](./3.7.md) | Start the search runs on the schedule in Kyiv time, one at a time | C2 | 2 | ✅ |
+| [3.8](./3.8.md) | Wire the store, Tavily, Gemini and the scheduled search run into the composition root, with the end-to-end spec of a scheduled run | C2 | 3 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

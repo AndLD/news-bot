@@ -66,7 +66,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
 - **Usage before:** 5-hour 40% (resets 2026-12-02T16:20:00Z) · weekly 6% (resets 2026-12-08T07:00:00Z)
 
-### 2026-12-02 19:04 — step 1 worker ended: partial (1.1–1.7 done, as split)
+### 2026-12-02 19:04 — step 1 ended: partial
 - **Usage after:** 5-hour 9% (resets 2026-12-02T21:19:59Z, the window reset during the worker) · weekly 9% (resets 2026-12-08T06:59:59Z) · **Measured:** about 3% of the weekly window for 17 SP, within the estimate · **Pull requests merged:** #8–#14 · **Ids done:** 1.1–1.7
 - **Report:** deviations: `packages/bot` joined `coveragePackages` in 1.5, not 1.3 ([1.3.log.md](../phases/phase-1-project-scaffolding/1.3.log.md)); the node-ts CI layout cannot name `packages/bot`, so a hand-written `bot` job holds the coverage gate ([1.5.log.md](../phases/phase-1-project-scaffolding/1.5.log.md)); no report filed; next 1.8 on Opus. Worker context 28%.
 
@@ -94,11 +94,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Worker's recommendation:** —
 - **Choice:** start now · **Decided by:** orchestrator
 
-### 2026-12-02 19:07 — step 1 continued
+### 2026-12-02 19:07 — step 1 started
 - **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
 - **Usage before:** 5-hour 9% (resets 2026-12-02T21:19:59Z) · weekly 9% (resets 2026-12-08T06:59:59Z)
 
-### 2026-12-02 19:55 — step 1 worker ended: blocked (1.8 built, #15 not merged)
+### 2026-12-02 19:55 — step 1 ended: blocked
 - **Usage after:** not sampled · **Pull requests merged:** none (#15 open, auto-merge on) · **Ids done:** none
 - **Report:** 1.8 green in the dispatched run 46932659854, but no `pull_request` run on #15, even after an empty commit; deviations: the admin bot long-polls in `main.ts`, the `*_API_URL` settings were added, the Tavily and Gemini fixtures are hand-written ([1.8.log.md](../phases/phase-1-project-scaffolding/1.8.log.md)); next: a `pull_request` run on #15, then 2.1
 
@@ -117,11 +117,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Worker's recommendation:** —
 - **Choice:** stack while Actions is down: each task branches from the previous task's branch and its pull request targets that branch; the local gate must pass before a task is stacked on; before each task the worker reads the Actions status, and once it is operational it waits until the stack below merges (bottom-up: retarget to develop, `harness branch update`, push) and starts the next task from develop. The cap is the end of step 1 (task 2.5), since the cut of step 2 needs green checks. · **Decided by:** owner (an exception to `agent.stack` for this flow, during this outage)
 
-### 2026-12-02 20:43 — step 1 continued (outage mode)
+### 2026-12-02 20:43 — step 1 started
 - **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
 - **Usage before:** not sampled
 
-### 2026-12-02 21:10 — step 1 worker ended: partial (2.1–2.5 built and stacked, waiting for Actions)
+### 2026-12-02 21:10 — step 1 ended: partial
 - **Usage after:** not sampled · **Pull requests merged:** none · **Ids done:** 1.8 and 2.1–2.5 built, local gate green; stack bottom-up #15 ← develop, #16, #17, #18, #19, #20
 - **Report:** deviations: 2.1 adds the states `NewsItemState.Taken` and `PostState.Composed`; 2.3 reads relative paths from `packages/bot`; 2.4 and 2.5 are not wired into `main.ts` until 3.6 (logs 2.1–2.5 in the phase-2 folder); next: merge the stack bottom-up once Actions is operational, then finish phases 1 and 2. Actions still `major_outage` at 19:09Z, webhooks operational since 19:08Z.
 

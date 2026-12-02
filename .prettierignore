@@ -3,3 +3,7 @@ coverage
 dist
 harness/
 harness.lock.json
+# The documents keep their own layout (tables, line breaks); the profile file and the runtime settings are written by the framework's tools
+*.md
+harness-profile.json
+.claude/

@@ -260,3 +260,23 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 23:47 — step 3 ended: done
 - **Usage after:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20% (resets 2026-12-08T07:00:00Z) · **Measured:** weekly +5% against 6.5% estimated; the 5-hour window reset in between · **Pull requests merged:** #27–#38 · **Ids done:** 3.1–3.8
 - **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet
+
+### 2026-12-02 23:46 — step 4 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20%; issue I-1 ran beside it on its own cli worker (7bc69506-a036-4f15-a428-756d127c1821), as the owner asked
+
+### 2026-12-02 23:55 — step 4 ended: done
+- **Usage after:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% · **Measured:** 5-hour +5% for the step and I-1 together · **Pull requests merged:** #41 (close phase 3), #40 (I-1) · **Ids done:** phase 3 closed, I-1
+- **Report:** develop merged into `release/0.1.0` (d9a60ea), version `0.1.0-dev.2` (e950748), set by hand because `release/0.1.0` was checked out in an older worktree; 13 changelog fragments, those of phases 1–2 written from the plan on the release branch; #25's checks green
+
+### 2026-12-02 23:56 — decision D1: cut `0.1.0-dev.2`
+- **Options:** tag e950748 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my own list of what phase 3 changes (Tavily and Gemini adapters, the selection, the deduplication, the search run, the schedule, the wiring into the process) and of phases 1–2 matches the 13 fragments; no migration note, as for dev.1 (the profile sets none, the project has no consumers); checks seen on e950748: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator decides the tag
+- **Choice:** the tag `0.1.0-dev.2` on e950748, pushed; #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-02 23:57 — decision D0: the fragments of phases 1–2 live on the release branch until the final merge back
+- **Options:** leave them there; copy them to develop now
+- **Own analysis** (written after the worker's report was read): leave them: the final release merges back into develop, and develop has no fragment of the same names, so the next merges of develop into the release branch do not conflict
+- **Worker's recommendation:** —
+- **Choice:** leave them · **Decided by:** orchestrator

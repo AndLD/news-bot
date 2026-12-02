@@ -21,12 +21,19 @@ describeWithImage('the container image', () => {
   it('starts, polls for the updates of the admin bot as a non-root user, and stops on SIGTERM', async () => {
     const name = `news-bot-e2e-${randomUUID()}`
     const variables = Object.entries(world.environment()).flatMap(([key, value]) => ['-e', `${key}=${value}`])
-    const container = spawn('docker', ['run', '--rm', '--network', 'host', '--name', name, ...variables, image ?? ''], {
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    const container = spawn(
+      'docker',
+      ['run', '--rm', '--network', 'host', '--name', name, '-e', 'DEBUG=grammy*', ...variables, image ?? ''],
+      {
+        stdio: ['ignore', 'pipe', 'pipe']
+      }
+    )
     let stdout = ''
     container.stdout.setEncoding('utf8').on('data', (chunk: string) => {
       stdout += chunk
+    })
+    container.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+      stdout += `ERR ${chunk}`
     })
     const exited = new Promise<number | null>((resolve) =>
       container.once('exit', (code) => {

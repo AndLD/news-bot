@@ -8,6 +8,7 @@ import type { DestinationStream } from 'pino'
 import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
 import { DropKnownLinks } from './application/deduplication/drop-known-links'
 import { AdminAccess } from './application/admin/admin-access'
+import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
@@ -23,6 +24,7 @@ import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-mod
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
+import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
 import { SystemClock } from './infrastructure/system-clock'
@@ -86,8 +88,9 @@ export async function startApplication(
   const items = new MongoNewsItemRepository(db)
   const runs = new MongoSearchRunRepository(db)
   const posts = new MongoPostRepository(db, Math.random)
+  const statistics = new MongoStatisticsReader(db)
   try {
-    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes()])
+    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes(), statistics.ensureIndexes()])
   } catch (error) {
     await client.close()
     throw error
@@ -168,7 +171,9 @@ export async function startApplication(
       }),
       clock,
       log: logger
-    })
+    }),
+    statistics: new QueryStatistics({ reader: statistics, clock }),
+    log: logger
   })
   let stopped: Promise<void> | undefined
   const polling = adminBot

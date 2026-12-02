@@ -1,2 +1,69 @@
-// The composition root of the process (stack §2): it reads the configuration, builds the adapters and starts the jobs. Task 1.6 fills it.
-export {}
+// The composition root of the process (stack §2): it reads the configuration, builds the adapters and starts the jobs; it is the only file that
+// knows every layer. The later tasks add the adapters, the use cases, the scheduled jobs and the admin bot here.
+import type { DestinationStream } from 'pino'
+
+import { loadConfig } from './infrastructure/config/load-config'
+import { createLogger, type Logger } from './infrastructure/logger/create-logger'
+import { LogLevel } from './infrastructure/logger/log-level'
+
+/** The running process: `stop` ends what it started and may be called more than once. */
+export interface Application {
+  readonly logger: Logger
+  stop(): Promise<void>
+}
+
+/** The part of the Node process the root uses, so a test can drive it. */
+export interface HostProcess {
+  readonly env: Readonly<Record<string, string | undefined>>
+  exitCode?: number | string | null | undefined
+  once(signal: NodeJS.Signals, listener: () => void): unknown
+}
+
+const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
+
+/** Reads the configuration and starts the process; throws a `ConfigError` when the environment is invalid. */
+export function startApplication(
+  environment: Readonly<Record<string, string | undefined>>,
+  destination?: DestinationStream
+): Application {
+  const config = loadConfig(environment)
+  const logger = createLogger(config.logLevel, destination)
+  logger.info({ channels: config.telegram.channels.length, schedule: config.search.schedule }, 'started')
+
+  let stopped = false
+  return {
+    logger,
+    stop: (): Promise<void> => {
+      if (!stopped) {
+        stopped = true
+        logger.info('stopped')
+      }
+      return Promise.resolve()
+    }
+  }
+}
+
+/** Starts the process and stops it on SIGTERM or SIGINT; an invalid configuration is logged and ends the process with exit code 1. */
+export function run(host: HostProcess, destination?: DestinationStream): Application | undefined {
+  let application: Application
+  try {
+    application = startApplication(host.env, destination)
+  } catch (error) {
+    createLogger(LogLevel.Info, destination).fatal({ err: error }, 'the process could not start')
+    host.exitCode = 1
+    return undefined
+  }
+  for (const signal of STOP_SIGNALS) {
+    host.once(signal, () => {
+      application.logger.info({ signal }, 'stop signal received')
+      void application.stop().then(() => {
+        host.exitCode = 0
+      })
+    })
+  }
+  return application
+}
+
+if (require.main === module) {
+  run(process)
+}

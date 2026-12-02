@@ -6,17 +6,19 @@ What news-bot is and does, written as decisions that hold however it is built. T
 plan task and no source path (the documentation check holds that), and it shows no build status. The plan tracks what is built, the engineering
 documents say how, and this folder says what and why.
 
-news-bot finds fresh **news** about Ukraine on a **schedule**, selects it by the **search criteria**, writes each item as a **post** in Ukrainian
-by a **template**, publishes it to the **channels** of the social networks, and deletes it from them once it is older than the **retention
-period**. An **administrator** reads statistics and takes a post down through a separate **admin bot**.
+news-bot finds fresh **news** about Ukraine on a **schedule** and selects it by the **search criteria**. Each search run makes one **post**, a
+digest in Ukrainian that lists its news grouped by **topic** and is written by a **template**; news-bot publishes it to the **channels** of the
+social networks, and deletes it from them once it is older than the **retention period**. An **administrator** reads statistics and takes a
+post down through a separate **admin bot**.
 
-The owner's original requirements, in their own words, are in the [project requirements](../project-requirements/project-requirements.txt) and
-the [news search criteria](../project-requirements/news-search-criteria.txt); this folder is their decided form.
+The owner's original requirements, in their own words, are in the [project requirements](../project-requirements/project-requirements.txt),
+the [news search criteria](../project-requirements/news-search-criteria.txt) and the [news topics](../project-requirements/news-topics.txt);
+this folder is their decided form.
 
 | Document | What it holds |
 | -------- | ------------- |
 | [News search](./news-search.md) | the search run, its schedule and time window, the search criteria, and how a news item is never taken twice |
-| [Publishing](./publishing.md) | the post, its template and language rules, the channels and networks, and the deletion after the retention period |
+| [Publishing](./publishing.md) | the post as a digest by topic, the news limit, its template and language rules, the channels and networks, and the deletion after the retention period |
 | [Administration](./administration.md) | the admin bot: statistics, and taking a post down from every network |
 | [Glossary](./glossary.md) | one row per concept: the term, its name in code, its aliases, its definition |
 | [Open questions](./open-questions.md) | the register of what is undecided; a question is cited as `Q<n>` (its number) where it matters |

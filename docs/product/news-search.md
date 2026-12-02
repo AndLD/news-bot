@@ -8,11 +8,13 @@ How news-bot finds the news it publishes.
 
 - A **search run** asks an AI service that can search the web for news that matches the [search criteria](#search-criteria), and keeps the
   items it returns as **news items**.
-- Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day** (Q1).
-- Each run looks only at news published inside its **time window**: from the end of the previous run's window up to the start of this run. The
-  first run, or a run after a gap, looks back over a configurable span (Q2). A run therefore never picks up old news again.
+- Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.
+- Each run looks only at news published inside its **time window**: from the end of the previous run's window up to the start of this run. A
+  run therefore never picks up old news again.
+- The time window is never longer than the **look-back limit**, configurable and 24 hours by default. The first run looks back over the whole
+  limit; a run after a gap (news-bot was down, or runs failed) covers the whole gap up to the limit, and news older than that is not taken.
 - A news item is never taken twice. Two items are the same story when they share a link or when they report the same event, from the same
-  source or from different ones; the story becomes one post. This holds inside a run and across runs.
+  source or from different ones; the story becomes one news item. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
 
 ## Search criteria

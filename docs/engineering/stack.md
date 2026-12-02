@@ -17,7 +17,7 @@ The project adds these services, chosen so that the first version costs nothing 
 | Web search for news | Tavily Search API | free tier; the search run's time window maps to its date filters |
 | Language model (selection, writing the post in Ukrainian, spelling) | Google Gemini API | a model of the free tier; the model name is configuration, not code |
 | Store (news items, posts, their ids on each network, runs) | MongoDB, hosted remotely | the connection string comes from the environment |
-| Publishing and the admin bot | Telegram Bot API | two bots: the publisher and the admin bot. To delete a channel post older than 48 hours, the publisher must be a channel admin with the right to delete messages |
+| Publishing and the admin bot | Telegram Bot API | two bots: the publisher and the admin bot. The media of a post is its own message (a photo or a video with no caption) sent before the digest text, because Telegram caps a caption at 1024 characters; the text message holds up to 4096, enough for a usual digest of 30 short lines, and a longer one is split between items. Every message id is stored. To delete a channel post older than 48 hours, the publisher must be a channel admin with the right to delete messages |
 
 The search criteria, the template, the schedule, the channels and the retention period are files or environment values, never constants in code.
 

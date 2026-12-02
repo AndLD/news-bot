@@ -105,5 +105,11 @@
     "versionFiles": [
       "package.json"
     ]
+  },
+  "checks": {
+    "documentationPaths": [
+      "**/*.md",
+      "docs/project-requirements/**"
+    ]
   }
 }

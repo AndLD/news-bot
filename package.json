@@ -7,6 +7,7 @@
     "harness": "node harness/tools/harness.mjs",
     "docs:check": "node harness/tools/harness.mjs check all",
     "lint": "echo \"No linter yet: install ESLint and Prettier and replace this script (the stack file).\"",
+    "typecheck": "echo \"No type checker yet: install TypeScript and replace this script (the stack file).\"",
     "test": "echo \"No test runner yet: install Jest and replace this script (the stack file).\"",
     "test:coverage": "echo \"No test runner yet: install Jest with coverage and replace this script (the stack file).\""
   }

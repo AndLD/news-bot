@@ -19,6 +19,10 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
   "reuse": "auto",
   "commits": "per-step",
   "commands": "any",
+  "permissions": {
+    "mode": "auto",
+    "allow": ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "Agent"]
+  },
   "usage": {
     "subscription": "local",
     "stopAt": { "fiveHour": 85, "weekly": 90 },
@@ -33,8 +37,8 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | # | Kind | Scope | Needs | Stops for | SP | Est. usage | Model | State |
 | - | ---- | ----- | ----- | --------- | -- | ---------- | ----- | ----- |
 | 1 | tasks | `0.1.0-dev.1` | — | — | 36 | 9% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
-| 2 | cut | `0.1.0-dev.1` | 1 | — | 1 | 0.7% | — | ⬜ |
-| 3 | tasks | `0.1.0-dev.2` | 2 | — | 23 | 5.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 2 | cut | `0.1.0-dev.1` | 1 | — | 1 | 0.7% | — | ✅ |
+| 3 | tasks | `0.1.0-dev.2` | 2 | — | 26 | 6.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 4 | cut | `0.1.0-dev.2` | 3 | — | 1 | 0.7% | — | ⬜ |
 | 5 | tasks | `0.1.0-dev.3` | 4 | — | 20 | 5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ⬜ |

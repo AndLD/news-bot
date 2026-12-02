@@ -134,3 +134,129 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-02 21:32 — step 1 ended: done
 - **Usage after:** 5-hour 44% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z) · **Measured:** weekly +7% against 9% estimated; the 5-hour window reset in between · **Pull requests merged:** #8–#20 · **Ids done:** 1.1–1.8, 2.1–2.5
 - **Report:** the stack #15–#20 merged bottom-up with green CI after the outage, the squash conflicts in the phase index resolved by `harness branch update`; phases 1 and 2 not closed yet (finish-phase); no decisions; next: close phases 1 and 2, then step 2
+
+### 2026-12-02 21:40 — step 2 started
+- **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 45% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z); the app refused the start on a turn that a worker's end began, so it waited for the owner's next message
+
+### 2026-12-02 21:48 — decision D3: a `permissions` setting for flow 1
+- **Options:** none (every step waits for the owner's message when the app refuses a session start on a worker's end); `auto` mode with the tools a worker needs
+- **Own analysis** (written before the worker's recommendation was read): `auto` with Bash, Edit, Write, Read, Glob, Grep and Agent: the app refuses a session start on a turn that a worker's end began, so the next step falls back to `claude -p`, which without this setting is refused every edit and command; `auto` is the orchestrator's own mode, so a session worker starts as before, and the shell and edit guards of the project still hold
+- **Worker's recommendation:** —
+- **Choice:** `{ "mode": "auto", "allow": ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "Agent"] }` · **Decided by:** owner (the setting is the owner's, asked for on 2026-12-02)
+
+### 2026-12-02 21:50 — step 2 ended: done
+- **Usage after:** 5-hour 54% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z) · **Measured:** weekly +2% against 0.7% estimated (it also closed phases 1 and 2) · **Pull requests merged:** #22, #24 · **Ids done:** phases 1 and 2 closed
+- **Report:** release pull request #25 (`release/0.1.0` → main) open, checks green; deviations: `harness release --dev` refused (0.1.0 is not above the bootstrap's 0.1.0), versions set by its own writers; #22's squash lost its `Plan:` lines, fixed by the off-plan record #24; `changelog.d/` has no fragments, so the changelog is empty
+
+### 2026-12-02 21:51 — decision D1: the migration note of `0.1.0-dev.1`
+- **Options:** none (the profile sets no `release.migrations`); turn the notes on now
+- **Own analysis** (written before the worker's recommendation was read): none: news-bot has no consumers, and the procedure asks for a note only when the profile names its folder. My own list of what the version changes, from the plan: the `packages/bot` workspace and its quality gates, the CI jobs, the typed configuration and the composition root, the MongoDB integration tests and the e2e harness, the domain model and the time window, the owner-edited files, the MongoDB stores; the worker's list matches it
+- **Worker's recommendation:** keep it off, D1
+- **Choice:** no note · **Decided by:** orchestrator
+
+### 2026-12-02 21:52 — decision D1: cut `0.1.0-dev.1`
+- **Options:** merge #25 into main and tag there; tag the release branch and keep #25 open for the final cut
+- **Own analysis** (written before the worker's recommendation was read): tag the release branch: the procedure `release` tags a development version on the release branch and merges into the production branch only for the final release; #25 stays open and takes the later development versions until `0.1.0`
+- **Worker's recommendation:** merge #25 by merge commit, tag the release branch, merge main back into develop
+- **Choice:** the tag `0.1.0-dev.1` on 7ffb097 of `release/0.1.0`, pushed; #25 stays open; checks seen: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green · **Decided by:** orchestrator; merging a development version into main would put an unreleased version on the production branch
+
+### 2026-12-02 21:53 — decision D2: the changelog fragments of the tasks
+- **Options:** leave the changelog empty until the final cut; ask every task worker of the next steps to add its fragment; let the worker of the final cut write the changelog from the plan
+- **Own analysis** (written before the worker's recommendation was read): the task workers of steps 3, 5, 7 and 9 add a fragment per user-visible change, and the worker of the final cut writes the fragments of phases 1 and 2 from the plan, so `0.1.0` does not ship an empty changelog
+- **Worker's recommendation:** decide it before 0.1.0
+- **Choice:** the second and third together · **Decided by:** orchestrator
+
+### 2026-12-02 21:55 — decision D0: start step 3 with task 3.1 before the usage reset
+- **Options:** wait for the reset at 2026-12-02T21:19:59Z (the gate's WAIT for the whole step, 41.4%); start 3.1 now (2 SP, about 4%)
+- **Own analysis** (written before the worker's recommendation was read): start 3.1 now on Opus, the C3 task, and stop at its acceptance; 54% + 4% stays under 85%
+- **Worker's recommendation:** —
+- **Choice:** start 3.1 now · **Decided by:** orchestrator
+
+### 2026-12-02 21:55 — step 3 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8b644d40-9702-42af-9896-d80047d3ee93 (task 3.1) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 2 SP
+- **Usage before:** 5-hour 54% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-02 22:05 — step 3 ended: partial
+- **Usage after:** 5-hour 60% · weekly 15% · **Measured:** 5-hour +6% for 2 SP on Opus · **Pull requests merged:** #27 (after acceptance) · **Ids done:** 3.1
+- **Report:** record 0001 proposed: one Tavily query per placement (9 credits a run, at most 12), two batched Gemini calls a run on `gemini-flash-lite-latest`, importance 1–5, the same event against 72 hours of stored items; no deviations
+
+### 2026-12-02 22:06 — decision D3: accept design record 0001
+- **Options:** accept; send it back
+- **Own analysis** (written after the worker's report was read, the record read in full): accept: the budget per run is fixed and countable within both free tiers (about 560 of 1,000 Tavily credits a month, 12–20 Gemini requests a day on Flash-Lite), the model never sees or writes a link or a summary (R4, R5), the model is configuration, and the risks left are named with their checks (the fixture of 3.4, the run counts)
+- **Worker's recommendation:** accept; check the Gemini quota on the AI Studio page before 3.3; compare Flash-Lite with Flash in 3.4; log the results dropped for no date in 3.2
+- **Choice:** accepted; the three recommendations go to the owner's review (the quota page is the owner's account) · **Decided by:** orchestrator, as the flow file says
+
+### 2026-12-02 22:08 — decision D0: run 3.2–3.3 before the usage reset
+- **Options:** wait for the reset at 2026-12-02T21:19:59Z; start 3.2–3.3 now (6 SP on Sonnet, about 13%)
+- **Own analysis** (written before the worker's recommendation was read): start them now: 60% + 13% stays under 85%; 3.4–3.5 (C3, Opus) and 3.6–3.7 wait for the reset
+- **Worker's recommendation:** —
+- **Choice:** start 3.2–3.3 after #27 merges · **Decided by:** orchestrator
+
+### 2026-12-02 22:23 — step 3 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8be86eee-71cc-4663-8098-81159605101d (tasks 3.2–3.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 6 SP
+- **Usage before:** 5-hour 60% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z); #27 merged at 20:22Z after the orchestrator updated its branch (BEHIND, the update workflow did not)
+
+### 2026-12-02 22:34 — step 3 ended: partial
+- **Usage after:** 5-hour 66% · weekly 16% · **Measured:** 5-hour +6% for 6 SP on Sonnet · **Pull requests merged:** #28 (the claim of 3.2 only), #29, #30 · **Ids done:** 3.2, 3.3
+- **Report:** deviations: #28 merged with only its claim commit (auto-merge enabled before a push that failed the pre-push gate), the work is #29; the Gemini adapter calls the REST `generateContent` with `fetch` and `responseJsonSchema` from the zod schema, not the Gen AI SDK of record 0001 (3.3.log.md); next 3.4 on Opus
+
+### 2026-12-02 22:36 — decision D1: the Gemini adapter on REST instead of the Gen AI SDK
+- **Options:** keep the REST call; switch to the SDK
+- **Own analysis** (written after the worker's report was read): keep it: record 0001 decides structured output with a schema and a zod check of every answer, which the REST call keeps; the SDK was a means, and one dependency fewer is simpler; not a change of the record's meaning
+- **Worker's recommendation:** — (named as a deviation)
+- **Choice:** keep the REST call · **Decided by:** orchestrator
+
+### 2026-12-02 22:36 — stop: usage
+- **Digest:** done 3.1–3.3; decided alone D3 accept record 0001; usage 5-hour 66%, weekly 16%: 3.4–3.5 (8 SP, Opus) do not fit under 85%; next 3.4–3.5 on an Opus worker after the reset at 2026-12-02T21:19:59Z
+
+### 2026-12-02 22:40 — decision D0: start 3.4 before the usage reset
+- **Options:** wait for the reset at 2026-12-02T21:19:59Z; start 3.4–3.5 now
+- **Own analysis** (written before the worker's recommendation was read): wait: 66% + 24% for 3.4–3.5 on Opus passes 85%; 3.4 alone (about 11%) fits, and the reset falls 40 minutes into the work, before 3.5
+- **Worker's recommendation:** —
+- **Choice:** start now · **Decided by:** owner
+
+### 2026-12-02 22:41 — step 3 started
+- **Executor:** session · **Worker:** local_696aea90-87a3-470d-80f8-dcc614e3f023 (tasks 3.4–3.5) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 8 SP
+- **Usage before:** 5-hour 66% (resets 2026-12-02T21:19:59Z) · weekly 16% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-02 22:56 — step 3 ended: partial
+- **Usage after:** 5-hour 82% (resets 2026-12-02T21:20:00Z) · weekly 18% · **Measured:** 5-hour +16% for 8 SP on Opus · **Pull requests merged:** #31; #32 with auto-merge on, checks running · **Ids done:** 3.4, 3.5 (on #32's merge)
+- **Report:** deviation: no key, so the labelled fixture did not run against the real model and Flash-Lite was not compared with Flash; waits for 6.4 ([3.4.log.md](../phases/phase-3-news-search/3.4.log.md)); next 3.6
+
+### 2026-12-02 22:57 — decision D1: every field of the selection answer present, null when unused
+- **Options:** keep it; optional fields as in record 0001's example
+- **Own analysis** (written after the worker's report was read): keep it: it is a clarification of the record's answer shape (the example already sets unused fields to null), and an item in scope that matches no topic as `out_of_scope` follows the scope rule; not a change of meaning
+- **Worker's recommendation:** D1, no owner decision
+- **Choice:** keep it · **Decided by:** orchestrator
+
+### 2026-12-02 22:57 — stop: usage
+- **Digest:** done 3.1–3.5 (3.5 on #32's merge); decided alone D3 accept record 0001; usage 5-hour 82%, weekly 18%; next 3.6–3.7 on Sonnet after the reset at 2026-12-02T21:20:00Z
+
+### 2026-12-02 23:21 — step 3 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 104c1e9f-fe2e-4ef5-bb5d-4a6922dc1039 (tasks 3.6–3.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 7 SP
+- **Usage before:** 5-hour 0% after the reset at 2026-12-02T21:20:00Z · weekly 18%
+
+### 2026-12-02 23:34 — step 3 ended: partial
+- **Usage after:** 5-hour 6% (resets 2026-12-03T02:19:59Z) · weekly 20% · **Measured:** 5-hour +6% for 7 SP on Sonnet · **Pull requests merged:** #34 (the claim of 3.6 only), #35, #36 · **Ids done:** 3.6, 3.7
+- **Report:** deviations: #34 squash-merged with only its claim commit (auto-merge chained after a push that the pre-push gate refused), the work is #35; an `IdGenerator` port and `RandomIdGenerator` added; the run and the schedule are not wired into `main.ts` (3.6.log.md, 3.7.log.md)
+
+### 2026-12-02 23:40 — decision D2: who wires the store, the adapters and the scheduled run into the process
+- **Options:** a new task in phase 3; fold it into 4.6; fold it into 6.4
+- **Own analysis** (written before the worker's recommendation was read): a new task 3.8 in phase 3 (3 SP, C2, needs 3.6 and 3.7) with the end-to-end spec of a scheduled run: phase 3's exit criteria ask for "a scheduled run against the stubs", which only the running process shows; 4.6 composes the post after a run and must find the run wired; the release `0.1.0-dev.2` keeps phase 3 and grows by 3 SP (step 3: 26 SP)
+- **Worker's recommendation:** a new task, D1
+- **Choice:** task 3.8 in phase 3, built before the cut of `0.1.0-dev.2` · **Decided by:** orchestrator; D2, since it adds a task
+
+### 2026-12-02 23:41 — decision D0: a failed search run is returned, not thrown
+- **Options:** return a failed run; throw
+- **Own analysis** (written after the worker's report was read): return it: the product specification records a failed run with its error and keeps its window, and the 12-placement limit fails the run the same way
+- **Worker's recommendation:** the same, D0
+- **Choice:** return a failed run · **Decided by:** orchestrator
+
+### 2026-12-02 23:38 — step 3 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
+- **Usage before:** 5-hour 6% (resets 2026-12-03T02:19:59Z) · weekly 20%
+
+### 2026-12-02 23:47 — step 3 ended: done
+- **Usage after:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20% (resets 2026-12-08T07:00:00Z) · **Measured:** weekly +5% against 6.5% estimated; the 5-hour window reset in between · **Pull requests merged:** #27–#38 · **Ids done:** 3.1–3.8
+- **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet

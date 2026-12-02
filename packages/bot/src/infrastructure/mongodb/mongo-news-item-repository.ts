@@ -49,6 +49,21 @@ export class MongoNewsItemRepository implements NewsItemRepository {
     return items.filter((_item, index) => !refused.has(index))
   }
 
+  async storedLinks(normalizedLinks: readonly string[]): Promise<ReadonlySet<string>> {
+    if (normalizedLinks.length === 0) {
+      return new Set()
+    }
+    const stored = await storeCall('read the stored links', () =>
+      this.items
+        .find<{ normalizedLink: string }>(
+          { normalizedLink: { $in: [...normalizedLinks] } },
+          { projection: { _id: 0, normalizedLink: 1 } }
+        )
+        .toArray()
+    )
+    return new Set(stored.map((document) => document.normalizedLink))
+  }
+
   async saveStates(items: readonly NewsItem[]): Promise<void> {
     if (items.length === 0) {
       return

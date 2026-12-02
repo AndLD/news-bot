@@ -1,0 +1,118 @@
+import { DeduplicateEvents } from '../../../../src/application/deduplication/deduplicate-events'
+import { LanguageModelFailed } from '../../../../src/application/errors/language-model-failed'
+import type { LanguageModel } from '../../../../src/application/ports/language-model'
+import { EVENT_INSTRUCTION } from '../../../../src/application/prompts'
+import type { NewsItem } from '../../../../src/domain/news-item'
+import { createTimeWindow } from '../../../../src/domain/time-window'
+import { aNewsItem } from '../../../support/builders/news-item'
+import { aSelected } from '../../../support/builders/selected-candidate'
+import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
+
+const window = createTimeWindow(new Date('2026-12-01T05:00:00Z'), new Date('2026-12-01T14:00:00Z'))
+
+/** A store whose recent items are `stored`, recording since when it was read. */
+function storeOf(stored: readonly NewsItem[]): {
+  publishedSince: (since: Date) => Promise<readonly NewsItem[]>
+  since: Date[]
+} {
+  const since: Date[] = []
+  return {
+    since,
+    publishedSince: (from) => {
+      since.push(from)
+      return Promise.resolve(stored.filter((item) => item.publishedAt.getTime() >= from.getTime()))
+    }
+  }
+}
+
+describe('DeduplicateEvents', () => {
+  const nbu = aSelected('nbu', 4, { publishedAt: new Date('2026-12-01T10:00:00Z') })
+  const nbuAgain = aSelected('nbu-again', 5, { publishedAt: new Date('2026-12-01T11:00:00Z') })
+  const metro = aSelected('metro', 3)
+  const aid = aSelected('aid', 4)
+
+  it('takes one story of each event, the most important, in the order of the candidates', async () => {
+    const model = new FakeLanguageModel().reply({
+      answer: {
+        events: [
+          { refs: ['n3'], storedId: null },
+          { refs: ['n1', 'n2'], storedId: null }
+        ]
+      }
+    })
+
+    const stories = await new DeduplicateEvents(model, storeOf([])).deduplicate([nbu, nbuAgain, metro], window)
+
+    expect(stories).toEqual([nbuAgain, metro])
+  })
+
+  it('takes nothing of an event already stored, and compares with the items stored 72 hours before the window up to its end', async () => {
+    const recent = aNewsItem({
+      id: 'stored-aid',
+      title: 'Пакет допомоги',
+      publishedAt: new Date('2026-11-30T20:00:00Z')
+    })
+    const tooOld = aNewsItem({ id: 'stored-old', publishedAt: new Date('2026-11-28T04:59:59Z') })
+    const after = aNewsItem({ id: 'stored-after', publishedAt: new Date('2026-12-01T14:00:00Z') })
+    const store = storeOf([tooOld, recent, after])
+    const model = new FakeLanguageModel().reply({
+      answer: {
+        events: [
+          { refs: ['n1'], storedId: 'stored-aid' },
+          { refs: ['n2'], storedId: null }
+        ]
+      }
+    })
+
+    const stories = await new DeduplicateEvents(model, store).deduplicate([aid, metro], window)
+
+    expect(stories).toEqual([metro])
+    expect(store.since).toEqual([new Date('2026-11-28T05:00:00Z')])
+    const [request] = model.requests
+    expect(request?.instruction).toBe(EVENT_INSTRUCTION)
+    const input = JSON.parse(request?.input ?? '') as { newItems: unknown[]; storedItems: { id: string }[] }
+    expect(input.storedItems.map(({ id }) => id)).toEqual(['stored-aid'])
+    expect(input.newItems[0]).toEqual({ ref: 'n1', title: aid.candidate.title, summary: aid.candidate.summary })
+  })
+
+  it('sends the first 200 characters of a summary, and no link', async () => {
+    const long = aSelected('long', 3, { summary: 'а'.repeat(300) })
+    const stored = aNewsItem({
+      id: 'stored-long',
+      summary: 'б'.repeat(300),
+      publishedAt: new Date('2026-12-01T01:00:00Z')
+    })
+    const model = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedId: null }] } })
+
+    await new DeduplicateEvents(model, storeOf([stored])).deduplicate([long], window)
+
+    const input = model.requests[0]?.input ?? ''
+    expect(input).toContain(`"${'а'.repeat(200)}"`)
+    expect(input).toContain(`"${'б'.repeat(200)}"`)
+    expect(input).not.toContain('https://')
+  })
+
+  it('asks nothing and reads nothing when no candidate was kept', async () => {
+    const model = new FakeLanguageModel()
+    const store = storeOf([])
+
+    await expect(new DeduplicateEvents(model, store).deduplicate([], window)).resolves.toEqual([])
+    expect(model.requests).toHaveLength(0)
+    expect(store.since).toHaveLength(0)
+  })
+
+  it('fails with LanguageModelFailed when the model gives no usable answer', async () => {
+    const failure = new LanguageModelFailed('2 answers in a row were not usable')
+    const model = new FakeLanguageModel().reply({ failure })
+
+    await expect(new DeduplicateEvents(model, storeOf([])).deduplicate([nbu], window)).rejects.toBe(failure)
+  })
+
+  it('does not trust an answer that the schema of the request did not parse', async () => {
+    const careless: LanguageModel = { generateStructured: <Answer>() => Promise.resolve({ events: [] } as Answer) }
+
+    await expect(new DeduplicateEvents(careless, storeOf([])).deduplicate([nbu], window)).rejects.toThrow(
+      'the answer of the events is malformed: the candidate n1 is in no event'
+    )
+  })
+})

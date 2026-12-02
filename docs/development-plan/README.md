@@ -19,21 +19,21 @@ is updated in the change that starts or finishes it.
 | ----- | ----- | ------------ | ---------------- | ------ |
 | 1 | Project scaffolding | 22 | C1–C3 | ✅ Done |
 | 2 | Domain model and the store | 14 | C2 | ✅ Done |
-| 3 | News search | 23 | C2–C3 | ⬜ Not started |
+| 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 20 | C1–C3 | ⬜ Not started |
 | 5 | Retention and the admin bot | 19 | C2 | ⬜ Not started |
 | 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **108** | | |
+|  | **Total of Phases 1–6** | **111** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [0 open](./issues/README.md), 0 SP; 0 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [1 open](./issues/README.md), 2 SP; 0 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-No release is being developed. Next: `0.1.0-dev.1` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.2` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---
@@ -78,7 +78,7 @@ Before the first version is deployed for real channels:
 <!-- plan-contents:start -->
 - [Phase 1 — Project scaffolding (22 SP)](./phases/phase-1-project-scaffolding/README.md)
 - [Phase 2 — Domain model and the store (14 SP)](./phases/phase-2-domain-and-store/README.md)
-- [Phase 3 — News search (23 SP)](./phases/phase-3-news-search/README.md)
+- [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (20 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
 - [Phase 6 — Deployment and the first version in use (10 SP)](./phases/phase-6-deployment/README.md)

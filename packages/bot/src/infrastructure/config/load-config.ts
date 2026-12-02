@@ -15,6 +15,9 @@ export const SERVICE_URLS = {
   gemini: 'https://generativelanguage.googleapis.com'
 } as const
 
+/** The model when `GEMINI_MODEL` is not set: the alias that follows the current Flash-Lite model (design record 0001). */
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest'
+
 const text = z.string().min(1)
 const serviceUrl = (fallback: string): z.ZodType<string, string | undefined> =>
   z
@@ -69,7 +72,7 @@ const VARIABLES = {
     schema: serviceUrl(SERVICE_URLS.gemini),
     expected: 'the http(s) address of the Gemini API'
   },
-  GEMINI_MODEL: { schema: text, expected: 'the name of a Gemini model' },
+  GEMINI_MODEL: { schema: text.default(DEFAULT_GEMINI_MODEL), expected: 'the name of a Gemini model' },
   SEARCH_SCHEDULE: {
     schema: list(z.string().regex(TIME_OF_DAY)).default(['07:00', '16:00']),
     expected: 'times of day in Kyiv time as HH:MM, separated by commas'

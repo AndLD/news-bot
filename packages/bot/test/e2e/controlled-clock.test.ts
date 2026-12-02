@@ -31,6 +31,8 @@ describe('the controlled clock of the process', () => {
     const read = await bot.readClock()
     expect(read.getTime()).toBeGreaterThanOrEqual(before)
     expect(read.getTime() - before).toBeLessThan(30 * SECOND)
+    // The process handles SIGTERM once it has started: it connects the store first
+    await bot.waitForLog('started')
     expect((await bot.stop()).code).toBe(0)
   })
 })

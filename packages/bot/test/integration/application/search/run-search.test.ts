@@ -154,6 +154,15 @@ describe('a search run', () => {
     expect(broken).toMatchObject({ outcome: RunOutcome.Failed, counts: { found: 1, taken: 0 } })
   })
 
+  it('records a failure that is no Error by its text', async () => {
+    const searcher = new FakeSearcher(() => [])
+    searcher.failure = 'the line is cut' as unknown as Error
+
+    const run = await runSearchOf(searcher).run()
+
+    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the line is cut' })
+  })
+
   it('fails at its start, before any search, when the criteria have more than 12 placements', async () => {
     const searcher = new FakeSearcher(() => [])
 

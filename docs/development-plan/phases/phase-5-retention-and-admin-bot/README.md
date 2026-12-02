@@ -16,7 +16,7 @@ Posts leave the networks after the retention period, and the administrators of t
 | [5.3](./5.3.md) | Answer only the members of the admin chat in the admin bot, by long polling, in Ukrainian | C2 | 3 | ✅ |
 | [5.4](./5.4.md) | Query the statistics: counts by period, the last runs, the posts of each channel and the recent posts | C2 | 5 | ✅ |
 | [5.5](./5.5.md) | Show the statistics in the admin bot, with their end-to-end spec | C2 | 3 | ✅ |
-| [5.6](./5.6.md) | Take a post down by its post id in the admin bot, with its end-to-end spec | C2 | 3 | ⬜ |
+| [5.6](./5.6.md) | Take a post down by its post id in the admin bot, with its end-to-end spec | C2 | 3 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

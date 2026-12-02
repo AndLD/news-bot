@@ -13,7 +13,7 @@ The workspace of the application, with every quality gate working before any fea
 | [1.2](./1.2.md) | Replace the lint placeholder with ESLint and Prettier, with the rules of typed boundaries and no console | C2 | 2 | ✅ |
 | [1.3](./1.3.md) | Add Jest with Istanbul coverage and the coverage gate for `packages/bot` | C2 | 2 | ✅ |
 | [1.4](./1.4.md) | Lay out the four layers and hold their direction with dependency-cruiser in `check:boundaries` | C2 | 2 | ✅ |
-| [1.5](./1.5.md) | Run typecheck, the boundaries and the coverage job of `packages/bot` in CI | C2 | 3 | ⬜ |
+| [1.5](./1.5.md) | Run typecheck, the boundaries and the coverage job of `packages/bot` in CI | C2 | 3 | ✅ |
 | [1.6](./1.6.md) | Load the typed configuration from the environment and start a logger in a composition root that stops cleanly | C2 | 3 | ⬜ |
 | [1.7](./1.7.md) | Run integration tests against MongoDB in a container, one database per test worker | C2 | 3 | ⬜ |
 | [1.8](./1.8.md) | Build the end-to-end harness: stub servers of Telegram, Tavily and Gemini, a controllable clock and the `e2e` command | C3 | 5 | ⬜ |

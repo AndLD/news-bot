@@ -475,3 +475,18 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Done:** 6.1, 6.3, 6.5, 6.6 ✅; 6.2a's tooling, tests and guide merged (#78), its live run open · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0), [the cli fallback](#2026-12-03-1928--decision-d0-step-9s-62a-runs-on-the-cli-executor) (D0), [the tests in CI](#2026-12-03-1932--decision-d1-the-deployment-scripts-tests-run-in-ci) (D1), [6.7 and 6.8 after 6.2](#2026-12-03-1933--decision-d2-67-and-68-keep-their-place-after-62) (D2); by the owner: [past the usage gate](#2026-12-03-1925--decision-d2-the-owner-takes-step-9-on-past-the-usage-gate)
 - **Usage:** 5-hour 80% · weekly 39%
 - **Next step:** the owner's one-time OCI setup (account, `oci setup config` with an API key, `ssh-keygen -t ed25519 -f ~/.ssh/news-bot-vm`), then "Continue flow 1": a worker runs `deploy/provision-oci.mjs` in its plan mode, the owner confirms each creation before `--apply`, then `deploy/prepare-vm.sh`, the VM's IP in Atlas, and 6.2's reboot check by the owner; 6.7, 6.8, 6.4 and step 10 follow
+
+### 2026-12-03 21:20 — decision D2: the owner confirms the creations of 6.2a's live run
+- **Question:** apply the plan of `deploy/provision-oci.mjs` (read-only run by this orchestrator: `news-bot-vcn`, `news-bot-igw`, the default route rule, `news-bot-ssh-only`, `news-bot-subnet`, `news-bot-vm` VM.Standard.A1.Flex 1 OCPU 6 GB Ubuntu 24.04, `news-bot-ip`; eu-milan-1, the tenancy root compartment)
+- **Owner's decision:** "Yes, create them" (session local_af6cb984, relayed by local_ebe621fd), these seven creations only, nothing deleted. The auto mode refused this orchestrator the `--apply`, so the owner ran it in their own terminal
+
+### 2026-12-03 21:21 — step 9 ended: blocked
+- **6.2a's live run:** "out of host capacity in every availability domain (dqhr:EU-MILAN-1-AD-1)"; eu-milan-1 has one availability domain. A read-only listing by the owner's session shows `news-bot-vcn` and `news-bot-subnet` AVAILABLE and no instance; the gateway, the route rule and the security list were probably created too. They are free and stay; nothing is deleted and no retry runs. No fix of the script was needed up to the launch
+
+### 2026-12-03 21:22 — decision D3: the owner defers the hosting
+- **Owner's decision:** "Let's skip setting up hosting now then. We will use just local run for nearest time" (session local_af6cb984, relayed by local_ebe621fd)
+- **Open:** the re-plan of steps 9 and 10 (6.2a's live part, 6.2, 6.7 and 6.8 wait for a VM; 6.4 and the cut of `0.1.0` assume one) is asked of the owner; no plan file changes until they pick
+
+### 2026-12-03 21:35 — decision D3: `0.1.0` is a locally run version, the hosting moves to a later release
+- **Options:** (a) move 6.2a's live run, 6.2, 6.7 and 6.8 to a new release `0.2.0` (a new phase 7, Hosting, by `change-plan`), make 6.4 a local acceptance run, and cut `0.1.0` with no deployment check; (b) keep `0.1.0` and pause flow 1 until a VM exists. **Orchestrator's pick:** (a): the product runs locally now and a tag is a stable checkpoint, while the capacity has no date
+- **Owner's decision:** "Option a" (session local_af6cb984, relayed by local_ebe621fd). A worker makes the re-plan in its own plan-related pull request: the releases file, phases 6 and 7, task 6.4, and the flow file's steps 9 and 10

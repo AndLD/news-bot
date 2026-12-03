@@ -1,0 +1,22 @@
+[← Product specification](../README.md)
+
+# Archive
+
+The owner's original material, kept as it was written and no longer maintained. The [product specification](../README.md) is its decided
+form; where the two differ, the specification holds.
+
+| Item | What it holds |
+| ---- | ------------- |
+| [Initial product requirements](./initial-product-requirements/README.md) | the owner's original requirement files: the task, the versions, the search criteria and the topics |
+| [draft-post-template.html](./draft-post-template.html) | the owner's draft of a Telegram post (2026-12-03), in Telegram HTML (`parse_mode` HTML): the look of a post |
+
+## The draft of a post
+
+The draft shows **how a post looks**: the header with the date and the weekday, the short summary at the top, a bold heading with an icon per
+topic, each topic's items in a collapsed quote, an emoji at the start of each item, the source as the link, the highlighted numbers and dates,
+and the footer. One thing the owner wants is not in it: an **empty line between two news items**.
+
+The draft does **not** show which news a post holds. Its news items are a real day's, picked by hand, and some of them would not pass the
+[search criteria](../news-search.md#search-criteria): the summary at its top speaks of attacks, the dead and power outages, which the excluded
+words of `packages/bot/config/search-criteria.json` (shelling and alerts, the front and the fighting) keep out of a post. What a post holds
+follows the search criteria, never the draft.

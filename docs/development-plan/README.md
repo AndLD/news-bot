@@ -22,13 +22,13 @@ is updated in the change that starts or finishes it.
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
-| 6 | Run the first version and accept it | 17 | C1–C2 | ⬜ Not started |
+| 6 | Run the first version and accept it | 25 | C1–C3 | ⬜ Not started |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
-|  | **Total of Phases 1–7** | **135** | | |
+|  | **Total of Phases 1–7** | **143** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [2 open](./issues/README.md), 2 SP; 3 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [3 open](./issues/README.md), 3 SP; 4 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
@@ -82,6 +82,6 @@ Before the first version is used for real channels:
 - [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (22 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
-- [Phase 6 — Run the first version and accept it (17 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 6 — Run the first version and accept it (25 SP)](./phases/phase-6-deployment/README.md)
 - [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
 <!-- plan-contents:end -->

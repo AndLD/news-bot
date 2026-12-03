@@ -558,3 +558,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 23:35 — decision D2: task 6.9, the schedule's times from the admin bot, joins `0.1.0`
 - **Owner's decision:** "register it as a new task … Add it to plan", in phase 6 and `0.1.0` (the owner's pick of three: phase 6, phase 7 or a new phase). Task 6.9 (3 SP, C2, needs 6.5): `/schedule` shows, sets and resets the times, stored and taking precedence over `SEARCH_SCHEDULE`, without a restart; 6.4 needs it and checks it. Step 9 grows from 14 to 17 SP and has worker work again before the owner's acceptance run. **Decided by:** the owner, D2
+
+### 2026-12-03 23:45 — decision D2: tasks 6.10 and 6.11, the post as the owner's draft, join `0.1.0`
+- **Owner's decision:** a task to derive the Telegram post's template from their draft (now `docs/product/archived/draft-post-template.html`), in `0.1.0`, with an empty line between news items, which the draft lacks. **Orchestrator's split** (D2): 6.10 (3 SP, C2), the layout a template describes; 6.11 (5 SP, C3), what the language model writes (each item's emoji, the summary at the top, the highlights), since neither fits one pull request with the other. 6.4 needs both. Step 9 grows from 17 to 25 SP. **Decided by:** the owner (the task and the release), the orchestrator (the split)
+
+### 2026-12-03 23:58 — decision D1: the owner's draft post moves to the product archive
+- **Owner's request:** keep the draft as it was written in `docs/product/archived/` with an index of the archive, and note that some of its news would not pass the exclusions of the search criteria. The draft is now `docs/product/archived/draft-post-template.html` (the entry of 23:45 names the new path), its notes in the archive's README; 6.10 and 6.11 say that the draft gives the look, not the content, and that 6.11's summary is written only from the items a post lists. **Decided by:** the owner

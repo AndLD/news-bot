@@ -1,12 +1,12 @@
 [← Development plan](../../README.md)
 
-# Phase 6 — Run the first version and accept it (17 SP)
+# Phase 6 — Run the first version and accept it (25 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 news-bot runs against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)). The hosting on the Oracle Cloud VM moved to [phase 7](../phase-7-hosting/README.md) on 2026-12-03 (the owner's decision D3); the same day the owner moved the acceptance run (6.4) from their machine to the bot hosted on the VM (D2), so 6.4 needs 6.2 of phase 7.
 
-**Execution order:** 6.1, 6.3, 6.5, 6.6, 6.2a, 6.9, 6.4 — 6.6 needs nothing and goes first; the provisioning tooling (6.2a) and the change of the schedule's times from the admin bot (6.9, added 2026-12-03 at the owner's request) are done before the acceptance run (6.4), which the owner runs last, on the VM's bot (6.2 of phase 7).
+**Execution order:** 6.1, 6.3, 6.5, 6.6, 6.2a, 6.9, 6.10, 6.11, 6.4 — 6.6 needs nothing and goes first; the provisioning tooling (6.2a), the change of the schedule's times from the admin bot (6.9) and the post laid out as the owner's draft (6.10, 6.11), all three added 2026-12-03 at the owner's request, are done before the acceptance run (6.4), which the owner runs last, on the VM's bot (6.2 of phase 7).
 
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
@@ -18,6 +18,8 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
 | [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ✅ |
 | [6.9](./6.9.md) | Show and change the times of the search schedule from the admin bot, without a restart | C2 | 3 | ⬜ |
+| [6.10](./6.10.md) | Lay the Telegram post out as the owner's draft: header with the weekday, a collapsed quote per topic, the source as the link, a blank line between items, a footer | C2 | 3 | ⬜ |
+| [6.11](./6.11.md) | Let the language model write each item's emoji, a short summary at the top and the highlights of numbers and dates, as in the owner's draft | C3 | 5 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

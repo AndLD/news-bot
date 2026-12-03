@@ -1,0 +1,1 @@
+Fixed: a transient error of Gemini or Tavily (HTTP 408, 500, 502, 503 or 504, such as "model overloaded") is now retried with backoff like a rate limit, with longer waits (Gemini 5 tries from 5 seconds, Tavily 4 tries from 2 seconds), so a passing overload no longer fails the search run.

@@ -99,9 +99,31 @@ describe('a scheduled search run', () => {
     expect(bot.stderr).toBe('')
   })
 
+  it('tries the selection again after Gemini answers that the model is overloaded, and the run succeeds', async () => {
+    await seedPreviousRun()
+    queueSearches()
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      status: 503,
+      body: { error: { code: 503, message: 'The model is overloaded. Please try again later.', status: 'UNAVAILABLE' } }
+    })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
+
+    const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
+    const finished = await bot.waitForLog('a search run finished', 30000)
+
+    expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
+    // The overloaded try, then the selection, the grouping by event and the language check
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
+    expect(await world.db().collection('news_items').countDocuments()).toBe(2)
+    expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
+  })
+
   it('records a failed run with its error, stores nothing, and the next run covers its window', async () => {
     await seedPreviousRun()
-    world.tavily.queueReply(TavilyRoute.Search, { status: 500, body: { detail: { error: 'Internal error' } } })
+    // A failure that is not transient: a server error would be tried again (I-6)
+    world.tavily.queueReply(TavilyRoute.Search, { status: 400, body: { detail: { error: 'Bad request' } } })
 
     const first = world.startBot({
       clockStart: FIRST_TICK,

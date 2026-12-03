@@ -1,10 +1,12 @@
 # Runs news-bot under rootless Podman on the VM, the default runtime (guide: docs/operations/deployment.md); deploy/compose.yaml is the Docker alternative.
 # A Quadlet unit: deploy/prepare-vm.sh and deploy/update.sh copy it to ~/.config/containers/systemd/, and systemd makes the user service news-bot.service of it.
-# It starts at boot without a login (lingering is on for the user), comes back after a crash, and stays stopped after `systemctl --user stop news-bot`.
+# It starts at boot without a login (lingering is on for the user), comes back after a crash, and stays stopped after `systemctl --user stop news-bot` (until the next boot) or `deploy/hold.sh stop` (until `deploy/hold.sh start`).
 [Unit]
 Description=news-bot
 Wants=network-online.target
 After=network-online.target
+# The hold of deploy/hold.sh: while /opt/news-bot/hold exists the service does not start, not even at boot
+ConditionPathExists=!/opt/news-bot/hold
 
 [Container]
 ContainerName=news-bot

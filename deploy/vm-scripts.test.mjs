@@ -1,4 +1,4 @@
-// Tests of the scripts that prepare the VM and deploy to it (prepare-vm.sh, prepare-vm-remote.sh, update.sh) and of the Podman unit, with every
+// Tests of the scripts that prepare the VM, deploy to it and hold the process (prepare-vm.sh, prepare-vm-remote.sh, update.sh, hold.sh) and of the Podman unit, with every
 // command that would reach the VM, the package manager or a container runtime stubbed: nothing leaves the machine. Run: npm run test:deploy
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -12,6 +12,7 @@ const path = (name) => fileURLToPath(new URL(`./${name}`, import.meta.url))
 const PREPARE = path('prepare-vm.sh')
 const REMOTE = path('prepare-vm-remote.sh')
 const UPDATE = path('update.sh')
+const HOLD = path('hold.sh')
 const UNIT = path('news-bot.container')
 const COMPOSE = path('compose.yaml')
 
@@ -20,7 +21,8 @@ const ANSWERS = {
   ssh: 'cat > "$STUBS/stdin"',
   swapon: '[ -z "${SWAP_ACTIVE:-}" ] || echo "$SWAP_ACTIVE"',
   dpkg: '[ "$1" != -s ] || exit 1\necho amd64',
-  podman: '[ "$1" != info ] || echo true'
+  podman: '[ "$1" != info ] || echo true',
+  systemctl: '[ "$2" != is-active ] || echo inactive'
 }
 const STUBBED = ['ssh', 'sudo', 'swapon', 'systemctl', 'git', 'podman', 'docker', 'dpkg']
 
@@ -36,13 +38,21 @@ function sandbox() {
     const base = { ...process.env }
     delete base.NEWS_BOT_RUNTIME
     const result = spawnSync('sh', [script, ...args], {
-      env: { ...base, PATH: `${stubs}:${process.env.PATH}`, HOME: home, USER: 'ubuntu', STUBS: stubs, ...env },
+      env: {
+        ...base,
+        PATH: `${stubs}:${process.env.PATH}`,
+        HOME: home,
+        USER: 'ubuntu',
+        STUBS: stubs,
+        NEWS_BOT_HOLD: join(home, 'hold'),
+        ...env
+      },
       encoding: 'utf8'
     })
     const calls = existsSync(join(stubs, 'calls')) ? readFileSync(join(stubs, 'calls'), 'utf8').trim().split('\n') : []
     return { ...result, calls }
   }
-  return { stubs, home, run }
+  return { stubs, home, run, hold: join(home, 'hold') }
 }
 
 /** The clone of the repository on the VM, as deploy/prepare-vm-remote.sh finds it after `git clone`. */
@@ -201,10 +211,106 @@ describe('update.sh', () => {
     assert.ok(byVariable.calls.some((call) => call.startsWith('docker compose')))
   })
 
+  it('with Podman, updates a held process but does not start it, and says so', () => {
+    const { home, hold, run } = sandbox()
+    writeFileSync(hold, '2026-12-03 10:00 UTC\n')
+    const result = run(UPDATE, ['v0.2.0'], { NEWS_BOT_HOLD: hold })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes('podman build -t news-bot:local .'))
+    assert.ok(existsSync(join(home, '.config/containers/systemd/news-bot.container')))
+    assert.ok(!result.calls.some((call) => /systemctl --user (re)?start/.test(call)))
+    assert.match(result.stdout, /news-bot is held .*not started/)
+  })
+
+  it('with Docker, builds the image of a held process but does not start it', () => {
+    const { hold, run } = sandbox()
+    writeFileSync(hold, '')
+    const result = run(UPDATE, ['--runtime', 'docker', 'v0.2.0'], { NEWS_BOT_HOLD: hold })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes('docker compose -f deploy/compose.yaml build'))
+    assert.ok(!result.calls.some((call) => / up /.test(call)))
+    assert.match(result.stdout, /news-bot is held .*not started/)
+  })
+
   it('refuses an unknown runtime before it changes anything', () => {
     const result = sandbox().run(UPDATE, ['--runtime', 'lxc'])
     assert.equal(result.status, 2)
     assert.deepEqual(result.calls, [])
+  })
+})
+
+describe('hold.sh', () => {
+  const runHold = (args, env = {}) => {
+    const box = sandbox()
+    return { ...box, result: box.run(HOLD, args, { NEWS_BOT_HOLD: box.hold, ...env }) }
+  }
+
+  it('is valid shell', () => {
+    assert.equal(spawnSync('sh', ['-n', HOLD]).status, 0)
+  })
+
+  it('stop puts the hold, then stops the service, and prints the state', () => {
+    const { hold, result } = runHold(['stop'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(existsSync(hold))
+    assert.deepEqual(result.calls, [
+      'systemctl --user stop news-bot',
+      'systemctl --user is-active news-bot',
+      'podman ps --all --filter name=news-bot'
+    ])
+    assert.match(result.stdout, /^hold: on since \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/m)
+    assert.match(result.stdout, /^service: inactive$/m)
+  })
+
+  it('start removes the hold, then starts the service', () => {
+    const box = sandbox()
+    writeFileSync(box.hold, '2026-12-03 10:00 UTC\n')
+    const result = box.run(HOLD, ['start'], { NEWS_BOT_HOLD: box.hold })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(!existsSync(box.hold))
+    assert.equal(result.calls[0], 'systemctl --user start news-bot')
+    assert.match(result.stdout, /^hold: off$/m)
+  })
+
+  it('status changes nothing', () => {
+    const box = sandbox()
+    writeFileSync(box.hold, '2026-12-03 10:00 UTC\n')
+    const result = box.run(HOLD, ['status'], { NEWS_BOT_HOLD: box.hold })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(existsSync(box.hold))
+    assert.ok(!result.calls.some((call) => /stop|start/.test(call)))
+    assert.match(result.stdout, /^hold: on since 2026-12-03 10:00 UTC/m)
+  })
+
+  it('with Docker, stops and starts the Compose service of the clone', () => {
+    const stop = runHold(['stop'], { NEWS_BOT_RUNTIME: 'docker', NEWS_BOT_CLONE: '/clone' })
+    assert.equal(stop.result.status, 0, stop.result.stderr)
+    assert.deepEqual(stop.result.calls, [
+      'docker compose -f /clone/deploy/compose.yaml stop',
+      'docker compose -f /clone/deploy/compose.yaml ps --all'
+    ])
+    const start = runHold(['start'], { NEWS_BOT_RUNTIME: 'docker', NEWS_BOT_CLONE: '/clone' })
+    assert.equal(start.result.calls[0], 'docker compose -f /clone/deploy/compose.yaml up -d')
+  })
+
+  it('uses the runtime recorded by prepare-vm.sh', () => {
+    const box = sandbox()
+    mkdirSync(join(box.home, '.config/news-bot'), { recursive: true })
+    writeFileSync(join(box.home, '.config/news-bot/runtime'), 'docker\n')
+    const result = box.run(HOLD, ['status'], { NEWS_BOT_HOLD: box.hold })
+    assert.match(result.calls[0], /^docker compose /)
+  })
+
+  it('refuses an unknown action or runtime before it changes anything', () => {
+    const action = runHold(['restart'])
+    assert.equal(action.result.status, 2)
+    assert.match(action.result.stderr, /usage: deploy\/hold\.sh stop\|start\|status/)
+    const runtime = runHold(['stop'], { NEWS_BOT_RUNTIME: 'lxc' })
+    assert.equal(runtime.result.status, 2)
+    for (const { hold, result } of [action, runtime]) {
+      assert.deepEqual(result.calls, [])
+      assert.ok(!existsSync(hold))
+    }
   })
 })
 
@@ -223,6 +329,12 @@ describe('news-bot.container', () => {
     const volume = '/opt/news-bot/config:/app/packages/bot/config:ro'
     assert.match(unit, new RegExp(`^Volume=${volume}$`, 'm'))
     assert.ok(compose.includes(`- ${volume}`))
+  })
+
+  it('does not start while the hold of hold.sh exists, not even at boot', () => {
+    assert.match(unit, /^ConditionPathExists=!\/opt\/news-bot\/hold$/m)
+    assert.ok(readFileSync(HOLD, 'utf8').includes('/opt/news-bot/hold'))
+    assert.ok(readFileSync(UPDATE, 'utf8').includes('/opt/news-bot/hold'))
   })
 
   it('comes back after a crash and starts at boot, and keeps its log within 10 MB', () => {

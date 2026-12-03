@@ -23,7 +23,7 @@ How the news items of a search run become one post on the social networks, and h
   5. Інфраструктура та транспорт (загальнодержавні)
   6. Енергетика та побут
   7. Культура, спорт, IT
-  8. Локальні (Київ, Харків, Кривий Ріг — лише глобальні зміни), in two parts: Міста та влада; Системні зміни
+  8. Локальні (Київ, Харків, Дніпро, Львів, Одеса, Кривий Ріг та інші великі міста — лише глобальні зміни), in two parts: Міста та влада; Системні зміни
 - Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this
   run is left out.
 - One post lists at most the **news limit**, configurable and 30 by default. When a run takes more news items than that, the most important

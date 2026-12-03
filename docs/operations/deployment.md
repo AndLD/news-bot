@@ -6,7 +6,7 @@ How to run news-bot on one free virtual machine, against the hosted MongoDB, so 
 makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
 first: you need the tokens, the channel names, the admin chat id and the API keys.
 
-**Status:** `0.1.0` runs on the owner's machine (`npm run start:development`); this guide belongs to release `0.2.0`, [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, which waits for Always Free capacity in the home region.
+**Status:** `0.1.0` runs on the VM from `develop` until its merge into `main`, which is the first deployment of the workflow Deploy (section 7); this guide is [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, part of release `0.1.0`.
 
 The files this guide uses are in [`deploy/`](../../deploy): `news-bot.container` (the container under Podman, the default runtime: its restart, its start at boot and its log rotation), `compose.yaml` (the same under Docker, the alternative), `update.sh` (a deployment), `hold.sh` (the stop and start with a hold, [section 9](#9-stop-and-start-from-github-the-hold)), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
 
@@ -168,7 +168,7 @@ To deploy the tip of `main` again: `gh workflow run deploy.yml --ref main` (or *
    printf linux/amd64 | gh variable set VM_PLATFORM --env production
    ```
 
-Nothing else: the job's own token pushes and pulls the image, and the package `news-bot` appears under the repository's packages after the first run. `node deploy/sync-github-env.mjs production --prune` keeps `VM_PLATFORM`. The first deployment is the merge of `0.2.0` into `main`; the VM runs `develop` until then.
+Nothing else: the job's own token pushes and pulls the image, and the package `news-bot` appears under the repository's packages after the first run. `node deploy/sync-github-env.mjs production --prune` keeps `VM_PLATFORM`. The first deployment is the merge of `0.1.0` into `main`; the VM runs `develop` until then.
 
 ### Check it (the owner, once)
 
@@ -179,7 +179,7 @@ Nothing else: the job's own token pushes and pulls the image, and the package `n
    ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 id                  # refused: this key runs only …
    ```
 
-2. At the merge of `0.2.0` into `main`, the run of **Deploy** ends **Deployed** (or **Held**); `systemctl --user status news-bot` on the VM shows the service `active`, and `podman image ls` shows `news-bot:local` and `news-bot:previous`.
+2. At the merge of `0.1.0` into `main`, the run of **Deploy** ends **Deployed** (or **Held**); `systemctl --user status news-bot` on the VM shows the service `active`, and `podman image ls` shows `news-bot:local` and `news-bot:previous`.
 3. The workflow **Hosted process** with `status` (after that merge) prints the hold and the state.
 4. The next `~/news-bot/deploy/update.sh develop` on the VM builds origin's tip of `develop` (issue I-7): after it, `git -C ~/news-bot log -1 --oneline` and `git -C ~/news-bot log -1 --oneline origin/develop` print the same commit.
 
@@ -188,13 +188,13 @@ Note the date and the results in the task log of 6.8; a failure becomes an issue
 ### By hand (the fallback)
 
 ```bash
-~/news-bot/deploy/update.sh v0.2.0      # a version tag; with no argument, the tip of main
+~/news-bot/deploy/update.sh v0.1.0      # a version tag; with no argument, the tip of main
 ```
 
 The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. A branch (`main`, `develop`) is fast-forwarded to origin's tip first, and the run fails when the VM's copy has diverged; a tag or a commit is built as it is. The environment file and the owner-edited files are not touched.
 A held process is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
 It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
-Podman needs a version that has `deploy/news-bot.container` (`0.2.0` and later); deploy an older tag with Docker.
+Podman needs a version that has `deploy/news-bot.container` (`0.1.0` and later); deploy an older tag with Docker.
 To go back, run it with the previous tag, or put the previous pulled version back: `podman tag news-bot:previous news-bot:local && systemctl --user restart news-bot`.
 
 ## 8. Check that it survives a reboot
@@ -254,7 +254,7 @@ gh run watch "$(gh run list --workflow hosted-process.yml --limit 1 --json datab
 
 Or in GitHub: *Actions* → *Hosted process* → *Run workflow* → the action. The log of the run prints the hold and the state of the container.
 
-**Before `0.2.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.2.0` on. Your own key (`~/.ssh/news-bot-vm`) has no forced command, so it runs the script as it is. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
+**Before `0.1.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.1.0` on. Your own key (`~/.ssh/news-bot-vm`) has no forced command, so it runs the script as it is. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
 
 ```bash
 ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 sh -s -- status < deploy/hold.sh      # from your local clone; stop or start the same way

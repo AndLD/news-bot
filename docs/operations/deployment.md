@@ -8,7 +8,7 @@ first: you need the tokens, the channel names, the admin chat id and the API key
 
 **Status:** `0.1.0` runs on the owner's machine (`npm run start:development`); this guide belongs to release `0.2.0`, [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, which waits for Always Free capacity in the home region.
 
-The files this guide uses are in [`deploy/`](../../deploy): `news-bot.container` (the container under Podman, the default runtime: its restart, its start at boot and its log rotation), `compose.yaml` (the same under Docker, the alternative), `update.sh` (a deployment), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
+The files this guide uses are in [`deploy/`](../../deploy): `news-bot.container` (the container under Podman, the default runtime: its restart, its start at boot and its log rotation), `compose.yaml` (the same under Docker, the alternative), `update.sh` (a deployment), `hold.sh` (the stop and start with a hold, [section 9](#9-stop-and-start-from-github-the-hold)), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
 
 **The runtime.** news-bot runs under rootless **Podman** by default: it has no daemon, which leaves more of a 1 GB VM to the process. **Docker** is the alternative and works as before: `prepare-vm.sh` and `update.sh` take `--runtime docker` (or the variable `NEWS_BOT_RUNTIME=docker`), and each section below gives the Docker commands after the Podman ones.
 
@@ -126,7 +126,7 @@ podman logs --tail 20 news-bot
 The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in the admin chat: the admin bot answers.
 
 - **The unit:** [`deploy/news-bot.container`](../../deploy/news-bot.container) is a Quadlet file; `update.sh` copies it to `~/.config/containers/systemd/`, and systemd makes the user service `news-bot.service` of it.
-- **Restart:** the service comes back after a crash (`Restart=always`) and starts at boot without a login (lingering, section 2). `systemctl --user stop news-bot` keeps it stopped until `systemctl --user start news-bot` or the next boot.
+- **Restart:** the service comes back after a crash (`Restart=always`) and starts at boot without a login (lingering, section 2). `systemctl --user stop news-bot` keeps it stopped until `systemctl --user start news-bot` or the next boot; to keep it stopped across a reboot and a deployment, put the hold ([section 9](#9-stop-and-start-from-github-the-hold)).
 - **Log rotation:** the container keeps one log file of at most 10 MB, started again when full (`podman logs news-bot` reads it); nothing else grows on the disk.
 - **Changing an owner-edited file or the environment file:** edit `/opt/news-bot/config/*.json` or `/opt/news-bot/news-bot.env`, then `systemctl --user restart news-bot`, which creates the container again and reads both. An invalid file stops the start: read the log.
 
@@ -150,6 +150,7 @@ docker compose -f deploy/compose.yaml logs --tail 20
 ```
 
 The script fetches the sources, installs the unit of that version, builds the image, restarts the service and prints the state of the container. The environment file and the owner-edited files are not touched.
+A held process ([section 9](#9-stop-and-start-from-github-the-hold)) is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
 It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
 Podman needs a version that has `deploy/news-bot.container` (`0.2.0` and later); deploy an older tag with Docker.
 To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy that to the VM first.
@@ -160,6 +161,61 @@ To go back, run it with the previous tag. A version that needs a new variable sa
 2. `systemctl --user status news-bot` shows `active (running)`, and `podman logs news-bot` shows a new `started`. With Docker: `docker compose -f ~/news-bot/deploy/compose.yaml ps` shows the container `Up`.
 3. `/stats` in the admin chat answers.
 4. `systemctl --user stop news-bot`, wait a minute: the service stays `inactive` and `/stats` gets no answer; `systemctl --user start news-bot` brings it back.
+
+## 9. Stop and start from GitHub (the hold)
+
+news-bot on the VM and news-bot on your machine share the Telegram bots, so they must never run at once. To test locally, stop the hosted process from GitHub, without logging in to the VM: the workflow **Hosted process** ([`.github/workflows/hosted-process.yml`](../../.github/workflows/hosted-process.yml)) connects to the VM over SSH with a key of its own and runs [`deploy/hold.sh`](../../deploy/hold.sh):
+
+- `stop` puts the **hold**, the file `/opt/news-bot/hold`, then stops the process. While the hold exists the process stays stopped: `update.sh` (and the deployment job) builds a new version without starting it, and under Podman a reboot leaves it stopped (`ConditionPathExists=!/opt/news-bot/hold` in the unit; under Docker, `unless-stopped` does the same).
+- `start` removes the hold, then starts the process (the newest version built).
+- `status` prints the hold (with the time it was put) and the state of the service and the container; it changes nothing.
+
+### Set it up once
+
+1. **A key for GitHub only**, on your machine, without a passphrase (the workflow cannot type one):
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C news-bot-github -f ~/.ssh/news-bot-github
+   ```
+
+2. **Let it in on the VM**, with `restrict` (no forwarding, no terminal):
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "echo 'restrict $(cat ~/.ssh/news-bot-github.pub)' >> ~/.ssh/authorized_keys"
+   ```
+
+3. **The secrets of the environment `production`** (`~/.ssh/news-bot-vm` is your own key of section 1a) (the GitHub CLI signed in with the rights of an administrator; each value goes on standard input). The host key is read over your own SSH connection, which you already trust, so the workflow checks that it talks to this VM:
+
+   ```bash
+   gh secret set VM_SSH_KEY --env production < ~/.ssh/news-bot-github
+   printf 89.168.22.7 | gh secret set VM_HOST --env production
+   printf ubuntu | gh secret set VM_USER --env production
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 cat /etc/ssh/ssh_host_ed25519_key.pub | awk '{print "89.168.22.7", $1, $2}' | gh secret set VM_HOST_KEY --env production
+   ```
+
+   Then delete the private key from your machine if you like (`rm ~/.ssh/news-bot-github`): GitHub keeps the only copy needed, and a new key replaces it in two commands (steps 1–3 again, and the old line removed from `~/.ssh/authorized_keys`). `node deploy/sync-github-env.mjs production --prune` keeps these four secrets. The deployment job (task 6.8) connects with the same key.
+
+### Run it
+
+```bash
+gh workflow run hosted-process.yml --ref main -f action=status
+gh run watch "$(gh run list --workflow hosted-process.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Or in GitHub: *Actions* → *Hosted process* → *Run workflow* → the action. The log of the run prints the hold and the state of the container.
+
+**Before `0.2.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.2.0` on. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
+
+```bash
+ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 sh -s -- status < deploy/hold.sh      # from your local clone; stop or start the same way
+```
+
+### Test locally
+
+1. Stop the hosted process: `gh workflow run hosted-process.yml --ref main -f action=stop`, and wait until the run's log shows `hold: on` and the service `inactive`.
+2. Run news-bot on your machine with `.env.development`: `npm run start:development`.
+3. Stop it (Ctrl+C) when you are done.
+4. Start the hosted one: `gh workflow run hosted-process.yml --ref main -f action=start`; its log shows `hold: off`, the service `active`, and the admin bot answers `/start` again.
 
 ## Free-tier notes
 

@@ -2,23 +2,24 @@ import { SearchFailed } from '../../application/errors/search-failed'
 import type { NewsSearcher } from '../../application/ports/news-searcher'
 import type { NewsCandidate } from '../../domain/news-candidate'
 import type { TimeWindow } from '../../domain/time-window'
+import { HttpStatus, isTransientStatus } from '../http/http-status'
 import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
 import { candidatesInWindow, tavilySearchResponseSchema } from './tavily-results'
 
 const MAX_RESULTS = 20
-const MAX_TRIES = 3
-const FIRST_BACKOFF_MS = 1000
+/** Tries of a search that fails transiently; the waits between them add up to 14 s (I-6). */
+const MAX_TRIES = 4
+const FIRST_BACKOFF_MS = 2000
 const REQUEST_TIMEOUT_MS = 30_000
-const HTTP_TOO_MANY_REQUESTS = 429
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface TavilyNewsSearcherOptions {
   readonly apiKey: string
   /** The address of the Tavily API, with no trailing slash. */
   readonly apiUrl: string
-  /** Waits between two tries of a rate-limited request; a test passes a fake. */
+  /** Waits between two tries of a request that failed transiently; a test passes a fake. */
   readonly sleep?: (ms: number) => Promise<void>
-  /** The wait before the second try; it doubles for the third. */
+  /** The wait before the second try; it doubles before each next one. */
   readonly firstBackoffMs?: number
   readonly requestTimeoutMs?: number
 }
@@ -27,7 +28,8 @@ const day = (date: Date): string => date.toISOString().slice(0, 10)
 
 /**
  * The news search through Tavily (design record 0001): `POST /search` in the news topic, basic depth, the window as days, then the window
- * applied to the publication times. Retries a rate limit and a timeout with backoff, at most 3 tries; any other failure is a `SearchFailed`.
+ * applied to the publication times. Retries a timeout, a rate limit and a transient error of the server (`isTransientStatus`) with backoff,
+ * at most 4 tries; any other failure is a `SearchFailed`.
  */
 export class TavilyNewsSearcher implements NewsSearcher {
   private readonly sleep: (ms: number) => Promise<void>
@@ -84,8 +86,11 @@ export class TavilyNewsSearcher implements NewsSearcher {
       }
       throw new SearchFailed('Tavily could not be reached', error)
     }
-    if (response.status === HTTP_TOO_MANY_REQUESTS) {
+    if (response.status === HttpStatus.TooManyRequests) {
       throw new RetryableFailure('Tavily limited the rate of requests')
+    }
+    if (isTransientStatus(response.status)) {
+      throw new RetryableFailure(`Tavily answered with status ${String(response.status)}`)
     }
     if (!response.ok) {
       throw new SearchFailed(`Tavily answered with status ${String(response.status)}`)

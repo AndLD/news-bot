@@ -3,7 +3,7 @@ import type { Network } from './network'
 /** A group or a channel on a social network that news-bot publishes to. */
 export interface Channel {
   readonly network: Network
-  /** The address of the channel on its network (on Telegram, an @username or a -100… id). */
+  /** The address of the channel on its network (on Telegram, an @username, a -100… id, or a -100…/<topic id> topic of a forum group). */
   readonly address: string
 }
 

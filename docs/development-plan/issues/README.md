@@ -13,5 +13,4 @@ the `Reported:` line of the issue that holds it.
 <!-- issue-queue:start -->
 | Issue | Title | Area | Agent | SP | Status | Reported |
 | ----- | ----- | ---- | ----- | -- | ------ | -------- |
-| [I-3](./I-3.md) | Publish into a topic of a forum group | Unclassified | C1 | 2 | 🟡 | — |
 <!-- issue-queue:end -->

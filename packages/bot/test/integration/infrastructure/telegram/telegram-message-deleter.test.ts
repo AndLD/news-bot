@@ -43,6 +43,13 @@ describe('TelegramMessageDeleter', () => {
     ])
   })
 
+  it('deletes a message in a topic of a forum group by its chat alone', async () => {
+    await live.deleteMessage({ network: Network.Telegram, address: '-1001234567890/42' }, '7')
+    const params = stub.calls(TelegramMethod.DeleteMessage)[0]?.params
+    expect(params).toMatchObject({ chat_id: '-1001234567890', message_id: 7 })
+    expect(params).not.toHaveProperty('message_thread_id')
+  })
+
   it('counts a message that is already gone as deleted', async () => {
     stub.failNext(TelegramMethod.DeleteMessage, {
       error_code: 400,

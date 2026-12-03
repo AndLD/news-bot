@@ -29,6 +29,9 @@ The values you collect go into `.env` (see [`.env.example`](.env.example)); a to
    Every post goes to every channel listed. To find the id of a private channel, make the publisher bot an
    administrator, post any message in the channel, and read its `channel_post` → `chat` → `id` from
    `https://api.telegram.org/bot<PUBLISHER_BOT_TOKEN>/getUpdates` in a browser (the publisher bot never polls, so nothing else reads them).
+   To post into one **topic of a forum group**, write the group's id, a slash and the topic's id: `-1001234567890/42`. Copy the link of any
+   message in the topic (`https://t.me/c/1234567890/42/100`): the group's id is `-100` followed by the first number, and the topic's id is the
+   second. Leave the topic out for the General topic. The publisher bot must be an administrator of the group with the same two rights.
 4. **Create the admin chat**: a private Telegram group. Add the admin bot to it and make it an administrator of the group (the bot asks Telegram
    who is a member of the chat, and Telegram answers that question reliably only for an administrator). Whoever is in the group is an
    administrator of news-bot; remove a person from the group to end it. Everyone else is ignored.

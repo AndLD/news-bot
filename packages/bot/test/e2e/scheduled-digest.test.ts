@@ -102,6 +102,31 @@ describe('a scheduled digest', () => {
     await bot.stop('SIGTERM')
   })
 
+  it('publishes into the topic of a forum group that a channel names, and stores the whole address', async () => {
+    queueRun('gemini/generate-content-run-language-ok.json')
+    const topic = '-1001234567890/42'
+
+    const bot = startAtTick({ POST_TEMPLATE_FILE: MEDIA_TEMPLATE, TELEGRAM_CHANNELS: topic })
+    await bot.waitForLog('a post was published', 30000)
+
+    const sends = world.telegram
+      .calls()
+      .filter((call) => call.method.startsWith('send') && call.method !== 'sendChatAction')
+    expect(sends.map((call) => [call.method, call.params['chat_id'], call.params['message_thread_id']])).toEqual([
+      ['sendPhoto', '-1001234567890', 42],
+      ['sendMessage', '-1001234567890', 42]
+    ])
+    const post = await world.db().collection('posts').findOne({})
+    // The stub numbers the messages across the tests of this file, so only their count is checked
+    expect(post).toMatchObject({
+      state: 'published',
+      messages: [
+        { channel: { network: 'telegram', address: topic }, messageIds: [expect.any(String), expect.any(String)] }
+      ]
+    })
+    await bot.stop('SIGTERM')
+  })
+
   it('does not publish a post that fails the language check twice, and stores it as rejected with the reason', async () => {
     queueRun('gemini/generate-content-run-language-wrong.json', 2)
 

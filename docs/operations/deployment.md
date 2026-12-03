@@ -181,6 +181,7 @@ Nothing else: the job's own token pushes and pulls the image, and the package `n
 
 2. At the merge of `0.2.0` into `main`, the run of **Deploy** ends **Deployed** (or **Held**); `systemctl --user status news-bot` on the VM shows the service `active`, and `podman image ls` shows `news-bot:local` and `news-bot:previous`.
 3. The workflow **Hosted process** with `status` (after that merge) prints the hold and the state.
+4. The next `~/news-bot/deploy/update.sh develop` on the VM builds origin's tip of `develop` (issue I-7): after it, `git -C ~/news-bot log -1 --oneline` and `git -C ~/news-bot log -1 --oneline origin/develop` print the same commit.
 
 Note the date and the results in the task log of 6.8; a failure becomes an issue of the queue.
 
@@ -190,7 +191,7 @@ Note the date and the results in the task log of 6.8; a failure becomes an issue
 ~/news-bot/deploy/update.sh v0.2.0      # a version tag; with no argument, the tip of main
 ```
 
-The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. The environment file and the owner-edited files are not touched.
+The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. A branch (`main`, `develop`) is fast-forwarded to origin's tip first, and the run fails when the VM's copy has diverged; a tag or a commit is built as it is. The environment file and the owner-edited files are not touched.
 A held process is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
 It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
 Podman needs a version that has `deploy/news-bot.container` (`0.2.0` and later); deploy an older tag with Docker.

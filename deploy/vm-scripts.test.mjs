@@ -36,6 +36,9 @@ const ANSWERS = {
   "remote get-url") echo https://github.com/AndLD/News-Bot.git ;;
   "rev-parse HEAD") echo ${'a'.repeat(40)} ;;
   "rev-parse origin/main") echo ${'b'.repeat(40)} ;;
+  "rev-parse origin/develop") echo ${'d'.repeat(40)} ;;
+  "show-ref --verify") case "$4" in refs/remotes/origin/main | refs/remotes/origin/develop) ;; *) exit 1 ;; esac ;;
+  "merge --ff-only") [ -z "\${FF_FAILS:-}" ] || { echo "fatal: Not possible to fast-forward, aborting." >&2; exit 128; } ;;
 esac`
 }
 const STUBBED = ['ssh', 'sudo', 'swapon', 'systemctl', 'git', 'podman', 'docker', 'dpkg']
@@ -199,6 +202,7 @@ describe('update.sh', () => {
     assert.deepEqual(result.calls, [
       'git fetch --tags origin',
       'git checkout v0.2.0',
+      'git show-ref --verify --quiet refs/remotes/origin/v0.2.0',
       'systemctl --user daemon-reload',
       'podman build -t news-bot:local .',
       'systemctl --user restart news-bot',
@@ -214,11 +218,40 @@ describe('update.sh', () => {
   it('with no tag, deploys the tip of main', () => {
     const result = sandbox().run(UPDATE)
     assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(result.calls.slice(0, 3), [
+    assert.deepEqual(result.calls.slice(0, 4), [
       'git fetch --tags origin',
       'git checkout main',
-      'git pull --ff-only origin main'
+      'git show-ref --verify --quiet refs/remotes/origin/main',
+      'git merge --ff-only origin/main'
     ])
+  })
+
+  it("with a branch whose local copy is behind origin, builds origin's commit: the branch is fast-forwarded first (I-7)", () => {
+    const result = sandbox().run(UPDATE, ['develop'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(result.calls.slice(0, 4), [
+      'git fetch --tags origin',
+      'git checkout develop',
+      'git show-ref --verify --quiet refs/remotes/origin/develop',
+      'git merge --ff-only origin/develop'
+    ])
+    assert.ok(
+      result.calls.indexOf('git merge --ff-only origin/develop') <
+        result.calls.indexOf('podman build -t news-bot:local .')
+    )
+  })
+
+  it("fails before it builds when the branch cannot be fast-forwarded to origin's (I-7)", () => {
+    const result = sandbox().run(UPDATE, ['develop'], { FF_FAILS: '1' })
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /Not possible to fast-forward/)
+    assert.ok(!result.calls.some((call) => /podman build|systemctl --user restart/.test(call)))
+  })
+
+  it('builds a tag as it is, without a merge', () => {
+    const result = sandbox().run(UPDATE, ['v0.2.0'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(!result.calls.some((call) => call.startsWith('git merge')))
   })
 
   it('uses the runtime recorded by prepare-vm.sh, and the variable and the option before it', () => {
@@ -227,7 +260,7 @@ describe('update.sh', () => {
     writeFileSync(join(recorded.home, '.config/news-bot/runtime'), 'docker\n')
     const result = recorded.run(UPDATE, ['v0.2.0'])
     assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(result.calls.slice(2), [
+    assert.deepEqual(result.calls.slice(3), [
       'docker compose -f deploy/compose.yaml up -d --build',
       'docker image prune -f',
       'docker compose -f deploy/compose.yaml ps'
@@ -286,6 +319,7 @@ describe('update.sh --pull (the workflow Deploy)', () => {
     const calls = result.calls.map((call) => call.replace(/ \S*\/auth\.json/g, ' <auth>'))
     assert.deepEqual(calls, [
       'git fetch --quiet origin',
+      `git show-ref --verify --quiet refs/remotes/origin/${COMMIT}`,
       'git remote get-url origin',
       'git rev-parse HEAD',
       'podman login --authfile <auth> --username octocat --password-stdin ghcr.io',
@@ -301,7 +335,7 @@ describe('update.sh --pull (the workflow Deploy)', () => {
       'podman image prune -f',
       'podman ps --all --filter name=news-bot'
     ])
-    assert.match(calls[12], /^podman logs --since \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ news-bot$/)
+    assert.match(calls[13], /^podman logs --since \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ news-bot$/)
     assert.equal(readFileSync(join(stubs, 'login-stdin'), 'utf8'), 'registry-token-value\n')
     assert.ok(!result.calls.some((call) => call.includes('registry-token-value')), 'the token is never an argument')
     assert.equal(readFileSync(envFile, 'utf8'), ENV_TEXT)
@@ -324,6 +358,19 @@ describe('update.sh --pull (the workflow Deploy)', () => {
     assert.equal(result.status, 0, result.stderr)
     assert.ok(result.calls.includes('git rev-parse origin/main'))
     assert.ok(result.calls.includes(`git checkout --quiet --detach ${'b'.repeat(40)}`))
+  })
+
+  it("with a branch, deploys origin's commit of it, never the clone's local branch (I-7)", () => {
+    const remote = 'd'.repeat(40)
+    const result = deployment({ STARTED: '1' }, INPUT, ['develop']).deploy()
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes('git rev-parse origin/develop'))
+    assert.ok(
+      result.calls.some(
+        (call) => /^podman pull --quiet --authfile \S+ /.test(call) && call.endsWith(`ghcr.io/andld/news-bot:${remote}`)
+      )
+    )
+    assert.ok(result.calls.includes(`git checkout --quiet --detach ${remote}`))
   })
 
   it("installs a held process's version and environment file but does not start it, and says so", () => {

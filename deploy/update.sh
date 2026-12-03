@@ -1,9 +1,10 @@
 #!/bin/sh
 # Deploys a version on the VM (guide: docs/operations/deployment.md, section 7). Two ways:
 #   deploy/update.sh [--runtime podman|docker] [tag]
-#       by hand, the fallback: fetches the sources, builds the image on the VM and restarts the container (no tag: the tip of the branch main)
+#       by hand, the fallback: fetches the sources, builds the image on the VM and restarts the container (no tag: the tip of the branch main);
+#       a branch is fast-forwarded to origin's (the run fails when it cannot be), a tag or a commit is built as it is
 #   deploy/update.sh [--runtime podman|docker] --pull [commit]
-#       the workflow Deploy, through deploy/ssh-gate.sh: checks out the commit (none: the tip of main), pulls its image from the GitHub
+#       the workflow Deploy, through deploy/ssh-gate.sh: checks out the commit (none or a branch: origin's tip of it), pulls its image from the GitHub
 #       container registry, writes the environment file and restarts the container; when the process does not log its start within
 #       NEWS_BOT_HEALTH_SECONDS (default 120), it puts the previous image, environment file and sources back and fails.
 #       Standard input: the registry user on line 1, a registry token on line 2, then the environment file; no value is printed.
@@ -73,10 +74,19 @@ print_state() {
 }
 
 # --- by hand: build the version on the VM ---------------------------------------------------------------------------------------------
+# True when the ref names a branch of origin (as fetched); a tag or a commit does not
+remote_branch() {
+  git show-ref --verify --quiet "refs/remotes/origin/$1"
+}
+
 build_version() {
+  ref="${1:-main}"
   git fetch --tags origin
-  git checkout "${1:-main}"
-  [ -n "${1:-}" ] || git pull --ff-only origin main
+  git checkout "$ref"
+  # A branch is brought to origin's commit, or the run fails (a local branch that has diverged); a tag or a commit stays as it is
+  if remote_branch "$ref"; then
+    git merge --ff-only "origin/$ref"
+  fi
   if [ "$runtime" = podman ]; then
     # The unit of the version deployed, then the image it names, then the service restarted on the new image
     install_unit
@@ -194,7 +204,13 @@ pull_version() {
   trap 'rm -f "$env_file.new"' EXIT
   read_input
   git fetch --quiet origin
-  commit="${1:-$(git rev-parse origin/main)}"
+  # A branch of origin means origin's commit, never the clone's local branch; a full commit stays as it is
+  ref="${1:-main}"
+  if remote_branch "$ref"; then
+    commit="$(git rev-parse "origin/$ref")"
+  else
+    commit="$ref"
+  fi
   image="$(image_name):$commit"
   previous_commit="$(git rev-parse HEAD)"
   if ! pull_image "$image"; then

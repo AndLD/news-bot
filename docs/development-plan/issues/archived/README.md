@@ -11,4 +11,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | 2 | — |
 | [I-2](./I-2.md) | Store the channels that missed a post, and the media left behind when its text failed | Unclassified | 3 | — |
 | [I-3](./I-3.md) | Publish into a topic of a forum group | Unclassified | 2 | — |
+| [I-6](./I-6.md) | Retry the transient server errors of Gemini and Tavily (500, 502, 503, 504, 408) with backoff | Unclassified | 1 | — |
 <!-- issue-queue:end -->

@@ -1,4 +1,4 @@
-/** Why a try did not answer in a way worth keeping, and may be tried again: a rate limit or a timeout of the service. */
+/** Why a try did not answer in a way worth keeping, and may be tried again: a timeout, a rate limit or a transient error of the server. */
 export class RetryableFailure extends Error {}
 
 export interface BackoffOptions {
@@ -17,7 +17,7 @@ export const wait = (ms: number): Promise<void> =>
   })
 
 /**
- * Runs `attempt` until it answers, waiting longer between the tries (stack §3: backoff is the adapter's, for rate limits and timeouts only).
+ * Runs `attempt` until it answers, waiting longer between the tries (stack §3: backoff is the adapter's, for transient failures only).
  * A `RetryableFailure` is tried again; after `maxTries` it becomes the error `exhausted` makes. Any other error passes through at once.
  */
 export async function retryWithBackoff<T>(attempt: () => Promise<T>, options: BackoffOptions): Promise<T> {

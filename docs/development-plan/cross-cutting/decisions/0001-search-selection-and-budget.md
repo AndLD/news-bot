@@ -60,7 +60,8 @@ summary of a news item is the snippet and is never written by the model ([R4](..
 
 **Budget per run:** 9 credits (12 at most), about 560 a month at two runs a day, leaving more than 400 for runs after a failure, manual
 runs and growth ([R1](../risk-register.md)). A rate limit (HTTP 429) is retried with backoff, at most 3 tries; any other failure fails the
-run, which keeps its window.
+run, which keeps its window. (Changed by [I-6](../../issues/archived/I-6.md): a timeout and a transient server error, 408, 500, 502, 503 and 504, are
+retried too, at most 4 tries for Tavily and 5 for Gemini, with longer waits.)
 
 **Order of a run** (use case of 3.6): search every placement → normalize the links and drop the duplicates of the run and the links already
 in the store → select (one model call) → deduplicate by event (one model call) → store with `addNew`, which drops a link stored meanwhile.

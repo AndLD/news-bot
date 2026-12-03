@@ -16,8 +16,10 @@ export interface TelegramTarget {
 
 /** Splits an address of the configuration into the chat and the topic it names. */
 export function parseTelegramAddress(address: string): TelegramTarget {
-  const [chatId = address, topic] = address.split(TOPIC_SEPARATOR)
-  return topic === undefined ? { chatId } : { chatId, topicId: Number(topic) }
+  const separator = address.indexOf(TOPIC_SEPARATOR)
+  return separator < 0
+    ? { chatId: address }
+    : { chatId: address.slice(0, separator), topicId: Number(address.slice(separator + 1)) }
 }
 
 /** The parameters of the Bot API that send a message to the target: `chat_id`, and `message_thread_id` for a topic. */

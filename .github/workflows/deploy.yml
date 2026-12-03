@@ -4,19 +4,15 @@ name: Deploy
 # It builds the image once for the VM's platform and pushes it to the GitHub container registry, then deploy/update.sh --pull on the VM
 # (through the forced command deploy/ssh-gate.sh) writes the environment file, pulls the image and replaces the container. A held process
 # (deploy/hold.sh) is updated but not started; a version that does not log its start is replaced by the previous one, and the job fails.
+# The push trigger lists the protected branches (harness check values); the job runs only on the default branch, main
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
-
-# One change of the VM at a time (the workflow Hosted process shares the group)
-concurrency:
-  group: vm-production
-  cancel-in-progress: false
 
 defaults:
   run:
@@ -24,8 +20,13 @@ defaults:
 
 jobs:
   deploy:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     environment: production
+    # One change of the VM at a time (the workflow Hosted process shares the group); on the job, so a skipped run never waits in it
+    concurrency:
+      group: vm-production
+      cancel-in-progress: false
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

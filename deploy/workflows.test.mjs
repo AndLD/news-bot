@@ -57,14 +57,15 @@ describe('deploy.yml', () => {
   const used = (context) =>
     new Set([...workflow.matchAll(new RegExp(`\\b${context}\\.(\\w+)`, 'g'))].map(([, name]) => name))
 
-  it('runs on a push to main and by hand, one deployment of the VM at a time', () => {
+  it('runs on a push to the default branch main and by hand, one deployment of the VM at a time', () => {
     const triggers = workflow.slice(workflow.indexOf('\non:\n'), workflow.indexOf('\npermissions:'))
     assert.deepEqual(
       [...triggers.matchAll(/^ {2}(\w+):/gm)].map(([, trigger]) => trigger),
       ['push', 'workflow_dispatch']
     )
-    assert.match(triggers, /^ {4}branches: \[main\]$/m)
-    assert.match(workflow, /^concurrency:\n {2}group: vm-production\n {2}cancel-in-progress: false$/m)
+    assert.match(triggers, /^ {4}branches: \[develop, main\]$/m)
+    assert.match(workflow, /^ {4}if: github\.ref_name == github\.event\.repository\.default_branch$/m)
+    assert.match(workflow, /^ {4}concurrency:\n {6}group: vm-production\n {6}cancel-in-progress: false$/m)
   })
 
   it('runs in the environment production, and may only read the sources and push the image', () => {

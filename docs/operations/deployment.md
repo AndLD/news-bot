@@ -89,11 +89,12 @@ ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
 ```
 
 No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
+Once the workflow **Deploy** runs (section 7), it writes this file from the GitHub environment `production` at each deployment, so a value changed only on the VM is lost at the next one: change `.env.production`, copy it into GitHub (below), and redeploy.
 Leave the three `*_API_URL` variables and the four file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
 
 ### Keeping the values in a GitHub environment
 
-To keep the values in GitHub as well (a deployment job can read them there; none does yet), copy them from your local `.env.production` (the file of the environment; `.env.development` is the one of your machine) with
+To keep the values in GitHub as well (the workflow Deploy writes the VM's environment file from them, section 7), copy them from your local `.env.production` (the file of the environment; `.env.development` is the one of your machine) with
 [`deploy/sync-github-env.mjs`](../../deploy/sync-github-env.mjs). It needs the GitHub CLI signed in (`gh auth login`) with the rights of an
 administrator of the repository:
 
@@ -145,15 +146,41 @@ docker compose -f deploy/compose.yaml logs --tail 20
 
 ## 7. Updating
 
+A merge into `main` deploys itself: a release or a hotfix merged there ([releasing](./releasing.md)) starts the workflow **Deploy**
+([`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)), in the GitHub environment `production`, one deployment at a time
+(the workflow Hosted process waits for it too; a push to `develop` shows a skipped run). It:
+
+1. writes the environment file of the VM from the secrets and variables of `production`, by the names of `.env.example`: a name the environment lacks fails the run before anything changes, naming it ([`deploy/env-file.mjs`](../../deploy/env-file.mjs)); no value is printed;
+2. builds the image once for the platform of the variable `VM_PLATFORM` and pushes it to the GitHub container registry as `ghcr.io/andld/news-bot:<commit>` and `:<version>`;
+3. connects to the VM with the key of section 9, whose forced command runs [`deploy/update.sh`](../../deploy/update.sh) `--pull <commit>`: it checks out the commit's sources, installs their unit, pulls the image with the job's own token (it expires with the job, and the VM keeps no copy), keeps the running version as the image `news-bot:previous` and the file `news-bot.env.previous`, writes the new environment file and restarts the service;
+4. waits up to 2 minutes for the process to log `started`; otherwise it puts the previous image, environment file and sources back, keeps the failed version's log in `/opt/news-bot/failed-deployment.log`, and fails.
+
+A held process ([section 9](#9-stop-and-start-from-github-the-hold)) is updated but not started, and the run's summary says **Held**: `hold.sh start` starts the new version. The summary says **Deployed** or **Failed** otherwise.
+A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy it into GitHub (section 5) before the merge; without it the deployment fails and names it.
+To deploy the tip of `main` again: `gh workflow run deploy.yml --ref main` (or *Actions* → *Deploy* → *Run workflow*).
+
+### Set up the deployment once
+
+1. **The key and its forced command** of [section 9](#set-it-up-once), and the VM's clone at a version that has `deploy/ssh-gate.sh` (`develop` from task 6.8 on): `~/news-bot/deploy/update.sh develop` on the VM, once, before the first deployment.
+2. **The platform of the VM's image**, a variable of the environment (`linux/amd64` for the micro shape, which is x86-64; `linux/arm64` for an Ampere shape, which the job builds under emulation):
+
+   ```bash
+   printf linux/amd64 | gh variable set VM_PLATFORM --env production
+   ```
+
+Nothing else: the job's own token pushes and pulls the image, and the package `news-bot` appears under the repository's packages after the first run. `node deploy/sync-github-env.mjs production --prune` keeps `VM_PLATFORM`. The first deployment is the merge of `0.2.0` into `main`; the VM runs `develop` until then.
+
+### By hand (the fallback)
+
 ```bash
 ~/news-bot/deploy/update.sh v0.2.0      # a version tag; with no argument, the tip of main
 ```
 
-The script fetches the sources, installs the unit of that version, builds the image, restarts the service and prints the state of the container. The environment file and the owner-edited files are not touched.
-A held process ([section 9](#9-stop-and-start-from-github-the-hold)) is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
+The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. The environment file and the owner-edited files are not touched.
+A held process is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
 It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
 Podman needs a version that has `deploy/news-bot.container` (`0.2.0` and later); deploy an older tag with Docker.
-To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy that to the VM first.
+To go back, run it with the previous tag, or put the previous pulled version back: `podman tag news-bot:previous news-bot:local && systemctl --user restart news-bot`.
 
 ## 8. Check that it survives a reboot
 
@@ -166,7 +193,7 @@ To go back, run it with the previous tag. A version that needs a new variable sa
 
 news-bot on the VM and news-bot on your machine share the Telegram bots, so they must never run at once. To test locally, stop the hosted process from GitHub, without logging in to the VM: the workflow **Hosted process** ([`.github/workflows/hosted-process.yml`](../../.github/workflows/hosted-process.yml)) connects to the VM over SSH with a key of its own and runs [`deploy/hold.sh`](../../deploy/hold.sh):
 
-- `stop` puts the **hold**, the file `/opt/news-bot/hold`, then stops the process. While the hold exists the process stays stopped: `update.sh` (and the deployment job) builds a new version without starting it, and under Podman a reboot leaves it stopped (`ConditionPathExists=!/opt/news-bot/hold` in the unit; under Docker, `unless-stopped` does the same).
+- `stop` puts the **hold**, the file `/opt/news-bot/hold`, then stops the process. While the hold exists the process stays stopped: `update.sh` (and the workflow Deploy) installs a new version without starting it, and under Podman a reboot leaves it stopped (`ConditionPathExists=!/opt/news-bot/hold` in the unit; under Docker, `unless-stopped` does the same).
 - `start` removes the hold, then starts the process (the newest version built).
 - `status` prints the hold (with the time it was put) and the state of the service and the container; it changes nothing.
 
@@ -178,10 +205,18 @@ news-bot on the VM and news-bot on your machine share the Telegram bots, so they
    ssh-keygen -t ed25519 -N '' -C news-bot-github -f ~/.ssh/news-bot-github
    ```
 
-2. **Let it in on the VM**, with `restrict` (no forwarding, no terminal):
+2. **Let it in on the VM** with `restrict` (no forwarding, no terminal) and a forced command, [`deploy/ssh-gate.sh`](../../deploy/ssh-gate.sh) of the clone: whatever a client asks, the key runs only `hold.sh stop|start|status` and `update.sh [commit]`, so a leaked key can do nothing else. The clone must hold the script (`~/news-bot/deploy/update.sh develop` from task 6.8 on). A line added for this key before (with `restrict` only) is removed first:
 
    ```bash
-   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "echo 'restrict $(cat ~/.ssh/news-bot-github.pub)' >> ~/.ssh/authorized_keys"
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "sed -i '/ news-bot-github\$/d' ~/.ssh/authorized_keys"
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "echo 'restrict,command=\"/home/ubuntu/news-bot/deploy/ssh-gate.sh\" $(cat ~/.ssh/news-bot-github.pub)' >> ~/.ssh/authorized_keys"
+   ```
+
+   Check it from your machine while you still have the private key: the first command prints the hold and the state, the second is refused.
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 hold.sh status
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 id
    ```
 
 3. **The secrets of the environment `production`** (`~/.ssh/news-bot-vm` is your own key of section 1a) (the GitHub CLI signed in with the rights of an administrator; each value goes on standard input). The host key is read over your own SSH connection, which you already trust, so the workflow checks that it talks to this VM:
@@ -193,7 +228,7 @@ news-bot on the VM and news-bot on your machine share the Telegram bots, so they
    ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 cat /etc/ssh/ssh_host_ed25519_key.pub | awk '{print "89.168.22.7", $1, $2}' | gh secret set VM_HOST_KEY --env production
    ```
 
-   Then delete the private key from your machine if you like (`rm ~/.ssh/news-bot-github`): GitHub keeps the only copy needed, and a new key replaces it in two commands (steps 1–3 again, and the old line removed from `~/.ssh/authorized_keys`). `node deploy/sync-github-env.mjs production --prune` keeps these four secrets. The deployment job (task 6.8) connects with the same key.
+   Then delete the private key from your machine if you like (`rm ~/.ssh/news-bot-github`): GitHub keeps the only copy needed, and a new key replaces it in two commands (steps 1–3 again, and the old line removed from `~/.ssh/authorized_keys`). `node deploy/sync-github-env.mjs production --prune` keeps these four secrets. The workflow Deploy (section 7) connects with the same key.
 
 ### Run it
 
@@ -204,7 +239,7 @@ gh run watch "$(gh run list --workflow hosted-process.yml --limit 1 --json datab
 
 Or in GitHub: *Actions* → *Hosted process* → *Run workflow* → the action. The log of the run prints the hold and the state of the container.
 
-**Before `0.2.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.2.0` on. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
+**Before `0.2.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.2.0` on. Your own key (`~/.ssh/news-bot-vm`) has no forced command, so it runs the script as it is. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
 
 ```bash
 ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 sh -s -- status < deploy/hold.sh      # from your local clone; stop or start the same way

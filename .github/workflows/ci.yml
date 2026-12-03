@@ -76,6 +76,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:boundaries
+      - name: Test the deployment scripts (deploy/*.test.mjs)
+        run: npm run test:deploy
       - run: npm run docs:check
 
   bot:

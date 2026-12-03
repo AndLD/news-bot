@@ -6,7 +6,7 @@ How to run news-bot on one free virtual machine, against the hosted MongoDB, so 
 makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
 first: you need the tokens, the channel names, the admin chat id and the API keys.
 
-The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the container, its restart policy and the log rotation) and `update.sh` (a deployment).
+The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the container, its restart policy and the log rotation) `update.sh` (a deployment), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
 
 ## 1. The VM
 
@@ -18,6 +18,24 @@ The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the 
 3. Note the public IP of the instance. It is the address you let into MongoDB (step 4); make it a **reserved public IP** (Networking → Reserved public IPs →
    attach to the instance's VNIC), so that a restart of the VM never changes it.
 4. Connect: `ssh ubuntu@<public ip>`. Then `sudo apt-get update && sudo apt-get -y upgrade`.
+
+## 1a. The VM by an agent, through the OCI CLI
+
+Instead of the console steps of section 1 (and the commands of sections 2 and 3), an agent can create and prepare the VM. You do three things once, and the agent never reads or enters your keys:
+
+1. Create the Oracle Cloud account (choose the home region), install the [OCI CLI](https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm) and run `oci setup config`; upload the public API key it prints in the console (your profile → API keys). Prefer a user of its own whose policy covers one compartment only.
+2. Create the SSH key pair: `ssh-keygen -t ed25519 -f ~/.ssh/news-bot-vm`.
+3. Note the OCID of the compartment to use (the tenancy's root works).
+
+Then the agent runs, from the repository root:
+
+```bash
+node deploy/provision-oci.mjs --compartment-id <ocid>           # the plan: reads only, lists what it would create, changes nothing
+node deploy/provision-oci.mjs --compartment-id <ocid> --apply   # only after you read the plan and confirm it
+deploy/prepare-vm.sh <public ip>                                # Docker, the sources, /opt/news-bot and its config folder (sections 2 and 3)
+```
+
+`provision-oci.mjs` creates a VCN, an internet gateway, a security list with port 22 only, a public subnet, a `VM.Standard.A1.Flex` instance (1 OCPU, 6 GB, Ubuntu 24.04) and a reserved public IP, each found by its `news-bot-*` name, so a second run creates nothing twice. It refuses a shape that is not Always Free, tries the other availability domains on an "Out of host capacity" answer (run it again later when all are full), and deletes nothing. Options: `--profile`, `--name`, `--ssh-public-key`, `--shape`, `--ocpus`, `--memory-gb`. It prints the OCIDs and the public IP, which are not secret: keep them in the task log. Then add the IP to the network access of MongoDB Atlas (section 4) and write the environment file (section 5). Oracle also publishes MCP servers ([github.com/oracle/mcp](https://github.com/oracle/mcp)) you may connect instead; the CLI needs no extra server. The script's tests run in CI (`npm run test:deploy`).
 
 ## 2. Docker
 

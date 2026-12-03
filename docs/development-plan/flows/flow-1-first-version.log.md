@@ -510,3 +510,19 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 22:22 — decision D2: step 11 runs beside step 9's wait
 - **Question:** step 11 after the cut of `0.1.0` (step 10), or now, beside the owner's local acceptance run. **Pick:** now (needs step 8): the owner asked for the VM now, and the pull requests of phase 7 touch only the deployment scripts and documents, so the cut of `0.1.0` may carry them unused; step 12 cuts `0.2.0` after step 10
+
+### 2026-12-03 22:24 — step 11 started
+- **Executor:** session · **Worker:** local_85aeec2f · **Account:** — · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 15 SP, 3.8% · **Scope set by the orchestrator:** task 7.2 only; 7.1's live run is the owner's, and 6.2, 6.7 and 6.8 follow 7.2 · cold start (the previous worker's cache had expired)
+
+### 2026-12-03 22:26 — decision D2: the owner confirms the creations of 7.1 on the micro shape
+- **Question:** apply the plan of `deploy/provision-oci.mjs --shape VM.Standard.E2.1.Micro` (read-only run by this orchestrator: the instance `news-bot-vm`, the reserved IP `news-bot-ip` and its attachment; the network exists). **Owner's decision:** "Yes, create them", these three creations only, nothing deleted
+- **Result:** this session ran `--apply` twice (20:25:57 and 20:26:11 UTC); both launches were refused with HTTP 429 "Too many requests for the tenant", and no instance exists. The script treats 429 as a hard failure, not as a lack of capacity. The owner declined a slow retry for now ("Not now"); 7.1 waits for their word
+
+### 2026-12-03 22:28 — step 11 ended: partial
+- **Status:** task 7.2 done in #84 (auto-merge on); 7.1 waits for the owner, then 6.2, 6.7 and 6.8 · **Ids done:** 7.2 on its merge · **Verified:** 17 new stubbed tests (40 of 40 in `test:deploy`), lint, `harness check all`; nothing ran under real Podman or on a VM (6.2's reboot check)
+- **Deviations:** Podman keeps one log file of up to 10 MB where compose keeps three; a stop by hand lasts until the next boot, where Docker's `unless-stopped` keeps it stopped (7.2's log, in #84)
+- **Own analysis** (written before the recommendations were read): the hold of 6.7 (`/opt/news-bot/hold`) is the stop that must survive a reboot, so the unit should not start while it exists; one log file is enough for the free tier. The defect the log names in `update.sh` (it checks out a new version of itself while running) becomes issue I-4
+- **Worker's recommendations:** `ConditionPathExists=!/opt/news-bot/hold` in the unit, in 6.7 (agrees); `update.sh` re-runs itself from a copy (I-4)
+
+### 2026-12-03 22:29 — decision D1: a stop by hand of the Podman unit lasts until the next boot, and 6.7's hold is the lasting stop
+- **Choice:** accept 7.2's deviation; 6.7 adds `ConditionPathExists=!/opt/news-bot/hold` to `deploy/news-bot.container`, so a held process stays stopped after a reboot. **Decided by:** orchestrator, D1 (inside the tasks; no contract changes)

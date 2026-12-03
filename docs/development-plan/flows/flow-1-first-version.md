@@ -46,7 +46,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ✅ |
 | 9 | tasks | `0.1.0` | 8 | the owner's local acceptance run (6.4) | 14 | 3.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 10 | cut | `0.1.0` | 9 | — | 1 | 0.7% | — | ⬜ |
-| 11 | tasks | `0.2.0` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | 🟡 |
+| 11 | tasks | `0.2.0` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 12 | cut | `0.2.0` | 10, 11 | — | 1 | 0.7% | — | ⬜ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.

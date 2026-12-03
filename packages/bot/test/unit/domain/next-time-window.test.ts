@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { nextTimeWindow } from '../../../src/domain/next-time-window'
+import { RunTrigger } from '../../../src/domain/run-trigger'
 import type { SucceededSearchRun } from '../../../src/domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../../src/domain/search-run'
 import { createTimeWindow } from '../../../src/domain/time-window'
@@ -8,7 +9,7 @@ const LIMIT_HOURS = 24
 const at = (iso: string): Date => new Date(iso)
 
 function succeededRun(from: string, to: string): SucceededSearchRun {
-  const run = startSearchRun('run', createTimeWindow(at(from), at(to)), at(to))
+  const run = startSearchRun('run', createTimeWindow(at(from), at(to)), at(to), RunTrigger.Scheduled)
   return succeedSearchRun(run, { found: 3, taken: 2 }, at(to))
 }
 
@@ -56,7 +57,8 @@ describe('nextTimeWindow', () => {
     const afternoon = startSearchRun(
       'run-failed',
       createTimeWindow(at('2026-12-01T05:00:00Z'), at('2026-12-01T14:00:00Z')),
-      at('2026-12-01T14:00:00Z')
+      at('2026-12-01T14:00:00Z'),
+      RunTrigger.Manual
     )
     failSearchRun(afternoon, 'Tavily: 503', { found: 0, taken: 0 }, at('2026-12-01T14:01:00Z'))
     expect(nextTimeWindow(morning, at('2026-12-02T05:00:00Z'), LIMIT_HOURS)).toEqual({

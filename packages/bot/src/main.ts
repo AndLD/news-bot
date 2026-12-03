@@ -12,17 +12,19 @@ import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
-import { PublishOutcome, PublishRunPost, type PostResult } from './application/post/publish-run-post'
+import { PublishRunPost } from './application/post/publish-run-post'
+import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { RunSearch } from './application/search/run-search'
+import { SearchRunner } from './application/search/search-runner'
 import { SelectNews } from './application/selection/select-news'
-import { RunOutcome } from './domain/run-outcome'
-import type { FinishedSearchRun } from './domain/search-run'
+import { RunTrigger } from './domain/run-trigger'
 import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
+import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
 import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
@@ -54,23 +56,6 @@ const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
 // The relative paths of the owner-edited files are read from the package folder, from the sources and from dist/ alike
 const PACKAGE_ROOT = resolve(__dirname, '..')
 
-/** Logs what became of the post of a run: an error for a post no channel took, a warning for a rejected post, and the channels that failed. */
-function logPost(logger: Logger, runId: string, result: PostResult): void {
-  switch (result.outcome) {
-    case PublishOutcome.NoPost:
-      break
-    case PublishOutcome.Published:
-      logger.info({ runId, postId: result.post.id, failedChannels: result.failed.length }, 'a post was published')
-      break
-    case PublishOutcome.Rejected:
-      logger.warn({ runId, postId: result.post.id, reason: result.post.rejectionReason }, 'a post was rejected')
-      break
-    case PublishOutcome.NotDelivered:
-      logger.error({ runId, postId: result.post.id, failed: result.failed }, 'a post reached no channel')
-      break
-  }
-}
-
 /**
  * Reads the configuration and the files the owner edits, connects the store and starts the process; throws a `ConfigError` when the
  * environment is invalid, an `OwnerFileError` when a file is, and the error of the MongoDB driver when the store cannot be reached or prepared.
@@ -89,8 +74,15 @@ export async function startApplication(
   const runs = new MongoSearchRunRepository(db)
   const posts = new MongoPostRepository(db, Math.random)
   const statistics = new MongoStatisticsReader(db)
+  const scheduleState = new MongoScheduleStateRepository(db)
   try {
-    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes(), statistics.ensureIndexes()])
+    await Promise.all([
+      items.ensureIndexes(),
+      runs.ensureIndexes(),
+      posts.ensureIndexes(),
+      statistics.ensureIndexes(),
+      scheduleState.ensureIndexes()
+    ])
   } catch (error) {
     await client.close()
     throw error
@@ -129,21 +121,14 @@ export async function startApplication(
     template: ownerFiles.template,
     newsLimit: config.post.newsLimit
   })
+  // The schedule and the admin bot's /run share the runner, so one run works at a time
+  const runner = new SearchRunner({ runSearch, publishRunPost, log: logger })
+  const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,
     log: logger,
-    job: {
-      run: async (): Promise<FinishedSearchRun> => {
-        const finished = await runSearch.run()
-        if (finished.outcome === RunOutcome.Failed) {
-          logger.error({ runId: finished.id, error: finished.error }, 'a search run failed')
-        } else if (finished.counts.taken > 0) {
-          const result = await publishRunPost.publish(finished.id)
-          logPost(logger, finished.id, result)
-        }
-        return finished
-      }
-    }
+    pause: scheduleSwitch,
+    job: { start: () => runner.start(RunTrigger.Scheduled)?.then((result) => result.run) }
   })
   schedule.start()
   const deletePost = new DeletePost({
@@ -174,6 +159,8 @@ export async function startApplication(
     }),
     statistics: new QueryStatistics({ reader: statistics, clock }),
     deletePost,
+    scheduleSwitch,
+    runner,
     log: logger
   })
   let stopped: Promise<void> | undefined
@@ -191,6 +178,7 @@ export async function startApplication(
 
   const stop = async (): Promise<void> => {
     await schedule.stop()
+    await runner.idle()
     await retention.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')

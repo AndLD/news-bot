@@ -9,7 +9,10 @@ export const AdminBotText = {
     '/runs — останні запуски пошуку',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
-    '/delete <код> — зняти допис з усіх каналів'
+    '/delete <код> — зняти допис з усіх каналів',
+    '/pause — призупинити пошук за розкладом',
+    '/resume — відновити пошук за розкладом',
+    '/run — запустити пошук і допис зараз'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -25,7 +28,25 @@ export const AdminBotText = {
   PostAlreadyDeleted: (postId: string): string => `Допис ${postId} уже видалено.`,
   PostNotPublished: (postId: string): string => `Допис ${postId} не було опубліковано, видаляти нічого.`,
   PostDeleteFailed: (postId: string, messages: number): string =>
-    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`
+    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`,
+  Paused:
+    'Пошук за розкладом призупинено. Запуск, що вже триває, завершиться. Відновити — /resume, запустити зараз — /run.',
+  AlreadyPaused: 'Пошук за розкладом уже призупинено. Відновити — /resume.',
+  Resumed: 'Пошук за розкладом відновлено.',
+  AlreadyRunning: 'Пошук за розкладом уже працює.',
+  RunStarted: 'Пошук запущено. Напишу, коли він завершиться.',
+  RunAlreadyWorking: 'Пошук уже триває, новий не запущено. Спробуйте, коли він завершиться.',
+  RunNotRecorded: 'Пошук не вдалося завершити: сховище недоступне. Подробиці — у журналі.',
+  RunFinished: (found: number, taken: number): string =>
+    `Пошук завершено. Знайдено новин: ${String(found)}, взято: ${String(taken)}.`,
+  RunFailed: (error: string): string => `Пошук не вдався, допис не опубліковано: ${error}`,
+  RunNoNews: 'Нових новин немає, тож допис не опубліковано.',
+  RunPublished: (postId: string, listed: number): string =>
+    `Опубліковано допис ${postId}, новин у ньому: ${String(listed)}.`,
+  RunRejected: (postId: string, reason: string): string =>
+    `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
+  RunNotDelivered: (postId: string): string =>
+    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */
@@ -43,5 +64,6 @@ export const StateLabel = {
   deleted: 'видалено',
   succeeded: 'успішно',
   failed: 'помилка',
-  working: 'триває'
+  working: 'триває',
+  manual: 'вручну'
 } as const

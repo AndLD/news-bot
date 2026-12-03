@@ -55,7 +55,7 @@ export function formatRuns(runs: readonly RunSummary[]): string {
   }
   const entries = runs.map((run, index) =>
     [
-      `${String(index + 1)}. ${formatMoment(run.startedAt)} — ${runState(run)}`,
+      `${String(index + 1)}. ${formatMoment(run.startedAt)} — ${runState(run)}${run.manual ? ` (${StateLabel.manual})` : ''}`,
       `Вікно: ${formatMoment(run.timeWindow.from)} – ${formatMoment(run.timeWindow.to)}`,
       `Знайдено: ${String(run.found)}, взято: ${String(run.taken)}`,
       ...(run.postId === undefined ? [] : [`Допис: ${run.postId}`]),

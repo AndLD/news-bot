@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from './domain-rule-violation'
 import { RunOutcome } from './run-outcome'
+import type { RunTrigger } from './run-trigger'
 import type { TimeWindow } from './time-window'
 
 /** How many news items a run found, and how many of them it took. */
@@ -13,6 +14,8 @@ export interface StartedSearchRun {
   readonly id: string
   readonly startedAt: Date
   readonly timeWindow: TimeWindow
+  /** A run of the schedule, or a manual one; both look at the same window. */
+  readonly trigger: RunTrigger
   readonly outcome?: undefined
 }
 
@@ -35,14 +38,19 @@ export type FinishedSearchRun = SucceededSearchRun | FailedSearchRun
 export type SearchRun = StartedSearchRun | FinishedSearchRun
 
 /** A run that starts at `startedAt` and looks at a window that ends no later than its start. */
-export function startSearchRun(id: string, timeWindow: TimeWindow, startedAt: Date): StartedSearchRun {
+export function startSearchRun(
+  id: string,
+  timeWindow: TimeWindow,
+  startedAt: Date,
+  trigger: RunTrigger
+): StartedSearchRun {
   if (id.trim() === '') {
     throw new DomainRuleViolation('a search run needs an id')
   }
   if (timeWindow.to.getTime() > startedAt.getTime()) {
     throw new DomainRuleViolation(`the search run ${id} looks at news after its own start`)
   }
-  return { id, startedAt, timeWindow }
+  return { id, startedAt, timeWindow, trigger }
 }
 
 /** The run once it took its news items. */
@@ -67,7 +75,7 @@ function expectStarted(run: SearchRun, at: Date): Omit<StartedSearchRun, 'outcom
   if (at.getTime() < run.startedAt.getTime()) {
     throw new DomainRuleViolation(`the search run ${run.id} cannot finish before it started`)
   }
-  return { id: run.id, startedAt: run.startedAt, timeWindow: run.timeWindow }
+  return { id: run.id, startedAt: run.startedAt, timeWindow: run.timeWindow, trigger: run.trigger }
 }
 
 function checkCounts(runId: string, counts: RunCounts): RunCounts {

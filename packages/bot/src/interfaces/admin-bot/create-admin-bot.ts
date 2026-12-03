@@ -3,8 +3,13 @@ import { Bot, type CommandContext, type Context } from 'grammy'
 import type { AdminAccess } from '../../application/admin/admin-access'
 import type { DeletePost } from '../../application/post/delete-post'
 import { DeleteOutcome } from '../../application/post/delete-post'
+import type { ScheduleSwitch } from '../../application/schedule/schedule-switch'
+import { SwitchOutcome } from '../../application/schedule/schedule-switch'
+import type { SearchRunner } from '../../application/search/search-runner'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
+import { RunTrigger } from '../../domain/run-trigger'
 import { AdminBotText } from './admin-bot-texts'
+import { formatRunResult } from './format-run-result'
 import { formatChannels, formatCounts, formatPosts, formatRuns } from './format-statistics'
 
 /** The part of the logger the admin bot writes to. */
@@ -19,16 +24,19 @@ export interface AdminBotOptions {
   readonly access: Pick<AdminAccess, 'isAdministrator'>
   readonly statistics: Pick<QueryStatistics, 'counts' | 'lastRuns' | 'channelPosts' | 'recentPosts'>
   readonly deletePost: Pick<DeletePost, 'delete'>
+  readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume'>
+  readonly runner: Pick<SearchRunner, 'start'>
   readonly log: AdminBotLog
 }
 
 /**
  * The admin bot (tasks 5.3, 5.5): it answers its commands in Ukrainian, and only to a member of the admin chat; an update with no sender, or from
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
- * channel (task 5.6); a store that fails is answered with an apology and logged.
+ * channel (task 5.6); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5); a store
+ * that fails is answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
-  const { statistics, log, deletePost } = options
+  const { statistics, log, deletePost, scheduleSwitch, runner } = options
   const bot = new Bot(options.token, { client: { apiRoot: options.apiUrl } })
   bot.use(async (context, next) => {
     const sender = context.from
@@ -90,5 +98,35 @@ export function createAdminBot(options: AdminBotOptions): Bot {
       }
     })
   )
+  bot.command(
+    'pause',
+    answer('pause', async () =>
+      (await scheduleSwitch.pause()) === SwitchOutcome.Changed ? AdminBotText.Paused : AdminBotText.AlreadyPaused
+    )
+  )
+  bot.command(
+    'resume',
+    answer('resume', async () =>
+      (await scheduleSwitch.resume()) === SwitchOutcome.Changed ? AdminBotText.Resumed : AdminBotText.AlreadyRunning
+    )
+  )
+  // The run is not awaited, so the bot keeps answering while it works; its end is a second answer
+  bot.command('run', async (context) => {
+    const working = runner.start(RunTrigger.Manual)
+    if (working === undefined) {
+      await context.reply(AdminBotText.RunAlreadyWorking)
+      return
+    }
+    const ended = working.then(formatRunResult, (error: unknown) => {
+      log.error({ err: error, command: 'run' }, 'a manual search run could not be recorded')
+      return AdminBotText.RunNotRecorded
+    })
+    await context.reply(AdminBotText.RunStarted)
+    void ended
+      .then((text) => context.reply(text))
+      .catch((error: unknown) => {
+        log.error({ err: error, command: 'run' }, 'the admin bot could not report the end of a manual run')
+      })
+  })
   return bot
 }

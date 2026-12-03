@@ -46,6 +46,7 @@ describe('formatRuns', () => {
     id: 'r',
     startedAt: new Date('2026-12-02T05:00:00Z'),
     timeWindow: window,
+    manual: false,
     outcome: RunOutcome.Succeeded,
     found: 12,
     taken: 8,
@@ -66,6 +67,10 @@ describe('formatRuns', () => {
         '3. 02.12, 07:00 — триває\nВікно: 01.12, 07:00 – 02.12, 07:00\nЗнайдено: 0, взято: 0'
       ].join('\n\n')
     )
+  })
+
+  it('marks a run an administrator started as manual', () => {
+    expect(formatRuns([run({ manual: true })]).split('\n')[2]).toBe('1. 02.12, 07:00 — успішно (вручну)')
   })
 
   it('says so when there is no run', () => {

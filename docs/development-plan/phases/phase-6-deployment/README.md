@@ -13,7 +13,7 @@ news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, pub
 | [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | C2 | 3 | 🟡 |
 | [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | C1 | 2 | ✅ |
 | [6.4](./6.4.md) | Run the acceptance of the first version on a test channel and measure the use of the free tiers | C2 | 3 | ⬜ |
-| [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ⬜ |
+| [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

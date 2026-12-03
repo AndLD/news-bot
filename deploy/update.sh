@@ -2,7 +2,9 @@
 # Deploys a version on the VM: fetches the sources, builds the image and restarts the container (guide: docs/operations/deployment.md).
 # Usage: deploy/update.sh [--runtime podman|docker] [tag]   (no tag: the tip of the branch main)
 # The runtime: --runtime, else the variable NEWS_BOT_RUNTIME, else the one deploy/prepare-vm.sh recorded in ~/.config/news-bot/runtime, else podman.
+# A held process (deploy/hold.sh stop put /opt/news-bot/hold) is updated but not started: deploy/hold.sh start starts the new version.
 set -eu
+hold="${NEWS_BOT_HOLD:-/opt/news-bot/hold}"
 runtime="${NEWS_BOT_RUNTIME:-$(cat "$HOME/.config/news-bot/runtime" 2>/dev/null || echo podman)}"
 if [ "${1:-}" = --runtime ]; then
   runtime="${2:?usage: deploy/update.sh [--runtime podman|docker] [tag]}"
@@ -22,11 +24,20 @@ if [ "$runtime" = podman ]; then
   cp deploy/news-bot.container "$HOME/.config/containers/systemd/"
   systemctl --user daemon-reload
   podman build -t news-bot:local .
-  systemctl --user restart news-bot
+  if [ -e "$hold" ]; then
+    echo "news-bot is held ($hold): the new version is built but not started; deploy/hold.sh start starts it"
+  else
+    systemctl --user restart news-bot
+  fi
   podman image prune -f
   podman ps --all --filter name=news-bot
 else
-  docker compose -f deploy/compose.yaml up -d --build
+  if [ -e "$hold" ]; then
+    docker compose -f deploy/compose.yaml build
+    echo "news-bot is held ($hold): the new version is built but not started; deploy/hold.sh start starts it"
+  else
+    docker compose -f deploy/compose.yaml up -d --build
+  fi
   docker image prune -f
   docker compose -f deploy/compose.yaml ps
 fi

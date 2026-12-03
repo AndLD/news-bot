@@ -9,7 +9,7 @@
 //   --repo     the repository (default: the one of the current folder, as the GitHub CLI finds it)
 //   --exclude  names to leave out, for example the local paths of the `*_FILE` variables
 //   --create   create the GitHub environment when it does not exist
-//   --prune    delete the secrets and variables of the GitHub environment that the file does not name, except the SSH secrets of the workflows
+//   --prune    delete the secrets and variables of the GitHub environment that the file does not name, except those of the workflows themselves
 //   --dry-run  print what would change and change nothing
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -24,8 +24,11 @@ const NAME = /^[A-Z_][A-Z0-9_]*$/
 const ENVIRONMENT = /^[\w.-]+$/
 const EXAMPLE_FILE = '.env.example'
 
-/** The secrets the workflows reach the VM with (.github/workflows/hosted-process.yml); no environment file names them, so --prune keeps them. */
+/** The secrets the workflows reach the VM with (.github/workflows/hosted-process.yml and deploy.yml); no environment file names them, so --prune keeps them. */
 export const WORKFLOW_SECRETS = Object.freeze(['VM_SSH_KEY', 'VM_HOST', 'VM_USER', 'VM_HOST_KEY'])
+
+/** The variables of the workflows themselves (.github/workflows/deploy.yml: the platform of the VM's image); --prune keeps them too. */
+export const WORKFLOW_VARIABLES = Object.freeze(['VM_PLATFORM'])
 
 /** Thrown for a wrong use or a refused change; its message names no value. */
 export class SyncError extends Error {}
@@ -190,7 +193,8 @@ export function sync(options, deps) {
 
   const kept = new Set([
     ...send.map(({ name, kind }) => `${kind}:${name}`),
-    ...WORKFLOW_SECRETS.map((name) => `${Kind.Secret}:${name}`)
+    ...WORKFLOW_SECRETS.map((name) => `${Kind.Secret}:${name}`),
+    ...WORKFLOW_VARIABLES.map((name) => `${Kind.Variable}:${name}`)
   ])
   for (const kind of [Kind.Secret, Kind.Variable]) {
     const listed = exists.status === 0 ? gh([kind, 'list', ...target, '--json', 'name', '--jq', '.[].name']) : undefined

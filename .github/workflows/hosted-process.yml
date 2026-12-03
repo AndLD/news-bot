@@ -25,9 +25,6 @@ jobs:
     environment: production
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
       - name: deploy/hold.sh ${{ inputs.action }} on the VM
         env:
           ACTION: ${{ inputs.action }}
@@ -46,5 +43,6 @@ jobs:
           chmod 600 "$dir/key"
           # The host is checked against its public key: a connection to any other host fails
           printf '%s\n' "$VM_HOST_KEY" > "$dir/known_hosts"
+          # The key's forced command on the VM (deploy/ssh-gate.sh) runs deploy/hold.sh of the clone with the action, and nothing else
           ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
-            "$VM_USER@$VM_HOST" sh -s -- "$ACTION" < deploy/hold.sh
+            "$VM_USER@$VM_HOST" hold.sh "$ACTION"

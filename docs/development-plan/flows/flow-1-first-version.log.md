@@ -438,3 +438,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 18:58 — step 9 started
 - **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
 - **Usage before:** 5-hour 69% (resets 2026-12-03T19:19:59Z) · weekly 37% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 19:01 — step 9 ended: partial
+- **Report:** 6.6 ✅ (#76, squash 899a906): one environment file per environment and `npm run start:development`; no wrapper script, since Node's `--env-file` names a missing file ([6.6's log](../phases/phase-6-deployment/6.6.log.md)). 6.2a not started: the 5-hour window read 75% after the merge, the limit of this run's scope. No open decision, no deviation
+- **Usage after:** 5-hour 75% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z) · **Used:** 5-hour +6% for 2 SP, against 3.6% by the table
+- **Recommendations read:** CI runs no `deploy/*.test.mjs` (only the bot package's coverage), so 6.2a's tests must run in CI: taken into 6.2a's prompt (D1); phase 6's index status lags its tasks: left to `finish-phase`
+
+### 2026-12-03 19:02 — stop: usage
+- **Done:** 6.1, 6.3, 6.5, 6.6 of step 9 · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0)
+- **Usage:** 5-hour 75% · weekly 38%; 6.2a (3 SP) does not fit under 85% with the rate measured today
+- **Next step:** after the 5-hour reset at 19:19:59Z (21:20 here), this orchestrator dispatches 6.2a's tooling, tests and guide to a fresh worker; its live run waits for the owner's one-time OCI setup

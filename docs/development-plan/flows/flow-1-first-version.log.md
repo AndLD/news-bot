@@ -385,3 +385,16 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before a worker was asked): the owner wants to pause the scheduled runs and start one at will for the checks on the VM, and keeps the commands for production; as task 6.5 of phase 6 it is in `0.1.0` with no new step, and 6.4 needs it, so the acceptance run can use it; step 9 grows from 10 to 13 SP
 - **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
 - **Choice:** task 6.5 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner
+
+### 2026-12-03 17:20 — running
+- **Orchestrator:** local_af6cb984 (the owner's "Continue flow 1") · **Mode:** seamless · **Steps:** 9 (task 6.5; 6.2 and 6.4 stay the owner's), then stop for the owner · **Usage:** 5-hour 19% · weekly 31%
+
+### 2026-12-03 17:22 — step 9 started
+- **Executor:** session · **Worker:** local_4c579ab2-5760-4cdf-9921-922096aefbcd (task 6.5 only) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.5)
+- **Usage before:** 5-hour 19% (resets 2026-12-03T19:19:59Z) · weekly 31% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 18:15 — decision D2: tasks 6.6 and 6.7 inserted into step 9
+- **Options:** add them to phase 6 and step 9, before the acceptance run; leave them for a later release
+- **Own analysis** (written before a worker was asked): the owner decided that `development` is the process on their machine and `production` the hosted one, each with its file `.env.<name>` and its own database, and wants to stop the hosted process to test locally, since both share the Telegram bots; both are small, in `0.1.0` with no new step, and the acceptance run (6.4) checks them; 6.7's live check is the owner's on the VM, after 6.2; continuous delivery itself is not planned yet; step 9 grows from 13 to 18 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** tasks 6.6 and 6.7 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner

@@ -3,7 +3,7 @@
 # Usage on the VM: deploy/hold.sh stop|start|status    From elsewhere: ssh ubuntu@<ip> sh -s -- stop < deploy/hold.sh (as the workflow does)
 #   stop    puts the hold (/opt/news-bot/hold) and stops the process: deploy/update.sh and a reboot leave it stopped
 #   start   removes the hold and starts the process
-#   status  prints the hold and the state of the container
+#   status  prints the hold and the state of the container (it changes nothing, so it does not wait for the lock below)
 # The runtime: the variable NEWS_BOT_RUNTIME, else the one deploy/prepare-vm.sh recorded in ~/.config/news-bot/runtime, else podman.
 set -eu
 hold="${NEWS_BOT_HOLD:-/opt/news-bot/hold}"
@@ -18,6 +18,15 @@ case "$action" in
   stop | start | status) ;;
   *) echo "usage: deploy/hold.sh stop|start|status" >&2 && exit 2 ;;
 esac
+# One change of the VM at a time: stop and start wait for the lock that deploy/update.sh takes too, and hold it until they end.
+# flock -o keeps the lock in flock itself, so no process this script starts (Podman's included) can hold it after the script ends.
+lock="$HOME/.config/news-bot/lock"
+if [ "$action" != status ] && [ "${NEWS_BOT_LOCKED:-}" != 1 ]; then
+  mkdir -p "$(dirname "$lock")"
+  flock -n "$lock" true || echo "waiting for $lock: a deployment, a stop or a start runs"
+  export NEWS_BOT_LOCKED=1
+  exec flock -o "$lock" sh "$0" "$@"
+fi
 # A command over SSH may lack the variable that finds the user's systemd; lingering keeps that systemd running
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 compose="$clone/deploy/compose.yaml"

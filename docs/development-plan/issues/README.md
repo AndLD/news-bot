@@ -15,5 +15,4 @@ the `Reported:` line of the issue that holds it.
 | ----- | ----- | ---- | ----- | -- | ------ | -------- |
 | [I-4](./I-4.md) | `deploy/update.sh` checks out a new version of itself while the shell is still reading it | Unclassified | C1 | 1 | ⬜ | — |
 | [I-5](./I-5.md) | Limit the network access of MongoDB Atlas to the VM's reserved IP and the owner's addresses | Unclassified | C1 | 1 | ⬜ | — |
-| [I-7](./I-7.md) | `deploy/update.sh <branch>` builds the VM's stale local branch: it fetches but never fast-forwards a named branch | Unclassified | C1 | 1 | ⬜ | — |
 <!-- issue-queue:end -->

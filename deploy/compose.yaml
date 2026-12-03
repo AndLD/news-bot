@@ -1,4 +1,5 @@
 # Runs news-bot on the VM (guide: docs/operations/deployment.md). From this folder: docker compose up -d --build
+# The image news-bot:local is the one the workflow Deploy pulled (deploy/update.sh --pull starts it with --no-build), or the one built here
 services:
   news-bot:
     build:

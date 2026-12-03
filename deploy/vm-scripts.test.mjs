@@ -1,10 +1,10 @@
-// Tests of the scripts that prepare the VM, deploy to it and hold the process (prepare-vm.sh, prepare-vm-remote.sh, update.sh, hold.sh) and of the Podman unit, with every
+// Tests of the scripts that prepare the VM, deploy to it and hold the process (prepare-vm.sh, prepare-vm-remote.sh, update.sh, hold.sh, ssh-gate.sh) and of the Podman unit, with every
 // command that would reach the VM, the package manager or a container runtime stubbed: nothing leaves the machine. Run: npm run test:deploy
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -13,18 +13,43 @@ const PREPARE = path('prepare-vm.sh')
 const REMOTE = path('prepare-vm-remote.sh')
 const UPDATE = path('update.sh')
 const HOLD = path('hold.sh')
+const GATE = path('ssh-gate.sh')
 const UNIT = path('news-bot.container')
 const COMPOSE = path('compose.yaml')
 
 /** Special answers of some stubs; every stub appends "<name> <arguments>" to the file `calls`. */
+const RUNTIME_ANSWER = `case " $* " in
+  *" info "*) echo true ;;
+  *" login "*) cat > "$STUBS/login-stdin" ;;
+  *" logs "*) [ -z "\${STARTED:-}" ] || echo '{"level":30,"msg":"started"}' ;;
+  *" image inspect "*) [ -n "\${IMAGE_EXISTS:-}" ] || exit 1 ;;
+  *" pull "*) [ -z "\${PULL_FAILS:-}" ] || exit 1 ;;
+esac`
 const ANSWERS = {
   ssh: 'cat > "$STUBS/stdin"',
   swapon: '[ -z "${SWAP_ACTIVE:-}" ] || echo "$SWAP_ACTIVE"',
   dpkg: '[ "$1" != -s ] || exit 1\necho amd64',
-  podman: '[ "$1" != info ] || echo true',
-  systemctl: '[ "$2" != is-active ] || echo inactive'
+  podman: RUNTIME_ANSWER,
+  docker: RUNTIME_ANSWER,
+  systemctl: '[ "$2" != is-active ] || echo inactive',
+  git: `case "$1 \${2:-}" in
+  "remote get-url") echo https://github.com/AndLD/News-Bot.git ;;
+  "rev-parse HEAD") echo ${'a'.repeat(40)} ;;
+  "rev-parse origin/main") echo ${'b'.repeat(40)} ;;
+  "rev-parse origin/develop") echo ${'d'.repeat(40)} ;;
+  "show-ref --verify") case "$4" in refs/remotes/origin/main | refs/remotes/origin/develop) ;; *) exit 1 ;; esac ;;
+  "merge --ff-only") [ -z "\${FF_FAILS:-}" ] || { echo "fatal: Not possible to fast-forward, aborting." >&2; exit 128; } ;;
+esac`
 }
 const STUBBED = ['ssh', 'sudo', 'swapon', 'systemctl', 'git', 'podman', 'docker', 'dpkg']
+/** flock records its call in the file `locks`, fails `-n` while LOCK_BUSY is set, and runs the command it was given. */
+const FLOCK = `#!/bin/sh
+echo "flock $*" >> "$STUBS/locks"
+[ "$1" != -n ] || [ -z "\${LOCK_BUSY:-}" ] || exit 1
+while [ $# -gt 0 ]; do case "$1" in -*) shift ;; *) break ;; esac; done
+shift
+exec "$@"
+`
 
 /** A folder of stubs, a home folder for the user of the VM, and a run of a script with them. */
 function sandbox() {
@@ -34,7 +59,9 @@ function sandbox() {
     writeFileSync(join(stubs, name), `#!/bin/sh\necho "${name} $*" >> "$STUBS/calls"\n${ANSWERS[name] ?? ''}\n`)
     chmodSync(join(stubs, name), 0o755)
   }
-  const run = (script, args = [], env = {}) => {
+  writeFileSync(join(stubs, 'flock'), FLOCK)
+  chmodSync(join(stubs, 'flock'), 0o755)
+  const run = (script, args = [], env = {}, input = undefined) => {
     const base = { ...process.env }
     delete base.NEWS_BOT_RUNTIME
     const result = spawnSync('sh', [script, ...args], {
@@ -47,10 +74,12 @@ function sandbox() {
         NEWS_BOT_HOLD: join(home, 'hold'),
         ...env
       },
-      encoding: 'utf8'
+      encoding: 'utf8',
+      input
     })
-    const calls = existsSync(join(stubs, 'calls')) ? readFileSync(join(stubs, 'calls'), 'utf8').trim().split('\n') : []
-    return { ...result, calls }
+    const lines = (file) =>
+      existsSync(join(stubs, file)) ? readFileSync(join(stubs, file), 'utf8').trim().split('\n') : []
+    return { ...result, calls: lines('calls'), locks: lines('locks') }
   }
   return { stubs, home, run, hold: join(home, 'hold') }
 }
@@ -173,6 +202,7 @@ describe('update.sh', () => {
     assert.deepEqual(result.calls, [
       'git fetch --tags origin',
       'git checkout v0.2.0',
+      'git show-ref --verify --quiet refs/remotes/origin/v0.2.0',
       'systemctl --user daemon-reload',
       'podman build -t news-bot:local .',
       'systemctl --user restart news-bot',
@@ -188,11 +218,40 @@ describe('update.sh', () => {
   it('with no tag, deploys the tip of main', () => {
     const result = sandbox().run(UPDATE)
     assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(result.calls.slice(0, 3), [
+    assert.deepEqual(result.calls.slice(0, 4), [
       'git fetch --tags origin',
       'git checkout main',
-      'git pull --ff-only origin main'
+      'git show-ref --verify --quiet refs/remotes/origin/main',
+      'git merge --ff-only origin/main'
     ])
+  })
+
+  it("with a branch whose local copy is behind origin, builds origin's commit: the branch is fast-forwarded first (I-7)", () => {
+    const result = sandbox().run(UPDATE, ['develop'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(result.calls.slice(0, 4), [
+      'git fetch --tags origin',
+      'git checkout develop',
+      'git show-ref --verify --quiet refs/remotes/origin/develop',
+      'git merge --ff-only origin/develop'
+    ])
+    assert.ok(
+      result.calls.indexOf('git merge --ff-only origin/develop') <
+        result.calls.indexOf('podman build -t news-bot:local .')
+    )
+  })
+
+  it("fails before it builds when the branch cannot be fast-forwarded to origin's (I-7)", () => {
+    const result = sandbox().run(UPDATE, ['develop'], { FF_FAILS: '1' })
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /Not possible to fast-forward/)
+    assert.ok(!result.calls.some((call) => /podman build|systemctl --user restart/.test(call)))
+  })
+
+  it('builds a tag as it is, without a merge', () => {
+    const result = sandbox().run(UPDATE, ['v0.2.0'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(!result.calls.some((call) => call.startsWith('git merge')))
   })
 
   it('uses the runtime recorded by prepare-vm.sh, and the variable and the option before it', () => {
@@ -201,7 +260,7 @@ describe('update.sh', () => {
     writeFileSync(join(recorded.home, '.config/news-bot/runtime'), 'docker\n')
     const result = recorded.run(UPDATE, ['v0.2.0'])
     assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(result.calls.slice(2), [
+    assert.deepEqual(result.calls.slice(3), [
       'docker compose -f deploy/compose.yaml up -d --build',
       'docker image prune -f',
       'docker compose -f deploy/compose.yaml ps'
@@ -236,6 +295,212 @@ describe('update.sh', () => {
     const result = sandbox().run(UPDATE, ['--runtime', 'lxc'])
     assert.equal(result.status, 2)
     assert.deepEqual(result.calls, [])
+  })
+})
+
+describe('update.sh --pull (the workflow Deploy)', () => {
+  const COMMIT = 'c'.repeat(40)
+  const IMAGE = `ghcr.io/andld/news-bot:${COMMIT}`
+  const ENV_TEXT = 'PUBLISHER_BOT_TOKEN=value-of-token\nLOG_LEVEL=info\n'
+  const INPUT = `octocat\nregistry-token-value\n${ENV_TEXT}`
+
+  /** A sandbox whose environment file is in the home folder, and a run of update.sh --pull in it. */
+  function deployment(env = {}, input = INPUT, args = [COMMIT]) {
+    const box = sandbox()
+    const envFile = join(box.home, 'news-bot.env')
+    const vars = { NEWS_BOT_ENV_FILE: envFile, NEWS_BOT_HEALTH_SECONDS: '0', NEWS_BOT_HEALTH_INTERVAL: '0', ...env }
+    return { ...box, envFile, deploy: () => box.run(UPDATE, ['--pull', ...args], vars, input) }
+  }
+
+  it("pulls the commit's image with the token on standard input, writes the environment file, restarts the service and checks its start", () => {
+    const { stubs, home, envFile, deploy } = deployment({ STARTED: '1', IMAGE_EXISTS: '1' })
+    const result = deploy()
+    assert.equal(result.status, 0, result.stderr)
+    const calls = result.calls.map((call) => call.replace(/ \S*\/auth\.json/g, ' <auth>'))
+    assert.deepEqual(calls, [
+      'git fetch --quiet origin',
+      `git show-ref --verify --quiet refs/remotes/origin/${COMMIT}`,
+      'git remote get-url origin',
+      'git rev-parse HEAD',
+      'podman login --authfile <auth> --username octocat --password-stdin ghcr.io',
+      `podman pull --quiet --authfile <auth> ${IMAGE}`,
+      `git checkout --quiet --detach ${COMMIT}`,
+      'systemctl --user daemon-reload',
+      'podman image inspect news-bot:local',
+      'podman tag news-bot:local news-bot:previous',
+      `podman tag ${IMAGE} news-bot:local`,
+      `podman rmi ${IMAGE}`,
+      'systemctl --user restart news-bot',
+      calls.find((call) => call.startsWith('podman logs --since ')),
+      'podman image prune -f',
+      'podman ps --all --filter name=news-bot'
+    ])
+    assert.match(calls[13], /^podman logs --since \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ news-bot$/)
+    assert.equal(readFileSync(join(stubs, 'login-stdin'), 'utf8'), 'registry-token-value\n')
+    assert.ok(!result.calls.some((call) => call.includes('registry-token-value')), 'the token is never an argument')
+    assert.equal(readFileSync(envFile, 'utf8'), ENV_TEXT)
+    assert.equal(statSync(envFile).mode & 0o777, 0o600)
+    assert.ok(existsSync(join(home, '.config/containers/systemd/news-bot.container')))
+    assert.match(result.stdout, new RegExp(`news-bot ${COMMIT} started`))
+    assert.doesNotMatch(result.stdout + result.stderr, /value-of-|registry-token-value/)
+  })
+
+  it('keeps the previous environment file beside the new one', () => {
+    const { envFile, deploy } = deployment({ STARTED: '1', IMAGE_EXISTS: '1' })
+    writeFileSync(envFile, 'OLD=1\n', { mode: 0o600 })
+    assert.equal(deploy().status, 0)
+    assert.equal(readFileSync(`${envFile}.previous`, 'utf8'), 'OLD=1\n')
+    assert.equal(readFileSync(envFile, 'utf8'), ENV_TEXT)
+  })
+
+  it('with no commit, deploys the tip of main', () => {
+    const result = deployment({ STARTED: '1' }, INPUT, []).deploy()
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes('git rev-parse origin/main'))
+    assert.ok(result.calls.includes(`git checkout --quiet --detach ${'b'.repeat(40)}`))
+  })
+
+  it("with a branch, deploys origin's commit of it, never the clone's local branch (I-7)", () => {
+    const remote = 'd'.repeat(40)
+    const result = deployment({ STARTED: '1' }, INPUT, ['develop']).deploy()
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes('git rev-parse origin/develop'))
+    assert.ok(
+      result.calls.some(
+        (call) => /^podman pull --quiet --authfile \S+ /.test(call) && call.endsWith(`ghcr.io/andld/news-bot:${remote}`)
+      )
+    )
+    assert.ok(result.calls.includes(`git checkout --quiet --detach ${remote}`))
+  })
+
+  it("installs a held process's version and environment file but does not start it, and says so", () => {
+    const { hold, envFile, deploy } = deployment({ STARTED: '1', IMAGE_EXISTS: '1' })
+    writeFileSync(hold, '2026-12-03 10:00 UTC\n')
+    const result = deploy()
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.calls.includes(`podman tag ${IMAGE} news-bot:local`))
+    assert.ok(!result.calls.some((call) => /systemctl --user (re)?start|podman logs/.test(call)))
+    assert.equal(readFileSync(envFile, 'utf8'), ENV_TEXT)
+    assert.match(result.stdout, /^news-bot is held .*not started/m)
+  })
+
+  it('puts the previous image, environment file and sources back when the process does not log its start, and fails', () => {
+    const { envFile, deploy } = deployment({ IMAGE_EXISTS: '1' })
+    writeFileSync(envFile, 'OLD=1\n', { mode: 0o600 })
+    const result = deploy()
+    assert.equal(result.status, 1)
+    const afterStart = result.calls.slice(result.calls.indexOf('systemctl --user restart news-bot') + 1)
+    assert.deepEqual(
+      afterStart.filter((call) => !call.startsWith('podman logs')),
+      [
+        'podman tag news-bot:previous news-bot:local',
+        `git checkout --quiet --detach ${'a'.repeat(40)}`,
+        'systemctl --user daemon-reload',
+        'systemctl --user restart news-bot',
+        'podman ps --all --filter name=news-bot'
+      ]
+    )
+    assert.equal(readFileSync(envFile, 'utf8'), 'OLD=1\n')
+    assert.ok(existsSync(join(dirname(envFile), 'failed-deployment.log')))
+    assert.match(result.stderr, /did not log its start within 0s: the previous version \(a{40}\) is back/)
+  })
+
+  it('fails without a rollback when there is no previous version', () => {
+    const result = deployment().deploy()
+    assert.equal(result.status, 1)
+    assert.ok(!result.calls.includes('podman tag news-bot:previous news-bot:local'))
+    assert.match(result.stderr, /no previous version to put back/)
+  })
+
+  it('refuses an input without the token or with a line that is not KEY=value before anything changes', () => {
+    for (const input of ['octocat\n', `octocat\ntoken\nGOOD=1\nnot a variable\n`, 'octocat\ntoken\n']) {
+      const { envFile, deploy } = deployment({ STARTED: '1' }, input)
+      const result = deploy()
+      assert.equal(result.status, 1, input)
+      assert.deepEqual(result.calls, [])
+      assert.ok(!existsSync(envFile) && !existsSync(`${envFile}.new`))
+    }
+  })
+
+  it('leaves the running version alone when the image cannot be pulled', () => {
+    const { envFile, deploy } = deployment({ PULL_FAILS: '1', IMAGE_EXISTS: '1' })
+    const result = deploy()
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /could not pull/)
+    assert.ok(!result.calls.some((call) => /git checkout|tag|restart/.test(call)))
+    assert.ok(!existsSync(envFile) && !existsSync(`${envFile}.new`))
+  })
+
+  it('with Docker, pulls with a configuration of its own and recreates the Compose service from the pulled image', () => {
+    const result = deployment({ STARTED: '1', NEWS_BOT_RUNTIME: 'docker' }).deploy()
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(
+      result.calls.some((call) => /^docker --config \S+ login --username octocat --password-stdin ghcr\.io$/.test(call))
+    )
+    assert.ok(result.calls.includes(`docker tag ${IMAGE} news-bot:local`))
+    assert.ok(result.calls.includes('docker compose -f deploy/compose.yaml up -d --no-build --force-recreate'))
+    assert.ok(!result.calls.some((call) => call.startsWith('systemctl')))
+  })
+})
+
+describe('ssh-gate.sh', () => {
+  /** A clone whose hold.sh and update.sh print what they were given, and a run of the gate with a command asked over SSH. */
+  function gate(command, input = '') {
+    const { home, run } = sandbox()
+    const clone = join(home, 'news-bot')
+    mkdirSync(join(clone, 'deploy'), { recursive: true })
+    for (const name of ['hold.sh', 'update.sh']) {
+      writeFileSync(join(clone, 'deploy', name), `echo "${name} $*"\ncat\n`)
+    }
+    const env = { NEWS_BOT_CLONE: clone, ...(command === undefined ? {} : { SSH_ORIGINAL_COMMAND: command }) }
+    return run(GATE, [], env, input)
+  }
+
+  it('is valid shell', () => {
+    assert.equal(spawnSync('sh', ['-n', GATE]).status, 0)
+  })
+
+  it('admits hold.sh with stop, start or status', () => {
+    for (const action of ['stop', 'start', 'status']) {
+      const result = gate(`hold.sh ${action}`)
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stdout, `hold.sh ${action}\n`)
+    }
+  })
+
+  it('admits update.sh with a full commit or none, as update.sh --pull, and passes standard input on', () => {
+    const commit = '0123456789abcdef0123456789abcdef01234567'
+    const result = gate(`update.sh ${commit}`, 'octocat\ntoken\n')
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.stdout, `update.sh --pull ${commit}\noctocat\ntoken\n`)
+    assert.equal(gate('update.sh').stdout, 'update.sh --pull\n')
+  })
+
+  it('refuses anything else, and runs nothing', () => {
+    const refused = [
+      undefined,
+      '',
+      'sh -s -- stop',
+      'hold.sh',
+      'hold.sh restart',
+      'hold.sh stop extra',
+      'hold.sh stop;id',
+      'hold.sh $(id)',
+      'update.sh v0.2.0',
+      'update.sh 0123456',
+      'update.sh 0123456789ABCDEF0123456789ABCDEF01234567',
+      'update.sh 0123456789abcdef0123456789abcdef01234567 x',
+      'update.sh --runtime docker',
+      '/home/ubuntu/news-bot/deploy/update.sh',
+      'cat /opt/news-bot/news-bot.env',
+      'hold.sh *'
+    ]
+    for (const command of refused) {
+      const result = gate(command)
+      assert.equal(result.status, 1, String(command))
+      assert.equal(result.stdout, '', String(command))
+      assert.match(result.stderr, /refused: this key runs only/)
+    }
   })
 })
 
@@ -314,11 +579,79 @@ describe('hold.sh', () => {
   })
 })
 
+describe('the lock of hold.sh and update.sh', () => {
+  const lockOf = (home) => join(home, '.config/news-bot/lock')
+
+  it('update.sh, built or pulled, takes the lock in flock itself (-o) and waits for it', () => {
+    const built = sandbox()
+    const byHand = built.run(UPDATE, ['v0.2.0'])
+    assert.equal(byHand.status, 0, byHand.stderr)
+    assert.deepEqual(byHand.locks, [
+      `flock -n ${lockOf(built.home)} true`,
+      `flock -o ${lockOf(built.home)} sh ${UPDATE} v0.2.0`
+    ])
+
+    const pulled = sandbox()
+    const commit = 'c'.repeat(40)
+    const envFile = join(pulled.home, 'news-bot.env')
+    const deployed = pulled.run(
+      UPDATE,
+      ['--pull', commit],
+      { NEWS_BOT_ENV_FILE: envFile, STARTED: '1' },
+      'octocat\ntoken\nLOG_LEVEL=info\n'
+    )
+    assert.equal(deployed.status, 0, deployed.stderr)
+    assert.deepEqual(deployed.locks, [
+      `flock -n ${lockOf(pulled.home)} true`,
+      `flock -o ${lockOf(pulled.home)} sh ${UPDATE} --pull ${commit}`
+    ])
+    assert.equal(readFileSync(envFile, 'utf8'), 'LOG_LEVEL=info\n', 'standard input reaches the locked run')
+  })
+
+  it('hold.sh stop and start take the same lock; status does not wait for it', () => {
+    for (const action of ['stop', 'start']) {
+      const { home, run } = sandbox()
+      const result = run(HOLD, [action])
+      assert.equal(result.status, 0, result.stderr)
+      assert.deepEqual(result.locks, [`flock -n ${lockOf(home)} true`, `flock -o ${lockOf(home)} sh ${HOLD} ${action}`])
+    }
+    assert.deepEqual(sandbox().run(HOLD, ['status']).locks, [])
+  })
+
+  it('says that it waits while another deployment, stop or start holds the lock', () => {
+    const result = sandbox().run(HOLD, ['stop'], { LOCK_BUSY: '1' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /^waiting for .*\/lock: a deployment, a stop or a start runs$/m)
+    assert.ok(result.calls.includes('systemctl --user stop news-bot'), 'then it runs')
+  })
+
+  const realFlock = spawnSync('sh', ['-c', 'command -v flock'], { encoding: 'utf8' }).stdout.trim()
+  it(
+    'with the real flock, a stop waits until a running deployment releases the lock',
+    { skip: !realFlock && 'no flock here (util-linux)' },
+    () => {
+      const { stubs, home, run } = sandbox()
+      rmSync(join(stubs, 'flock'))
+      mkdirSync(join(home, '.config/news-bot'), { recursive: true })
+      const holder = spawnSync('sh', ['-c', `${realFlock} ${lockOf(home)} sleep 2 >/dev/null 2>&1 & sleep 0.5`], {
+        encoding: 'utf8'
+      })
+      assert.equal(holder.status, 0)
+      const started = Date.now()
+      const result = run(HOLD, ['stop'], { PATH: `${stubs}:${process.env.PATH}` })
+      assert.equal(result.status, 0, result.stderr)
+      assert.ok(Date.now() - started >= 1000, 'the stop waited for the lock')
+      assert.match(result.stdout, /^waiting for /m)
+      assert.ok(result.calls.includes('systemctl --user stop news-bot'))
+    }
+  )
+})
+
 describe('news-bot.container', () => {
   const unit = readFileSync(UNIT, 'utf8')
   const compose = readFileSync(COMPOSE, 'utf8')
 
-  it('runs the image update.sh builds, never a pulled one', () => {
+  it('runs the local image news-bot:local, which update.sh builds or tags, and never pulls one itself', () => {
     assert.match(unit, /^Image=localhost\/news-bot:local$/m)
     assert.match(unit, /^PodmanArgs=.*--pull=never/m)
   })

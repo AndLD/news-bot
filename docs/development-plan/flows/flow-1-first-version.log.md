@@ -427,3 +427,24 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9), [6.8 inserted](#2026-12-03-1905--decision-d2-task-68-continuous-delivery-inserted-into-step-9), [6.2a inserted](#2026-12-03-1930--decision-d2-task-62a-the-provisioning-of-the-vm-by-an-agent-inserted-into-step-9); phase 6's execution order: 6.6, 6.2a, 6.2, 6.7, 6.8, 6.4
 - **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9: a worker builds 6.6, then 6.2a's tooling and guide (its live provisioning waits for the owner's one-time OCI setup and confirms each creation with the owner), then the reboot check of 6.2, 6.7 and 6.8; 6.4 is the owner's acceptance run; step 10 cuts `0.1.0`, whose merge into `main` is 6.8's first deployment
 - **Waiting for:** the owner's "Continue flow 1" and their one-time OCI setup (account, CLI with its API key, an SSH key pair)
+
+### 2026-12-03 18:55 — running
+- **Orchestrator:** local_8cc90d16-427f-4e0b-94a2-20884f60846d (the owner's "Continue flow 1", handed over by local_af6cb984 after its [handoff of 19:50](#2026-12-03-1950--handoff-the-next-step-after-tasks-62a-and-68-were-added); that session's clock ran ahead, this entry's time is the system's) · **Mode:** seamless · **Steps:** 9 (6.6, then 6.2a's tooling and guide; 6.2, 6.4, the OCI setup and the secrets stay the owner's), then step 10 when step 9 is done · **Usage:** 5-hour 69% · weekly 37%
+
+### 2026-12-03 18:56 — decision D0: the gate of step 9 is read per task
+- **Question:** `flow gate 1 9` says WAIT (the whole step, 26 SP, is 46.8% of the 5-hour window by the provisional coefficients); the step's remaining worker tasks are 6.6 (2 SP), 6.2a (3 SP), 6.7 (3 SP) and 6.8 (5 SP)
+- **Pick:** dispatch 6.6 now (2 SP, about 3.6% by the table; task 6.5 used more, about 7% per SP with the orchestrator's own work, so up to 14%: 69% + 14% stays under 85%); the worker goes on to 6.2a only if the 5-hour window is then below 75%, else it stops partial and 6.2a starts after the reset at 19:19:59Z (21:20 here)
+
+### 2026-12-03 18:58 — step 9 started
+- **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
+- **Usage before:** 5-hour 69% (resets 2026-12-03T19:19:59Z) · weekly 37% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 19:01 — step 9 ended: partial
+- **Report:** 6.6 ✅ (#76, squash 899a906): one environment file per environment and `npm run start:development`; no wrapper script, since Node's `--env-file` names a missing file ([6.6's log](../phases/phase-6-deployment/6.6.log.md)). 6.2a not started: the 5-hour window read 75% after the merge, the limit of this run's scope. No open decision, no deviation
+- **Usage after:** 5-hour 75% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z) · **Used:** 5-hour +6% for 2 SP, against 3.6% by the table
+- **Recommendations read:** CI runs no `deploy/*.test.mjs` (only the bot package's coverage), so 6.2a's tests must run in CI: taken into 6.2a's prompt (D1); phase 6's index status lags its tasks: left to `finish-phase`
+
+### 2026-12-03 19:02 — stop: usage
+- **Done:** 6.1, 6.3, 6.5, 6.6 of step 9 · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0)
+- **Usage:** 5-hour 75% · weekly 38%; 6.2a (3 SP) does not fit under 85% with the rate measured today
+- **Next step:** after the 5-hour reset at 19:19:59Z (21:20 here), this orchestrator dispatches 6.2a's tooling, tests and guide to a fresh worker; its live run waits for the owner's one-time OCI setup

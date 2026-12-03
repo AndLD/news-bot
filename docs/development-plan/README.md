@@ -22,8 +22,8 @@ is updated in the change that starts or finishes it.
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
-| 6 | Deployment and the first version in use | 18 | C1–C2 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **121** | | |
+| 6 | Deployment and the first version in use | 23 | C1–C3 | ⬜ Not started |
+|  | **Total of Phases 1–6** | **126** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -81,5 +81,5 @@ Before the first version is deployed for real channels:
 - [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (22 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
-- [Phase 6 — Deployment and the first version in use (18 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 6 — Deployment and the first version in use (23 SP)](./phases/phase-6-deployment/README.md)
 <!-- plan-contents:end -->

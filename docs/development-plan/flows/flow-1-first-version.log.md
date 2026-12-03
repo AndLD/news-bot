@@ -409,3 +409,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** issue I-3 (publishing into a topic of a forum group, the owner's, merged as #68), [6.5 inserted](#2026-12-03-1705--decision-d2-task-65-the-admin-bots-control-of-the-schedule-inserted-into-step-9), [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9)
 - **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9 again for 6.6 (C1) and then 6.7 (C2; its live check waits for 6.2); 6.4 and the cut of `0.1.0` follow
 - **Waiting for:** the owner's VM work (6.2), the merge of #71, and the owner's word to continue
+
+### 2026-12-03 19:05 — decision D2: task 6.8, continuous delivery, inserted into step 9
+- **Options:** add it to phase 6 and step 9, so the merge of `0.1.0` is its first deployment; leave it for a later release and deploy `0.1.0` by hand
+- **Own analysis** (written before a worker was asked): the owner wants every push to `main` deployed to the VM; the GitHub environment `production` already holds the values (21, synced by the owner) and is restricted to `main`; 6.8 needs the VM (6.2) and the hold and the SSH key of 6.7; its live check can only be the merge of `0.1.0`, so step 10 checks the deployment job after the merge; a C3 task of 5 SP; step 9 grows from 18 to 23 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.8 in phase 6 and step 9, its first deployment at step 10 · **Decided by:** owner

@@ -44,12 +44,14 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ✅ |
 | 7 | tasks | `0.1.0-dev.4` | 6 | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ✅ |
-| 9 | tasks | `0.1.0` | 8 | owner review | 18 | 4.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
+| 9 | tasks | `0.1.0` | 8 | owner review | 23 | 5.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 10 | cut | `0.1.0` | 9 | — | 1 | 0.7% | — | ⬜ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
 Step 9 stops for the owner's work on the VM (tasks 6.2 and 6.4), which no worker can do; workers build task 6.5, the admin bot's control of the
 schedule, task 6.6, an environment file per environment, and task 6.7, the stop and start of the hosted process from GitHub (its live check is
-the owner's, after 6.2), before the acceptance run (6.4) that uses them. The orchestrator accepts design record 0001 (task 3.1) and
+the owner's, after 6.2), before the acceptance run (6.4) that uses them, and task 6.8, the deployment of every push to `main`. The merge of
+`0.1.0` into `main` (step 10) is 6.8's first deployment: the orchestrator reads the result of the deployment job after the merge, and a
+failure is an escalation. The orchestrator accepts design record 0001 (task 3.1) and
 cuts `0.1.0` (step 10, on green checks only) itself, and lists both in its digest.

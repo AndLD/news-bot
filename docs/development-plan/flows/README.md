@@ -11,5 +11,5 @@ The table is written from the flow files by `harness plan summary`; edit a flow 
 <!-- flows-index:start -->
 | Flow | Releases | Mode | Size | Est. usage | Status |
 | ---- | -------- | ---- | ---- | ---------- | ------ |
-| [1 — First version](./flow-1-first-version.md) | `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0` | seamless | 126 SP | 33.8% | ⏸ |
+| [1 — First version](./flow-1-first-version.md) | `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0` | seamless | 131 SP | 35.1% | ⏸ |
 <!-- flows-index:end -->

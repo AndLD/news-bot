@@ -13,7 +13,8 @@ current release in a block that `harness plan summary` writes.
 | `0.1.0-dev.2` | 🏷 | Phase 3 | none: a checkpoint of the development | the news search runs on the schedule; 2026-12-02 |
 | `0.1.0-dev.3` | 🏷 | Phase 4 | none: a checkpoint of the development | posts are published to Telegram; 2026-12-02 |
 | `0.1.0-dev.4` | 🏷 | Phase 5 | none: a checkpoint of the development | the retention and the admin bot; 2026-12-02 |
-| `0.1.0` | ⬜ | Phase 6 | the owner, who runs it on the Oracle Cloud Always Free VM | the first version of the product, deployed and accepted; with the admin bot's pause, resume and run now of the search runs (6.5), an environment file per environment (6.6) the provisioning of the VM by an agent (6.2a), the stop and start of the hosted process from GitHub (6.7) and the deployment of every push to `main` (6.8), added 2026-12-03; 2026-12-02 |
+| `0.1.0` | ⬜ | Phase 6 | the owner, who runs it locally (`npm run start:development`) | the first version of the product, run locally and accepted on a test channel; with the admin bot's pause, resume and run now of the search runs (6.5), an environment file per environment (6.6) and the tooling to provision the VM by an agent (6.2a), added 2026-12-03; the hosting moved to `0.2.0` on 2026-12-03 (the owner's decision D3: no Always Free capacity in the home region); 2026-12-02 |
+| `0.2.0` | ⬜ | Phase 7 | the owner, who runs it on the Oracle Cloud Always Free VM | the hosting on the Oracle Cloud Always Free VM, the stop and start from GitHub and the deployment of every push to `main` (7.1, 6.2, 6.7, 6.8); added 2026-12-03 |
 
 ## Not scheduled
 

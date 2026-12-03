@@ -6,6 +6,8 @@ How to run news-bot on one free virtual machine, against the hosted MongoDB, so 
 makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
 first: you need the tokens, the channel names, the admin chat id and the API keys.
 
+**Status:** `0.1.0` runs on the owner's machine (`npm run start:development`); this guide belongs to release `0.2.0`, [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, which waits for Always Free capacity in the home region.
+
 The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the container, its restart policy and the log rotation) `update.sh` (a deployment), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
 
 ## 1. The VM

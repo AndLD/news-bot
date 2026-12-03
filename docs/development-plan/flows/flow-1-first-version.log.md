@@ -541,3 +541,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 23:03 — decision D2: the owner's model check, and issue I-6
 - **Model check** (3.4's open item, on the owner's request, run by this session; the keys loaded from `.env.manual`, which the owner wrote): `npm run test:manual -w packages/bot` passed 8 of 8 on `gemini-flash-lite-latest` at the second try; the first try and three tries on `gemini-flash-latest` got HTTP 503, so the comparison with Flash is still open
 - **Issue I-6:** the adapters retry only rate limits and timeouts, so a 503 of Gemini fails a scheduled run. The owner: "Yes, record and fix at worker"; a worker (local_5f105058) records and fixes it in its own pull request
+
+### 2026-12-03 23:20 — decision D2: the acceptance run (6.4) uses the bot hosted on the VM
+- **Owner's decision:** "Adjust plans to run 6.4 on the VM bot instead". 6.4 now needs 6.2 (done), runs on a test channel through the VM's environment file, and reads the use of Tavily and Gemini from `podman logs news-bot`; no local run during it (shared bots). Phase 6's title, exit criteria, step 9's "Stops for" and `0.1.0`'s row in the releases file follow. **Decided by:** the owner, D2
+- **I-6:** fixed in #87 (retries on 408, 429, 500, 502, 503 and 504, longer backoff), auto-merge on

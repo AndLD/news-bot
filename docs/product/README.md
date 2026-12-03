@@ -12,7 +12,7 @@ social networks, and deletes it from them once it is older than the **retention 
 post down through a separate **admin bot**.
 
 This folder is the decided form of the owner's original requirements, which are kept, unchanged and no longer maintained, in the
-[archive](./archived/initial-product-requirements/README.md). Where the two differ, this folder holds.
+[archive](./archived/README.md). Where the two differ, this folder holds.
 
 | Document | What it holds |
 | -------- | ------------- |
@@ -22,7 +22,7 @@ This folder is the decided form of the owner's original requirements, which are 
 | [Glossary](./glossary.md) | one row per concept: the term, its name in code, its aliases, its definition |
 | [Open questions](./open-questions.md) | the register of what is undecided; a question is cited as `Q<n>` (its number) where it matters |
 | [Backlog](./backlog.md) | ideas and wishes that no plan holds yet |
-| [Initial product requirements](./archived/initial-product-requirements/README.md) | the owner's original requirement files, kept as they were written |
+| [Archive](./archived/README.md) | the owner's original material, kept as it was written: the initial requirement files and the draft of a post |
 
 ## Versions of the product
 

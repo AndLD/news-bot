@@ -1,0 +1,92 @@
+[← README](../../README.md)
+
+# Deploying to the Oracle Cloud Always Free VM
+
+How to run news-bot on one free virtual machine, against the hosted MongoDB, so that it survives a restart of the VM and is updated by one command. The process only
+makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
+first: you need the tokens, the channel names, the admin chat id and the API keys.
+
+The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the container, its restart policy and the log rotation) and `update.sh` (a deployment).
+
+## 1. The VM
+
+1. In the Oracle Cloud console create an instance in your **home region** with an **Always Free** shape:
+   - `VM.Standard.A1.Flex` (Ampere, ARM): 1 OCPU and 6 GB are plenty (the free tier allows up to 4 OCPU and 24 GB in all); or
+   - `VM.Standard.E2.1.Micro` (AMD, 1 GB): it works for the process, but building the image there is slow and may run out of memory; add 2 GB of swap first.
+   Image: Ubuntu 24.04 (Canonical). Both architectures are fine: the Dockerfile builds on the VM itself.
+2. Give it your SSH public key, and keep the default network: only port 22 needs to be open in the security list.
+3. Note the public IP of the instance. It is the address you let into MongoDB (step 4); make it a **reserved public IP** (Networking → Reserved public IPs →
+   attach to the instance's VNIC), so that a restart of the VM never changes it.
+4. Connect: `ssh ubuntu@<public ip>`. Then `sudo apt-get update && sudo apt-get -y upgrade`.
+
+## 2. Docker
+
+Install Docker Engine and the Compose plugin from Docker's repository ([instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/)), then:
+
+```bash
+sudo systemctl enable --now docker      # Docker starts at boot, and with it every container whose restart policy asks for it
+sudo usermod -aG docker "$USER"         # log out and in again afterwards
+docker run --rm hello-world             # checks the installation
+```
+
+## 3. The sources
+
+```bash
+sudo mkdir -p /opt/news-bot/config && sudo chown -R "$USER": /opt/news-bot
+git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repository: use a read-only deploy key
+cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone, so an update never overwrites them
+```
+
+## 4. The hosted MongoDB
+
+In MongoDB Atlas (the free M0 cluster), *Network Access* → *Add IP Address* → the reserved public IP of the VM (not `0.0.0.0/0`). The connection string is
+`MONGODB_URI`; a database user with read and write rights on the database of the connection string is enough. If the process cannot connect, the log names
+`MongoServerSelectionError`: check this list first.
+
+## 5. The environment file
+
+The file is kept on the VM only, readable by you alone, and is never committed:
+
+```bash
+cp ~/news-bot/.env.example /opt/news-bot/news-bot.env
+chmod 600 /opt/news-bot/news-bot.env
+nano /opt/news-bot/news-bot.env      # the real values; no quotes around a value, one KEY=value per line
+```
+
+Fill every variable of the file as the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat) says. Leave the three `*_API_URL` variables and the four
+file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+
+## 6. Start
+
+```bash
+cd ~/news-bot && git checkout main      # or a tag: git checkout v0.1.0
+docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml logs --tail 20
+```
+
+The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in the admin chat: the admin bot answers.
+
+- **Restart policy:** `restart: unless-stopped` brings the container back after a crash and after a reboot of the VM; `docker compose -f deploy/compose.yaml stop` keeps it stopped until you start it again.
+- **Log rotation:** the container keeps the last three files of 10 MB (`docker compose … logs` reads them); nothing else grows on the disk.
+- **Changing an owner-edited file:** edit `/opt/news-bot/config/*.json` (or the environment file), then `docker compose -f deploy/compose.yaml restart`
+  (after a change of the environment file use `up -d --force-recreate`, which reads it again). An invalid file stops the start: read the log.
+
+## 7. Updating
+
+```bash
+~/news-bot/deploy/update.sh v0.1.0      # a version tag; with no argument, the tip of main
+```
+
+The script fetches the sources, builds the image, replaces the container and prints its state. The environment file and the owner-edited files are not touched.
+To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `news-bot.env` first.
+
+## 8. Check that it survives a reboot
+
+1. `sudo reboot`, wait a minute, connect again.
+2. `docker compose -f ~/news-bot/deploy/compose.yaml ps` shows the container `Up`, and its log shows a new `started`.
+3. `/stats` in the admin chat answers.
+
+## Free-tier notes
+
+Oracle's Always Free resources stay free while the instance stays within the shapes above; an instance of an idle account may be reclaimed, so log in now and then. MongoDB Atlas M0 is
+limited to 512 MB, which the retention period keeps far from (posts are kept in the store after they are deleted from Telegram, a few kilobytes each). The use of Tavily and Gemini per day is measured in task 6.4.

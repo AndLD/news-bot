@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   // The vendored framework is linted where it comes from; the build and coverage output are generated
-  { ignores: ['harness/**', '**/dist/**', '**/coverage/**', '**/node_modules/**'] },
+  // .claude/ holds the agent runtime's settings and its session worktrees (full copies of the repository), never code of the project
+  { ignores: ['harness/**', '.claude/**', '**/dist/**', '**/coverage/**', '**/node_modules/**'] },
   js.configs.recommended,
   {
     files: ['**/*.ts'],

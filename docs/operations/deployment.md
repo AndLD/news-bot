@@ -45,16 +45,17 @@ In MongoDB Atlas (the free M0 cluster), *Network Access* â†’ *Add IP Address* â†
 
 ## 5. The environment file
 
-The file is kept on the VM only, readable by you alone, and is never committed:
+The values of the hosted process are those of `.env.production` at the root of your local clone (Git ignores it; `.env.development` is the
+one of your machine). Fill it from `.env.example` as the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat) says,
+with the database `news-bot_prod` in `MONGODB_URI`, then copy it to the VM, where it is readable by you alone and never committed:
 
 ```bash
-cp ~/news-bot/.env.example /opt/news-bot/news-bot.env
-chmod 600 /opt/news-bot/news-bot.env
-nano /opt/news-bot/news-bot.env      # the real values; no quotes around a value, one KEY=value per line
+scp .env.production ubuntu@<public ip>:/opt/news-bot/news-bot.env      # from your local clone
+ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
 ```
 
-Fill every variable of the file as the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat) says. Leave the three `*_API_URL` variables and the four
-file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
+Leave the three `*_API_URL` variables and the four file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
 
 ### Keeping the values in a GitHub environment
 
@@ -101,7 +102,7 @@ The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in t
 ```
 
 The script fetches the sources, builds the image, replaces the container and prints its state. The environment file and the owner-edited files are not touched.
-To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `news-bot.env` first.
+To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy that to the VM first.
 
 ## 8. Check that it survives a reboot
 

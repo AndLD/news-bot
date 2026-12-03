@@ -7,6 +7,7 @@
     "harness": "node harness/tools/harness.mjs",
     "docs:check": "node harness/tools/harness.mjs check all",
     "build": "npm run build --workspaces --if-present",
+    "start:development": "node --env-file=.env.development packages/bot/dist/main.js",
     "typecheck": "npm run --silent typecheck --workspaces --if-present",
     "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present",
     "lint": "eslint . && prettier --check . --log-level warn",

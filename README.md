@@ -3,12 +3,19 @@
 ## Running the process
 
 The process is the workspace `packages/bot` (Node.js 22). It reads its configuration from the environment: every variable, its example value
-and its default are in [`.env.example`](.env.example). Copy it to `.env`, which Git ignores, and fill in the real values; a missing or invalid
-variable stops the start with an error that names the variable, never its value.
+and its default are in [`.env.example`](.env.example). Each environment keeps its values in its own file at the root, which Git ignores:
+
+- `.env.development` for the process on your machine: copy `.env.example` to it and fill in the real values, with the database `news-bot` in `MONGODB_URI`;
+- `.env.production` for the process on the VM, with the database `news-bot_prod`: the [deployment guide](docs/operations/deployment.md#5-the-environment-file)
+  copies it to the VM and into the GitHub environment `production`.
+
+The two files replace the old `.env`: delete it once both work. The two environments share the Telegram bots for now, so only one of them runs
+at a time (stop the hosted one before you start yours). A missing file stops the start with an error that names the file; a missing or invalid
+variable stops it with an error that names the variable, never its value.
 
 ```bash
 npm ci && npm run build
-node --env-file=.env packages/bot/dist/main.js
+npm run start:development
 ```
 
 The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard output and never logs a token, a key or a connection string.
@@ -16,7 +23,7 @@ The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard o
 ## Setting up the bots, the channels and the admin chat
 
 Do this once, before the first start. You need a Telegram account, a Telegram channel (a test one first), and a private group for the administrators.
-The values you collect go into `.env` (see [`.env.example`](.env.example)); a token is a secret, so never paste it into the repository, an issue or a chat.
+The values you collect go into the file of the environment, `.env.development` or `.env.production` (see [`.env.example`](.env.example)); a token is a secret, so never paste it into the repository, an issue or a chat.
 
 1. **Create the two bots** in Telegram with [@BotFather](https://t.me/BotFather): send `/newbot` twice, with a name and a username that ends in `bot`
    for each. Keep the token BotFather answers with.

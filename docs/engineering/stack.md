@@ -22,6 +22,12 @@ The project adds these services, chosen so that the first version costs nothing 
 
 The search criteria, the template, the schedule, the channels and the retention period are files or environment values, never constants in code.
 
+The environments are `development` (the process on the owner's machine) and `production` (the process on the VM). Each keeps its values in
+the git-ignored file `.env.<environment>` at the root: `.env.development` is read by `npm run start:development`, `.env.production` is copied to
+the VM and into the GitHub environment `production` ([deployment guide](../operations/deployment.md#5-the-environment-file)); they replace the
+old `.env`. `.env.example` stays the one list of the names. The two share the Telegram bots for now, so only one runs at a time; each has its own
+database (`news-bot` and `news-bot_prod`).
+
 Libraries of the application (each behind a port of the application layer, so it can be replaced):
 
 | Need | Library |

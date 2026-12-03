@@ -88,6 +88,24 @@ describe('TelegramPublisher', () => {
     expect(stub.calls(TelegramMethod.SendVideo)[0]?.params).toMatchObject({ video: 'https://example.com/cover.mp4' })
   })
 
+  it('sends every message of a post into the topic of a forum group that a channel names, and keeps the whole address', async () => {
+    const topic = '-1001234567890/42'
+    const publication = await publisherFor([topic, CHANNELS[0] ?? '']).publish({
+      ...post,
+      media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' }
+    })
+
+    expect(publication.delivered.map((delivered) => delivered.channel.address)).toEqual([topic, CHANNELS[0]])
+    expect(stub.calls().map((call) => [call.method, call.params['chat_id'], call.params['message_thread_id']])).toEqual(
+      [
+        [TelegramMethod.SendPhoto, '-1001234567890', 42],
+        [TelegramMethod.SendMessage, '-1001234567890', 42],
+        [TelegramMethod.SendPhoto, CHANNELS[0], undefined],
+        [TelegramMethod.SendMessage, CHANNELS[0], undefined]
+      ]
+    )
+  })
+
   it('splits a long post between lines into messages in a row, and keeps every id in order', async () => {
     const lines = Array.from(
       { length: 3 },

@@ -4,6 +4,7 @@ import { MessageDeleteFailed } from '../../application/errors/message-delete-fai
 import type { MessageDeleter } from '../../application/ports/message-deleter'
 import type { Channel } from '../../domain/channel'
 import { wait } from '../http/retry-with-backoff'
+import { parseTelegramAddress } from './telegram-address'
 
 const BAD_REQUEST = 400
 const TOO_MANY_REQUESTS = 429
@@ -23,7 +24,7 @@ export interface TelegramMessageDeleterOptions {
 /**
  * The Telegram adapter of `MessageDeleter` (task 5.1): `deleteMessage` as the publisher bot. A message Telegram does not find is already gone,
  * so it is deleted; a rate limit waits the time Telegram gives, at most 3 tries; any other refusal or failure to reach Telegram is a
- * `MessageDeleteFailed`, whose message never holds the token.
+ * `MessageDeleteFailed`, whose message never holds the token. A channel that names a topic of a forum group is deleted from by its chat alone.
  */
 export class TelegramMessageDeleter implements MessageDeleter {
   private readonly api: Api
@@ -37,7 +38,8 @@ export class TelegramMessageDeleter implements MessageDeleter {
   async deleteMessage(channel: Channel, messageId: string): Promise<void> {
     for (let tries = 1; ; tries += 1) {
       try {
-        await this.api.deleteMessage(channel.address, Number(messageId))
+        // Telegram deletes by chat and message id; the topic of a forum group is not part of it
+        await this.api.deleteMessage(parseTelegramAddress(channel.address).chatId, Number(messageId))
         return
       } catch (error) {
         if (error instanceof GrammyError) {

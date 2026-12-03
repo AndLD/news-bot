@@ -9,6 +9,9 @@ How news-bot finds the news it publishes.
 - A **search run** asks an AI service that can search the web for news that matches the [search criteria](#search-criteria), and keeps the
   items it returns as **news items**.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.
+- An administrator can **pause** the schedule and **resume** it, and can **start a run now**, outside the schedule and also while it is paused
+  ([administration](./administration.md#what-an-administrator-can-do)). A run started this way is the same as a scheduled one, its time
+  window included, and is marked as manual. Only one run works at a time.
 - Each run looks only at news published inside its **time window**: from the end of the previous run's window up to the start of this run. A
   run therefore never picks up old news again.
 - The time window is never longer than the **look-back limit**, configurable and 24 hours by default. The first run looks back over the whole

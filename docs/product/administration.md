@@ -17,3 +17,7 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
     take down.
 - **Take a post down:** given a **post id**, the admin bot deletes the post from every network it was published to. The post stays in
   news-bot's store, marked as deleted, as after the [retention period](./publishing.md#deletion-after-the-retention-period).
+- **Pause and resume the schedule:** the scheduled search runs stop until an administrator resumes them; a restart of news-bot keeps the
+  pause. A run that is already working finishes, and the deletion after the retention period goes on.
+- **Start a search run now:** the run and its post, as a scheduled run makes them, whether the schedule is paused or not; the admin bot says
+  when it starts and what it published. While another run is working, nothing starts.

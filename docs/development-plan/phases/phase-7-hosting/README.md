@@ -11,8 +11,8 @@ news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, wit
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [7.1](./7.1.md) | Provision and prepare the VM live through the OCI CLI, when Oracle Cloud has Always Free capacity | C2 | 1 | 🟡 |
-| [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | C2 | 3 | 🟡 |
+| [7.1](./7.1.md) | Provision and prepare the VM live through the OCI CLI, when Oracle Cloud has Always Free capacity | C2 | 1 | ✅ |
+| [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | C2 | 3 | ✅ |
 | [7.2](./7.2.md) | Run news-bot with Podman on the VM, beside the Docker setup, and make Podman the default | C2 | 3 | ✅ |
 | [6.7](./6.7.md) | Stop and start the hosted process from GitHub, with a hold that a deployment respects | C2 | 3 | ⬜ |
 | [6.8](./6.8.md) | Deploy every push to `main` to the VM: continuous delivery from the GitHub environment `production` | C3 | 5 | ⬜ |

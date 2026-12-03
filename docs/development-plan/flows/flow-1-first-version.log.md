@@ -530,3 +530,14 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 22:39 — decision D2: the owner retries the launch of 7.1, and the VM exists
 - **Owner's decision:** "retry creating the VM now" (the three creations they confirmed at 22:26). **Result:** this session's `--apply` at 20:38:56 UTC created `news-bot-vm` (`VM.Standard.E2.1.Micro`, x86_64, 952 MB, Ubuntu 24.04.5) and the reserved IP 89.168.22.7, attached; SSH with `~/.ssh/news-bot-vm` works. The OCIDs are in [7.1's log](../phases/phase-7-hosting/7.1.log.md)
 - **Next:** `deploy/prepare-vm.sh 89.168.22.7` (Podman, #84 merged) waits for the owner's confirmation; the owner adds 89.168.22.7 to Atlas's network access
+
+### 2026-12-03 23:01 — decision D1: the VM runs `develop` until a release reaches `main`
+- **Question:** what the VM deploys while `main` holds only the initial commit (release PR #25 waits for the cut of `0.1.0`). **Pick:** `develop`, by `deploy/update.sh develop`, at the owner's word ("before we copy env files, it should switch to develop branch"); after `0.2.0`'s merge, 6.8 deploys `main`. **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:02 — step 11 ended: partial
+- **Done:** 7.1 ✅ (the VM prepared with Podman on the owner's "Yes, prepare it"; [7.1's log](../phases/phase-7-hosting/7.1.log.md)); 6.2 ✅ (the owner's reboot check: the unit came back by itself; [6.2's log](../phases/phase-7-hosting/6.2.log.md)). news-bot runs on 89.168.22.7 from `develop`, about 280 MB of 952 MB
+- **Next:** 6.7 and 6.8 by workers; the owner adds their SSH secret and the platform variable `linux/amd64`
+
+### 2026-12-03 23:03 — decision D2: the owner's model check, and issue I-6
+- **Model check** (3.4's open item, on the owner's request, run by this session; the keys loaded from `.env.manual`, which the owner wrote): `npm run test:manual -w packages/bot` passed 8 of 8 on `gemini-flash-lite-latest` at the second try; the first try and three tries on `gemini-flash-latest` got HTTP 503, so the comparison with Flash is still open
+- **Issue I-6:** the adapters retry only rate limits and timeouts, so a 503 of Gemini fails a scheduled run. The owner: "Yes, record and fix at worker"; a worker (local_5f105058) records and fixes it in its own pull request

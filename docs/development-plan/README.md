@@ -22,8 +22,9 @@ is updated in the change that starts or finishes it.
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
-| 6 | Deployment and the first version in use | 26 | C1–C3 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **129** | | |
+| 6 | Run the first version locally | 14 | C1–C2 | ⬜ Not started |
+| 7 | Hosting on the Oracle Cloud Always Free VM | 12 | C2–C3 | ⬜ Not started |
+|  | **Total of Phases 1–7** | **129** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -42,7 +43,7 @@ Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0` (
 
 The first version of the [product specification](../product/README.md#versions-of-the-product): the search runs on the schedule with their
 criteria and deduplication, one post per run as a digest by topic in checked Ukrainian, publishing to Telegram channels only, the deletion after
-the retention period, and the admin bot with its statistics and take-down; it runs on the Oracle Cloud Always Free VM with every external
+the retention period, and the admin bot with its statistics and take-down; it runs on the owner's machine (`0.1.0`; the Oracle Cloud Always Free VM is [phase 7](./phases/phase-7-hosting/README.md), `0.2.0`) with every external
 service on a free tier ([stack](../engineering/stack.md#1-tech-stack-and-test-tooling)).
 
 Excluded: Instagram, Facebook, Threads and X, and video for YouTube and TikTok (the [product backlog](../product/backlog.md)); any web page or
@@ -52,12 +53,12 @@ dashboard.
 
 ## Gates
 
-Before the first version is deployed for real channels:
+Before the first version is used for real channels:
 
 - Every core user flow has its end-to-end spec: the scheduled digest (4.6), the retention deletion (5.2), the statistics (5.5) and the take-down (5.6).
 - The CI runs every check of the definition of done on each pull request (1.5, 1.8).
 - The search design and its free-tier budget are accepted (3.1).
-- The deployment guide is followed on the VM (6.2), and the acceptance run, with the free-tier use measured, passes (6.4).
+- The acceptance run on the owner's machine, with the free-tier use measured, passes (6.4); the deployment guide is followed on the VM (6.2) in phase 7.
 
 ---
 
@@ -81,5 +82,6 @@ Before the first version is deployed for real channels:
 - [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (22 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
-- [Phase 6 — Deployment and the first version in use (26 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 6 — Run the first version locally (14 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 7 — Hosting on the Oracle Cloud Always Free VM (12 SP)](./phases/phase-7-hosting/README.md)
 <!-- plan-contents:end -->

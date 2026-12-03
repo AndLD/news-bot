@@ -449,7 +449,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Usage:** 5-hour 75% · weekly 38%; 6.2a (3 SP) does not fit under 85% with the rate measured today
 - **Next step:** after the 5-hour reset at 19:19:59Z (21:20 here), this orchestrator dispatches 6.2a's tooling, tests and guide to a fresh worker; its live run waits for the owner's one-time OCI setup
 
-### 2026-12-03 19:25 — decision D2 by the owner: step 9 goes on past the usage gate
+### 2026-12-03 19:25 — decision D2: the owner takes step 9 on past the usage gate
 - **Question:** wait for the 5-hour reset at 19:19:59Z, as [the stop of 19:02](#2026-12-03-1902--stop-usage) planned, or dispatch 6.2a now, past `usage.stopAt` (85% of the 5-hour window)
 - **Owner's decision:** "do not wait the reset, continue" (session local_af6cb984, relayed by local_ebe621fd): the wait is cancelled for this run of step 9; the setting is unchanged. If the window runs out, the runtime stops the worker: then a "stop: usage" entry, and the step continues after the reset, once
 

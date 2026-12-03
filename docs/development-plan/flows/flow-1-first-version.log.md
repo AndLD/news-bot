@@ -398,3 +398,14 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before a worker was asked): the owner decided that `development` is the process on their machine and `production` the hosted one, each with its file `.env.<name>` and its own database, and wants to stop the hosted process to test locally, since both share the Telegram bots; both are small, in `0.1.0` with no new step, and the acceptance run (6.4) checks them; 6.7's live check is the owner's on the VM, after 6.2; continuous delivery itself is not planned yet; step 9 grows from 13 to 18 SP
 - **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
 - **Choice:** tasks 6.6 and 6.7 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner
+
+### 2026-12-03 18:20 — step 9 ended: partial
+- **Usage after:** 5-hour 42% (resets 2026-12-03T19:20:00Z) · weekly 34% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +23%, weekly +3%, for 3 SP; not a clean sample: the orchestrator's own work for the owner (issue I-3, the GitHub environment sync #71, the plan changes) ran in the same window · **Pull requests merged:** #70 (6.5) · **Ids done:** 6.5
+- **Report:** a `settings` collection holds the pause; a run carries its `trigger` (`scheduled` or `manual`), and the runs stored before read as scheduled; the one-run-at-a-time rule moved from the schedule into a shared `SearchRunner` that `/run` uses too; the e2e spec of the three commands takes about 50 s; nothing was tried on the real Telegram ([6.5 log](../phases/phase-6-deployment/6.5.log.md))
+- **Open decisions:** none; the worker's additions change no contract
+
+### 2026-12-03 18:22 — handoff: the orchestrator's context is over its limit
+- **State:** step 9 🟡 ⏸: 6.1, 6.3, 6.5 ✅; 6.2 🟡 (the owner's, on the VM); 6.6 and 6.7 ⬜ (added today, needed by 6.4); 6.4 ⬜; step 10 ⬜. Release PR #25 stays open. Open PR #71 (the GitHub environment sync, off-plan) waits for the owner's approval to merge; 6.6 refers to it
+- **Decisions:** issue I-3 (publishing into a topic of a forum group, the owner's, merged as #68), [6.5 inserted](#2026-12-03-1705--decision-d2-task-65-the-admin-bots-control-of-the-schedule-inserted-into-step-9), [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9)
+- **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9 again for 6.6 (C1) and then 6.7 (C2; its live check waits for 6.2); 6.4 and the cut of `0.1.0` follow
+- **Waiting for:** the owner's VM work (6.2), the merge of #71, and the owner's word to continue

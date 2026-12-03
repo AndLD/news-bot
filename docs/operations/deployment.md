@@ -56,6 +56,27 @@ nano /opt/news-bot/news-bot.env      # the real values; no quotes around a value
 Fill every variable of the file as the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat) says. Leave the three `*_API_URL` variables and the four
 file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
 
+### Keeping the values in a GitHub environment
+
+To keep the values in GitHub as well (a deployment job can read them there; none does yet), copy them from your local `.env.production` (the file of the environment; `.env.development` is the one of your machine) with
+[`deploy/sync-github-env.mjs`](../../deploy/sync-github-env.mjs). It needs the GitHub CLI signed in (`gh auth login`) with the rights of an
+administrator of the repository:
+
+```bash
+node deploy/sync-github-env.mjs production --dry-run --exclude SEARCH_CRITERIA_FILE,TOPICS_FILE,POST_TEMPLATE_FILE,LANGUAGE_RULES_FILE
+node deploy/sync-github-env.mjs production --create --exclude SEARCH_CRITERIA_FILE,TOPICS_FILE,POST_TEMPLATE_FILE,LANGUAGE_RULES_FILE
+```
+
+- The tokens, keys and connection strings (names ending in `TOKEN`, `KEY`, `SECRET`, `PASSWORD` or `URI`) become **secrets**; the rest become
+  **variables**. Only the names of `.env.example` are copied; an empty value is skipped.
+- Each value goes to the GitHub CLI on its standard input: the script prints names only, and no value reaches a command line or the shell
+  history. GitHub never shows a secret again, so keep your own copy of the file.
+- `--create` creates the environment when it does not exist; `--prune` deletes what the environment holds and the file does not name
+  (without it, the script lists those names); `--file` reads another file than `.env.<environment>`; `--repo owner/name` names the repository.
+- Then restrict the environment to the branch `main` (*Settings* → *Environments* → `production` → *Deployment branches*), so that only a
+  workflow running on `main` can read the secrets.
+- Run it again after you change a value: it overwrites the values it copies.
+
 ## 6. Start
 
 ```bash

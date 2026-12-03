@@ -44,7 +44,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ✅ |
 | 7 | tasks | `0.1.0-dev.4` | 6 | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ✅ |
-| 9 | tasks | `0.1.0` | 8 | the owner's acceptance run on the VM's bot (6.4) | 14 | 3.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
+| 9 | tasks | `0.1.0` | 8 | the owner's acceptance run on the VM's bot (6.4) | 17 | 4.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 10 | cut | `0.1.0` | 9 | — | 1 | 0.7% | — | ⬜ |
 | 11 | tasks | `0.2.0` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 12 | cut | `0.2.0` | 10, 11 | — | 1 | 0.7% | — | ⬜ |
@@ -52,7 +52,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
 Step 9 stops for the owner's acceptance run (task 6.4), which no worker can do: the owner runs it on a test channel with the bot hosted on the
-VM, which runs `develop` (task 6.2 of step 11); the owner moved it there from their machine on 2026-12-03 (D2), so step 9's 6.4 needs 6.2. Workers build task 6.5, the admin bot's control of the schedule, and task
+VM, which runs `develop` (task 6.2 of step 11); the owner moved it there from their machine on 2026-12-03 (D2), so step 9's 6.4 needs 6.2. Workers build task 6.5, the admin bot's control of the schedule, task 6.9, the change of its times from the admin bot (added 2026-12-03 at the owner's request), and task
 6.6, an environment file per environment, before it, and close task 6.2a, the provisioning tooling (its live run, like the deployment guide's
 steps, moved to phase 7). The merge of `0.1.0` into `main` (step 10) deploys nothing: the hosting is release `0.2.0`, outside this flow. The orchestrator accepts design record 0001 (task 3.1) and
 cuts `0.1.0` (step 10, on green checks only) itself, and lists both in its digest.

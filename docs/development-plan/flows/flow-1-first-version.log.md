@@ -555,3 +555,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 23:23 — decision D1: the workflow's SSH key, shared with 6.8, gets a forced command
 - **Question:** the key is let in with `restrict` only, so a leaked secret runs any command. **Options:** (a) keep it as it is; (b) its own key per workflow, each limited to one command; (c) one key with a forced command that admits only `hold.sh stop|start|status` and `update.sh [tag]`. **Own pick:** (c), done in 6.8, which reuses the key; the worker suggested (a) with (b) as the alternative. Against the worker's argument (6.8 reuses the key): (c) keeps one key and still limits it. **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:35 — decision D2: task 6.9, the schedule's times from the admin bot, joins `0.1.0`
+- **Owner's decision:** "register it as a new task … Add it to plan", in phase 6 and `0.1.0` (the owner's pick of three: phase 6, phase 7 or a new phase). Task 6.9 (3 SP, C2, needs 6.5): `/schedule` shows, sets and resets the times, stored and taking precedence over `SEARCH_SCHEDULE`, without a restart; 6.4 needs it and checks it. Step 9 grows from 14 to 17 SP and has worker work again before the owner's acceptance run. **Decided by:** the owner, D2

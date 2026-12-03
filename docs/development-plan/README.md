@@ -23,8 +23,8 @@ is updated in the change that starts or finishes it.
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Run the first version locally | 14 | C1–C2 | ⬜ Not started |
-| 7 | Hosting on the Oracle Cloud Always Free VM | 12 | C2–C3 | ⬜ Not started |
-|  | **Total of Phases 1–7** | **129** | | |
+| 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | ⬜ Not started |
+|  | **Total of Phases 1–7** | **132** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -83,5 +83,5 @@ Before the first version is used for real channels:
 - [Phase 4 — Post and Telegram publishing (22 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
 - [Phase 6 — Run the first version locally (14 SP)](./phases/phase-6-deployment/README.md)
-- [Phase 7 — Hosting on the Oracle Cloud Always Free VM (12 SP)](./phases/phase-7-hosting/README.md)
+- [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
 <!-- plan-contents:end -->

@@ -2,6 +2,7 @@ import { takeNewsItem } from '../../domain/news-item'
 import type { NewsCandidate } from '../../domain/news-candidate'
 import { nextTimeWindow } from '../../domain/next-time-window'
 import type { SearchCriteria } from '../../domain/search-criteria'
+import type { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../domain/search-run'
 import { MAX_PLACEMENTS_PER_RUN, searchQueryOf } from '../../domain/search-query'
@@ -36,11 +37,12 @@ export interface RunSearchDependencies {
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
 
-  async run(): Promise<FinishedSearchRun> {
+  /** Runs a search started by `trigger`; a manual run is the same as a scheduled one, its window included. */
+  async run(trigger: RunTrigger): Promise<FinishedSearchRun> {
     const { clock, ids, runs, criteria, lookBackHours } = this.deps
     const startedAt = clock.now()
     const window = nextTimeWindow(await runs.lastSuccessful(), startedAt, lookBackHours)
-    const started = startSearchRun(ids.next(), window, startedAt)
+    const started = startSearchRun(ids.next(), window, startedAt, trigger)
     const counts = { found: 0, taken: 0 }
     let finished: FinishedSearchRun
     try {

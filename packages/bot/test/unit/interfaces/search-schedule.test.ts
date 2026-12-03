@@ -1,4 +1,4 @@
-import type { ScheduledRun } from '../../../src/interfaces/scheduling/search-schedule'
+import type { SchedulePause, ScheduledJob, ScheduledRun } from '../../../src/interfaces/scheduling/search-schedule'
 import { SearchSchedule } from '../../../src/interfaces/scheduling/search-schedule'
 
 const DEFAULT_TIMES = ['07:00', '16:00']
@@ -21,6 +21,27 @@ class RecordingLog {
   }
 }
 
+/** A job that starts nothing while its run works, as the runner does. */
+function exclusive(run: () => Promise<ScheduledRun>): ScheduledJob {
+  let working = false
+  return {
+    start: () => {
+      if (working) {
+        return undefined
+      }
+      working = true
+      const started = run()
+      const release = (): void => {
+        working = false
+      }
+      started.then(release, release)
+      return started
+    }
+  }
+}
+
+const running: SchedulePause = { isPaused: () => Promise.resolve(false) }
+
 describe('the search schedule', () => {
   afterEach(() => {
     jest.useRealTimers()
@@ -29,9 +50,10 @@ describe('the search schedule', () => {
   const scheduleOf = (
     run: () => Promise<ScheduledRun>,
     log = new RecordingLog(),
-    times = DEFAULT_TIMES
+    times = DEFAULT_TIMES,
+    pause = running
   ): { schedule: SearchSchedule; log: RecordingLog } => ({
-    schedule: new SearchSchedule({ times, job: { run }, log }),
+    schedule: new SearchSchedule({ times, job: exclusive(run), pause, log }),
     log
   })
 
@@ -141,6 +163,60 @@ describe('the search schedule', () => {
     await schedule.stop()
 
     await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('skips the ticks while it is paused and runs again once it is resumed', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r')))
+    let paused = true
+    const { schedule, log } = scheduleOf(run, new RecordingLog(), DEFAULT_TIMES, {
+      isPaused: () => Promise.resolve(paused)
+    })
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(15 * 60 * 60 * 1000)
+    expect(run).not.toHaveBeenCalled()
+    expect(log.messages('info')).toEqual([
+      'the schedule is paused, so this tick is skipped',
+      'the schedule is paused, so this tick is skipped'
+    ])
+
+    paused = false
+    await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+    expect(run).toHaveBeenCalledTimes(2)
+    await schedule.stop()
+  })
+
+  it('skips and logs a tick when it cannot read whether it is paused', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r')))
+    const { schedule, log } = scheduleOf(run, new RecordingLog(), DEFAULT_TIMES, {
+      isPaused: () => Promise.reject(new Error('the store is down'))
+    })
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+
+    expect(run).not.toHaveBeenCalled()
+    expect(log.messages('error')).toEqual(['the schedule could not read whether it is paused, so this tick is skipped'])
+    await schedule.stop()
+  })
+
+  it('starts no run when it is stopped while a tick reads the switch', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r')))
+    let answer: (paused: boolean) => void = () => undefined
+    const { schedule } = scheduleOf(run, new RecordingLog(), DEFAULT_TIMES, {
+      isPaused: () => new Promise<boolean>((resolve) => (answer = resolve))
+    })
+    schedule.start()
+    await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+
+    const stopping = schedule.stop()
+    answer(false)
+    await stopping
 
     expect(run).not.toHaveBeenCalled()
   })

@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { RunOutcome } from '../../../src/domain/run-outcome'
+import { RunTrigger } from '../../../src/domain/run-trigger'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../../src/domain/search-run'
 import { createTimeWindow } from '../../../src/domain/time-window'
 
@@ -9,24 +10,24 @@ const window = createTimeWindow(new Date('2026-11-30T14:00:00Z'), startedAt)
 
 describe('startSearchRun', () => {
   it('starts a run with no outcome', () => {
-    const run = startSearchRun('run-1', window, startedAt)
-    expect(run).toEqual({ id: 'run-1', startedAt, timeWindow: window })
+    const run = startSearchRun('run-1', window, startedAt, RunTrigger.Scheduled)
+    expect(run).toEqual({ id: 'run-1', startedAt, timeWindow: window, trigger: RunTrigger.Scheduled })
     expect(run.outcome).toBeUndefined()
   })
 
   it('refuses a run with no id', () => {
-    expect(() => startSearchRun('', window, startedAt)).toThrow('a search run needs an id')
+    expect(() => startSearchRun('', window, startedAt, RunTrigger.Scheduled)).toThrow('a search run needs an id')
   })
 
   it('refuses a window that ends after the start', () => {
-    expect(() => startSearchRun('run-1', window, new Date('2026-12-01T04:00:00Z'))).toThrow(
+    expect(() => startSearchRun('run-1', window, new Date('2026-12-01T04:00:00Z'), RunTrigger.Scheduled)).toThrow(
       'the search run run-1 looks at news after its own start'
     )
   })
 })
 
 describe('finishing a run', () => {
-  const run = startSearchRun('run-1', window, startedAt)
+  const run = startSearchRun('run-1', window, startedAt, RunTrigger.Scheduled)
   const counts = { found: 12, taken: 9 }
 
   it('records a success with its counts', () => {

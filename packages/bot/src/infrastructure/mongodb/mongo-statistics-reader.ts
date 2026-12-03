@@ -4,6 +4,7 @@ import type { StatisticsReader } from '../../application/ports/statistics-reader
 import { channelKey } from '../../domain/channel'
 import type { Post } from '../../domain/post'
 import { PostState } from '../../domain/post-state'
+import { RunTrigger } from '../../domain/run-trigger'
 import type { SearchRun } from '../../domain/search-run'
 import type { ChannelPostCounts, PeriodCounts, PostSummary, RunSummary } from '../../domain/statistics'
 import { CollectionName } from './collection-name'
@@ -74,6 +75,7 @@ export class MongoStatisticsReader implements StatisticsReader {
         id: run.id,
         startedAt: run.startedAt,
         timeWindow: run.timeWindow,
+        manual: run.trigger === RunTrigger.Manual,
         outcome: run.outcome,
         found: run.outcome === undefined ? 0 : run.counts.found,
         taken: run.outcome === undefined ? 0 : run.counts.taken,

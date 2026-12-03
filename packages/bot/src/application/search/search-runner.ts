@@ -1,0 +1,85 @@
+import { RunOutcome } from '../../domain/run-outcome'
+import type { RunTrigger } from '../../domain/run-trigger'
+import type { FinishedSearchRun } from '../../domain/search-run'
+import { PublishOutcome, type PostResult, type PublishRunPost } from '../post/publish-run-post'
+import type { RunSearch } from './run-search'
+
+/** A finished run and what became of its post; a failed run has no post. */
+export interface RunResult {
+  readonly run: FinishedSearchRun
+  readonly post: PostResult
+}
+
+/** The part of the logger the runner writes to. */
+export interface RunnerLog {
+  info(fields: object, message: string): void
+  warn(fields: object, message: string): void
+  error(fields: object, message: string): void
+}
+
+export interface SearchRunnerDependencies {
+  readonly runSearch: Pick<RunSearch, 'run'>
+  readonly publishRunPost: Pick<PublishRunPost, 'publish'>
+  readonly log: RunnerLog
+}
+
+/**
+ * A search run with its post, one at a time (task 6.5): the schedule and an administrator's `/run` start runs here, and a start while a run is
+ * working starts nothing. A failed run is logged, and so is what became of the post: an error for a post no channel took, a warning for a
+ * rejected one.
+ */
+export class SearchRunner {
+  private working: Promise<RunResult> | undefined
+
+  constructor(private readonly deps: SearchRunnerDependencies) {}
+
+  /** Starts a run, or returns undefined when a run is already working. The promise rejects when the store cannot record the run or its post. */
+  start(trigger: RunTrigger): Promise<RunResult> | undefined {
+    if (this.working !== undefined) {
+      return undefined
+    }
+    const working = this.runOnce(trigger)
+    this.working = working
+    const release = (): void => {
+      this.working = undefined
+    }
+    working.then(release, release)
+    return working
+  }
+
+  /** Waits for the run that is working, if any, whatever its end. */
+  async idle(): Promise<void> {
+    await this.working?.catch(() => undefined)
+  }
+
+  private async runOnce(trigger: RunTrigger): Promise<RunResult> {
+    const { runSearch, publishRunPost, log } = this.deps
+    const run = await runSearch.run(trigger)
+    if (run.outcome === RunOutcome.Failed) {
+      log.error({ runId: run.id, trigger, error: run.error }, 'a search run failed')
+      return { run, post: { outcome: PublishOutcome.NoPost } }
+    }
+    if (run.counts.taken === 0) {
+      return { run, post: { outcome: PublishOutcome.NoPost } }
+    }
+    const post = await publishRunPost.publish(run.id)
+    logPost(log, run.id, post)
+    return { run, post }
+  }
+}
+
+function logPost(log: RunnerLog, runId: string, result: PostResult): void {
+  switch (result.outcome) {
+    case PublishOutcome.NoPost:
+      break
+    case PublishOutcome.Published:
+      log.info({ runId, postId: result.post.id, failedChannels: result.failed.length }, 'a post was published')
+      break
+    case PublishOutcome.Rejected:
+      log.warn({ runId, postId: result.post.id, reason: result.post.rejectionReason }, 'a post was rejected')
+      break
+    case PublishOutcome.NotDelivered:
+      log.error({ runId, postId: result.post.id, failed: result.failed }, 'a post reached no channel')
+      break
+  }
+}

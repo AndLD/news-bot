@@ -1,8 +1,9 @@
+import { AdminBotText } from '../../../../src/interfaces/admin-bot/admin-bot-texts'
 import { startApplication, type Application } from '../../../../src/main'
 import { LogLines } from '../../../support/log-lines'
 import { TelegramMethod, TelegramStub } from '../../../support/stubs/telegram-stub'
 import { validEnvironment } from '../../../support/valid-environment'
-import { connectionString, workerDatabaseName } from '../../support/test-database'
+import { connectionString, useTestDatabase, workerDatabaseName } from '../../support/test-database'
 
 const ADMIN_TOKEN = validEnvironment['ADMIN_BOT_TOKEN'] ?? ''
 const ADMIN_CHAT = Number(validEnvironment['ADMIN_CHAT_ID'])
@@ -13,6 +14,8 @@ const STRANGER = 103
 describe('the admin bot against the stub Telegram', () => {
   const telegram = new TelegramStub()
   let application: Application
+  // Empties the database of the worker after each test, so the run and the switch of these tests do not reach the next file
+  useTestDatabase()
 
   beforeAll(async () => {
     await telegram.start()
@@ -22,7 +25,14 @@ describe('the admin bot against the stub Telegram', () => {
     telegram.setChatMember(ADMIN_CHAT, MEMBER, 'member')
     telegram.setChatMember(ADMIN_CHAT, FORMER_MEMBER, 'left')
     application = await startApplication(
-      { ...validEnvironment, TELEGRAM_API_URL: telegram.url, MONGODB_URI: uri.toString() },
+      // The search services point at the stub too, which knows none of their paths, so a run fails at once and never leaves the machine
+      {
+        ...validEnvironment,
+        TELEGRAM_API_URL: telegram.url,
+        TAVILY_API_URL: telegram.url,
+        GEMINI_API_URL: telegram.url,
+        MONGODB_URI: uri.toString()
+      },
       new LogLines()
     )
   })
@@ -83,5 +93,37 @@ describe('the admin bot against the stub Telegram', () => {
       (call) => call.method === TelegramMethod.GetUpdates && Number(call.params['offset']) === id + 1
     )
     expect(answersTo(5)).toEqual([])
+  })
+
+  const answersAfter = async (userId: number, count: number): Promise<string[]> => {
+    await telegram.waitForCall(() => answersTo(userId).length >= count)
+    return answersTo(userId).map((call) => String(call.params['text']))
+  }
+
+  it('pauses and resumes the schedule in the store, and says when it already is in that state', async () => {
+    const admin = 201
+    telegram.setChatMember(ADMIN_CHAT, admin, 'member')
+    for (const text of ['/pause', '/pause', '/resume', '/resume']) {
+      say(admin, text)
+    }
+    expect(await answersAfter(admin, 4)).toEqual([
+      AdminBotText.Paused,
+      AdminBotText.AlreadyPaused,
+      AdminBotText.Resumed,
+      AdminBotText.AlreadyRunning
+    ])
+  })
+
+  it('starts a manual run with /run, answers when it ends, and shows it as manual in /runs', async () => {
+    const admin = 202
+    telegram.setChatMember(ADMIN_CHAT, admin, 'member')
+    say(admin, '/run')
+    const [started, ended] = await answersAfter(admin, 2)
+    expect(started).toBe(AdminBotText.RunStarted)
+    expect(ended).toContain('Пошук не вдався, допис не опубліковано')
+
+    say(admin, '/runs')
+    const runs = (await answersAfter(admin, 3))[2]
+    expect(runs).toContain('— помилка (вручну)')
   })
 })

@@ -7,6 +7,7 @@ import { RunSearch } from '../../../../src/application/search/run-search'
 import { SelectNews } from '../../../../src/application/selection/select-news'
 import type { NewsCandidate } from '../../../../src/domain/news-candidate'
 import { RunOutcome } from '../../../../src/domain/run-outcome'
+import { RunTrigger } from '../../../../src/domain/run-trigger'
 import type { SearchCriteria } from '../../../../src/domain/search-criteria'
 import type { TimeWindow } from '../../../../src/domain/time-window'
 import { MongoNewsItemRepository } from '../../../../src/infrastructure/mongodb/mongo-news-item-repository'
@@ -96,7 +97,7 @@ describe('a search run', () => {
     const searcher = new FakeSearcher((query) => [aCandidate(query.includes('слово0') ? 'a' : 'b')])
     model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
 
-    const run = await runSearchOf(searcher).run()
+    const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({
       outcome: RunOutcome.Succeeded,
@@ -112,7 +113,7 @@ describe('a search run', () => {
   })
 
   it('records an empty run with no call of the model', async () => {
-    const run = await runSearchOf(new FakeSearcher(() => [])).run()
+    const run = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 0, taken: 0 } })
     expect(model.requests).toHaveLength(0)
@@ -120,12 +121,12 @@ describe('a search run', () => {
   })
 
   it('records a failed search and leaves the last window in place, so the next run covers the missed span', async () => {
-    const first = await runSearchOf(new FakeSearcher(() => [])).run()
+    const first = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
     clock.time = new Date('2026-12-01T14:00:00Z')
     const failing = new FakeSearcher(() => [])
     failing.failure = new SearchFailed('the service is down')
 
-    const failed = await runSearchOf(failing).run()
+    const failed = await runSearchOf(failing).run(RunTrigger.Scheduled)
 
     expect(failed).toMatchObject({
       outcome: RunOutcome.Failed,
@@ -135,22 +136,22 @@ describe('a search run', () => {
     expect(await runs.lastSuccessful()).toEqual(first)
 
     clock.time = new Date('2026-12-02T05:00:00Z')
-    const next = await runSearchOf(new FakeSearcher(() => [])).run()
+    const next = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
     expect(next.timeWindow).toEqual({ from: first.timeWindow.to, to: new Date('2026-12-02T05:00:00Z') })
   })
 
   it('takes nothing the store already has by link, and fails a run whose model answer is malformed', async () => {
     const same = new FakeSearcher(() => [aCandidate('same')])
     model.reply(keepAll(['c1']), eachItsOwnEvent(['n1']))
-    const first = await runSearchOf(same, placementsOf(1)).run()
+    const first = await runSearchOf(same, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(first.counts).toEqual({ found: 1, taken: 1 })
 
-    const second = await runSearchOf(same, placementsOf(1)).run()
+    const second = await runSearchOf(same, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(second).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 1, taken: 0 } })
 
     model.reply({ answer: { items: [] } })
     const other = new FakeSearcher(() => [aCandidate('other')])
-    const broken = await runSearchOf(other, placementsOf(1)).run()
+    const broken = await runSearchOf(other, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(broken).toMatchObject({ outcome: RunOutcome.Failed, counts: { found: 1, taken: 0 } })
   })
 
@@ -158,7 +159,7 @@ describe('a search run', () => {
     const searcher = new FakeSearcher(() => [])
     searcher.failure = 'the line is cut' as unknown as Error
 
-    const run = await runSearchOf(searcher).run()
+    const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the line is cut' })
   })
@@ -166,7 +167,7 @@ describe('a search run', () => {
   it('fails at its start, before any search, when the criteria have more than 12 placements', async () => {
     const searcher = new FakeSearcher(() => [])
 
-    const run = await runSearchOf(searcher, placementsOf(13)).run()
+    const run = await runSearchOf(searcher, placementsOf(13)).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12') as string })
     expect(searcher.queries).toHaveLength(0)

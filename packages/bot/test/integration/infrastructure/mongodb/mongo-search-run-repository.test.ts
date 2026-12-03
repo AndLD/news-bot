@@ -7,6 +7,7 @@ import {
   succeedSearchRun,
   type StartedSearchRun
 } from '../../../../src/domain/search-run'
+import { RunTrigger } from '../../../../src/domain/run-trigger'
 import { createTimeWindow } from '../../../../src/domain/time-window'
 import { MongoSearchRunRepository } from '../../../../src/infrastructure/mongodb/mongo-search-run-repository'
 import { connectionString, useTestDatabase, workerDatabaseName } from '../../support/test-database'
@@ -14,7 +15,7 @@ import { connectionString, useTestDatabase, workerDatabaseName } from '../../sup
 const at = (iso: string): Date => new Date(iso)
 
 function runOf(id: string, from: string, to: string): StartedSearchRun {
-  return startSearchRun(id, createTimeWindow(at(from), at(to)), at(to))
+  return startSearchRun(id, createTimeWindow(at(from), at(to)), at(to), RunTrigger.Scheduled)
 }
 
 describe('MongoSearchRunRepository', () => {

@@ -63,14 +63,16 @@ To keep the values in GitHub as well (a deployment job can read them there; none
 administrator of the repository:
 
 ```bash
-node deploy/sync-github-env.mjs production --dry-run --exclude SEARCH_CRITERIA_FILE,TOPICS_FILE,POST_TEMPLATE_FILE,LANGUAGE_RULES_FILE
-node deploy/sync-github-env.mjs production --create --exclude SEARCH_CRITERIA_FILE,TOPICS_FILE,POST_TEMPLATE_FILE,LANGUAGE_RULES_FILE
+node deploy/sync-github-env.mjs production --dry-run
+node deploy/sync-github-env.mjs production --create
 ```
 
 - The tokens, keys and connection strings (names ending in `TOKEN`, `KEY`, `SECRET`, `PASSWORD` or `URI`) become **secrets**; the rest become
   **variables**. Only the names of `.env.example` are copied; an empty value is skipped.
 - Each value goes to the GitHub CLI on its standard input: the script prints names only, and no value reaches a command line or the shell
   history. GitHub never shows a secret again, so keep your own copy of the file.
+- Copy every variable, the four `*_FILE` paths included: they are required, and the paths of `.env.example` are the right ones on the VM
+  too (the owner-edited files are mounted where they point). `--exclude` is only for a name you mean to keep out of GitHub.
 - `--create` creates the environment when it does not exist; `--prune` deletes what the environment holds and the file does not name
   (without it, the script lists those names); `--file` reads another file than `.env.<environment>`; `--repo owner/name` names the repository.
 - Then restrict the environment to the branch `main` (*Settings* → *Environments* → `production` → *Deployment branches*), so that only a

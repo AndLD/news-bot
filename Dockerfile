@@ -1,7 +1,7 @@
 # The image of the news-bot process (task 6.1): build in one stage, run the compiled process in another as the non-root user `node`.
-# Build from the repository root: docker build -t news-bot .
+# Build from the repository root: podman build -t news-bot . (or docker build); the base image is named in full, so Podman needs no registry search
 
-FROM node:22-slim AS build
+FROM docker.io/library/node:22-slim AS build
 WORKDIR /app
 # The dependency manifests first, so a change of the sources does not reinstall them; --ignore-scripts skips the git hook setup of the root
 COPY package.json package-lock.json ./
@@ -11,7 +11,7 @@ COPY packages/bot/tsconfig.json packages/bot/tsconfig.build.json packages/bot/
 COPY packages/bot/src packages/bot/src
 RUN npm run build -w packages/bot
 
-FROM node:22-slim AS runtime
+FROM docker.io/library/node:22-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./

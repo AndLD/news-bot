@@ -13,7 +13,7 @@ current release in a block that `harness plan summary` writes.
 | `0.1.0-dev.2` | 🏷 | Phase 3 | none: a checkpoint of the development | the news search runs on the schedule; 2026-12-02 |
 | `0.1.0-dev.3` | 🏷 | Phase 4 | none: a checkpoint of the development | posts are published to Telegram; 2026-12-02 |
 | `0.1.0-dev.4` | 🏷 | Phase 5 | none: a checkpoint of the development | the retention and the admin bot; 2026-12-02 |
-| `0.1.0` | ⬜ | Phase 6 | the owner, who runs it on the Oracle Cloud Always Free VM | the first version of the product, deployed and accepted; 2026-12-02 |
+| `0.1.0` | ⬜ | Phase 6 | the owner, who runs it on the Oracle Cloud Always Free VM | the first version of the product, deployed and accepted; with the admin bot's pause, resume and run now of the search runs (6.5, added 2026-12-03); 2026-12-02 |
 
 ## Not scheduled
 

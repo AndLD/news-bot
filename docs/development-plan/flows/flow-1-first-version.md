@@ -44,10 +44,11 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 6 | cut | `0.1.0-dev.3` | 5 | — | 1 | 0.7% | — | ✅ |
 | 7 | tasks | `0.1.0-dev.4` | 6 | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ✅ |
-| 9 | tasks | `0.1.0` | 8 | owner review | 10 | 2.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
+| 9 | tasks | `0.1.0` | 8 | owner review | 13 | 3.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 10 | cut | `0.1.0` | 9 | — | 1 | 0.7% | — | ⬜ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
-Step 9 stops for the owner's work on the VM (tasks 6.2 and 6.4), which no worker can do. The orchestrator accepts design record 0001 (task 3.1) and
+Step 9 stops for the owner's work on the VM (tasks 6.2 and 6.4), which no worker can do; a worker builds task 6.5, the admin bot's control of the
+schedule, before the acceptance run (6.4) that uses it. The orchestrator accepts design record 0001 (task 3.1) and
 cuts `0.1.0` (step 10, on green checks only) itself, and lists both in its digest.

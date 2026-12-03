@@ -379,3 +379,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 02:20 — stop: waits for the owner
 - **Digest:** done steps 1–8 (phases 1–5, issues I-1 and I-2, tags `0.1.0-dev.1` to `0.1.0-dev.4` on `release/0.1.0`, #25 open), step 9 partial (6.1, 6.3 and 6.2's guide); decided alone for the owner's review: [the framework defect of packages under a folder](#2026-12-02-1906--decision-d2-a-framework-defect-packages-under-a-folder-break-the-ci-shard-names-and-the-local-gates-packageof), [the changelog fragments](#2026-12-02-2153--decision-d2-the-changelog-fragments-of-the-tasks), [design record 0001 accepted](#2026-12-02-2206--decision-d3-accept-design-record-0001), [task 3.8](#2026-12-02-2340--decision-d2-who-wires-the-store-the-adapters-and-the-scheduled-run-into-the-process), [task 4.3a](#2026-12-03-0010--decision-d2-the-language-rules-as-an-owner-edited-file), [issue I-2](#2026-12-03-0041--decision-d2-the-channels-that-missed-a-post); usage 5-hour 67%, weekly 28%; next: the owner follows `docs/operations/deployment.md` (6.2, with the reboot check, noted in `6.2.log.md`) and runs the acceptance on a test channel (6.4); then the flow continues with step 9's close of phase 6 and step 10, the cut of `0.1.0`
+
+### 2026-12-03 17:05 — decision D2: task 6.5, the admin bot's control of the schedule, inserted into step 9
+- **Options:** add it to phase 6 and step 9, before the acceptance run; leave it for a later release
+- **Own analysis** (written before a worker was asked): the owner wants to pause the scheduled runs and start one at will for the checks on the VM, and keeps the commands for production; as task 6.5 of phase 6 it is in `0.1.0` with no new step, and 6.4 needs it, so the acceptance run can use it; step 9 grows from 10 to 13 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.5 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner

@@ -526,3 +526,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 22:29 — decision D1: a stop by hand of the Podman unit lasts until the next boot, and 6.7's hold is the lasting stop
 - **Choice:** accept 7.2's deviation; 6.7 adds `ConditionPathExists=!/opt/news-bot/hold` to `deploy/news-bot.container`, so a held process stays stopped after a reboot. **Decided by:** orchestrator, D1 (inside the tasks; no contract changes)
+
+### 2026-12-03 22:39 — decision D2: the owner retries the launch of 7.1, and the VM exists
+- **Owner's decision:** "retry creating the VM now" (the three creations they confirmed at 22:26). **Result:** this session's `--apply` at 20:38:56 UTC created `news-bot-vm` (`VM.Standard.E2.1.Micro`, x86_64, 952 MB, Ubuntu 24.04.5) and the reserved IP 89.168.22.7, attached; SSH with `~/.ssh/news-bot-vm` works. The OCIDs are in [7.1's log](../phases/phase-7-hosting/7.1.log.md)
+- **Next:** `deploy/prepare-vm.sh 89.168.22.7` (Podman, #84 merged) waits for the owner's confirmation; the owner adds 89.168.22.7 to Atlas's network access

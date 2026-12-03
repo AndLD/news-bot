@@ -11,7 +11,8 @@
     "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present",
     "lint": "eslint . && prettier --check . --log-level warn",
     "format": "prettier --write . --log-level warn",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:deploy",
+    "test:deploy": "node --test \"deploy/*.test.mjs\"",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "e2e": "npm run e2e --workspaces --if-present"
   },

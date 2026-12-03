@@ -71,7 +71,7 @@ describe('TavilyNewsSearcher', () => {
 
     await expect(searcher.search(QUERY, window)).resolves.toHaveLength(1)
     expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(3)
-    expect(sleeps).toEqual([1000, 2000])
+    expect(sleeps).toEqual([2000, 4000])
   })
 
   it('waits for real between tries when no sleep is injected', async () => {
@@ -82,13 +82,43 @@ describe('TavilyNewsSearcher', () => {
     await expect(real.search(QUERY, window)).resolves.toHaveLength(1)
   })
 
-  it('fails after three rate-limited tries', async () => {
-    for (let i = 0; i < 3; i++) {
+  it('fails after four rate-limited tries', async () => {
+    for (let i = 0; i < 4; i++) {
       stub.queueReply(TavilyRoute.Search, { status: 429, body: { detail: 'rate limit' } })
     }
 
     await expect(searcher.search(QUERY, window)).rejects.toThrow(SearchFailed)
-    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(3)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(4)
+  })
+
+  it.each([408, 500, 502, 503, 504])('tries again after a transient status %i', async (status) => {
+    stub.queueReply(TavilyRoute.Search, { status, body: { detail: 'unavailable' } })
+    stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+
+    await expect(searcher.search(QUERY, window)).resolves.toHaveLength(1)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(2)
+    expect(sleeps).toEqual([2000])
+  })
+
+  it('fails with SearchFailed after four unavailable tries', async () => {
+    for (let i = 0; i < 4; i++) {
+      stub.queueReply(TavilyRoute.Search, { status: 503, body: { detail: 'unavailable' } })
+    }
+
+    const failure: unknown = await searcher.search(QUERY, window).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(SearchFailed)
+    expect((failure as SearchFailed).message).toMatch(/status 503, 4 tries made/)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(4)
+    expect(sleeps).toEqual([2000, 4000, 8000])
+  })
+
+  it('does not try a bad request again', async () => {
+    stub.queueReply(TavilyRoute.Search, { status: 400, body: { detail: 'bad query' } })
+
+    await expect(searcher.search(QUERY, window)).rejects.toThrow(/status 400/)
+    expect(stub.requestsOf(TavilyRoute.Search)).toHaveLength(1)
+    expect(sleeps).toEqual([])
   })
 
   it('fails at once on any other error status, without the key in the message', async () => {

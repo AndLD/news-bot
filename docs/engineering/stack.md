@@ -65,7 +65,8 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
   schema at the adapter; the layers inside receive typed values only. Exported functions declare their return types.
 - **Errors.** An adapter turns a failure of its service into a typed error of the application (`SearchFailed`, `PublishFailed`, with the
   cause); a use case records it on the search run or the post and never throws past the job that called it, so one failed run never stops the
-  process. Retries with backoff are the adapter's, for rate limits and timeouts only.
+  process. Retries with backoff are the adapter's, for transient failures only: a timeout, a rate limit and a transient error of the server
+  (HTTP 408, 429, 500, 502, 503, 504; `isTransientStatus`); any other failure fails at once.
 - **Logging.** The pino logger, injected; every line carries the run id or the post id it concerns. Never log a token, a key or a connection
   string. No `console` in committed code.
 - **Time.** All times are stored in UTC; the schedule is read in Kyiv time. Code reads the time from the injected `Clock`, never from `Date.now()`.

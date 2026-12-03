@@ -3,13 +3,14 @@ import { z } from 'zod'
 import { LanguageModelFailed } from '../../application/errors/language-model-failed'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
 import { STRUCTURED_ANSWER_INSTRUCTION } from '../../application/prompts'
+import { HttpStatus, isTransientStatus } from '../http/http-status'
 import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
 
-const MAX_TRIES_OF_RATE_LIMIT = 3
+/** Tries of one request that fails transiently; the waits between them add up to 75 s, long enough for an overload of the model to pass (I-6). */
+const MAX_TRIES_OF_REQUEST = 5
 const MAX_TRIES_OF_ANSWER = 2
-const FIRST_BACKOFF_MS = 2000
+const FIRST_BACKOFF_MS = 5000
 const REQUEST_TIMEOUT_MS = 60_000
-const HTTP_TOO_MANY_REQUESTS = 429
 
 export interface GeminiLanguageModelOptions {
   readonly apiKey: string
@@ -17,7 +18,7 @@ export interface GeminiLanguageModelOptions {
   readonly apiUrl: string
   /** The model name, from the configuration. */
   readonly model: string
-  /** Waits between two tries of a rate-limited request; a test passes a fake. */
+  /** Waits between two tries of a request that failed transiently; a test passes a fake. */
   readonly sleep?: (ms: number) => Promise<void>
   readonly firstBackoffMs?: number
   readonly requestTimeoutMs?: number
@@ -39,7 +40,7 @@ class MalformedAnswer extends Error {}
 
 /**
  * The Gemini API as the language model (design record 0001): structured output with a JSON schema made from the zod schema of the request,
- * temperature 0. A rate limit or a timeout is retried with backoff (3 tries); an answer that is not JSON of the schema is asked for once
+ * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries); an answer that is not JSON of the schema is asked for once
  * more, and a second one fails with `LanguageModelFailed`.
  */
 export class GeminiLanguageModel implements LanguageModel {
@@ -75,14 +76,14 @@ export class GeminiLanguageModel implements LanguageModel {
     throw new LanguageModelFailed(`${String(MAX_TRIES_OF_ANSWER)} answers in a row were not usable`, lastMalformed)
   }
 
-  /** The text of the model's answer; a rate limit and a timeout are tried again. */
+  /** The text of the model's answer; a transient failure is tried again. */
   private post(body: string): Promise<string | undefined> {
     return retryWithBackoff(() => this.tryOnce(body), {
-      maxTries: MAX_TRIES_OF_RATE_LIMIT,
+      maxTries: MAX_TRIES_OF_REQUEST,
       firstBackoffMs: this.firstBackoffMs,
       sleep: this.sleep,
       exhausted: (failure) =>
-        new LanguageModelFailed(`${failure.message}, ${String(MAX_TRIES_OF_RATE_LIMIT)} tries made`, failure)
+        new LanguageModelFailed(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
     })
   }
 
@@ -104,8 +105,11 @@ export class GeminiLanguageModel implements LanguageModel {
       }
       throw new LanguageModelFailed('Gemini could not be reached', error)
     }
-    if (response.status === HTTP_TOO_MANY_REQUESTS) {
+    if (response.status === HttpStatus.TooManyRequests) {
       throw new RetryableFailure('Gemini limited the rate of requests')
+    }
+    if (isTransientStatus(response.status)) {
+      throw new RetryableFailure(`Gemini answered with status ${String(response.status)}`)
     }
     if (!response.ok) {
       throw new LanguageModelFailed(`Gemini answered with status ${String(response.status)}`)

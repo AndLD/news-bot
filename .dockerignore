@@ -1,0 +1,11 @@
+# Only what the Dockerfile copies is sent to the build
+.git
+.claude
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/coverage
+docs
+harness

@@ -1,0 +1,19 @@
+# Runs news-bot on the VM (guide: docs/operations/deployment.md). From this folder: docker compose up -d --build
+services:
+  news-bot:
+    build:
+      context: ..
+    image: news-bot:local
+    # Comes back after a crash and after a reboot of the VM (Docker itself starts at boot); `docker compose stop` keeps it stopped
+    restart: unless-stopped
+    # The environment file lives on the VM only and is never committed (the guide, step 5)
+    env_file: /opt/news-bot/news-bot.env
+    volumes:
+      # The owner-edited files, copied once from packages/bot/config and edited on the VM; a change takes effect at the next restart
+      - /opt/news-bot/config:/app/packages/bot/config:ro
+    # The logs are JSON lines on standard output; keep the last 30 MB and no more
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

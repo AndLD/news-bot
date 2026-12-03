@@ -354,3 +354,28 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written after the worker's report was read): keep them: a channel's published count includes deleted posts (the history of what went out), a post with any message out is stored so its media can be deleted (I-2's purpose), the retention pass every hour is well inside the 3-day period, `/delete <post id>` matches the take-down of the specification; none changes a contract
 - **Worker's recommendation:** none needs the owner
 - **Choice:** keep them · **Decided by:** orchestrator
+
+### 2026-12-03 01:35 — step 8 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** d5d104e7-2221-46ef-b9ff-ffee1e6067e7 (closes phase 5, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26%
+
+### 2026-12-03 01:45 — step 8 ended: done
+- **Usage after:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +3% · **Pull requests merged:** #62 (close phase 5) · **Ids done:** phase 5 closed
+- **Report:** develop merged into `release/0.1.0`, version `0.1.0-dev.4` (1324585) set by hand as for dev.2 and dev.3; no new fragment needed (5.1 and 5.4 are internal); every exit criterion of phase 5 holds by `npm run e2e` (7 suites, 16 tests)
+
+### 2026-12-03 01:46 — decision D1: cut `0.1.0-dev.4`
+- **Options:** tag 1324585 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 5 (the retention deletion every hour, the admin bot answering only the admin chat, the statistics, the take-down by post id) and I-2 (the missed channels and the media left behind) matches the worker's list from the fragments; no migration note, as for the earlier cuts; checks seen on 1324585: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator tags
+- **Choice:** the tag `0.1.0-dev.4` on 1324585, pushed; #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-03 01:48 — step 9 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** f213ada5-6208-4f88-b374-96ca17602c17 (6.1, 6.3, and 6.2's guide) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 10 SP, 2.5%
+- **Usage before:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27%
+
+### 2026-12-03 02:18 — step 9 ended: partial
+- **Usage after:** 5-hour 67% (resets 2026-12-03T02:20:00Z) · weekly 28% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +8% · **Pull requests merged:** #64 (6.1), #65 (6.3), #66 (6.2's guide, task left 🟡) · **Ids done:** 6.1, 6.3
+- **Report:** the image builds and starts in CI (job `image`); nothing was run against Telegram, Oracle or Atlas; the setup guide asks for the admin bot to be an administrator of the admin chat, untried; waits for the owner: 6.2 on the VM by `docs/operations/deployment.md` with the reboot check, then 6.4
+
+### 2026-12-03 02:20 — stop: waits for the owner
+- **Digest:** done steps 1–8 (phases 1–5, issues I-1 and I-2, tags `0.1.0-dev.1` to `0.1.0-dev.4` on `release/0.1.0`, #25 open), step 9 partial (6.1, 6.3 and 6.2's guide); decided alone for the owner's review: [the framework defect of packages under a folder](#2026-12-02-1906--decision-d2-a-framework-defect-packages-under-a-folder-break-the-ci-shard-names-and-the-local-gates-packageof), [the changelog fragments](#2026-12-02-2153--decision-d2-the-changelog-fragments-of-the-tasks), [design record 0001 accepted](#2026-12-02-2206--decision-d3-accept-design-record-0001), [task 3.8](#2026-12-02-2340--decision-d2-who-wires-the-store-the-adapters-and-the-scheduled-run-into-the-process), [task 4.3a](#2026-12-03-0010--decision-d2-the-language-rules-as-an-owner-edited-file), [issue I-2](#2026-12-03-0041--decision-d2-the-channels-that-missed-a-post); usage 5-hour 67%, weekly 28%; next: the owner follows `docs/operations/deployment.md` (6.2, with the reboot check, noted in `6.2.log.md`) and runs the acceptance on a test channel (6.4); then the flow continues with step 9's close of phase 6 and step 10, the cut of `0.1.0`

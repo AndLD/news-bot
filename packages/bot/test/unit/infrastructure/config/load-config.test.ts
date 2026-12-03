@@ -17,6 +17,11 @@ const errorOf = (changes: Record<string, string | undefined>): ConfigError => {
 }
 
 describe('loadConfig', () => {
+  it('reads a channel that names a topic of a forum group', () => {
+    const config = loadConfig({ ...validEnvironment, TELEGRAM_CHANNELS: '@news_test_channel, -1001234567890/42' })
+    expect(config.telegram.channels).toEqual(['@news_test_channel', '-1001234567890/42'])
+  })
+
   it('uses the Flash-Lite alias when no model is named', () => {
     const withoutModel = Object.fromEntries(
       Object.entries(validEnvironment).filter(([name]) => name !== 'GEMINI_MODEL')
@@ -111,6 +116,8 @@ describe('loadConfig', () => {
     ['ADMIN_CHAT_ID', '12.5'],
     ['TELEGRAM_CHANNELS', '@ok_channel,news'],
     ['TELEGRAM_CHANNELS', ' , '],
+    ['TELEGRAM_CHANNELS', '@news_test_channel/42'],
+    ['TELEGRAM_CHANNELS', '-1001234567890/0'],
     ['SEARCH_SCHEDULE', '7:00'],
     ['SEARCH_SCHEDULE', '24:00'],
     ['LOOK_BACK_HOURS', '0'],

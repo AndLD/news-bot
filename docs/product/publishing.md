@@ -41,6 +41,8 @@ How the news items of a search run become one post on the social networks, and h
 
 - A **channel** is a group or a channel on a social network that news-bot publishes to. The channels are configurable; a post is published to
   every configured channel.
+- On Telegram a channel can also be one topic of a forum group: every message of the post goes into that topic. Two topics of one group are two
+  channels.
 - The first version publishes to **Telegram** only. Instagram, Facebook, Threads and X follow in later versions, each on its own (see the
   [versions](./README.md#versions-of-the-product)).
 - A post with media is published as two messages in a row: the media (a photo or a video) first, then the text of the digest. A post without

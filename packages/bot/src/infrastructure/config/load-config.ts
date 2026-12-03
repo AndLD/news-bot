@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 import { LogLevel } from '../logger/log-level'
+import { TELEGRAM_ADDRESS } from '../telegram/telegram-address'
 import type { Config } from './config'
 
 const TELEGRAM_TOKEN = /^\d+:[\w-]{20,}$/
-const CHANNEL = /^(@[A-Za-z]\w{3,}|-100\d+)$/
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 const MONGODB_URI = /^mongodb(\+srv)?:\/\/\S+$/
 
@@ -51,8 +51,9 @@ const VARIABLES = {
     expected: 'a Telegram chat id, a whole number'
   },
   TELEGRAM_CHANNELS: {
-    schema: list(z.string().regex(CHANNEL)),
-    expected: 'channels separated by commas, each an @username or a -100… id'
+    schema: list(z.string().regex(TELEGRAM_ADDRESS)),
+    expected:
+      'channels separated by commas, each an @username, a -100… id, or a -100…/<topic id> topic of a forum group'
   },
   TELEGRAM_API_URL: {
     schema: serviceUrl(SERVICE_URLS.telegram),

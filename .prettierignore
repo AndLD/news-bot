@@ -5,5 +5,7 @@ harness/
 harness.lock.json
 # The documents keep their own layout (tables, line breaks); the profile file and the runtime settings are written by the framework's tools
 *.md
+# The owner's draft post is Telegram HTML, where a line break is text: formatting would change the post
+docs/product/archived/draft-post-template.html
 harness-profile.json
 .claude/

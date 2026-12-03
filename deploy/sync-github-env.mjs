@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Copies the values of an environment file into a GitHub environment (for example `production`): the tokens, keys and connection strings as
+// Copies the values of an environment file (`.env.<environment>`, for example `.env.production`) into the GitHub environment of the same name: the tokens, keys and connection strings as
 // secrets, the rest as variables, which a deployment job reads. It prints names only, never a value, and hands each value to the GitHub CLI on
 // its standard input, so a value never appears in a command line, a shell history or this output. GitHub never shows a secret again: keep your
 // own copy of the file.
 //
-// Usage: node deploy/sync-github-env.mjs <environment> [--file .env] [--repo owner/name] [--exclude NAME,NAME] [--create] [--prune] [--dry-run]
-//   --file     the environment file to read (default: .env)
+// Usage: node deploy/sync-github-env.mjs <environment> [--file .env.<environment>] [--repo owner/name] [--exclude NAME,NAME] [--create] [--prune] [--dry-run]
+//   --file     the environment file to read (default: .env.<environment>, for example .env.production)
 //   --repo     the repository (default: the one of the current folder, as the GitHub CLI finds it)
 //   --exclude  names to leave out, for example the local paths of the `*_FILE` variables
 //   --create   create the GitHub environment when it does not exist
@@ -91,7 +91,7 @@ export function planSync(entries, knownNames, excluded) {
 
 /** Reads the arguments; throws a `SyncError` for a wrong use. */
 export function parseArguments(argv) {
-  const options = { file: '.env', repo: undefined, excluded: new Set(), create: false, prune: false, dryRun: false }
+  const options = { file: undefined, repo: undefined, excluded: new Set(), create: false, prune: false, dryRun: false }
   const positional = []
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index]
@@ -118,7 +118,7 @@ export function parseArguments(argv) {
   if (positional.length !== 1 || !ENVIRONMENT.test(positional[0])) {
     throw new SyncError('give one GitHub environment name, for example: node deploy/sync-github-env.mjs production')
   }
-  return { environment: positional[0], ...options }
+  return { ...options, environment: positional[0], file: options.file ?? `.env.${positional[0]}` }
 }
 
 /** Calls the GitHub CLI; `input` goes to its standard input. */

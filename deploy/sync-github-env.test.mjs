@@ -28,7 +28,7 @@ function fakeGh(answers = {}) {
 function run(envText, argv, answers) {
   const { gh, calls } = fakeGh(answers)
   const output = []
-  const files = { '.env': envText, '.env.example': EXAMPLE }
+  const files = { '.env.production': envText, '.env.example': EXAMPLE }
   const code = sync(parseArguments(argv), {
     gh,
     readFile: (path) => files[path],
@@ -127,6 +127,11 @@ describe('parseArguments', () => {
         dryRun: true
       }
     )
+  })
+
+  it('reads the file of the environment by default', () => {
+    assert.equal(parseArguments(['production']).file, '.env.production')
+    assert.equal(parseArguments(['development']).file, '.env.development')
   })
 
   it('refuses a wrong use', () => {

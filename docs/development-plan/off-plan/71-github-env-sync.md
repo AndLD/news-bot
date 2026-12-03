@@ -1,6 +1,6 @@
 # Copy an environment file into a GitHub environment
 
-**What changed:** `deploy/sync-github-env.mjs` copies the values of `.env` into a GitHub environment named as its argument (`production`): tokens,
+**What changed:** `deploy/sync-github-env.mjs` copies the values of `.env.<environment>` (`.env.production`) into the GitHub environment named as its argument: tokens,
 keys and connection strings as secrets, the rest as variables, each value on the GitHub CLI's standard input, printing names only. Tests run by
 `npm run test:deploy` (part of the root `npm test`); the deployment guide, step 5, describes it.
 

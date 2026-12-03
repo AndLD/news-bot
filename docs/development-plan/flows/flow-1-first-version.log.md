@@ -459,3 +459,19 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 19:28 — step 9 started
 - **Executor:** cli, the fallback of session: the app refused the start on a turn begun by another session's message · **Worker:** claude -p --name flow-1-step-9-oci (its `session_id` is in its result) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.2a's tooling, tests and guide)
 - **Usage before:** 5-hour 77% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 19:31 — step 9 ended: partial
+- **Report:** 6.2a's tooling, tests and guide merged (#78, squash e77d0ed): `deploy/provision-oci.mjs` (a plan by default, creates only with `--apply`, Always Free shapes only, deletes nothing), `deploy/prepare-vm.sh`, section 1a of the deployment guide; verified with `oci` and `ssh` stubbed only, so the first live run may need small fixes of the CLI's flags. 6.2a stays 🟡 until the owner's live run ([6.2a's log](../phases/phase-6-deployment/6.2a.log.md)). Worker session b97cfc8b-a36c-4d3f-9513-b895da42002c, 19 turns
+- **Usage after:** 5-hour 80% (resets 2026-12-03T19:19:59Z) · weekly 39% (resets 2026-12-08T06:59:59Z) · **Used:** 5-hour +3% for 3 SP, 1.15M tokens (mostly cache reads)
+- **Recommendations read:** run the plan mode first (taken into the digest); build 6.7 or 6.8 before 6.2 (not taken, see below)
+
+### 2026-12-03 19:32 — decision D1: the deployment scripts' tests run in CI
+- **Question:** CI ran no `deploy/*.test.mjs`; options: move the tests into the bot package, or run them in CI. **Pick** (made before the report, in the run's scope): run them in CI. The worker added `npm run test:deploy` to the `static checks` job, which now also runs `sync-github-env.test.mjs` (25 tests). It adds a check and weakens none; the scope of the run named the change
+
+### 2026-12-03 19:33 — decision D2: 6.7 and 6.8 keep their place after 6.2
+- **Question:** build 6.7 and 6.8 now, while the VM waits for the owner (the worker's recommendation), or keep phase 6's execution order. **Pick:** keep the order. Both name 6.2 in `Needs`, the order was set today, and the brief of this orchestrator fixes it; the owner may move them, a one-line answer
+
+### 2026-12-03 19:34 — stop: waits for the owner
+- **Done:** 6.1, 6.3, 6.5, 6.6 ✅; 6.2a's tooling, tests and guide merged (#78), its live run open · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0), [the cli fallback](#2026-12-03-1928--decision-d0-step-9s-62a-runs-on-the-cli-executor) (D0), [the tests in CI](#2026-12-03-1932--decision-d1-the-deployment-scripts-tests-run-in-ci) (D1), [6.7 and 6.8 after 6.2](#2026-12-03-1933--decision-d2-67-and-68-keep-their-place-after-62) (D2); by the owner: [past the usage gate](#2026-12-03-1925--decision-d2-the-owner-takes-step-9-on-past-the-usage-gate)
+- **Usage:** 5-hour 80% · weekly 39%
+- **Next step:** the owner's one-time OCI setup (account, `oci setup config` with an API key, `ssh-keygen -t ed25519 -f ~/.ssh/news-bot-vm`), then "Continue flow 1": a worker runs `deploy/provision-oci.mjs` in its plan mode, the owner confirms each creation before `--apply`, then `deploy/prepare-vm.sh`, the VM's IP in Atlas, and 6.2's reboot check by the owner; 6.7, 6.8, 6.4 and step 10 follow

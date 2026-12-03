@@ -486,3 +486,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 21:22 — decision D3: the owner defers the hosting
 - **Owner's decision:** "Let's skip setting up hosting now then. We will use just local run for nearest time" (session local_af6cb984, relayed by local_ebe621fd)
 - **Open:** the re-plan of steps 9 and 10 (6.2a's live part, 6.2, 6.7 and 6.8 wait for a VM; 6.4 and the cut of `0.1.0` assume one) is asked of the owner; no plan file changes until they pick
+
+### 2026-12-03 21:35 — decision D3: `0.1.0` is a locally run version, the hosting moves to a later release
+- **Options:** (a) move 6.2a's live run, 6.2, 6.7 and 6.8 to a new release `0.2.0` (a new phase 7, Hosting, by `change-plan`), make 6.4 a local acceptance run, and cut `0.1.0` with no deployment check; (b) keep `0.1.0` and pause flow 1 until a VM exists. **Orchestrator's pick:** (a): the product runs locally now and a tag is a stable checkpoint, while the capacity has no date
+- **Owner's decision:** "Option a" (session local_af6cb984, relayed by local_ebe621fd). A worker makes the re-plan in its own plan-related pull request: the releases file, phases 6 and 7, task 6.4, and the flow file's steps 9 and 10

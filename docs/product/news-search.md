@@ -40,8 +40,9 @@ the words that exclude an item, and the geographic scope. The criteria below are
   комунальні послуги.
 - **Energy and daily life:** графік відключень, Укренерго, ДТЕК, світло, опалювальний сезон, енергоефективність, субсидії.
 - **Culture, sport, IT:** кіно, прем'єра, музика, спорт, перемога, чемпіонат, IT, технології, стартап, Дія.City.
-- **Local news of Kyiv, Kharkiv and Kryvyi Rih, only changes that affect the whole city:**
-  - cities and their councils: Київ, Харків, Кривий Ріг, Київрада, Харківська міськрада, Криворізька міськрада, рішення, сесія, бюджет міста;
+- **Local news of Ukraine's big cities (Kyiv, Kharkiv, Dnipro, Lviv, Odesa, Kryvyi Rih and the other big cities), only changes that affect the whole city:**
+  - cities and their councils: Київ, Харків, Дніпро, Львів, Одеса, Кривий Ріг, великі міста, Київрада, Харківська міськрада, Дніпровська міськрада,
+    Львівська міськрада, Одеська міськрада, Криворізька міськрада, міськрада, рішення, сесія, бюджет міста;
   - systemic changes: вартість проїзду, зміна тарифів, відкриття мосту, нова станція, міська програма, єВідновлення, нові графіки,
     перейменування.
 

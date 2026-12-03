@@ -207,13 +207,17 @@ describe('sync', () => {
   it('lists what GitHub holds and the file does not, and deletes it only with --prune', () => {
     const answers = {
       'secret list': { stdout: 'PUBLISHER_BOT_TOKEN\nOLD_KEY\nVM_SSH_KEY\nVM_HOST_KEY\n' },
-      'variable list': { stdout: 'TELEGRAM_CHANNELS\nMONGODB_URI\n' }
+      'variable list': { stdout: 'TELEGRAM_CHANNELS\nMONGODB_URI\nVM_PLATFORM\n' }
     }
     const listed = run(ENV, ['production'], answers)
     assert.match(listed.output, /extra secret OLD_KEY in GitHub/)
     assert.match(listed.output, /extra variable MONGODB_URI in GitHub/)
     assert.ok(listed.calls.every(({ args }) => args[1] !== 'delete'))
-    assert.doesNotMatch(listed.output, /VM_/, 'the SSH secrets of the workflows are not extra')
+    assert.doesNotMatch(
+      listed.output,
+      /VM_/,
+      'the SSH secrets and the platform variable of the workflows are not extra'
+    )
 
     const pruned = run(ENV, ['production', '--prune'], answers)
     assert.deepEqual(

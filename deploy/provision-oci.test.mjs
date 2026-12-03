@@ -1,11 +1,6 @@
-// Tests of deploy/provision-oci.mjs and deploy/prepare-vm.sh with a stubbed `oci` and a stubbed `ssh`: no call leaves the machine. Run: npm run test:deploy
+// Tests of deploy/provision-oci.mjs with a stubbed `oci`: no call leaves the machine (deploy/vm-scripts.test.mjs tests the VM's scripts). Run: npm run test:deploy
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { fileURLToPath } from 'node:url'
 
 import { ProvisionError, checkShape, parseArguments, provision } from './provision-oci.mjs'
 
@@ -161,30 +156,5 @@ describe('parseArguments', () => {
     assert.throws(() => parseArguments([], {}), /compartment/)
     assert.throws(() => parseArguments(['--bogus'], { OCI_COMPARTMENT_ID: 'c' }), /unknown option/)
     assert.throws(() => parseArguments(['--name'], { OCI_COMPARTMENT_ID: 'c' }), /needs a value/)
-  })
-})
-
-describe('prepare-vm.sh', () => {
-  const script = fileURLToPath(new URL('./prepare-vm.sh', import.meta.url))
-
-  it('is valid shell', () => {
-    assert.equal(spawnSync('sh', ['-n', script]).status, 0)
-  })
-
-  it('sends its steps to the VM over ssh with the key and the address', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ssh-stub-'))
-    writeFileSync(join(dir, 'ssh'), `#!/bin/sh\necho "$@" > "${dir}/args"\ncat > "${dir}/stdin"\n`)
-    chmodSync(join(dir, 'ssh'), 0o755)
-    const result = spawnSync('sh', [script, '1.2.3.4', '/key'], {
-      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
-      encoding: 'utf8'
-    })
-    assert.equal(result.status, 0, result.stderr)
-    const args = readFileSync(join(dir, 'args'), 'utf8')
-    assert.match(args, /-i \/key .*ubuntu@1\.2\.3\.4/)
-    const remote = readFileSync(join(dir, 'stdin'), 'utf8')
-    assert.match(remote, /docker-ce/)
-    assert.match(remote, /\/opt\/news-bot\/config/)
-    assert.doesNotMatch(remote, /\.env/)
   })
 })

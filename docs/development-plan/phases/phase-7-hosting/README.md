@@ -2,7 +2,7 @@
 
 # Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, with the owner's stop and start from GitHub and the deployment of every push to `main`, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)). It was split off phase 6 on 2026-12-03 (the owner's decision D3): `0.1.0` runs locally, and this phase is release `0.2.0`. The tasks 6.2, 6.7 and 6.8 keep their ids; 7.1 is the live run of 6.2a.
 
@@ -13,7 +13,7 @@ news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, wit
 | - | ---- | ----- | -- | ------ |
 | [7.1](./7.1.md) | Provision and prepare the VM live through the OCI CLI, when Oracle Cloud has Always Free capacity | C2 | 1 | ⬜ |
 | [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | C2 | 3 | 🟡 |
-| [7.2](./7.2.md) | Run news-bot with Podman on the VM, beside the Docker setup, and make Podman the default | C2 | 3 | ⬜ |
+| [7.2](./7.2.md) | Run news-bot with Podman on the VM, beside the Docker setup, and make Podman the default | C2 | 3 | ✅ |
 | [6.7](./6.7.md) | Stop and start the hosted process from GitHub, with a hold that a deployment respects | C2 | 3 | ⬜ |
 | [6.8](./6.8.md) | Deploy every push to `main` to the VM: continuous delivery from the GitHub environment `production` | C3 | 5 | ⬜ |
 <!-- phase-tasks:end -->

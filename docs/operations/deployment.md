@@ -8,14 +8,16 @@ first: you need the tokens, the channel names, the admin chat id and the API key
 
 **Status:** `0.1.0` runs on the owner's machine (`npm run start:development`); this guide belongs to release `0.2.0`, [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, which waits for Always Free capacity in the home region.
 
-The files this guide uses are in [`deploy/`](../../deploy): `compose.yaml` (the container, its restart policy and the log rotation) `update.sh` (a deployment), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
+The files this guide uses are in [`deploy/`](../../deploy): `news-bot.container` (the container under Podman, the default runtime: its restart, its start at boot and its log rotation), `compose.yaml` (the same under Docker, the alternative), `update.sh` (a deployment), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
+
+**The runtime.** news-bot runs under rootless **Podman** by default: it has no daemon, which leaves more of a 1 GB VM to the process. **Docker** is the alternative and works as before: `prepare-vm.sh` and `update.sh` take `--runtime docker` (or the variable `NEWS_BOT_RUNTIME=docker`), and each section below gives the Docker commands after the Podman ones.
 
 ## 1. The VM
 
 1. In the Oracle Cloud console create an instance in your **home region** with an **Always Free** shape:
-   - `VM.Standard.A1.Flex` (Ampere, ARM): 1 OCPU and 6 GB are plenty (the free tier allows up to 4 OCPU and 24 GB in all); or
-   - `VM.Standard.E2.1.Micro` (AMD, 1 GB): it works for the process, but building the image there is slow and may run out of memory; add 2 GB of swap first.
-   Image: Ubuntu 24.04 (Canonical). Both architectures are fine: the Dockerfile builds on the VM itself.
+   - `VM.Standard.E2.1.Micro` (AMD, x86-64, 1 GB): the shape news-bot runs on (the owner's choice of 2026-12-03, as `eu-milan-1` had no Arm capacity). It is enough for the process under Podman; building the image there is slow and needs the 2 GB swap file that `prepare-vm.sh` creates (section 2); or
+   - `VM.Standard.A1.Flex` (Ampere, ARM): 1 OCPU and 6 GB are plenty (the free tier allows up to 4 OCPU and 24 GB in all), when the region has the capacity.
+   Image: Ubuntu 24.04 (Canonical). Both architectures are fine: the image is built on the VM itself.
 2. Give it your SSH public key, and keep the default network: only port 22 needs to be open in the security list.
 3. Note the public IP of the instance. It is the address you let into MongoDB (step 4); make it a **reserved public IP** (Networking → Reserved public IPs →
    attach to the instance's VNIC), so that a restart of the VM never changes it.
@@ -33,15 +35,26 @@ Then the agent runs, from the repository root:
 
 ```bash
 node deploy/provision-oci.mjs --compartment-id <ocid>           # the plan: reads only, lists what it would create, changes nothing
-node deploy/provision-oci.mjs --compartment-id <ocid> --apply   # only after you read the plan and confirm it
-deploy/prepare-vm.sh <public ip>                                # Docker, the sources, /opt/news-bot and its config folder (sections 2 and 3)
+node deploy/provision-oci.mjs --compartment-id <ocid> --shape VM.Standard.E2.1.Micro --apply   # only after you read the plan and confirm it
+deploy/prepare-vm.sh <public ip>                                # Podman, a swap file, the sources, /opt/news-bot and its config folder (sections 2 and 3)
+deploy/prepare-vm.sh --runtime docker <public ip>               # the same with Docker, the alternative
 ```
 
-`provision-oci.mjs` creates a VCN, an internet gateway, a security list with port 22 only, a public subnet, a `VM.Standard.A1.Flex` instance (1 OCPU, 6 GB, Ubuntu 24.04) and a reserved public IP, each found by its `news-bot-*` name, so a second run creates nothing twice. It refuses a shape that is not Always Free, tries the other availability domains on an "Out of host capacity" answer (run it again later when all are full), and deletes nothing. Options: `--profile`, `--name`, `--ssh-public-key`, `--shape`, `--ocpus`, `--memory-gb`. It prints the OCIDs and the public IP, which are not secret: keep them in the task log. Then add the IP to the network access of MongoDB Atlas (section 4) and write the environment file (section 5). Oracle also publishes MCP servers ([github.com/oracle/mcp](https://github.com/oracle/mcp)) you may connect instead; the CLI needs no extra server. The script's tests run in CI (`npm run test:deploy`).
+`provision-oci.mjs` creates a VCN, an internet gateway, a security list with port 22 only, a public subnet, an instance (by default `VM.Standard.A1.Flex`, 1 OCPU, 6 GB; news-bot uses `--shape VM.Standard.E2.1.Micro`, the 1 GB micro shape; Ubuntu 24.04) and a reserved public IP, each found by its `news-bot-*` name, so a second run creates nothing twice. It refuses a shape that is not Always Free, tries the other availability domains on an "Out of host capacity" answer (run it again later when all are full), and deletes nothing. Options: `--profile`, `--name`, `--ssh-public-key`, `--shape`, `--ocpus`, `--memory-gb`. It prints the OCIDs and the public IP, which are not secret: keep them in the task log. Then add the IP to the network access of MongoDB Atlas (section 4) and write the environment file (section 5). Oracle also publishes MCP servers ([github.com/oracle/mcp](https://github.com/oracle/mcp)) you may connect instead; the CLI needs no extra server. The script's tests run in CI (`npm run test:deploy`).
 
-## 2. Docker
+## 2. The runtime and the swap file
 
-Install Docker Engine and the Compose plugin from Docker's repository ([instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/)), then:
+`deploy/prepare-vm.sh` does this section and the next one (section 1a); by hand, on the VM:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab      # the swap file stays after a reboot; building the image on 1 GB needs it
+sudo apt-get -y install podman uidmap slirp4netns dbus-user-session git
+sudo loginctl enable-linger "$USER"     # your services start at boot, without a login
+podman info --format '{{.Host.Security.Rootless}}'   # prints true: Podman runs as you, without root and without a daemon
+```
+
+**Docker instead:** install Docker Engine and the Compose plugin from Docker's repository ([instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/)), then:
 
 ```bash
 sudo systemctl enable --now docker      # Docker starts at boot, and with it every container whose restart policy asks for it
@@ -55,6 +68,7 @@ docker run --rm hello-world             # checks the installation
 sudo mkdir -p /opt/news-bot/config && sudo chown -R "$USER": /opt/news-bot
 git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repository: use a read-only deploy key
 cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone, so an update never overwrites them
+mkdir -p ~/.config/news-bot && echo podman > ~/.config/news-bot/runtime   # update.sh reads the runtime here (docker for the alternative)
 ```
 
 ## 4. The hosted MongoDB
@@ -102,33 +116,50 @@ node deploy/sync-github-env.mjs production --create
 
 ## 6. Start
 
+The first start is a deployment (section 7): `~/news-bot/deploy/update.sh` builds the image and starts the container. Then:
+
+```bash
+systemctl --user status news-bot        # active (running)
+podman logs --tail 20 news-bot
+```
+
+The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in the admin chat: the admin bot answers.
+
+- **The unit:** [`deploy/news-bot.container`](../../deploy/news-bot.container) is a Quadlet file; `update.sh` copies it to `~/.config/containers/systemd/`, and systemd makes the user service `news-bot.service` of it.
+- **Restart:** the service comes back after a crash (`Restart=always`) and starts at boot without a login (lingering, section 2). `systemctl --user stop news-bot` keeps it stopped until `systemctl --user start news-bot` or the next boot.
+- **Log rotation:** the container keeps one log file of at most 10 MB, started again when full (`podman logs news-bot` reads it); nothing else grows on the disk.
+- **Changing an owner-edited file or the environment file:** edit `/opt/news-bot/config/*.json` or `/opt/news-bot/news-bot.env`, then `systemctl --user restart news-bot`, which creates the container again and reads both. An invalid file stops the start: read the log.
+
+**Docker instead:**
+
 ```bash
 cd ~/news-bot && git checkout main      # or a tag: git checkout v0.1.0
 docker compose -f deploy/compose.yaml up -d --build
 docker compose -f deploy/compose.yaml logs --tail 20
 ```
 
-The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in the admin chat: the admin bot answers.
-
 - **Restart policy:** `restart: unless-stopped` brings the container back after a crash and after a reboot of the VM; `docker compose -f deploy/compose.yaml stop` keeps it stopped until you start it again.
-- **Log rotation:** the container keeps the last three files of 10 MB (`docker compose … logs` reads them); nothing else grows on the disk.
+- **Log rotation:** the container keeps the last three files of 10 MB (`docker compose … logs` reads them).
 - **Changing an owner-edited file:** edit `/opt/news-bot/config/*.json` (or the environment file), then `docker compose -f deploy/compose.yaml restart`
-  (after a change of the environment file use `up -d --force-recreate`, which reads it again). An invalid file stops the start: read the log.
+  (after a change of the environment file use `up -d --force-recreate`, which reads it again).
 
 ## 7. Updating
 
 ```bash
-~/news-bot/deploy/update.sh v0.1.0      # a version tag; with no argument, the tip of main
+~/news-bot/deploy/update.sh v0.2.0      # a version tag; with no argument, the tip of main
 ```
 
-The script fetches the sources, builds the image, replaces the container and prints its state. The environment file and the owner-edited files are not touched.
+The script fetches the sources, installs the unit of that version, builds the image, restarts the service and prints the state of the container. The environment file and the owner-edited files are not touched.
+It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
+Podman needs a version that has `deploy/news-bot.container` (`0.2.0` and later); deploy an older tag with Docker.
 To go back, run it with the previous tag. A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy that to the VM first.
 
 ## 8. Check that it survives a reboot
 
 1. `sudo reboot`, wait a minute, connect again.
-2. `docker compose -f ~/news-bot/deploy/compose.yaml ps` shows the container `Up`, and its log shows a new `started`.
+2. `systemctl --user status news-bot` shows `active (running)`, and `podman logs news-bot` shows a new `started`. With Docker: `docker compose -f ~/news-bot/deploy/compose.yaml ps` shows the container `Up`.
 3. `/stats` in the admin chat answers.
+4. `systemctl --user stop news-bot`, wait a minute: the service stays `inactive` and `/stats` gets no answer; `systemctl --user start news-bot` brings it back.
 
 ## Free-tier notes
 

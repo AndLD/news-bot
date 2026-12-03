@@ -13,11 +13,46 @@ node --env-file=.env packages/bot/dist/main.js
 
 The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard output and never logs a token, a key or a connection string.
 
+## Setting up the bots, the channels and the admin chat
+
+Do this once, before the first start. You need a Telegram account, a Telegram channel (a test one first), and a private group for the administrators.
+The values you collect go into `.env` (see [`.env.example`](.env.example)); a token is a secret, so never paste it into the repository, an issue or a chat.
+
+1. **Create the two bots** in Telegram with [@BotFather](https://t.me/BotFather): send `/newbot` twice, with a name and a username that ends in `bot`
+   for each. Keep the token BotFather answers with.
+   - the **publisher bot** posts the digests: its token is `PUBLISHER_BOT_TOKEN`;
+   - the **admin bot** answers the administrators: its token is `ADMIN_BOT_TOKEN`. The two tokens must differ.
+2. **Make the publisher bot an administrator of each channel.** In the channel: *Administrators* → *Add Administrator* → pick the publisher bot, and
+   turn on **Post messages** and **Delete Messages of Others** (the bot deletes the posts after the retention period and when an administrator
+   takes one down). Leave the other rights off.
+3. **Name the channels** in `TELEGRAM_CHANNELS`, separated by commas: `@username` for a public channel, or the numeric id `-100…` for a private one.
+   Every post goes to every channel listed. To find the id of a private channel, make the publisher bot an
+   administrator, post any message in the channel, and read its `channel_post` → `chat` → `id` from
+   `https://api.telegram.org/bot<PUBLISHER_BOT_TOKEN>/getUpdates` in a browser (the publisher bot never polls, so nothing else reads them).
+4. **Create the admin chat**: a private Telegram group. Add the admin bot to it and make it an administrator of the group (the bot asks Telegram
+   who is a member of the chat, and Telegram answers that question reliably only for an administrator). Whoever is in the group is an
+   administrator of news-bot; remove a person from the group to end it. Everyone else is ignored.
+5. **Give the admin chat id** as `ADMIN_CHAT_ID`: a negative number, `-100…` for a supergroup. Send any message in the group, then read the
+   `chat` → `id` of it from `https://api.telegram.org/bot<ADMIN_BOT_TOKEN>/getUpdates` (the process must not be running, because only one reader
+   gets the updates), or forward a message of the group to [@getidsbot](https://t.me/getidsbot).
+6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
+   keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
+7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
+   (`/stats`, `/runs`, `/channels`, `/posts`, `/delete <post id>`). A person outside the group gets no answer. The first digest comes at the next
+   time of `SEARCH_SCHEDULE`; to see it at once on a test channel, set the schedule to a time a few minutes ahead and restart.
+
+If a start fails, the log names the variable (never its value). If a post does not appear in a channel, `/channels` shows what was published
+and what missed, and the log says why (usually the publisher bot is not an administrator of that channel, or has no right to post).
+
 ## The files the owner edits
 
 Four JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE` and `LANGUAGE_RULES_FILE` give their paths, and
 a relative path is read from the folder `packages/bot`. The first version's files are in [`packages/bot/config/`](./packages/bot/config).
-An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start.
+An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start: restart the process
+(or the container) after you edit a file.
+
+**The schedule** is not a file: it is `SEARCH_SCHEDULE` of the environment, the times of day of the search runs as `HH:MM` in Kyiv time, separated by
+commas (default `07:00,16:00`), with `LOOK_BACK_HOURS` (how far back a run looks for news) and `NEWS_LIMIT` (the most items one post lists).
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
   the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).

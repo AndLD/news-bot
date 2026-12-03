@@ -545,3 +545,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-03 23:20 — decision D2: the acceptance run (6.4) uses the bot hosted on the VM
 - **Owner's decision:** "Adjust plans to run 6.4 on the VM bot instead". 6.4 now needs 6.2 (done), runs on a test channel through the VM's environment file, and reads the use of Tavily and Gemini from `podman logs news-bot`; no local run during it (shared bots). Phase 6's title, exit criteria, step 9's "Stops for" and `0.1.0`'s row in the releases file follow. **Decided by:** the owner, D2
 - **I-6:** fixed in #87 (retries on 408, 429, 500, 502, 503 and 504, longer backoff), auto-merge on
+
+### 2026-12-03 23:21 — step 11 ended: partial
+- **Status:** task 6.7 in #89 (auto-merge on, CI running): the script hold.sh (stop, start, status), the manual workflow `hosted-process.yml` in the environment `production`, `update.sh` builds a held process without starting it, the unit's `ConditionPathExists=!/opt/news-bot/hold`, the guide's section 9 (the key and the four `VM_*` secrets). **Verified:** `test:deploy` 55 of 55, lint, `harness check all`; nothing ran on the VM or in GitHub Actions, so 6.7 stays 🟡 until the owner's live check
+- **Deviations:** `sync-github-env.mjs --prune` now keeps the `VM_*` secrets; the hold holds through a reboot or an update only once the VM runs this version
+
+### 2026-12-03 23:22 — decision D1: before `0.2.0`, the owner stops and starts the bot by `hold.sh` over SSH
+- **Question:** GitHub starts a manual workflow only from the file on `main`, which holds only the initial commit until a release. **Options:** (a) the owner runs the script hold.sh over SSH until `0.2.0`; (b) wait for `0.2.0`. **Own pick** (the report was read whole, recommendations included): (a), the branch policy of `production` unchanged; the worker suggested (a). **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:23 — decision D1: the workflow's SSH key, shared with 6.8, gets a forced command
+- **Question:** the key is let in with `restrict` only, so a leaked secret runs any command. **Options:** (a) keep it as it is; (b) its own key per workflow, each limited to one command; (c) one key with a forced command that admits only `hold.sh stop|start|status` and `update.sh [tag]`. **Own pick:** (c), done in 6.8, which reuses the key; the worker suggested (a) with (b) as the alternative. Against the worker's argument (6.8 reuses the key): (c) keeps one key and still limits it. **Decided by:** orchestrator, D1

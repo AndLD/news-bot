@@ -23,6 +23,5 @@ COPY packages/bot/config packages/bot/config
 
 USER node
 WORKDIR /app/packages/bot
-# The configuration comes from the environment (.env.example lists every value). SIGTERM stops the process cleanly, but only after the long poll of
-# its admin bot returns (30 s at most), so run it with a stop grace period of 40 s: the 10 s default of Docker kills it (exit 137)
+# The configuration comes from the environment (.env.example lists every value); the process stops cleanly on SIGTERM
 CMD ["node", "dist/main.js"]

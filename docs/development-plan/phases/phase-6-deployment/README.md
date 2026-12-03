@@ -17,7 +17,7 @@ news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, pub
 | [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | C1 | 2 | ✅ |
 | [6.4](./6.4.md) | Run the acceptance of the first version on a test channel and measure the use of the free tiers | C2 | 3 | ⬜ |
 | [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
-| [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ⬜ |
+| [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ✅ |
 | [6.7](./6.7.md) | Stop and start the hosted process from GitHub, with a hold that a deployment respects | C2 | 3 | ⬜ |
 | [6.8](./6.8.md) | Deploy every push to `main` to the VM: continuous delivery from the GitHub environment `production` | C3 | 5 | ⬜ |
 <!-- phase-tasks:end -->

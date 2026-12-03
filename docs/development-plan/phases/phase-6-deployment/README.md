@@ -6,6 +6,8 @@
 
 news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up and keep it running, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)).
 
+**Execution order:** 6.1, 6.3, 6.5, 6.6, 6.2a, 6.2, 6.7, 6.8, 6.4 — the tasks added on 2026-12-03 come before the acceptance run that checks them; 6.6 needs nothing and goes first; the VM is provisioned by an agent (6.2a) before 6.2's reboot check, which the stop and start (6.7) and the deployment (6.8) need.
+
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |

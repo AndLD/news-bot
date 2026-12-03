@@ -9,7 +9,17 @@
 #       Standard input: the registry user on line 1, a registry token on line 2, then the environment file; no value is printed.
 # The runtime: --runtime, else the variable NEWS_BOT_RUNTIME, else the one deploy/prepare-vm.sh recorded in ~/.config/news-bot/runtime, else podman.
 # A held process (deploy/hold.sh stop put /opt/news-bot/hold) is updated but not started: deploy/hold.sh start starts the new version.
+# It waits while deploy/hold.sh stops or starts the process, and they wait for it (the lock ~/.config/news-bot/lock).
 set -eu
+# One change of the VM at a time: a deployment waits for the lock that deploy/hold.sh stop and start take too, and holds it until it ends.
+# flock -o keeps the lock in flock itself, so no process this script starts (Podman's included) can hold it after the script ends.
+lock="$HOME/.config/news-bot/lock"
+if [ "${NEWS_BOT_LOCKED:-}" != 1 ]; then
+  mkdir -p "$(dirname "$lock")"
+  flock -n "$lock" true || echo "waiting for $lock: a deployment, a stop or a start runs"
+  export NEWS_BOT_LOCKED=1
+  exec flock -o "$lock" sh "$0" "$@"
+fi
 hold="${NEWS_BOT_HOLD:-/opt/news-bot/hold}"
 env_file="${NEWS_BOT_ENV_FILE:-/opt/news-bot/news-bot.env}"
 health_seconds="${NEWS_BOT_HEALTH_SECONDS:-120}"

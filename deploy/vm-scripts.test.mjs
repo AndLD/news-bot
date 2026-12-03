@@ -2,7 +2,7 @@
 // command that would reach the VM, the package manager or a container runtime stubbed: nothing leaves the machine. Run: npm run test:deploy
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -39,6 +39,14 @@ const ANSWERS = {
 esac`
 }
 const STUBBED = ['ssh', 'sudo', 'swapon', 'systemctl', 'git', 'podman', 'docker', 'dpkg']
+/** flock records its call in the file `locks`, fails `-n` while LOCK_BUSY is set, and runs the command it was given. */
+const FLOCK = `#!/bin/sh
+echo "flock $*" >> "$STUBS/locks"
+[ "$1" != -n ] || [ -z "\${LOCK_BUSY:-}" ] || exit 1
+while [ $# -gt 0 ]; do case "$1" in -*) shift ;; *) break ;; esac; done
+shift
+exec "$@"
+`
 
 /** A folder of stubs, a home folder for the user of the VM, and a run of a script with them. */
 function sandbox() {
@@ -48,6 +56,8 @@ function sandbox() {
     writeFileSync(join(stubs, name), `#!/bin/sh\necho "${name} $*" >> "$STUBS/calls"\n${ANSWERS[name] ?? ''}\n`)
     chmodSync(join(stubs, name), 0o755)
   }
+  writeFileSync(join(stubs, 'flock'), FLOCK)
+  chmodSync(join(stubs, 'flock'), 0o755)
   const run = (script, args = [], env = {}, input = undefined) => {
     const base = { ...process.env }
     delete base.NEWS_BOT_RUNTIME
@@ -64,8 +74,9 @@ function sandbox() {
       encoding: 'utf8',
       input
     })
-    const calls = existsSync(join(stubs, 'calls')) ? readFileSync(join(stubs, 'calls'), 'utf8').trim().split('\n') : []
-    return { ...result, calls }
+    const lines = (file) =>
+      existsSync(join(stubs, file)) ? readFileSync(join(stubs, file), 'utf8').trim().split('\n') : []
+    return { ...result, calls: lines('calls'), locks: lines('locks') }
   }
   return { stubs, home, run, hold: join(home, 'hold') }
 }
@@ -519,6 +530,74 @@ describe('hold.sh', () => {
       assert.ok(!existsSync(hold))
     }
   })
+})
+
+describe('the lock of hold.sh and update.sh', () => {
+  const lockOf = (home) => join(home, '.config/news-bot/lock')
+
+  it('update.sh, built or pulled, takes the lock in flock itself (-o) and waits for it', () => {
+    const built = sandbox()
+    const byHand = built.run(UPDATE, ['v0.2.0'])
+    assert.equal(byHand.status, 0, byHand.stderr)
+    assert.deepEqual(byHand.locks, [
+      `flock -n ${lockOf(built.home)} true`,
+      `flock -o ${lockOf(built.home)} sh ${UPDATE} v0.2.0`
+    ])
+
+    const pulled = sandbox()
+    const commit = 'c'.repeat(40)
+    const envFile = join(pulled.home, 'news-bot.env')
+    const deployed = pulled.run(
+      UPDATE,
+      ['--pull', commit],
+      { NEWS_BOT_ENV_FILE: envFile, STARTED: '1' },
+      'octocat\ntoken\nLOG_LEVEL=info\n'
+    )
+    assert.equal(deployed.status, 0, deployed.stderr)
+    assert.deepEqual(deployed.locks, [
+      `flock -n ${lockOf(pulled.home)} true`,
+      `flock -o ${lockOf(pulled.home)} sh ${UPDATE} --pull ${commit}`
+    ])
+    assert.equal(readFileSync(envFile, 'utf8'), 'LOG_LEVEL=info\n', 'standard input reaches the locked run')
+  })
+
+  it('hold.sh stop and start take the same lock; status does not wait for it', () => {
+    for (const action of ['stop', 'start']) {
+      const { home, run } = sandbox()
+      const result = run(HOLD, [action])
+      assert.equal(result.status, 0, result.stderr)
+      assert.deepEqual(result.locks, [`flock -n ${lockOf(home)} true`, `flock -o ${lockOf(home)} sh ${HOLD} ${action}`])
+    }
+    assert.deepEqual(sandbox().run(HOLD, ['status']).locks, [])
+  })
+
+  it('says that it waits while another deployment, stop or start holds the lock', () => {
+    const result = sandbox().run(HOLD, ['stop'], { LOCK_BUSY: '1' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /^waiting for .*\/lock: a deployment, a stop or a start runs$/m)
+    assert.ok(result.calls.includes('systemctl --user stop news-bot'), 'then it runs')
+  })
+
+  const realFlock = spawnSync('sh', ['-c', 'command -v flock'], { encoding: 'utf8' }).stdout.trim()
+  it(
+    'with the real flock, a stop waits until a running deployment releases the lock',
+    { skip: !realFlock && 'no flock here (util-linux)' },
+    () => {
+      const { stubs, home, run } = sandbox()
+      rmSync(join(stubs, 'flock'))
+      mkdirSync(join(home, '.config/news-bot'), { recursive: true })
+      const holder = spawnSync('sh', ['-c', `${realFlock} ${lockOf(home)} sleep 2 >/dev/null 2>&1 & sleep 0.5`], {
+        encoding: 'utf8'
+      })
+      assert.equal(holder.status, 0)
+      const started = Date.now()
+      const result = run(HOLD, ['stop'], { PATH: `${stubs}:${process.env.PATH}` })
+      assert.equal(result.status, 0, result.stderr)
+      assert.ok(Date.now() - started >= 1000, 'the stop waited for the lock')
+      assert.match(result.stdout, /^waiting for /m)
+      assert.ok(result.calls.includes('systemctl --user stop news-bot'))
+    }
+  )
 })
 
 describe('news-bot.container', () => {

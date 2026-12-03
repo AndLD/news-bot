@@ -23,9 +23,10 @@ jobs:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     environment: production
-    # One change of the VM at a time (the workflow Hosted process shares the group); on the job, so a skipped run never waits in it
+    # One deployment at a time, in a group of its own so it never drops a queued stop or start of the workflow Hosted process; on the VM,
+    # update.sh and hold.sh wait for each other (the lock). On the job, so a skipped run never waits in it
     concurrency:
-      group: vm-production
+      group: vm-deployment
       cancel-in-progress: false
     timeout-minutes: 30
     steps:

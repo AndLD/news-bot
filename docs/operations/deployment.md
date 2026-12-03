@@ -148,7 +148,7 @@ docker compose -f deploy/compose.yaml logs --tail 20
 
 A merge into `main` deploys itself: a release or a hotfix merged there ([releasing](./releasing.md)) starts the workflow **Deploy**
 ([`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)), in the GitHub environment `production`, one deployment at a time
-(the workflow Hosted process waits for it too; a push to `develop` shows a skipped run). It:
+(a push to `develop` shows a skipped run). A stop or a start of the workflow Hosted process has a queue of its own, so a deployment never drops it; on the VM, `update.sh` and `hold.sh stop|start` wait for each other (the lock `~/.config/news-bot/lock`), and the waiting one says so in its log. It:
 
 1. writes the environment file of the VM from the secrets and variables of `production`, by the names of `.env.example`: a name the environment lacks fails the run before anything changes, naming it ([`deploy/env-file.mjs`](../../deploy/env-file.mjs)); no value is printed;
 2. builds the image once for the platform of the variable `VM_PLATFORM` and pushes it to the GitHub container registry as `ghcr.io/andld/news-bot:<commit>` and `:<version>`;
@@ -169,6 +169,20 @@ To deploy the tip of `main` again: `gh workflow run deploy.yml --ref main` (or *
    ```
 
 Nothing else: the job's own token pushes and pulls the image, and the package `news-bot` appears under the repository's packages after the first run. `node deploy/sync-github-env.mjs production --prune` keeps `VM_PLATFORM`. The first deployment is the merge of `0.2.0` into `main`; the VM runs `develop` until then.
+
+### Check it (the owner, once)
+
+1. The key runs the hold and nothing else (while you still have its private key):
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 hold.sh status      # prints the hold and the state
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 id                  # refused: this key runs only …
+   ```
+
+2. At the merge of `0.2.0` into `main`, the run of **Deploy** ends **Deployed** (or **Held**); `systemctl --user status news-bot` on the VM shows the service `active`, and `podman image ls` shows `news-bot:local` and `news-bot:previous`.
+3. The workflow **Hosted process** with `status` (after that merge) prints the hold and the state.
+
+Note the date and the results in the task log of 6.8; a failure becomes an issue of the queue.
 
 ### By hand (the fallback)
 

@@ -32,6 +32,11 @@ describe('hosted-process.yml', () => {
     assert.match(workflow, /options: \[status, stop, start\]/)
   })
 
+  it('has a concurrency group of its own, so a deployment never drops a queued stop or start', () => {
+    assert.match(workflow, /^concurrency:\n {2}group: vm-hold\n {2}cancel-in-progress: false$/m)
+    assert.doesNotMatch(read('deploy.yml'), /group: vm-hold/)
+  })
+
   it('runs in the environment production with read-only rights', () => {
     assert.match(workflow, /^ {4}environment: production$/m)
     assert.match(workflow, /^permissions:\n {2}contents: read\n/m)
@@ -65,7 +70,7 @@ describe('deploy.yml', () => {
     )
     assert.match(triggers, /^ {4}branches: \[develop, main\]$/m)
     assert.match(workflow, /^ {4}if: github\.ref_name == github\.event\.repository\.default_branch$/m)
-    assert.match(workflow, /^ {4}concurrency:\n {6}group: vm-production\n {6}cancel-in-progress: false$/m)
+    assert.match(workflow, /^ {4}concurrency:\n {6}group: vm-deployment\n {6}cancel-in-progress: false$/m)
   })
 
   it('runs in the environment production, and may only read the sources and push the image', () => {

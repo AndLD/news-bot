@@ -14,16 +14,17 @@ on:
 permissions:
   contents: read
 
-# One change of the VM at a time (the deployment job shares the group)
+# A group of its own, so a deployment never drops a queued stop or start; on the VM, hold.sh waits for a running deployment (the lock)
 concurrency:
-  group: vm-production
+  group: vm-hold
   cancel-in-progress: false
 
 jobs:
   hosted-process:
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 10
+    # Long enough to wait on the VM for a deployment that runs
+    timeout-minutes: 30
     steps:
       - name: deploy/hold.sh ${{ inputs.action }} on the VM
         env:

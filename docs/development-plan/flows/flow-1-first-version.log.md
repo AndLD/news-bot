@@ -415,3 +415,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before a worker was asked): the owner wants every push to `main` deployed to the VM; the GitHub environment `production` already holds the values (21, synced by the owner) and is restricted to `main`; 6.8 needs the VM (6.2) and the hold and the SSH key of 6.7; its live check can only be the merge of `0.1.0`, so step 10 checks the deployment job after the merge; a C3 task of 5 SP; step 9 grows from 18 to 23 SP
 - **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
 - **Choice:** task 6.8 in phase 6 and step 9, its first deployment at step 10 · **Decided by:** owner
+
+### 2026-12-03 19:30 — decision D2: task 6.2a, the provisioning of the VM by an agent, inserted into step 9
+- **Options:** an agent provisions the VM through the OCI CLI after the owner's one-time setup; the owner provisions it in the console by the guide
+- **Own analysis** (written before a worker was asked): the owner wants an agent to set the VM up; the account, the API key and the approval of each creation stay the owner's (credentials and changes to their account), the rest (the network, the instance, the reserved IP, Docker and the sources over SSH) an agent can do; the CLI needs no extra server, Oracle's MCP servers are named as an alternative; 6.2 needs 6.2a; step 9 grows from 23 to 26 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.2a in phase 6 and step 9, before 6.2's reboot check · **Decided by:** owner

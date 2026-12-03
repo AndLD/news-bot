@@ -120,9 +120,28 @@ jobs:
       - run: npm ci
       - run: npm run e2e
 
+  image:
+    # The container image of the process (task 6.1): it builds from the Dockerfile, and the container starts against the stub servers and the MongoDB
+    # container, as a non-root user (the spec test/e2e/container-image.test.ts runs only when NEWS_BOT_IMAGE names the image)
+    name: container image
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build the image
+        run: docker build --tag news-bot:ci .
+      - name: Start the container against the stubs
+        run: NEWS_BOT_IMAGE=news-bot:ci npm run e2e -w packages/bot -- container-image
+
   verify:
     # A required check. It waits for every job above and reports green when they passed, or were skipped because the change is documentation only
-    needs: [changes, static, bot, e2e]
+    needs: [changes, static, bot, e2e, image]
     if: always()
     runs-on: ubuntu-latest
     steps:

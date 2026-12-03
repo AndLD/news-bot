@@ -427,3 +427,14 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9), [6.8 inserted](#2026-12-03-1905--decision-d2-task-68-continuous-delivery-inserted-into-step-9), [6.2a inserted](#2026-12-03-1930--decision-d2-task-62a-the-provisioning-of-the-vm-by-an-agent-inserted-into-step-9); phase 6's execution order: 6.6, 6.2a, 6.2, 6.7, 6.8, 6.4
 - **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9: a worker builds 6.6, then 6.2a's tooling and guide (its live provisioning waits for the owner's one-time OCI setup and confirms each creation with the owner), then the reboot check of 6.2, 6.7 and 6.8; 6.4 is the owner's acceptance run; step 10 cuts `0.1.0`, whose merge into `main` is 6.8's first deployment
 - **Waiting for:** the owner's "Continue flow 1" and their one-time OCI setup (account, CLI with its API key, an SSH key pair)
+
+### 2026-12-03 18:55 — running
+- **Orchestrator:** local_8cc90d16-427f-4e0b-94a2-20884f60846d (the owner's "Continue flow 1", handed over by local_af6cb984 after its [handoff of 19:50](#2026-12-03-1950--handoff-the-next-step-after-tasks-62a-and-68-were-added); that session's clock ran ahead, this entry's time is the system's) · **Mode:** seamless · **Steps:** 9 (6.6, then 6.2a's tooling and guide; 6.2, 6.4, the OCI setup and the secrets stay the owner's), then step 10 when step 9 is done · **Usage:** 5-hour 69% · weekly 37%
+
+### 2026-12-03 18:56 — decision D0: the gate of step 9 is read per task
+- **Question:** `flow gate 1 9` says WAIT (the whole step, 26 SP, is 46.8% of the 5-hour window by the provisional coefficients); the step's remaining worker tasks are 6.6 (2 SP), 6.2a (3 SP), 6.7 (3 SP) and 6.8 (5 SP)
+- **Pick:** dispatch 6.6 now (2 SP, about 3.6% by the table; task 6.5 used more, about 7% per SP with the orchestrator's own work, so up to 14%: 69% + 14% stays under 85%); the worker goes on to 6.2a only if the 5-hour window is then below 75%, else it stops partial and 6.2a starts after the reset at 19:19:59Z (21:20 here)
+
+### 2026-12-03 18:58 — step 9 started
+- **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
+- **Usage before:** 5-hour 69% (resets 2026-12-03T19:19:59Z) · weekly 37% (resets 2026-12-08T06:59:59Z)

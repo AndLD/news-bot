@@ -564,3 +564,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-03 23:58 — decision D1: the owner's draft post moves to the product archive
 - **Owner's request:** keep the draft as it was written in `docs/product/archived/` with an index of the archive, and note that some of its news would not pass the exclusions of the search criteria. The draft is now `docs/product/archived/draft-post-template.html` (the entry of 23:45 names the new path), its notes in the archive's README; 6.10 and 6.11 say that the draft gives the look, not the content, and that 6.11's summary is written only from the items a post lists. **Decided by:** the owner
+
+### 2026-12-04 00:20 — decision D3: `0.2.0` is folded into `0.1.0`
+- **Owner's decision:** "Yes, fold it in", after the orchestrator's case: `0.1.0`'s acceptance (6.4) already runs on the VM's bot and needs 6.2, so a release of its own for the hosting no longer separates anything. `0.1.0` holds phases 6 and 7; `0.2.0` is ⏭ in the releases file, never cut and not reused; step 12 is dropped; steps 9 and 11 name their task ids. The cut of `0.1.0` (step 10) waits for step 9 and for the merge of 6.7's and 6.8's pull requests, and its merge into `main` is 6.8's first deployment; the VM runs `develop` until then. **Decided by:** the owner, D3
+- **Left to a worker:** the deployment guide's status line and its "Before `0.2.0` reaches `main`" section, which #89 and #92 change, are brought in line by 6.8's worker in #92

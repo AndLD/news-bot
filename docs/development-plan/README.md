@@ -43,7 +43,7 @@ Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0` (
 
 The first version of the [product specification](../product/README.md#versions-of-the-product): the search runs on the schedule with their
 criteria and deduplication, one post per run as a digest by topic in checked Ukrainian, publishing to Telegram channels only, the deletion after
-the retention period, and the admin bot with its statistics and take-down; it runs on the owner's machine (`0.1.0`; the Oracle Cloud Always Free VM is [phase 7](./phases/phase-7-hosting/README.md), `0.2.0`) with every external
+the retention period, and the admin bot with its statistics and take-down; it runs on the Oracle Cloud Always Free VM (`0.1.0`, with [phase 7](./phases/phase-7-hosting/README.md)) with every external
 service on a free tier ([stack](../engineering/stack.md#1-tech-stack-and-test-tooling)).
 
 Excluded: Instagram, Facebook, Threads and X, and video for YouTube and TikTok (the [product backlog](../product/backlog.md)); any web page or

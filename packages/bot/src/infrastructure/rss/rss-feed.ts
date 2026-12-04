@@ -21,43 +21,44 @@ export class NotAFeed extends Error {
   }
 }
 
-const NAMED_ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+const NAMED_ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }
 const ENTITY = /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi
-const CDATA = /<!\[CDATA\[([\s\S]*?)\]\]>/g
+const CDATA = /<!\[CDATA\[([\s\S]*?)\]\]>/
 const ITEM = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g
+
+/** The text of a group of a match, empty when the group took part in no match. */
+function groupOf(match: RegExpMatchArray, index: number): string {
+  return match[index] ?? ''
+}
 
 /** The text of an element's content: its CDATA sections as they are, the entities of the rest decoded, the ends trimmed. */
 function textOf(content: string): string {
-  let text = ''
-  let last = 0
-  for (const match of content.matchAll(CDATA)) {
-    text += decodeEntities(content.slice(last, match.index)) + (match[1] ?? '')
-    last = match.index + match[0].length
-  }
-  return (text + decodeEntities(content.slice(last))).trim()
+  // The parts split by the sections alternate: text to decode, then the content of a section
+  return content
+    .split(CDATA)
+    .map((part, index) => (index % 2 === 0 ? decodeEntities(part) : part))
+    .join('')
+    .trim()
 }
 
 function decodeEntities(text: string): string {
-  return text.replace(ENTITY, (entity, decimal?: string, hex?: string, name?: string) => {
-    if (decimal !== undefined) {
-      return String.fromCodePoint(Number(decimal))
+  return text.replace(ENTITY, (entity: string, decimal?: string, hex?: string, name?: string) => {
+    if (name !== undefined) {
+      return NAMED_ENTITIES[name.toLowerCase()] ?? entity
     }
-    if (hex !== undefined) {
-      return String.fromCodePoint(Number.parseInt(hex, 16))
-    }
-    return NAMED_ENTITIES[(name ?? '').toLowerCase()] ?? entity
+    return String.fromCodePoint(hex === undefined ? Number(decimal) : Number.parseInt(hex, 16))
   })
 }
 
 /** The first element `name` of `xml` (not one with a prefix, such as `media:title`): its attributes and its content. */
 function elementOf(xml: string, name: string): { attributes: string; content: string } | undefined {
   const match = new RegExp(`<${name}(\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)
-  return match === null ? undefined : { attributes: match[1] ?? '', content: match[2] ?? '' }
+  return match === null ? undefined : { attributes: groupOf(match, 1), content: groupOf(match, 2) }
 }
 
 function attributeOf(attributes: string, name: string): string | undefined {
-  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attributes)
-  return match === null ? undefined : decodeEntities(match[1] ?? match[2] ?? '')
+  const match = new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`).exec(attributes)
+  return match === null ? undefined : decodeEntities(groupOf(match, 2))
 }
 
 function itemOf(xml: string): RssItem {
@@ -88,5 +89,5 @@ export function rssItemsOf(xml: string): RssItem[] {
   if (!/<\/channel>\s*<\/rss>\s*$/.test(xml)) {
     throw new NotAFeed('it ends before its channel does')
   }
-  return [...xml.matchAll(ITEM)].map((match) => itemOf(match[1] ?? ''))
+  return [...xml.matchAll(ITEM)].map((match) => itemOf(groupOf(match, 1)))
 }

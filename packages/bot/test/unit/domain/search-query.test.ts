@@ -9,11 +9,11 @@ const economy: IncludedTopic = {
 const cities: IncludedTopic = { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['Київрада рішення'] }
 
 describe('the searches of a run', () => {
-  it('are every query of every placement, in the order of the criteria, each with its placement', () => {
+  it('are every query of every placement, in the order of the criteria, each with its placement and its terms', () => {
     expect(searchQueriesOf([economy, cities])).toEqual([
-      { placement: economy, query: 'курс гривні НБУ' },
-      { placement: economy, query: 'пенсії Україна' },
-      { placement: cities, query: 'Київрада рішення' }
+      { placement: economy, query: 'курс гривні НБУ', terms: ['НБУ', 'інфляція', 'курс', 'гривні'] },
+      { placement: economy, query: 'пенсії Україна', terms: ['НБУ', 'інфляція', 'пенсії', 'україна'] },
+      { placement: cities, query: 'Київрада рішення', terms: ['Київрада', 'рішення'] }
     ])
   })
 

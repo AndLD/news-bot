@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb'
 
 import { RecordCandidates } from '../../../../src/application/search/record-candidates'
 import { CandidateFate } from '../../../../src/domain/candidate-fate'
+import type { CandidateJudgement, CandidateRecord } from '../../../../src/domain/candidate-record'
 import { MongoCandidateRepository } from '../../../../src/infrastructure/mongodb/mongo-candidate-repository'
 import { aCandidateRecord } from '../../../support/builders/candidate-record'
 import { connectionString, useTestDatabase, workerDatabaseName } from '../../support/test-database'
@@ -34,6 +35,31 @@ describe('MongoCandidateRepository', () => {
     expect(await repository.ofRun('missing')).toEqual([])
     expect(await db().collection('candidates').countDocuments()).toBe(4)
     expect(await db().collection('news_items').countDocuments()).toBe(0)
+  })
+
+  it('gives the hosts of the kept candidates with the runs that kept one and their topics, the others left out (task 8.5)', async () => {
+    const kept = (runId: string, source: string, fate: CandidateFate, placement = economy): CandidateRecord =>
+      aCandidateRecord(0, economy, { fate, placement, importance: 3 } as CandidateJudgement, { runId, source })
+    await repository.addMany([
+      kept('run-1', 'nv.ua', CandidateFate.Kept),
+      kept('run-1', 'nv.ua', CandidateFate.Taken, kyiv),
+      kept('run-2', 'nv.ua', CandidateFate.SameEvent),
+      kept('run-2', 'www.unian.ua', CandidateFate.Taken),
+      aCandidateRecord(1, economy, { fate: CandidateFate.OutOfScope }, { runId: 'run-3', source: 'rt.com' }),
+      aCandidateRecord(
+        2,
+        economy,
+        { fate: CandidateFate.Excluded, group: 'crime' },
+        { runId: 'run-3', source: 'nv.ua' }
+      )
+    ])
+
+    const hosts = await repository.keptHosts()
+
+    expect(hosts.map(({ domain, runIds, topics }) => [domain, [...runIds].sort(), [...topics].sort()])).toEqual([
+      ['nv.ua', ['run-1', 'run-2'], ['economy', 'local/kyiv']],
+      ['www.unian.ua', ['run-2'], ['economy']]
+    ])
   })
 
   describe('the clean-up of old records', () => {

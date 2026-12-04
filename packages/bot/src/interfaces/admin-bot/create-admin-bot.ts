@@ -8,6 +8,7 @@ import { SwitchOutcome } from '../../application/schedule/schedule-switch'
 import type { ScheduleTimes } from '../../application/schedule/schedule-times'
 import type { RunBreakdowns } from '../../application/search/run-breakdowns'
 import type { SearchRunner } from '../../application/search/search-runner'
+import type { OutletSwitch } from '../../application/outlets/outlet-switch'
 import type { SearchSources } from '../../application/search/search-sources'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
 import { RunTrigger } from '../../domain/run-trigger'
@@ -15,6 +16,7 @@ import { AdminBotText } from './admin-bot-texts'
 import { formatBreakdown } from './format-breakdown'
 import { formatRunResult } from './format-run-result'
 import { formatSchedule, formatTimesChange, formatTimesReset } from './format-schedule'
+import { formatOutlets, formatOutletSwitch } from './format-outlets'
 import { formatSourceReset, formatSources, formatSourceSwitch } from './format-sources'
 import { formatChannels, formatCounts, formatPosts, formatRuns } from './format-statistics'
 
@@ -41,6 +43,7 @@ export interface AdminBotOptions {
   readonly runner: Pick<SearchRunner, 'start'>
   readonly breakdowns: Pick<RunBreakdowns, 'of'>
   readonly sources: Pick<SearchSources, 'states' | 'switchTo' | 'reset'>
+  readonly outlets: Pick<OutletSwitch, 'list' | 'switchTo'>
   readonly log: AdminBotLog
 }
 
@@ -51,10 +54,11 @@ export interface AdminBotOptions {
  * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9);
  * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11); `/sources` lists the
  * sources of the search, `/source on|off <id>` switches one over the sources file and `/source reset <id>` brings the file's state back
- * (task 8.1); a store that fails is answered with an apology and logged.
+ * (task 8.1); `/outlets` lists the outlets the runs found and `/outlet on|off <domain>` switches one (task 8.5); a store that fails is
+ * answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
-  const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner, breakdowns, sources } = options
+  const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner, breakdowns, sources, outlets } = options
   const bot = new Bot(options.token, { client: { apiRoot: options.apiUrl } })
   bot.use(async (context, next) => {
     const sender = context.from
@@ -166,6 +170,20 @@ export function createAdminBot(options: AdminBotOptions): Bot {
       return enabled === undefined
         ? AdminBotText.SourceUsage
         : formatSourceSwitch(await sources.switchTo(sourceId, enabled))
+    })
+  )
+  bot.command(
+    'outlets',
+    answer('outlets', async () => formatOutlets(await outlets.list()))
+  )
+  bot.command(
+    'outlet',
+    answer('outlet', async (context) => {
+      const [action = '', domain, ...rest] = context.match.trim().toLowerCase().split(/\s+/)
+      const enabled = SOURCE_SWITCHES[action]
+      return domain === undefined || rest.length > 0 || enabled === undefined
+        ? AdminBotText.OutletUsage
+        : formatOutletSwitch(await outlets.switchTo(domain, enabled))
     })
   )
   // The run is not awaited, so the bot keeps answering while it works; its end is a second answer

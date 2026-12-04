@@ -5,7 +5,8 @@ import type { TimeWindow } from '../../domain/time-window'
 export interface NewsSearcher {
   /**
    * The news that matches `query` and was published inside `window` (from inclusive, to exclusive), newest order not guaranteed.
-   * Throws `SearchFailed` when the search cannot answer.
+   * `terms` are the words an item must have one of for a source that cannot search and matches words instead (the outlets' feeds, task
+   * 8.3); a source that searches ignores them. Throws `SearchFailed` when the search cannot answer.
    */
-  search(query: string, window: TimeWindow): Promise<FoundNews[]>
+  search(query: string, window: TimeWindow, terms: readonly string[]): Promise<FoundNews[]>
 }

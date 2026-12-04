@@ -10,6 +10,25 @@ const found = (link: string, title = link): FoundNews => ({
 })
 
 describe('mergeFoundNews', () => {
+  it('counts an item that names its finder, an outlet’s feed, under that id rather than its source’s, and keeps the name off the candidate', () => {
+    const merged = mergeFoundNews(
+      [
+        { sourceId: 'tavily', found: [found('https://pravda.com.ua/news/1')] },
+        {
+          sourceId: 'rss',
+          found: [
+            { ...found('https://pravda.com.ua/news/1'), finder: 'rss:pravda.com.ua' },
+            { ...found('https://nv.ua/a'), finder: 'rss:nv.ua' }
+          ]
+        }
+      ],
+      []
+    )
+
+    expect(merged.map(({ foundBy }) => foundBy)).toEqual([['tavily', 'rss:pravda.com.ua'], ['rss:nv.ua']])
+    expect(merged.some((candidate) => 'finder' in candidate)).toBe(false)
+  })
+
   it('keeps one candidate for a link, the first source’s, with every source that found it', () => {
     const merged = mergeFoundNews(
       [

@@ -6,6 +6,7 @@ import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
+import { fixedItemSchema } from './fixed-item-schema'
 
 // The schemas of the files the owner edits (stack §3: validated at the adapter). Objects are strict, so a misspelt field is named
 // rather than ignored.
@@ -34,7 +35,9 @@ const topicSchema = z
     name: text,
     icon: text.optional(),
     note: text.optional(),
-    parts: z.array(z.strictObject({ id, name: text })).default([])
+    parts: z.array(z.strictObject({ id, name: text })).default([]),
+    /** The fixed items of the topic (tasks 8.6 and 8.7), each filled by its own kind of data. */
+    fixedItems: z.array(fixedItemSchema).default([])
   })
   .superRefine((topic, context) => {
     refuseRepeats(
@@ -42,6 +45,9 @@ const topicSchema = z
       (index) => ['parts', index, 'id'],
       context
     )
+    if (topic.parts.length > 0 && topic.fixedItems.length > 0) {
+      context.addIssue({ code: 'custom', path: ['fixedItems'], message: 'a topic shown in parts has no fixed items' })
+    }
   })
 
 export const topicListSchema = z
@@ -52,6 +58,14 @@ export const topicListSchema = z
       (index) => ['topics', index, 'id'],
       context
     )
+    const fixedIds = list.topics.flatMap((topic, topicIndex) =>
+      topic.fixedItems.map((item, index) => ({ id: item.id, path: ['topics', topicIndex, 'fixedItems', index, 'id'] }))
+    )
+    fixedIds.forEach((entry, index) => {
+      if (fixedIds.findIndex((other) => other.id === entry.id) !== index) {
+        context.addIssue({ code: 'custom', path: entry.path, message: `repeats the fixed item "${entry.id}"` })
+      }
+    })
   })
 
 export const searchCriteriaSchema = z.strictObject({
@@ -149,6 +163,40 @@ const tavilySourceSchema = z.strictObject({
     .optional()
 })
 
+/** Where Google News answers the searches of its RSS feed. */
+export const GOOGLE_NEWS_RSS_URL = 'https://news.google.com/rss/search'
+
+const googleNewsRssSourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.GoogleNewsRss),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  searchesPerRun: positiveWhole,
+  edition: z.strictObject({
+    hl: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/, 'must be a language such as uk'),
+    gl: z.string().regex(/^[A-Z]{2}$/, 'must be a country code of two capital letters, such as UA'),
+    ceid: z.string().regex(/^[A-Z]{2}:[a-z]{2}(?:-[A-Z]{2})?$/, 'must be a country and a language such as UA:uk')
+  }),
+  url: z.url({ protocol: /^https?$/ }).default(GOOGLE_NEWS_RSS_URL),
+  requestSpacingMs: z.number().int('must be a whole number').nonnegative('must not be below 0').default(2000)
+})
+
+const rssSourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.Rss),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  feeds: z
+    .array(z.strictObject({ domain, url: z.url({ protocol: /^https?$/ }) }))
+    .default([])
+    .superRefine((feeds, context) => {
+      refuseRepeatedDomains(
+        feeds.map((feed) => feed.domain),
+        context
+      )
+    })
+})
+
 function refuseRepeatedDomains(domains: readonly string[], context: z.RefinementCtx): void {
   domains.forEach((value, index) => {
     if (domains.indexOf(value) !== index) {
@@ -159,8 +207,15 @@ function refuseRepeatedDomains(domains: readonly string[], context: z.Refinement
 
 export const sourcesFileSchema = z
   .strictObject({
-    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema])),
-    blocked: z.array(domain).default([])
+    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema, googleNewsRssSourceSchema, rssSourceSchema])),
+    blocked: z.array(domain).default([]),
+    outlets: z
+      .strictObject({
+        minKeptRuns: positiveWhole.default(3),
+        maxAdded: z.number().int('must be a whole number').nonnegative('must not be below 0').default(30),
+        findFeeds: z.boolean().default(true)
+      })
+      .prefault({})
   })
   .superRefine((file, context) => {
     refuseRepeats(

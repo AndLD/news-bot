@@ -1,0 +1,13 @@
+import type { KeptOutlet, Outlet, OutletState } from '../../domain/outlet'
+
+/** The store of the outlets the runs found (task 8.5); a failure of the store is a `StoreFailed`. */
+export interface OutletRepository {
+  /** Every stored outlet, by domain. */
+  all(): Promise<readonly Outlet[]>
+  /** Stores new outlets; one already stored is left as it is. */
+  add(outlets: readonly Outlet[]): Promise<void>
+  /** Sets how often each stored outlet of `kept` was kept, and its topics; an outlet not stored is ignored. */
+  updateKept(kept: readonly KeptOutlet[]): Promise<void>
+  /** Sets the state of a stored outlet; whether it is stored. */
+  setState(domain: string, state: OutletState): Promise<boolean>
+}

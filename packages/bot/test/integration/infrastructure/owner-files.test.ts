@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 
 import { searchQueriesOf } from '../../../src/domain/search-query'
+import { FixedItemKind } from '../../../src/domain/fixed-item'
 import { loadOwnerFiles, readTextFrom } from '../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../src/infrastructure/owner-files/owner-file-error'
 import { validEnvironment } from '../../support/valid-environment'
@@ -33,6 +34,22 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.topics.at(-1)?.parts.map((part) => part.name)).toEqual(['Міста та влада', 'Системні зміни'])
   })
 
+  it('start the economy topic with the NBU’s rates of the dollar and the euro for the post’s date, from its public API (task 8.6)', () => {
+    expect(loaded.fixedItems.map((item) => [item.topicId, item.id, item.position])).toEqual([
+      ['economy', 'nbu-rates', 1]
+    ])
+    const [nbu] = loaded.fixedItems.filter((item) => item.kind === FixedItemKind.Api)
+    expect(nbu?.label).toBe('НБУ')
+    expect(nbu?.requests.map((request) => request.url)).toEqual([
+      'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json',
+      'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json'
+    ])
+    expect(nbu?.fields.map((field) => [field.name, field.request, field.path])).toEqual([
+      ['USD', 'usd', '$[0].rate'],
+      ['EUR', 'eur', '$[0].rate']
+    ])
+  })
+
   it('exclude the three groups of words, and keep ППО out of them', () => {
     expect(loaded.criteria.exclude).toHaveLength(3)
     expect(loaded.criteria.exclude.flatMap((group) => group.words)).not.toContain('ППО')
@@ -54,7 +71,7 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
-  it('search Tavily alone, in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run (8.1, I-9)', () => {
+  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News and the outlet feeds off, and the outlets of the runs found after 3 runs up to 30 (8.1, I-9, 8.2, 8.3, 8.5)', () => {
     expect(loaded.sources).toEqual({
       sources: [
         {
@@ -65,9 +82,30 @@ describe('the owner-edited files of the first version', () => {
           searchesPerRun: 12,
           domains: [],
           language: { code: 'uk', strict: true }
+        },
+        {
+          id: 'google-news',
+          kind: 'google-news-rss',
+          enabled: false,
+          maxCandidates: 240,
+          searchesPerRun: 12,
+          edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' },
+          url: 'https://news.google.com/rss/search',
+          requestSpacingMs: 2000
+        },
+        {
+          id: 'rss',
+          kind: 'rss',
+          enabled: false,
+          maxCandidates: 240,
+          feeds: [
+            { domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/view_news/' },
+            { domain: 'ukrinform.ua', url: 'https://www.ukrinform.ua/rss/block-lastnews' }
+          ]
         }
       ],
-      blocked: []
+      blocked: [],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
     })
     expect(searchQueriesOf(loaded.criteria.include).length).toBeLessThanOrEqual(12)
   })

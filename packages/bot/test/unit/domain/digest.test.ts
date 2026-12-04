@@ -1,6 +1,7 @@
 import { composeDigest, withItems } from '../../../src/domain/digest'
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import type { Topic } from '../../../src/domain/topic'
+import { aFilledFixedItem } from '../../support/builders/fixed-item'
 import { aNewsItem } from '../../support/builders/news-item'
 
 const economy: Topic = { id: 'economy', name: 'Економіка, фінанси та світ', parts: [] }
@@ -122,5 +123,33 @@ describe('withItems', () => {
     expect(corrected.listed.map((item) => item.title)).toEqual(['Новина a', 'Виправлено'])
     expect(corrected.sections[0]?.items.map((item) => item.title)).toEqual(['Новина a', 'Виправлено'])
     expect(corrected.skipped).toEqual(digest.skipped)
+  })
+})
+
+describe('composeDigest with fixed items (task 8.6)', () => {
+  it('puts each filled item in its topic by position, outside the news limit, and shows a topic whose only item is fixed', () => {
+    const digest = composeDigest(
+      [aNewsItem({ id: 'e1', placement: { topicId: 'energy' }, importance: 3 })],
+      topics,
+      1,
+      [aFilledFixedItem({ id: 'second', position: 2 }), aFilledFixedItem({ id: 'first', position: 1 })]
+    )
+    expect(digest?.sections.map((section) => section.topic.id)).toEqual(['economy', 'energy'])
+    expect(ids(digest?.sections[0]?.fixed ?? [])).toEqual(['first', 'second'])
+    expect(digest?.sections[0]?.items).toEqual([])
+    expect(digest?.sections[1]?.fixed).toEqual([])
+    expect(ids(digest?.listed ?? [])).toEqual(['e1'])
+  })
+
+  it('makes no post of a run with fixed items and no news item', () => {
+    expect(composeDigest([], topics, 30, [aFilledFixedItem()])).toBeUndefined()
+  })
+
+  it('keeps the fixed items when the texts of the items are replaced', () => {
+    const digest = composeDigest([aNewsItem({ id: 'x1', placement: { topicId: 'economy' } })], topics, 30, [
+      aFilledFixedItem()
+    ])
+    const replaced = digest === undefined ? undefined : withItems(digest, [aNewsItem({ id: 'x1', title: 'Нове' })])
+    expect(replaced?.sections[0]?.fixed).toEqual([aFilledFixedItem()])
   })
 })

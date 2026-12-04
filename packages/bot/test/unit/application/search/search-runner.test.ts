@@ -2,6 +2,7 @@ import type { PostResult } from '../../../../src/application/post/publish-run-po
 import { SearchRunner } from '../../../../src/application/search/search-runner'
 import { RunTrigger } from '../../../../src/domain/run-trigger'
 import type { FinishedSearchRun } from '../../../../src/domain/search-run'
+import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aFailedRun, aSucceededRun, PostResultOf } from '../../../support/builders/run-result'
 
 class RecordingLog {
@@ -34,9 +35,18 @@ describe('the search runner', () => {
     const result = await runner.start(RunTrigger.Manual)
 
     expect(run).toHaveBeenCalledWith(RunTrigger.Manual)
-    expect(publish).toHaveBeenCalledWith('run-1')
+    expect(publish).toHaveBeenCalledWith('run-1', undefined)
     expect(result).toEqual({ run: aSucceededRun(5, 2), post: PostResultOf.published() })
     expect(log.lines).toEqual([{ level: 'info', message: 'a post was published' }])
+  })
+
+  it('gives the post the fixed items the run filled (task 8.6)', async () => {
+    const run = { ...aSucceededRun(5, 2), fixedItems: [aFilledFixedItem()] }
+    const { runner, publish } = runnerOf(() => Promise.resolve(run))
+
+    await runner.start(RunTrigger.Manual)
+
+    expect(publish).toHaveBeenCalledWith('run-1', [aFilledFixedItem()])
   })
 
   it('publishes nothing for a run that took no news', async () => {

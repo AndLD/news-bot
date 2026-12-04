@@ -2,6 +2,7 @@ import { mergeFoundNews, type SourceAnswer } from '../../domain/merge-found-news
 import type { NewsCandidate } from '../../domain/news-candidate'
 import {
   candidatesPerQuery,
+  searchBudgetOf,
   type SourceFailure,
   type SourceSettings,
   type SourceState,
@@ -94,7 +95,7 @@ export class SearchSources {
     }
   }
 
-  /** The sources of a run of `queries` queries: the enabled ones, read now. Throws `StoreFailed`. */
+  /** The sources of a run of `queries` searches (the queries of the criteria and those of the fixed items): the enabled ones, read now. Throws `StoreFailed`. */
   async forRun(queries: number): Promise<RunSources> {
     const stored = await this.deps.switches.read()
     const enabled = this.deps.sources.filter(({ settings }) => sourceStateOf(settings, stored.get(settings.id)).enabled)
@@ -130,11 +131,11 @@ export class RunSources {
     private readonly log: SearchSourcesLog
   ) {
     for (const source of enabled) {
-      const budget = source.settings.searchesPerRun
-      if (queries > budget) {
+      const budget = searchBudgetOf(source.settings)
+      if (budget !== undefined && queries > budget) {
         this.fail(
           source,
-          `the search criteria have ${String(queries)} queries, more than the ${String(budget)} searches it may make a run`
+          `the run needs ${String(queries)} searches (the queries of the criteria and the fixed items' own), more than the ${String(budget)} it may make a run`
         )
       } else {
         this.answering.push(source)
@@ -149,13 +150,22 @@ export class RunSources {
   }
 
   /**
-   * The candidates of `query` from every source still answering, merged: one for each link, with the sources that found it. Throws
-   * `SearchFailed` when no source is enabled or every one has failed.
+   * The candidates of `query` from every source still answering, merged: one for each link, with the sources that found it. `terms` are the
+   * words a source that cannot search matches instead (task 8.3); `sourceIds`, when not empty, limit the sources asked to those (a fixed
+   * item's search, task 8.7). Throws `SearchFailed` when no source is enabled or every one has failed, or when none of `sourceIds` answers.
    */
-  async search(query: string, window: TimeWindow): Promise<NewsCandidate[]> {
+  async search(
+    query: string,
+    window: TimeWindow,
+    terms: readonly string[] = [],
+    sourceIds: readonly string[] = []
+  ): Promise<NewsCandidate[]> {
     this.expectAnswering()
-    const asked = [...this.answering]
-    const answers = await Promise.allSettled(asked.map(({ searcher }) => searcher.search(query, window)))
+    const asked = this.answering.filter(({ settings }) => sourceIds.length === 0 || sourceIds.includes(settings.id))
+    if (asked.length === 0) {
+      throw new SearchFailed(`none of the sources ${sourceIds.join(', ')} is enabled and answering`)
+    }
+    const answers = await Promise.allSettled(asked.map(({ searcher }) => searcher.search(query, window, terms)))
     const answered: SourceAnswer[] = []
     answers.forEach((answer, index) => {
       const source = asked[index] as Source

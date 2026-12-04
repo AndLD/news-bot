@@ -24,8 +24,8 @@ is updated in the change that starts or finishes it.
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Run the first version and accept it | 25 | C1–C3 | ⬜ Not started |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
-| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 29 | C2–C3 | 🟡 In progress |
-|  | **Total of Phases 1–8** | **172** | | |
+| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 26 | C2–C3 | 🟡 In progress |
+|  | **Total of Phases 1–8** | **169** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -35,7 +35,7 @@ is updated in the change that starts or finishes it.
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.5` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.6` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---
@@ -85,5 +85,5 @@ Before the first version is used for real channels:
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
 - [Phase 6 — Run the first version and accept it (25 SP)](./phases/phase-6-deployment/README.md)
 - [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
-- [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (29 SP)](./phases/phase-8-news-sources/README.md)
+- [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (26 SP)](./phases/phase-8-news-sources/README.md)
 <!-- plan-contents:end -->

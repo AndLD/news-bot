@@ -90,11 +90,18 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
 - **Sources** (`sources.json`): `sources`, the sources of the search, each with an `id` (lower-case letters, digits and hyphens), its `kind`
-  (`tavily`), `enabled`, `maxCandidates` (the most candidates it gives a run, shared evenly by the queries) and the settings of its kind
-  (Tavily: `searchesPerRun`, its budget of searches a run, 12); and `blocked`, domains such as `example.com` that no source ever uses.
+  (`tavily`, `google-news-rss` or `rss`), `enabled`, `maxCandidates` (the most candidates it gives a run, shared evenly by the queries) and the
+  settings of its kind (Tavily: `searchesPerRun`, its budget of searches a run, 12, and the optional `domains` and `language`; Google News'
+  RSS feed: `searchesPerRun`, its `edition` `hl`, `gl` and `ceid`, `uk`, `UA` and `UA:uk` for the Ukrainian one, and the optional
+  `requestSpacingMs`, 2000, between two requests); and `blocked`, domains such as `example.com` that no source ever uses. The Google News
+  source is shipped switched off: `/source on google-news` switches it on. The outlets' feeds (`rss`) have no budget of searches: their
+  `feeds` list each outlet's `domain` and its feed's `url` (RSS 2.0 or Atom); shipped switched off, `/source on rss` switches them on.
   Every enabled source answers every query of a run, and each item keeps the ids of the sources that found it. `/sources` lists them;
   `/source off <id>` and `/source on <id>` switch one over the file without a restart (kept in the store), and `/source reset <id>` brings
   the file's value back. A source that fails is named in the answer to `/run` and in `/breakdown`, and the run goes on with the others.
+  The optional `outlets` set the outlets the runs find from the news they keep: `minKeptRuns` (3), in how many runs one must be kept,
+  `maxAdded` (30), the most added, and `findFeeds` (true), whether a new one's feed is looked for. Tavily prefers the owner's `domains` and
+  the active outlets, and the `rss` source reads their feeds; `/outlets` lists them and `/outlet off <domain>` switches one off.
 
 ## Working on this repository
 

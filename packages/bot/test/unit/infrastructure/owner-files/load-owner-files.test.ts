@@ -1,4 +1,5 @@
 import { MediaKind } from '../../../../src/domain/media-kind'
+import { SourceKind } from '../../../../src/domain/news-source'
 import { TextStyle } from '../../../../src/domain/text-style'
 import { loadOwnerFiles, type ReadText } from '../../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../../src/infrastructure/owner-files/owner-file-error'
@@ -80,7 +81,8 @@ describe('loadOwnerFiles', () => {
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
     expect(loaded.sources).toEqual({
       sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [] }],
-      blocked: ['example.org']
+      blocked: ['example.org'],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
     })
   })
 
@@ -97,18 +99,87 @@ describe('loadOwnerFiles', () => {
         }
       })
     )
-    expect(loaded.sources.sources.map(({ domains, language }) => ({ domains, language }))).toEqual([
+    expect(
+      loaded.sources.sources.map((source) =>
+        source.kind === SourceKind.Tavily ? { domains: source.domains, language: source.language } : {}
+      )
+    ).toEqual([
       { domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
       { domains: [], language: { code: 'uk', strict: false } }
     ])
   })
 
+  it("loads Google News' RSS feed with its edition, at Google's address unless the file names another (task 8.2)", () => {
+    const googleNews = {
+      id: 'google-news',
+      kind: 'google-news-rss',
+      enabled: false,
+      maxCandidates: 240,
+      searchesPerRun: 12,
+      edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' }
+    }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': { sources: [googleNews, { ...googleNews, id: 'stub', url: 'http://127.0.0.1:4100/rss' }] }
+      })
+    )
+    expect(loaded.sources.sources).toEqual([
+      { ...googleNews, url: 'https://news.google.com/rss/search', requestSpacingMs: 2000 },
+      { ...googleNews, id: 'stub', url: 'http://127.0.0.1:4100/rss', requestSpacingMs: 2000 }
+    ])
+  })
+
+  it("loads the outlets' feeds with each outlet's domain and feed, and none when the file lists none (task 8.3)", () => {
+    const rss = { id: 'rss', kind: 'rss', enabled: true, maxCandidates: 240 }
+    const feeds = [
+      { domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/view_news/' },
+      { domain: 'media.example.ua', url: 'http://127.0.0.1:4100/atom.xml' }
+    ]
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': {
+          sources: [
+            { ...rss, feeds },
+            { ...rss, id: 'none' }
+          ]
+        }
+      })
+    )
+    expect(loaded.sources.sources).toEqual([
+      { ...rss, feeds },
+      { ...rss, id: 'none', feeds: [] }
+    ])
+  })
+
   it('lets the blocked domains of the sources be left out', () => {
     const loaded = loadOwnerFiles(files, reader({ 'sources.json': { sources: [] } }))
-    expect(loaded.sources).toEqual({ sources: [], blocked: [] })
+    expect(loaded.sources).toEqual({
+      sources: [],
+      blocked: [],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
+    })
+  })
+
+  it('loads the settings of the outlets the runs find, each defaulting when left out (task 8.5)', () => {
+    const loaded = loadOwnerFiles(
+      files,
+      reader({ 'sources.json': { sources: [], outlets: { minKeptRuns: 2, findFeeds: false } } })
+    )
+    expect(loaded.sources.outlets).toEqual({ minKeptRuns: 2, maxAdded: 30, findFeeds: false })
   })
 
   const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+  const googleNews = {
+    id: 'google-news',
+    kind: 'google-news-rss',
+    enabled: true,
+    maxCandidates: 240,
+    searchesPerRun: 12,
+    edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' }
+  }
+  const rss = { id: 'rss', kind: 'rss', enabled: true, maxCandidates: 240 }
   it.each([
     ['an unknown kind', { sources: [{ ...tavily, kind: 'bing' }] }, 'sources.0.kind', ''],
     ['a repeated id', { sources: [tavily, { ...tavily, enabled: false }] }, 'sources.1.id', 'repeats the id "tavily"'],
@@ -141,7 +212,64 @@ describe('loadOwnerFiles', () => {
       'sources.0.language.code',
       'two lower-case letters'
     ],
-    ['a language with no code', { sources: [{ ...tavily, language: { strict: true } }] }, 'sources.0.language.code', '']
+    [
+      'a language with no code',
+      { sources: [{ ...tavily, language: { strict: true } }] },
+      'sources.0.language.code',
+      ''
+    ],
+    [
+      'an edition of Google News with a country in lower case',
+      { sources: [{ ...googleNews, edition: { hl: 'uk', gl: 'ua', ceid: 'UA:uk' } }] },
+      'sources.0.edition.gl',
+      'two capital letters'
+    ],
+    ['Google News with no edition', { sources: [{ ...googleNews, edition: undefined }] }, 'sources.0.edition', ''],
+    [
+      'Google News at an address that is not a web one',
+      { sources: [{ ...googleNews, url: 'ftp://news.google.com/rss' }] },
+      'sources.0.url',
+      ''
+    ],
+    [
+      'a spacing below 0',
+      { sources: [{ ...googleNews, requestSpacingMs: -1 }] },
+      'sources.0.requestSpacingMs',
+      'not be below 0'
+    ],
+    ['Tavily settings on Google News', { sources: [{ ...googleNews, domains: [] }] }, 'sources.0', 'domains'],
+    ['no run to keep an outlet in', { sources: [], outlets: { minKeptRuns: 0 } }, 'outlets.minKeptRuns', 'more than 0'],
+    ['a cap of outlets below 0', { sources: [], outlets: { maxAdded: -1 } }, 'outlets.maxAdded', 'not be below 0'],
+    ['a misspelt setting of the outlets', { sources: [], outlets: { minRuns: 3 } }, 'outlets', 'minRuns'],
+    ['a budget of searches on the feeds', { sources: [{ ...rss, searchesPerRun: 12 }] }, 'sources.0', 'searchesPerRun'],
+    [
+      'a feed named by its address',
+      { sources: [{ ...rss, feeds: [{ domain: 'https://pravda.com.ua', url: 'https://pravda.com.ua/rss' }] }] },
+      'sources.0.feeds.0.domain',
+      'domain'
+    ],
+    [
+      'a feed at an address that is not a web one',
+      { sources: [{ ...rss, feeds: [{ domain: 'pravda.com.ua', url: 'ftp://pravda.com.ua/rss' }] }] },
+      'sources.0.feeds.0.url',
+      ''
+    ],
+    [
+      'an outlet with two feeds',
+      {
+        sources: [
+          {
+            ...rss,
+            feeds: [
+              { domain: 'pravda.com.ua', url: 'https://pravda.com.ua/rss' },
+              { domain: 'pravda.com.ua', url: 'https://pravda.com.ua/atom' }
+            ]
+          }
+        ]
+      },
+      'sources.0.feeds.1',
+      'repeats the domain "pravda.com.ua"'
+    ]
   ])('names the field of %s in the sources', (_case, content, field, problem) => {
     const error = failure({ 'sources.json': content })
     expect(error).toMatchObject({ file: 'sources.json', field })
@@ -349,5 +477,188 @@ describe('loadOwnerFiles', () => {
 
   it('names the file alone when its content is not an object', () => {
     expect(failure({ 'template.json': [] })).toMatchObject({ file: 'template.json', field: '' })
+  })
+})
+
+describe('loadOwnerFiles with the fixed items of a topic (task 8.6)', () => {
+  const nbu = {
+    kind: 'api',
+    id: 'nbu-rates',
+    text: 'НБУ: долар — {USD} грн',
+    subject: ['курс долара'],
+    link: 'https://bank.gov.ua/ua/markets/exchangerates?date={date:dd.MM.yyyy}',
+    label: 'НБУ',
+    requests: [{ url: 'https://bank.gov.ua/exchange?valcode=USD&date={date:yyyyMMdd}&json' }],
+    fields: [{ name: 'USD', path: '$[0].rate', type: 'number' }]
+  }
+  const topicsWith = (...items: unknown[]): Record<string, unknown> => ({
+    'topics.json': {
+      topics: [
+        { id: 'economy', name: 'Економіка', fixedItems: items },
+        { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста та влада' }] }
+      ]
+    }
+  })
+
+  it('loads an item apart from its topic, with its topic’s id and its defaults', () => {
+    const loaded = loadOwnerFiles(files, reader(topicsWith(nbu)))
+
+    expect(loaded.topics[0]).toEqual({ id: 'economy', name: 'Економіка', parts: [] })
+    expect(loaded.fixedItems).toEqual([
+      {
+        ...nbu,
+        topicId: 'economy',
+        position: 1,
+        timeoutMs: 10_000,
+        retries: 2,
+        requests: [{ ...nbu.requests[0], id: 'main', method: 'GET', query: {} }],
+        fields: [{ ...nbu.fields[0], request: 'main', decimalComma: false }]
+      }
+    ])
+  })
+
+  it('loads none when no topic has any, and a text and a date field with their defaults', () => {
+    expect(loadOwnerFiles(files, reader()).fixedItems).toEqual([])
+    const item = {
+      ...nbu,
+      text: '{note} {day}',
+      fields: [
+        { name: 'note', path: '$.note', type: 'text', maxLength: 20, highlight: 'date' },
+        { name: 'day', path: '$.day', type: 'date' }
+      ]
+    }
+    expect(loadOwnerFiles(files, reader(topicsWith(item))).fixedItems[0]?.fields).toEqual([
+      { name: 'note', path: '$.note', type: 'text', maxLength: 20, highlight: 'date', request: 'main' },
+      { name: 'day', path: '$.day', type: 'date', format: 'dd.MM.yyyy', request: 'main' }
+    ])
+  })
+
+  const two = [
+    { id: 'usd', url: 'https://bank.gov.ua/exchange?valcode=USD' },
+    { id: 'eur', url: 'https://bank.gov.ua/exchange?valcode=EUR' }
+  ]
+  it.each([
+    ['an address that is not HTTPS', { requests: [{ url: 'http://bank.gov.ua/x' }] }, 'requests.0.url', 'HTTPS'],
+    ['a link that is not HTTPS', { link: 'ftp://bank.gov.ua/' }, 'link', 'HTTPS'],
+    ['a variable that is not a date', { link: 'https://bank.gov.ua/{today}' }, 'link', 'has {today}'],
+    [
+      'a date with no token',
+      { requests: [{ url: 'https://bank.gov.ua/?d={date:hh}' }] },
+      'requests.0.url',
+      '{date:hh}'
+    ],
+    [
+      'a query with a bad variable',
+      { requests: [{ url: 'https://a.ua/', query: { d: '{x}' } }] },
+      'requests.0.query.d',
+      '{x}'
+    ],
+    ['a path outside the subset', { fields: [{ ...nbu.fields[0], path: '$..rate' }] }, 'fields.0.path', 'JSON path'],
+    ['a field the text lacks', { fields: [{ ...nbu.fields[0], name: 'EUR' }] }, 'fields.0.name', 'is not {EUR}'],
+    ['a field the item lacks', { text: '{USD} {EUR}' }, 'text', 'has {EUR}'],
+    ['a field twice', { text: '{USD}', fields: [nbu.fields[0], nbu.fields[0]] }, 'fields.1.name', 'repeats'],
+    [
+      'a request twice',
+      { requests: [two[0], two[0]], fields: [{ ...nbu.fields[0], request: 'usd' }] },
+      'requests.1.id',
+      'repeats'
+    ],
+    ['no request named among several', { requests: two }, 'fields.0.request', 'several'],
+    ['an unknown request', { fields: [{ ...nbu.fields[0], request: 'eur' }] }, 'fields.0.request', 'not a request'],
+    ['a range upside down', { fields: [{ ...nbu.fields[0], min: 10, max: 1 }] }, 'fields.0.min', 'above max'],
+    ['decimals of a text', { fields: [{ ...nbu.fields[0], type: 'text', decimals: 2 }] }, 'fields.0', 'decimals'],
+    ['an unknown type', { fields: [{ ...nbu.fields[0], type: 'money' }] }, 'fields.0.type', ''],
+    [
+      'a date format of no token',
+      { fields: [{ ...nbu.fields[0], type: 'date', format: 'hh' }] },
+      'fields.0.format',
+      'yyyy'
+    ],
+    ['an unknown highlight', { fields: [{ ...nbu.fields[0], highlight: 'bold' }] }, 'fields.0.highlight', ''],
+    ['no subject', { subject: [] }, 'subject', 'at least one'],
+    ['a position of 0', { position: 0 }, 'position', '1 or more'],
+    ['a timeout too long', { timeoutMs: 120_000 }, 'timeoutMs', 'at most 60000'],
+    ['too many retries', { retries: 9 }, 'retries', 'at most 5'],
+    ['a misspelt field', { labell: 'НБУ' }, '', 'labell']
+  ])('names the field of %s', (_case, change, field, problem) => {
+    const error = failure(topicsWith({ ...nbu, ...change }))
+    expect(error.field).toBe(['topics', '0', 'fixedItems', '0', field].filter((part) => part !== '').join('.'))
+    expect(error.message).toContain(problem)
+  })
+
+  it('refuses an item on a topic shown in parts, and an id that two items share', () => {
+    const inParts = failure({
+      'topics.json': {
+        topics: [
+          { id: 'economy', name: 'Економіка' },
+          { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста' }], fixedItems: [nbu] }
+        ]
+      }
+    })
+    expect(inParts).toMatchObject({
+      field: 'topics.1.fixedItems',
+      message: expect.stringContaining('in parts') as string
+    })
+
+    const repeated = failure({
+      'topics.json': {
+        topics: [
+          { id: 'economy', name: 'Економіка', fixedItems: [nbu] },
+          { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста' }] },
+          { id: 'energy', name: 'Енергетика', fixedItems: [nbu] }
+        ]
+      }
+    })
+    expect(repeated).toMatchObject({ field: 'topics.2.fixedItems.0.id' })
+  })
+})
+
+describe('loadOwnerFiles with a fixed item filled from a search (task 8.7)', () => {
+  const fuel = {
+    kind: 'search',
+    id: 'fuel-prices',
+    text: 'Пальне: А-95 — {A95} грн',
+    subject: ['ціни на пальне'],
+    query: 'ціни на бензин сьогодні',
+    description: 'the average price of fuel in Ukraine today',
+    fields: [{ name: 'A95', type: 'number', description: 'the price of a litre of A-95 in hryvnias' }]
+  }
+  const topicsWith = (...items: unknown[]): Record<string, unknown> => ({
+    'topics.json': {
+      topics: [
+        { id: 'economy', name: 'Економіка', fixedItems: items },
+        { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста та влада' }] }
+      ]
+    }
+  })
+
+  it('loads an item with its topic’s id and its defaults: every source, the last 24 hours', () => {
+    expect(loadOwnerFiles(files, reader(topicsWith(fuel))).fixedItems).toEqual([
+      {
+        ...fuel,
+        topicId: 'economy',
+        position: 1,
+        sources: [],
+        lookBackHours: 24,
+        fields: [{ ...fuel.fields[0], decimalComma: false }]
+      }
+    ])
+    expect(loadOwnerFiles(files, reader(topicsWith({ ...fuel, sources: ['tavily'] }))).fixedItems[0]).toMatchObject({
+      sources: ['tavily']
+    })
+  })
+
+  it.each([
+    ['a source the sources file lacks', { sources: ['tavily', 'bing'] }, 'sources.1', '"bing"'],
+    ['a field with no description', { fields: [{ name: 'A95', type: 'number' }] }, 'fields.0.description', ''],
+    ['a field the item lacks', { text: '{A95} {DT}' }, 'text', 'has {DT}'],
+    ['a look-back too long', { lookBackHours: 200 }, 'lookBackHours', 'at most 168'],
+    ['a query too long', { query: 'ціна '.repeat(100) }, 'query', 'at most'],
+    ['a request of an API', { requests: [{ url: 'https://a.ua/' }] }, '', 'requests'],
+    ['an unknown kind', { kind: 'feed' }, 'kind', '']
+  ])('names the field of %s', (_case, change, field, problem) => {
+    const error = failure(topicsWith({ ...fuel, ...change }))
+    expect(error.field).toBe(['topics', '0', 'fixedItems', '0', field].filter((part) => part !== '').join('.'))
+    expect(error.message).toContain(problem)
   })
 })

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 
 import { StubServer, type RecordedRequest, type StubReply } from './stub-server'
 
@@ -9,6 +9,20 @@ export const FIXTURES = join(__dirname, '..', '..', 'fixtures')
 /** Reads a committed fixture, by its path under the fixtures folder. */
 export function readFixture(path: string): unknown {
   return JSON.parse(readFileSync(join(FIXTURES, path), 'utf8')) as unknown
+}
+
+/** The content types of the fixtures that are text rather than JSON, by their extension. */
+const TEXT_FIXTURES: Readonly<Record<string, string>> = {
+  '.xml': 'application/xml; charset=utf-8',
+  '.html': 'text/html; charset=utf-8'
+}
+
+/** The reply of a committed fixture: a feed or a page as text with its content type, any other fixture as JSON. */
+export function fixtureReply(path: string): StubReply {
+  const contentType = TEXT_FIXTURES[extname(path)]
+  return contentType === undefined
+    ? { status: 200, body: readFixture(path) }
+    : { status: 200, body: readFileSync(join(FIXTURES, path), 'utf8'), contentType }
 }
 
 /** A route of a replaying stub: the requests it takes and the fixture it answers when no reply is queued. */
@@ -32,7 +46,7 @@ export class ReplayStub<Route extends string> extends StubServer {
 
   /** Queues the answer of the next request of `route`: a fixture by its path, or a body with a status (a failure of the service). */
   queueReply(route: Route, reply: { readonly fixture: string } | StubReply): void {
-    const next = 'fixture' in reply ? { status: 200, body: readFixture(reply.fixture) } : reply
+    const next = 'fixture' in reply ? fixtureReply(reply.fixture) : reply
     this.queued.set(route, [...(this.queued.get(route) ?? []), next])
   }
 
@@ -46,7 +60,7 @@ export class ReplayStub<Route extends string> extends StubServer {
     if (route === undefined) {
       return { status: 404, body: { error: `No route of the stub takes ${request.method} ${request.path}` } }
     }
-    return this.queued.get(route)?.shift() ?? { status: 200, body: readFixture(this.routes[route].fixture) }
+    return this.queued.get(route)?.shift() ?? fixtureReply(this.routes[route].fixture)
   }
 
   private routeOf(request: RecordedRequest): Route | undefined {
@@ -64,6 +78,29 @@ export type TavilyRoute = (typeof TavilyRoute)[keyof typeof TavilyRoute]
 export function createTavilyStub(): ReplayStub<TavilyRoute> {
   return new ReplayStub<TavilyRoute>({
     [TavilyRoute.Search]: { method: 'POST', path: /^\/search$/, fixture: 'tavily/search.json' }
+  })
+}
+
+/** The route of Google News' RSS feed that its source calls (task 8.2). */
+export const GoogleNewsRoute = { Search: 'search' } as const
+export type GoogleNewsRoute = (typeof GoogleNewsRoute)[keyof typeof GoogleNewsRoute]
+
+/** A stub of Google News' RSS feed: `GET /rss/search` replays `google-news/feed.xml`. */
+export function createGoogleNewsStub(): ReplayStub<GoogleNewsRoute> {
+  return new ReplayStub<GoogleNewsRoute>({
+    [GoogleNewsRoute.Search]: { method: 'GET', path: /^\/rss\/search$/, fixture: 'google-news/feed.xml' }
+  })
+}
+
+/** The routes of two outlets' own feeds that the source of the outlets' feeds reads (task 8.3): an RSS 2.0 feed and an Atom one. */
+export const OutletFeedRoute = { Rss: 'rss', Atom: 'atom' } as const
+export type OutletFeedRoute = (typeof OutletFeedRoute)[keyof typeof OutletFeedRoute]
+
+/** A stub of two outlets' feeds: `GET /rss/` replays `rss/outlet-feed.xml`, `GET /atom.xml` replays `rss/outlet-feed-atom.xml`. */
+export function createOutletFeedStub(): ReplayStub<OutletFeedRoute> {
+  return new ReplayStub<OutletFeedRoute>({
+    [OutletFeedRoute.Rss]: { method: 'GET', path: /^\/rss\/$/, fixture: 'rss/outlet-feed.xml' },
+    [OutletFeedRoute.Atom]: { method: 'GET', path: /^\/atom\.xml$/, fixture: 'rss/outlet-feed-atom.xml' }
   })
 }
 

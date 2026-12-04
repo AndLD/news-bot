@@ -11,7 +11,39 @@
         "code": "uk",
         "strict": true
       }
+    },
+    {
+      "id": "google-news",
+      "kind": "google-news-rss",
+      "enabled": false,
+      "maxCandidates": 240,
+      "searchesPerRun": 12,
+      "edition": {
+        "hl": "uk",
+        "gl": "UA",
+        "ceid": "UA:uk"
+      }
+    },
+    {
+      "id": "rss",
+      "kind": "rss",
+      "enabled": false,
+      "maxCandidates": 240,
+      "feeds": [
+        {
+          "domain": "pravda.com.ua",
+          "url": "https://www.pravda.com.ua/rss/view_news/"
+        },
+        {
+          "domain": "ukrinform.ua",
+          "url": "https://www.ukrinform.ua/rss/block-lastnews"
+        }
+      ]
     }
   ],
-  "blocked": []
+  "blocked": [],
+  "outlets": {
+    "minKeptRuns": 3,
+    "maxAdded": 30
+  }
 }

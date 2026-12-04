@@ -13,23 +13,32 @@ import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
 import { WritePost } from './application/writing/write-post'
+import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
+import { ActiveOutlets } from './application/outlets/active-outlets'
+import { FindOutlets } from './application/outlets/find-outlets'
+import { OutletSwitch } from './application/outlets/outlet-switch'
 import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
-import type { SourceSettings } from './domain/news-source'
+import { SourceKind, type SourceSettings } from './domain/news-source'
 import { RunTrigger } from './domain/run-trigger'
 import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
+import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
+import { HomepageFeedFinder } from './infrastructure/rss/homepage-feed-finder'
+import { RssFeedsSearcher } from './infrastructure/rss/rss-feeds-searcher'
+import { HttpJsonApi } from './infrastructure/http/http-json-api'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
 import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
+import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
@@ -44,6 +53,7 @@ import { TelegramAdminChatMembership } from './infrastructure/telegram/telegram-
 import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-message-deleter'
 import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
+import { AdminChatOutletsNotice } from './interfaces/admin-bot/admin-chat-outlets-notice'
 import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
 import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
@@ -86,10 +96,12 @@ export async function startApplication(
   const statistics = new MongoStatisticsReader(db)
   const scheduleState = new MongoScheduleStateRepository(db)
   const candidates = new MongoCandidateRepository(db)
+  const outletStore = new MongoOutletRepository(db)
   try {
     await Promise.all([
       items.ensureIndexes(),
       candidates.ensureIndexes(),
+      outletStore.ensureIndexes(),
       runs.ensureIndexes(),
       posts.ensureIndexes(),
       statistics.ensureIndexes(),
@@ -106,8 +118,10 @@ export async function startApplication(
     model: config.gemini.model
   })
   const clock = new SystemClock()
+  const { blocked, outlets: outletSettings } = ownerFiles.sources
+  const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
   const sources = new SearchSources({
-    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config)),
+    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config, logger, activeOutlets)),
     blocked: ownerFiles.sources.blocked,
     switches: new MongoSourceSwitchRepository(db),
     log: logger
@@ -123,12 +137,27 @@ export async function startApplication(
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours,
+    fixedItems: new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger }),
     recordCandidates: new RecordCandidates({
       store: candidates,
       clock,
       log: logger,
       recording: config.candidates.recording,
       cleanupDays: config.candidates.cleanupEnabled ? config.candidates.cleanupDays : undefined
+    }),
+    findOutlets: new FindOutlets({
+      candidates,
+      outlets: outletStore,
+      feeds: new HomepageFeedFinder(),
+      notice: new AdminChatOutletsNotice({
+        token: config.telegram.adminToken,
+        apiUrl: config.telegram.apiUrl,
+        chatId: config.telegram.adminChatId
+      }),
+      clock,
+      log: logger,
+      settings: outletSettings,
+      blocked
     })
   })
   const publishRunPost = new PublishRunPost({
@@ -203,6 +232,7 @@ export async function startApplication(
     runner,
     breakdowns: new RunBreakdowns({ runs, candidates }),
     sources,
+    outlets: new OutletSwitch(outletStore),
     log: logger
   })
   let stopped: Promise<void> | undefined
@@ -245,17 +275,42 @@ export async function startApplication(
   }
 }
 
-/** A source of the sources file with the search of its kind; Tavily is the one kind until tasks 8.2 and 8.3 add theirs. */
-function sourceOf(settings: SourceSettings, config: Config): Source {
-  const { domains, language } = settings
-  return {
-    settings,
-    searcher: new TavilyNewsSearcher({
-      apiKey: config.tavily.apiKey,
-      apiUrl: config.tavily.apiUrl,
-      domains,
-      ...(language !== undefined && { language })
-    })
+/** A source of the sources file with the search of its kind. */
+function sourceOf(settings: SourceSettings, config: Config, logger: Logger, outlets: ActiveOutlets): Source {
+  switch (settings.kind) {
+    case SourceKind.Tavily: {
+      const { domains, language } = settings
+      return {
+        settings,
+        searcher: new TavilyNewsSearcher({
+          apiKey: config.tavily.apiKey,
+          apiUrl: config.tavily.apiUrl,
+          domains,
+          outlets,
+          ...(language !== undefined && { language })
+        })
+      }
+    }
+    case SourceKind.Rss:
+      return {
+        settings,
+        searcher: new RssFeedsSearcher({
+          feeds: settings.feeds,
+          outlets,
+          onFeedFailed: (feed, reason, error) => {
+            logger.warn({ source: settings.id, feed: feed.domain, err: error, reason }, 'an outlet feed failed')
+          }
+        })
+      }
+    case SourceKind.GoogleNewsRss:
+      return {
+        settings,
+        searcher: new GoogleNewsSearcher({
+          url: settings.url,
+          edition: settings.edition,
+          requestSpacingMs: settings.requestSpacingMs
+        })
+      }
   }
 }
 

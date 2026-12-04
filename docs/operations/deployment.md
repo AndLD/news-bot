@@ -3,7 +3,7 @@
 # Deploying to the Oracle Cloud Always Free VM
 
 How to run news-bot on one free virtual machine, against the hosted MongoDB, so that it survives a restart of the VM and is updated by one command. The process only
-makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
+makes outgoing connections (Telegram, Tavily, Gemini, MongoDB, and the public APIs of the fixed items of the topics file, the NBU's `bank.gov.ua` first); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
 first: you need the tokens, the channel names, the admin chat id and the API keys.
 
 **Status:** `0.1.0` runs on the VM from `develop` until its merge into `main`, which is the first deployment of the workflow Deploy (section 7); this guide is [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, part of release `0.1.0`.
@@ -70,6 +70,17 @@ git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repo
 cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone; an update replaces only the unedited ones (section 7)
 mkdir -p ~/.config/news-bot && echo podman > ~/.config/news-bot/runtime   # update.sh reads the runtime here (docker for the alternative)
 ```
+
+The topics file holds the **fixed items** of the topics (`fixedItems`, [publishing: fixed items](../product/publishing.md#fixed-items)): the
+NBU's rates of the dollar and the euro start the economy topic, filled from the NBU's free API with no key, two requests a run. A copy of
+`topics.json` that the owner edited before `0.1.0-dev.6` does not get them from an update: copy the economy topic's `fixedItems` from the
+clone into it, and restart. A fixed item whose API fails is left out of the post, and the log says why (`a fixed item was left out`).
+
+A fixed item filled from a **search** (`"kind": "search"`) costs more than one of an API: each run it makes one search of each source it
+names and one more request to Gemini, on top of the run's requests of the selection, the grouping by event, the writing and the language
+check; count them against Gemini's free tier and Tavily's monthly credits before adding one. Its search also counts against each source's
+`searchesPerRun` in `sources.json`: the shipped criteria use all 12 of Tavily's, so raise it by one for each search item (or drop a query),
+or the run refuses the source (`the run needs 13 searches …`).
 
 ## 4. The hosted MongoDB
 

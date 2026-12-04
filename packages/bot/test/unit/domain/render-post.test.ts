@@ -5,6 +5,7 @@ import type { PostTemplate } from '../../../src/domain/post-template'
 import { HighlightKind } from '../../../src/domain/post-writing'
 import { escapeHtml, PostBlockKind, renderPost } from '../../../src/domain/render-post'
 import type { Topic } from '../../../src/domain/topic'
+import { aFilledFixedItem } from '../../support/builders/fixed-item'
 import { aNewsItem } from '../../support/builders/news-item'
 
 const topics: Topic[] = [
@@ -252,6 +253,62 @@ describe('renderPost with what the model writes (task 6.11)', () => {
     expect(post.blocks[1]).toMatchObject({
       lines: ['▪️ ДОЛАР — 45,21 ГРН <u>ДО 31 ГРУДНЯ</u> · <a href="https://bank.gov.ua/r">НБУ</a>']
     })
+  })
+})
+
+describe('renderPost with fixed items (task 8.6)', () => {
+  const quoteOf = (digest: Digest, model: PostTemplate = template): string[] => {
+    const block = renderPost(digest, model, at).blocks.find((entry) => entry.kind === PostBlockKind.Quote)
+    return block?.kind === PostBlockKind.Quote ? [...block.lines] : []
+  }
+  const digestWith = (...fixed: ReturnType<typeof aFilledFixedItem>[]): Digest => {
+    const digest = composeDigest(
+      [
+        aNewsItem({ id: 'a', title: 'Перша', source: 'А', link: 'https://a.ua/1', importance: 3 }),
+        aNewsItem({ id: 'b', title: 'Друга', source: 'Б', link: 'https://b.ua/2', importance: 2 })
+      ],
+      topics,
+      30,
+      fixed
+    )
+    if (digest === undefined) {
+      throw new Error('the fixture makes a digest')
+    }
+    return digest
+  }
+  const NBU_LINE =
+    '💵 НБУ: долар — <code>45,21</code> грн, євро — <code>49,11</code> грн · <a href="https://bank.gov.ua/ua/markets/exchangerates?date=04.12.2026&amp;period=daily">НБУ</a>'
+
+  it('shows the item by the item line, first by default: its emoji, its values highlighted, its label linked', () => {
+    expect(quoteOf(digestWith(aFilledFixedItem()))).toEqual([
+      NBU_LINE,
+      '',
+      '▪️ Перша · <a href="https://a.ua/1">А</a>',
+      '',
+      '▪️ Друга · <a href="https://b.ua/2">Б</a>'
+    ])
+  })
+
+  it('puts an item at its position, and after the last item when the topic has fewer', () => {
+    const lines = quoteOf(
+      digestWith(
+        aFilledFixedItem({ id: 'mid', position: 2, label: 'М' }),
+        aFilledFixedItem({ id: 'end', position: 9, label: 'К' })
+      )
+    ).filter((line) => line !== '')
+    expect(lines.map((line) => /">(.)<\/a>$/.exec(line)?.[1])).toEqual(['А', 'М', 'Б', 'К'])
+  })
+
+  it('takes the template’s emoji for an item with none, escapes its text, and writes it in capitals as the line does', () => {
+    const item = aFilledFixedItem({
+      emoji: undefined,
+      text: [{ text: 'a < b ' }, { text: '1', kind: HighlightKind.Date }]
+    })
+    const capitals: PostTemplate = {
+      ...template,
+      item: { ...template.item, text: '{emoji} {title} {summary}', upperCase: true }
+    }
+    expect(quoteOf(digestWith(item), capitals)[0]).toBe('▪️ A &lt; B <u>1</u>')
   })
 })
 

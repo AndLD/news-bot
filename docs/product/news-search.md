@@ -17,10 +17,34 @@ How news-bot finds the news it publishes.
   file's value until the administrator resets it ([administration](./administration.md#what-an-administrator-can-do)).
 - A source gives a run at most a configurable number of candidates, shared evenly by the queries, so that the selection stays within the free
   tier of the AI service. The file also lists **blocked domains**: no source ever uses news from one of them or from its subdomains.
-- **Tavily's outlets and language are optional.** With a list of outlets, Tavily searches only those; an empty list searches every outlet.
+- **Tavily's outlets and language are optional.** With a list of outlets, Tavily prefers them and still searches the others;
+  an empty list, with no active outlet, sends none.
   With a language (`uk`), Tavily prefers results in it, and when the language is strict it returns only results in it; with none, it is
   asked for no language. The file shipped asks for Ukrainian, strict, and lists no outlet. A result whose link is the page of a section, a
   tag or an archive rather than an article is dropped.
+- **Google News' RSS feed** of the Ukrainian edition is a source too (`google-news-rss`, shipped switched off; an administrator switches it on
+  with `/source on google-news`). Each query is one request of the feed for the run's days in the file's edition (`hl`, `gl`, `ceid`), at
+  least two seconds apart and never repeated. An item is its title without the outlet's name Google adds, Google's link, the outlet's domain
+  and its time; it has no text, so the selection judges the title and the outlet. The post links it as any item: the outlet's domain is the
+  link's text, and Google's link its address. The same article keeps the same Google link, so the same-link check holds for it. A failure of
+  the feed, or an answer that is not a feed, is the source's failure. The feed is unofficial: its terms allow personal, non-commercial use,
+  a risk the owner accepts ([record 0001](../development-plan/cross-cutting/decisions/0001-search-selection-and-budget.md)).
+- **The outlets' own feeds** (RSS 2.0 or Atom) are a source too (`rss`, shipped switched off with the feeds of two Ukrainian outlets, which
+  the owner edits as `feeds`, each an outlet's `domain` and its feed's `url`; `/source on rss`). A feed has no search: a run reads each feed
+  once and gives each query the items published in its window whose title or summary has one of the query's terms: the words of its topic,
+  and the words of the query whose root no other topic's queries have (the country every query names picks nothing). The case and the
+  inflection of a word do not matter. An item is its title, the article's own link and host, its summary without markup, cut to 500
+  characters, and its time; its `foundBy` is `rss:<domain>`, so `/breakdown` shows each feed. A feed that fails is logged and left out of the
+  run; the source fails only when every feed does.
+- **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
+  sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
+  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains. It comes from the records of the
+  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. Its host is taken without `www.`. For a new outlet its feed is
+  looked for once (unless `outlets.findFeeds` is false): the homepage's `<link rel="alternate">` of RSS or Atom, else `/rss`, else `/feed`;
+  one that answers with a feed makes the outlet a feed of the `rss` source, beside the owner's. Tavily's `include_domains` are the owner's
+  domains and the active outlets, with `include_domains_mode: prefer`, so the search still finds outlets not listed yet; with none, it sends
+  no domains. The administrators are told in the admin chat of the outlets a run added; an outlet switched off from the admin bot is used by
+  no source and never added again. A failure here is logged and never fails the run.
 - A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
   breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.

@@ -128,7 +128,7 @@ describe('the statistics in the admin bot', () => {
 
     const [runs] = await ask(ADMINISTRATOR, '/runs')
     expect(runs).toContain(
-      '1. 03.12, 07:00 — успішно\nВікно: 02.12, 07:00 – 03.12, 07:00\nЗнайдено: 10, взято: 4\nДопис: PST111'
+      '1. 03.12, 07:00 — успішно\nКод: r1\nВікно: 02.12, 07:00 – 03.12, 07:00\nЗнайдено: 10, взято: 4\nДопис: PST111'
     )
     expect(runs).toContain('2. 02.12, 07:00 — помилка')
     expect(runs).toContain('Помилка: Tavily is down')

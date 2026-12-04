@@ -6,10 +6,12 @@ import { DeleteOutcome } from '../../application/post/delete-post'
 import type { ScheduleSwitch } from '../../application/schedule/schedule-switch'
 import { SwitchOutcome } from '../../application/schedule/schedule-switch'
 import type { ScheduleTimes } from '../../application/schedule/schedule-times'
+import type { RunBreakdowns } from '../../application/search/run-breakdowns'
 import type { SearchRunner } from '../../application/search/search-runner'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
 import { RunTrigger } from '../../domain/run-trigger'
 import { AdminBotText } from './admin-bot-texts'
+import { formatBreakdown } from './format-breakdown'
 import { formatRunResult } from './format-run-result'
 import { formatSchedule, formatTimesChange, formatTimesReset } from './format-schedule'
 import { formatChannels, formatCounts, formatPosts, formatRuns } from './format-statistics'
@@ -32,6 +34,7 @@ export interface AdminBotOptions {
   readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume' | 'isPaused'>
   readonly scheduleTimes: Pick<ScheduleTimes, 'current' | 'set' | 'reset'>
   readonly runner: Pick<SearchRunner, 'start'>
+  readonly breakdowns: Pick<RunBreakdowns, 'of'>
   readonly log: AdminBotLog
 }
 
@@ -39,11 +42,12 @@ export interface AdminBotOptions {
  * The admin bot (tasks 5.3, 5.5): it answers its commands in Ukrainian, and only to a member of the admin chat; an update with no sender, or from
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
  * channel (task 5.6); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
- * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9); a
- * store that fails is answered with an apology and logged.
+ * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9);
+ * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11); a store that fails is
+ * answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
-  const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner } = options
+  const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner, breakdowns } = options
   const bot = new Bot(options.token, { client: { apiRoot: options.apiUrl } })
   bot.use(async (context, next) => {
     const sender = context.from
@@ -74,6 +78,13 @@ export function createAdminBot(options: AdminBotOptions): Bot {
   bot.command(
     'runs',
     answer('runs', async () => formatRuns(await statistics.lastRuns()))
+  )
+  bot.command(
+    'breakdown',
+    answer('breakdown', async (context) => {
+      const runId = context.match.trim()
+      return formatBreakdown(await breakdowns.of(runId === '' ? undefined : runId))
+    })
   )
   bot.command(
     'channels',

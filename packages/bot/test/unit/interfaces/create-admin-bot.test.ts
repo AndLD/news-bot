@@ -1,6 +1,7 @@
 import { DeleteOutcome, type DeleteResult } from '../../../src/application/post/delete-post'
 import { SwitchOutcome } from '../../../src/application/schedule/schedule-switch'
 import { ScheduleTimes } from '../../../src/application/schedule/schedule-times'
+import { BreakdownOutcome, type BreakdownResult } from '../../../src/application/search/run-breakdowns'
 import type { RunResult } from '../../../src/application/search/search-runner'
 import { Network } from '../../../src/domain/network'
 import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
@@ -22,6 +23,9 @@ const triggers: RunTrigger[] = []
 let paused = false
 let storedTimes = new MemoryScheduleTimes()
 let armedTimes = new RecordingScheduleTarget()
+let breakdown: (runId: string | undefined) => Promise<BreakdownResult> = () =>
+  Promise.resolve({ outcome: BreakdownOutcome.NoRun })
+const breakdownsAsked: (string | undefined)[] = []
 
 async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Promise<ReturnType<typeof createAdminBot>> {
   const bot = createAdminBot({
@@ -57,6 +61,12 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
       start: (trigger) => {
         triggers.push(trigger)
         return starting()
+      }
+    },
+    breakdowns: {
+      of: (runId) => {
+        breakdownsAsked.push(runId)
+        return breakdown(runId)
       }
     },
     log: { error: (fields) => errors.push(fields) }
@@ -97,6 +107,8 @@ describe('the admin bot commands', () => {
     paused = false
     storedTimes = new MemoryScheduleTimes()
     armedTimes = new RecordingScheduleTarget()
+    breakdown = () => Promise.resolve({ outcome: BreakdownOutcome.NoRun })
+    breakdownsAsked.length = 0
   })
 
   it('answers each statistics command of an administrator from the statistics', async () => {
@@ -266,6 +278,39 @@ describe('the admin bot commands', () => {
     })
   })
 
+  describe('/breakdown', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+
+    it('shows the breakdown of the last run, or of the run whose id it is given', async () => {
+      breakdown = (runId) =>
+        Promise.resolve(
+          runId === undefined ? { outcome: BreakdownOutcome.NoRun } : { outcome: BreakdownOutcome.NotFound, runId }
+        )
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/breakdown'))
+      await bot.handleUpdate(command(ADMIN, '/breakdown  run-7 '))
+
+      expect(breakdownsAsked).toEqual([undefined, 'run-7'])
+      expect(replies()).toEqual([AdminBotText.BreakdownNoRun, AdminBotText.BreakdownRunNotFound('run-7')])
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      breakdown = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/breakdown'))
+      expect(replies()).toEqual([AdminBotText.Failed])
+      expect(errors).toEqual([expect.objectContaining({ command: 'breakdown' })])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN + 1, '/breakdown'))
+      expect(breakdownsAsked).toEqual([])
+      expect(replies()).toEqual([])
+    })
+  })
+
   describe('/schedule', () => {
     const replies = (): unknown[] =>
       sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
@@ -366,7 +411,7 @@ describe('the admin bot commands', () => {
     const bot = await botWith({})
     await bot.handleUpdate(command(ADMIN, '/help'))
     const help = String(sent.find((call) => call.method === 'sendMessage')?.payload['text'])
-    for (const name of ['/pause', '/resume', '/run', '/schedule', '/schedule reset']) {
+    for (const name of ['/pause', '/resume', '/run', '/schedule', '/schedule reset', '/breakdown']) {
       expect(help).toContain(name)
     }
   })

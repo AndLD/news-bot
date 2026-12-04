@@ -7,6 +7,11 @@ export interface TopicPlacement {
   readonly partId?: string
 }
 
+/** The key of a placement: `topic`, or `topic/part` for a part of a topic shown in parts. */
+export function placementKeyOf(placement: TopicPlacement): string {
+  return placement.partId === undefined ? placement.topicId : `${placement.topicId}/${placement.partId}`
+}
+
 /** The topic and part of the list that a placement names, or a violation when it names none, or misses or invents a part. */
 export function resolvePlacement(
   placement: TopicPlacement,

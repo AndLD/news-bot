@@ -6,7 +6,9 @@ export const AdminBotText = {
     '/start — привітання',
     '/help — цей список',
     '/stats — кількість новин і дописів за сьогодні, 7 і 30 днів',
-    '/runs — останні запуски пошуку',
+    '/runs — останні запуски пошуку з їхніми кодами',
+    '/breakdown — що сталося з кандидатами останнього запуску, за темами',
+    '/breakdown <код> — те саме для запуску з цим кодом',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
@@ -50,6 +52,31 @@ export const AdminBotText = {
     `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
   RunNotDelivered: (postId: string): string =>
     `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`,
+  BreakdownNoRun: 'Запусків пошуку ще не було.',
+  BreakdownRunNotFound: (runId: string): string => `Запуску з кодом ${runId} немає. Коди — у /runs.`,
+  BreakdownTitle: (runId: string, startedAt: string): string => `Розбір запуску ${runId} (${startedAt}):`,
+  BreakdownNoRecords:
+    'Кандидатів цього запуску не записано: запис вимкнено (RECORD_CANDIDATES), записи видалено або пошук нічого не знайшов.',
+  BreakdownTopic: (topic: string): string => `Тема «${topic}»`,
+  BreakdownTotal: 'Разом',
+  BreakdownCounts: (counts: {
+    found: number
+    sameLinks: number
+    kept: number
+    excluded: number
+    outOfScope: number
+    sameEvents: number
+    taken: number
+  }): string =>
+    [
+      `Знайдено: ${String(counts.found)}`,
+      `Ті самі посилання: ${String(counts.sameLinks)}`,
+      `Залишено відбором: ${String(counts.kept)}`,
+      `Виключено: ${String(counts.excluded)}`,
+      `Поза межами: ${String(counts.outOfScope)}`,
+      `Ті самі події: ${String(counts.sameEvents)}`,
+      `Взято: ${String(counts.taken)}`
+    ].join(', '),
   ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
   ScheduleFromAdminBot: 'Час задано в адмін-боті.',
   ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',

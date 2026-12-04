@@ -53,6 +53,20 @@ describe('MongoSearchRunRepository', () => {
   it('finds no run that was not stored', async () => {
     expect(await repository.findById('missing')).toBeUndefined()
     expect(await repository.lastSuccessful()).toBeUndefined()
+    expect(await repository.latest()).toBeUndefined()
+  })
+
+  it('finds the run that started last, whatever its outcome', async () => {
+    const earlier = runOf('e', '2026-11-30T05:00:00Z', '2026-11-30T14:00:00Z')
+    const later = failSearchRun(
+      runOf('f', '2026-11-30T14:00:00Z', '2026-12-01T05:00:00Z'),
+      'x',
+      { found: 0, taken: 0 },
+      at('2026-12-01T05:01:00Z')
+    )
+    await repository.save(later)
+    await repository.save(earlier)
+    expect(await repository.latest()).toEqual(later)
   })
 
   it('finds the successful run whose window ends last, past a later failed and a running one', async () => {
@@ -86,5 +100,6 @@ describe('MongoSearchRunRepository', () => {
     await client.close()
     await expect(closed.lastSuccessful()).rejects.toThrow('the store failed to read the last successful search run')
     await expect(closed.findById('run-1')).rejects.toBeInstanceOf(StoreFailed)
+    await expect(closed.latest()).rejects.toThrow('the store failed to read the latest search run')
   })
 })

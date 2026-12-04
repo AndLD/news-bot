@@ -46,7 +46,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 8 | cut | `0.1.0-dev.4` | 7 | — | 1 | 0.7% | — | ✅ |
 | 9 | tasks | `6.1`, `6.3`, `6.5`, `6.6`, `6.2a`, `6.9`, `6.10`, `6.11` | 8 | — | 22 | 5.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 9a | tasks | `I-11`, `8.1`, `I-9`, `I-10` | 9 | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
-| 9b | cut | `0.1.0-dev.5` | 9a | — | 1 | 0.7% | — | ⬜ |
+| 9b | cut | `0.1.0-dev.5` | 9a | — | 1 | 0.7% | — | ✅ |
 | 9c | tasks | `8.2`, `8.3`, `8.5`, `8.6`, `8.7` | 9b | — | 21 | 5.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 9d | cut | `0.1.0-dev.6` | 9c | — | 1 | 0.7% | — | ⬜ |
 | 9e | tasks | `6.4` | 9d | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | ⬜ |

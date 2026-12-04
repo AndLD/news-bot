@@ -28,6 +28,13 @@ How news-bot finds the news it publishes.
   link's text, and Google's link its address. The same article keeps the same Google link, so the same-link check holds for it. A failure of
   the feed, or an answer that is not a feed, is the source's failure. The feed is unofficial: its terms allow personal, non-commercial use,
   a risk the owner accepts ([record 0001](../development-plan/cross-cutting/decisions/0001-search-selection-and-budget.md)).
+- **The outlets' own feeds** (RSS 2.0 or Atom) are a source too (`rss`, shipped switched off with the feeds of two Ukrainian outlets, which
+  the owner edits as `feeds`, each an outlet's `domain` and its feed's `url`; `/source on rss`). A feed has no search: a run reads each feed
+  once and gives each query the items published in its window whose title or summary has one of the query's terms: the words of its topic,
+  and the words of the query whose root no other topic's queries have (the country every query names picks nothing). The case and the
+  inflection of a word do not matter. An item is its title, the article's own link and host, its summary without markup, cut to 500
+  characters, and its time; its `foundBy` is `rss:<domain>`, so `/breakdown` shows each feed. A feed that fails is logged and left out of the
+  run; the source fails only when every feed does.
 - A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
   breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.

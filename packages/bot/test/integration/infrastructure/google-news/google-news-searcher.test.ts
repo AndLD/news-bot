@@ -80,12 +80,12 @@ describe('GoogleNewsSearcher', () => {
     [
       'a page instead of the feed',
       fixtureReply('google-news/page.html'),
-      'Google News answered with a text that is not an RSS feed: it has no <rss> element'
+      'Google News answered with a text that is not a feed: it has no <rss> element'
     ],
     [
       'a feed cut short',
       fixtureReply('google-news/feed-cut.xml'),
-      'Google News answered with a text that is not an RSS feed: it ends before its channel does'
+      'Google News answered with a text that is not a feed: it ends before its channel does'
     ]
   ])('fails the search on %s, after one request', async (_case, reply, reason) => {
     stub.queueReply(GoogleNewsRoute.Search, reply)

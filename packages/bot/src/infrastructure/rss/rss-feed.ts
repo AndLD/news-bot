@@ -4,7 +4,7 @@ export interface RssItemSource {
   readonly name: string
 }
 
-/** The fields of an item of an RSS 2.0 feed that the sources read, as text with the entities decoded; a field the item lacks is absent. */
+/** The fields of an item of an RSS 2.0 feed (or an entry of an Atom feed, read into the same fields) that the sources read, as text with the entities decoded; a field the item lacks is absent. */
 export interface RssItem {
   readonly title?: string
   readonly link?: string
@@ -13,10 +13,10 @@ export interface RssItem {
   readonly source?: RssItemSource
 }
 
-/** The text is not an RSS 2.0 feed: a page of another kind, or a feed cut short. */
+/** The text is not a feed (RSS 2.0, or Atom where one is read too): a page of another kind, or a feed cut short. */
 export class NotAFeed extends Error {
   constructor(reason: string) {
-    super(`not an RSS feed: ${reason}`)
+    super(`not a feed: ${reason}`)
     this.name = 'NotAFeed'
   }
 }
@@ -32,6 +32,8 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 const ENTITY = /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi
 const CDATA = /<!\[CDATA\[([\s\S]*?)\]\]>/
 const ITEM = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g
+const ENTRY = /<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/g
+const ATOM_LINK = /<link(\s[^>]*?)\/?>/g
 
 /** The text of a group of a match, empty when the group took part in no match. */
 function groupOf(match: RegExpMatchArray, index: number): string {
@@ -87,7 +89,7 @@ function itemOf(xml: string): RssItem {
 
 /**
  * The items of an RSS 2.0 feed, in its order. Reads only the fields that `RssItem` names, so a feed's other elements do not matter. Throws
- * `NotAFeed` for a text that is not an RSS feed (an HTML page, say) or one that ends before its channel does.
+ * `NotAFeed` for a text that is not an RSS feed (an HTML page, or an Atom feed) or one that ends before its channel does.
  */
 export function rssItemsOf(xml: string): RssItem[] {
   if (!/<rss[\s>]/.test(xml)) {
@@ -97,4 +99,54 @@ export function rssItemsOf(xml: string): RssItem[] {
     throw new NotAFeed('it ends before its channel does')
   }
   return [...xml.matchAll(ITEM)].map((match) => itemOf(groupOf(match, 1)))
+}
+
+/** The address of an Atom entry: its `<link>` of `rel="alternate"`, or one with no `rel`. */
+function atomLinkOf(xml: string): string | undefined {
+  for (const match of xml.matchAll(ATOM_LINK)) {
+    const attributes = groupOf(match, 1)
+    const rel = attributeOf(attributes, 'rel')
+    const href = attributeOf(attributes, 'href')
+    if (href !== undefined && (rel === undefined || rel === 'alternate')) {
+      return href.trim()
+    }
+  }
+  return undefined
+}
+
+function entryOf(xml: string): RssItem {
+  const text = (name: string): string | undefined => {
+    const element = elementOf(xml, name)
+    return element === undefined ? undefined : textOf(element.content)
+  }
+  const [title, link, pubDate, description] = [
+    text('title'),
+    atomLinkOf(xml),
+    text('published') ?? text('updated'),
+    text('summary') ?? text('content')
+  ]
+  return {
+    ...(title !== undefined && { title }),
+    ...(link !== undefined && { link }),
+    ...(pubDate !== undefined && { pubDate }),
+    ...(description !== undefined && { description })
+  }
+}
+
+/**
+ * The items of a feed that is RSS 2.0 or Atom (task 8.3: the outlets' own feeds are either), in its order; an Atom entry gives its link
+ * (`rel="alternate"`), its time of publication (else of update) and its summary (else its content) as the fields of an RSS item. Throws
+ * `NotAFeed` for a text that is neither, or one cut short.
+ */
+export function feedItemsOf(xml: string): RssItem[] {
+  if (/<rss[\s>]/.test(xml)) {
+    return rssItemsOf(xml)
+  }
+  if (!/<feed[\s>]/.test(xml)) {
+    throw new NotAFeed('it has no <rss> or <feed> element')
+  }
+  if (!/<\/feed>\s*$/.test(xml)) {
+    throw new NotAFeed('it ends before its feed does')
+  }
+  return [...xml.matchAll(ENTRY)].map((match) => entryOf(groupOf(match, 1)))
 }

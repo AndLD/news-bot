@@ -2,6 +2,7 @@ import { mergeFoundNews, type SourceAnswer } from '../../domain/merge-found-news
 import type { NewsCandidate } from '../../domain/news-candidate'
 import {
   candidatesPerQuery,
+  searchBudgetOf,
   type SourceFailure,
   type SourceSettings,
   type SourceState,
@@ -130,8 +131,8 @@ export class RunSources {
     private readonly log: SearchSourcesLog
   ) {
     for (const source of enabled) {
-      const budget = source.settings.searchesPerRun
-      if (queries > budget) {
+      const budget = searchBudgetOf(source.settings)
+      if (budget !== undefined && queries > budget) {
         this.fail(
           source,
           `the search criteria have ${String(queries)} queries, more than the ${String(budget)} searches it may make a run`
@@ -149,13 +150,13 @@ export class RunSources {
   }
 
   /**
-   * The candidates of `query` from every source still answering, merged: one for each link, with the sources that found it. Throws
-   * `SearchFailed` when no source is enabled or every one has failed.
+   * The candidates of `query` from every source still answering, merged: one for each link, with the sources that found it. `terms` are the
+   * words a source that cannot search matches instead (task 8.3). Throws `SearchFailed` when no source is enabled or every one has failed.
    */
-  async search(query: string, window: TimeWindow): Promise<NewsCandidate[]> {
+  async search(query: string, window: TimeWindow, terms: readonly string[] = []): Promise<NewsCandidate[]> {
     this.expectAnswering()
     const asked = [...this.answering]
-    const answers = await Promise.allSettled(asked.map(({ searcher }) => searcher.search(query, window)))
+    const answers = await Promise.allSettled(asked.map(({ searcher }) => searcher.search(query, window, terms)))
     const answered: SourceAnswer[] = []
     answers.forEach((answer, index) => {
       const source = asked[index] as Source

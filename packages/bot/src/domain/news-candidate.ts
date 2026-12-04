@@ -12,4 +12,7 @@ export interface NewsCandidate {
 }
 
 /** A piece of news as one source gives it, before the answers of the sources are merged and each item knows who found it. */
-export type FoundNews = Omit<NewsCandidate, 'foundBy'>
+export type FoundNews = Omit<NewsCandidate, 'foundBy'> & {
+  /** The id that names its finder in `foundBy` when that is a part of the source rather than the source: `rss:<domain>`, an outlet's feed (8.3). */
+  readonly finder?: string
+}

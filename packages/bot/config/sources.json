@@ -23,6 +23,22 @@
         "gl": "UA",
         "ceid": "UA:uk"
       }
+    },
+    {
+      "id": "rss",
+      "kind": "rss",
+      "enabled": false,
+      "maxCandidates": 240,
+      "feeds": [
+        {
+          "domain": "pravda.com.ua",
+          "url": "https://www.pravda.com.ua/rss/view_news/"
+        },
+        {
+          "domain": "ukrinform.ua",
+          "url": "https://www.ukrinform.ua/rss/block-lastnews"
+        }
+      ]
     }
   ],
   "blocked": []

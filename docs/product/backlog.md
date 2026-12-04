@@ -9,6 +9,24 @@ decided against is deleted.
 
 The owner wants the posts on these networks too, one network per version, after the first version that publishes to Telegram only.
 
+**Decided so far (the owner, 2026-12-04), for adding a network properly:**
+
+- **What already fits:** a channel is a network and an address, a published post keeps its messages and its misses per channel, the statistics
+  and the take-down work per channel, and the rendered post is neutral blocks with styles that only the Telegram adapter turns into HTML. Adding a
+  network changes no stored record.
+- **Named templates, shared:** a template has a name, and each channel names the template it uses; one template serves channels of several
+  networks. Networks that need an image (Instagram) share a template that has one, and the others keep theirs.
+- **What a network can do, checked at start:** each network states what it needs and allows (an image required, links that open, the length
+  of a post, the styles it shows, whether its API can delete). A channel whose template does not fit its network stops the start with an error
+  that names both, so a misfit is seen before a run.
+- **Rendering per network:** the post is composed once and rendered for each network from its template and its abilities; a style a network
+  cannot show falls back to plain text; the configurations of the owner-edited files hold no markup of any network (8.6, 8.7).
+- **Channels in the configuration:** every channel with its network, address, credentials and template, in place of `TELEGRAM_CHANNELS`, and a
+  publisher that sends to each through its network's adapter; one channel that fails does not stop the others, as now.
+- **Deletion:** where a network's API cannot delete, the take-down and the deletion after the retention period record "this network cannot
+  delete" for that channel and do not retry it.
+- **Not part of it:** the channels and templates of many users, stored per user, which comes with the service for many users.
+
 ## Video for YouTube and TikTok
 
 The owner wants a video generated from the news and published to YouTube and TikTok. It is a later wish than the other networks.

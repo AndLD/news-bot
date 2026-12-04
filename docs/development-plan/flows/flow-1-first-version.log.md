@@ -63,7 +63,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** owner
 
 ### 2026-12-02 18:01 — step 1 started
-- **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
+- **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
 - **Usage before:** 5-hour 40% (resets 2026-12-02T16:20:00Z) · weekly 6% (resets 2026-12-08T07:00:00Z)
 
 ### 2026-12-02 19:04 — step 1 ended: partial
@@ -95,7 +95,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** orchestrator
 
 ### 2026-12-02 19:07 — step 1 started
-- **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
+- **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
 - **Usage before:** 5-hour 9% (resets 2026-12-02T21:19:59Z) · weekly 9% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 19:55 — step 1 ended: blocked
@@ -118,7 +118,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** stack while Actions is down: each task branches from the previous task's branch and its pull request targets that branch; the local gate must pass before a task is stacked on; before each task the worker reads the Actions status, and once it is operational it waits until the stack below merges (bottom-up: retarget to develop, `harness branch update`, push) and starts the next task from develop. The cap is the end of step 1 (task 2.5), since the cut of step 2 needs green checks. · **Decided by:** owner (an exception to `agent.stack` for this flow, during this outage)
 
 ### 2026-12-02 20:43 — step 1 started
-- **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
+- **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
 - **Usage before:** not sampled
 
 ### 2026-12-02 21:10 — step 1 ended: partial
@@ -136,7 +136,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Report:** the stack #15–#20 merged bottom-up with green CI after the outage, the squash conflicts in the phase index resolved by `harness branch update`; phases 1 and 2 not closed yet (finish-phase); no decisions; next: close phases 1 and 2, then step 2
 
 ### 2026-12-02 21:40 — step 2 started
-- **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
+- **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 45% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z); the app refused the start on a turn that a worker's end began, so it waited for the owner's next message
 
 ### 2026-12-02 21:48 — decision D3: a `permissions` setting for flow 1
@@ -174,7 +174,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start 3.1 now · **Decided by:** orchestrator
 
 ### 2026-12-02 21:55 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8b644d40-9702-42af-9896-d80047d3ee93 (task 3.1) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 2 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8b644d40-9702-42af-9896-d80047d3ee93 (task 3.1) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 2 SP
 - **Usage before:** 5-hour 54% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 22:05 — step 3 ended: partial
@@ -194,7 +194,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start 3.2–3.3 after #27 merges · **Decided by:** orchestrator
 
 ### 2026-12-02 22:23 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8be86eee-71cc-4663-8098-81159605101d (tasks 3.2–3.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 6 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8be86eee-71cc-4663-8098-81159605101d (tasks 3.2–3.3) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 6 SP
 - **Usage before:** 5-hour 60% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z); #27 merged at 20:22Z after the orchestrator updated its branch (BEHIND, the update workflow did not)
 
 ### 2026-12-02 22:34 — step 3 ended: partial
@@ -217,7 +217,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** owner
 
 ### 2026-12-02 22:41 — step 3 started
-- **Executor:** session · **Worker:** local_696aea90-87a3-470d-80f8-dcc614e3f023 (tasks 3.4–3.5) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 8 SP
+- **Executor:** session · **Worker:** local_696aea90-87a3-470d-80f8-dcc614e3f023 (tasks 3.4–3.5) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 8 SP
 - **Usage before:** 5-hour 66% (resets 2026-12-02T21:19:59Z) · weekly 16% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 22:56 — step 3 ended: partial
@@ -234,7 +234,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Digest:** done 3.1–3.5 (3.5 on #32's merge); decided alone D3 accept record 0001; usage 5-hour 82%, weekly 18%; next 3.6–3.7 on Sonnet after the reset at 2026-12-02T21:20:00Z
 
 ### 2026-12-02 23:21 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 104c1e9f-fe2e-4ef5-bb5d-4a6922dc1039 (tasks 3.6–3.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 7 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 104c1e9f-fe2e-4ef5-bb5d-4a6922dc1039 (tasks 3.6–3.7) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 7 SP
 - **Usage before:** 5-hour 0% after the reset at 2026-12-02T21:20:00Z · weekly 18%
 
 ### 2026-12-02 23:34 — step 3 ended: partial
@@ -254,7 +254,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** return a failed run · **Decided by:** orchestrator
 
 ### 2026-12-02 23:38 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
 - **Usage before:** 5-hour 6% (resets 2026-12-03T02:19:59Z) · weekly 20%
 
 ### 2026-12-02 23:47 — step 3 ended: done
@@ -262,7 +262,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet
 
 ### 2026-12-02 23:46 — step 4 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20%; issue I-1 ran beside it on its own cli worker (7bc69506-a036-4f15-a428-756d127c1821), as the owner asked
 
 ### 2026-12-02 23:55 — step 4 ended: done
@@ -288,7 +288,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** Opus for 4.1–4.3, Sonnet for 4.4–4.6 · **Decided by:** orchestrator
 
 ### 2026-12-02 23:59 — step 5 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
 - **Usage before:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% (resets 2026-12-08T07:00:00Z)
 
 ### 2026-12-03 00:08 — step 5 ended: partial
@@ -308,7 +308,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** task 4.3a, built by the next worker of step 5 · **Decided by:** orchestrator
 
 ### 2026-12-03 00:10 — step 5 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
 - **Usage before:** 5-hour 29% (resets 2026-12-03T02:19:59Z) · weekly 23%
 
 ### 2026-12-03 00:36 — step 5 ended: done
@@ -328,7 +328,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** issue I-2 (3 SP), built with step 7 after 5.1 · **Decided by:** orchestrator
 
 ### 2026-12-03 00:36 — step 6 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 0d2b59b0-2e29-4b2d-a2e6-0ed49cf98f82 (closes phase 4, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 0d2b59b0-2e29-4b2d-a2e6-0ed49cf98f82 (closes phase 4, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 38% (resets 2026-12-03T02:19:59Z) · weekly 24%
 
 ### 2026-12-03 00:45 — step 6 ended: done
@@ -342,7 +342,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** the tag `0.1.0-dev.3` on 486e622, pushed from an up-to-date worktree (the main checkout's pre-push lint ran out of memory); #25 stays open · **Decided by:** orchestrator
 
 ### 2026-12-03 00:48 — step 7 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** fe6cc1ba-cfe6-4c0d-a363-24b73de03012 (tasks 5.1–5.6 and issue I-2) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 22 SP (19 and I-2's 3)
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** fe6cc1ba-cfe6-4c0d-a363-24b73de03012 (tasks 5.1–5.6 and issue I-2) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 22 SP (19 and I-2's 3)
 - **Usage before:** 5-hour 42% (resets 2026-12-03T02:20:00Z) · weekly 24%
 
 ### 2026-12-03 01:31 — step 7 ended: done
@@ -356,7 +356,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** keep them · **Decided by:** orchestrator
 
 ### 2026-12-03 01:35 — step 8 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** d5d104e7-2221-46ef-b9ff-ffee1e6067e7 (closes phase 5, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** d5d104e7-2221-46ef-b9ff-ffee1e6067e7 (closes phase 5, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26%
 
 ### 2026-12-03 01:45 — step 8 ended: done
@@ -370,7 +370,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** the tag `0.1.0-dev.4` on 1324585, pushed; #25 stays open · **Decided by:** orchestrator
 
 ### 2026-12-03 01:48 — step 9 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** f213ada5-6208-4f88-b374-96ca17602c17 (6.1, 6.3, and 6.2's guide) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 10 SP, 2.5%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** f213ada5-6208-4f88-b374-96ca17602c17 (6.1, 6.3, and 6.2's guide) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 10 SP, 2.5%
 - **Usage before:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27%
 
 ### 2026-12-03 02:18 — step 9 ended: partial
@@ -390,7 +390,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Orchestrator:** local_af6cb984 (the owner's "Continue flow 1") · **Mode:** seamless · **Steps:** 9 (task 6.5; 6.2 and 6.4 stay the owner's), then stop for the owner · **Usage:** 5-hour 19% · weekly 31%
 
 ### 2026-12-03 17:22 — step 9 started
-- **Executor:** session · **Worker:** local_4c579ab2-5760-4cdf-9921-922096aefbcd (task 6.5 only) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.5)
+- **Executor:** session · **Worker:** local_4c579ab2-5760-4cdf-9921-922096aefbcd (task 6.5 only) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.5)
 - **Usage before:** 5-hour 19% (resets 2026-12-03T19:19:59Z) · weekly 31% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-03 18:15 — decision D2: tasks 6.6 and 6.7 inserted into step 9
@@ -436,7 +436,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Pick:** dispatch 6.6 now (2 SP, about 3.6% by the table; task 6.5 used more, about 7% per SP with the orchestrator's own work, so up to 14%: 69% + 14% stays under 85%); the worker goes on to 6.2a only if the 5-hour window is then below 75%, else it stops partial and 6.2a starts after the reset at 19:19:59Z (21:20 here)
 
 ### 2026-12-03 18:58 — step 9 started
-- **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
+- **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
 - **Usage before:** 5-hour 69% (resets 2026-12-03T19:19:59Z) · weekly 37% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-03 19:01 — step 9 ended: partial
@@ -457,7 +457,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Why:** the app refused the session start on a turn begun by another session's message (it starts sessions only on the owner's own words here), so the cli executor, the fallback of session, runs this run of step 9, in a worktree of its own (`.claude/worktrees/flow-1-step-9-oci`)
 
 ### 2026-12-03 19:28 — step 9 started
-- **Executor:** cli, the fallback of session: the app refused the start on a turn begun by another session's message · **Worker:** claude -p --name flow-1-step-9-oci (its `session_id` is in its result) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.2a's tooling, tests and guide)
+- **Executor:** cli, the fallback of session: the app refused the start on a turn begun by another session's message · **Worker:** claude -p --name flow-1-step-9-oci (its `session_id` is in its result) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.2a's tooling, tests and guide)
 - **Usage before:** 5-hour 77% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-03 19:31 — step 9 ended: partial
@@ -587,3 +587,41 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-04 05:53 — stop: waits for the owner
 - **Digest:** done: 7.1, 7.2, 6.2 (the micro VM with Podman, from `develop`), 6.7 and 6.8 merged, issues I-6 and I-7 fixed; decided alone: the D1 decisions of 6.7 and 6.8 (23:22, 23:23, 05:51); with the owner: the acceptance on the VM (D2, 23:20), tasks 6.9 (D2, 23:35), 6.10 and 6.11 (D2, 23:45), `0.2.0` folded into `0.1.0` (D3, 00:20); usage: 5-hour 42%, weekly 46% at the last reading; next: step 9's worker for 6.9, 6.10 and 6.11, by the owner's "Continue flow 1"
+
+### 2026-12-04 06:05 — running
+- **Session:** a new orchestrator session started by the owner's "Continue flow 1" · **Mode:** seamless · **Steps:** 9 (6.9, 6.10, 6.11; 6.4 stays the owner's) · **Usage:** 5-hour 11% (resets 08:39 UTC), weekly 54% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 11% + 54%, weekly 54% + 7.6%) · **Orchestrator context:** 25%
+
+### 2026-12-04 06:06 — decision D0: step 9 runs on two workers, by model
+- **Choice:** a Sonnet worker for 6.9 and 6.10 (C2), then an Opus worker for 6.11 (C3), as the step's Model column says; one Opus worker for all three would spend the 5-hour window faster on a Pro plan. **Decided by:** orchestrator, D0
+
+### 2026-12-04 06:07 — step 9 started
+- **Executor:** session · **Worker:** local_320d6918 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 25 SP, 6.3% (the whole step) · cold start
+- **Usage before:** 5-hour 11% (resets 2026-12-04T08:39:59Z) · weekly 54% (resets 2026-12-08T06:59:59Z)
+- **Note:** the app cut the worker's worktree from `main`; the orchestrator told it to cut each task branch from `origin/develop`
+
+### 2026-12-04 06:12 — decision D0: the deployment's one-time setup, run by the orchestrator at the owner's word
+- **Owner's request:** "You can run them on your own" (the deployment guide's sections 7 and 9). **Done:** the VM's clone fast-forwarded and `update.sh develop` run (now `ab6e239`, the container up; the old `update.sh` would have built a stale `develop`, issue I-7); the key `news-bot-github` made and let in with `restrict` and the forced command `ssh-gate.sh`; checked: `hold.sh status` runs (hold off, service active), `id` is refused; the secrets `VM_SSH_KEY`, `VM_HOST`, `VM_USER`, `VM_HOST_KEY` and the variable `VM_PLATFORM` (`linux/amd64`, the VM's `dpkg` architecture) set in the environment `production`
+- **Left:** the workflows read them from the merge of `0.1.0` into `main` on (step 10); until then 6.7's live check runs `hold.sh` over the owner's own key
+
+### 2026-12-04 06:40 — step 9 ended: partial
+- **Status:** the first worker done (6.9, 6.10); 6.11 and 6.4 remain · **Merged:** #101 (6.9); #102 (6.10) passes locally (571 tests with coverage, lint, typecheck, e2e 21 passed), auto-merge on, CI running · **Decisions:** none; 6.10's layout choices (a topic's note in `topics.json`, the header's `upperCase`, `footer` as a list of lines) are in 6.10's log (`phases/phase-6-deployment/6.10.log.md`, in #102) · **Deviations:** the runtime refused the CI monitor on both pull requests; they rely on the host's auto-merge
+- **Usage after:** 5-hour 27%, weekly 56% (the measured use: 5-hour +16%, weekly +2%, the orchestrator's own included; against 45% and 6.3% for the whole step)
+- **Own pick** (before the recommendations): 6.11 needs 6.10's blocks, so its branch stacks on `feature/6.10-post-layout` while #102 is open (the entry file's stacking rule), rather than waiting for the merge. **Worker's recommendations:** wait for #102's merge before 6.11 (answered: the stacked branch retargets after the merge, as the rule says); per-item emoji and the summary block before the first topic (passed on as 6.11's own design); check #102 once (the orchestrator checks it at the step's end)
+
+### 2026-12-04 06:42 — step 9 started
+- **Tasks:** 6.11 · **Executor:** session · **Worker:** local_ed743936 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (6.11 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 27%, weekly 56%)
+
+### 2026-12-04 06:55 — decision D1: 6.7's live check, run by the orchestrator at the owner's word, closes 6.7
+- **Owner's request:** "You can run 6.7 check by yourself before 6.4?". **Result:** stop, status and start through the gated key, and a deployment while held that left the process stopped ([6.7's log](../phases/phase-7-hosting/6.7.log.md)); the bot runs `develop` again, `ab6e239`. **Choice:** 6.7 ✅, its "Verified by" holds; the workflow's own run waits for `main` and is checked with 6.8's first deployment after the cut. **Decided by:** orchestrator, D1
+
+### 2026-12-04 07:20 — step 9 ended: partial
+- **Status:** 6.11's worker done; 6.4, the owner's acceptance run, remains · **Merged:** #102 (6.10); #103 (6.11) waits for CI under auto-merge, bound to this orchestrator with the app's Auto-fix on (the workers' requests for it were refused) · **Verified:** 618 tests, coverage about 99%, lint, typecheck, e2e; the new manual test 3 times on `gemini-flash-lite-latest`; not verified: the post on Telegram and the extra Gemini request per post against the free tier (6.4)
+- **Decisions:** none for the owner; 6.11's choices (a separate writing request, highlights named by the model and marked by the renderer, a summary that fails the language check twice rejects the post as the specification says) are in 6.11's log · **Deviations:** none
+- **Own pick** (before the recommendations): #103 must merge before 6.4. **Worker's recommendations:** check #103's merge (agrees: Auto-fix on); fix `test:manual` for worktrees (recorded as issue I-8, below); judge the real summary in 6.4 (passed on to the owner)
+
+### 2026-12-04 07:21 — decision D2: issue I-8, `test:manual` fails in a git worktree
+- **Question:** record the defect 6.11's worker met (the script runs the main checkout's jest and `.env.manual` by relative paths) or leave it. **Pick:** record it as I-8 (C1, 1 SP) in the issue queue, not in a phase; not fixed in flow 1, whose scope names no issue. **Decided by:** orchestrator, D2 (seamless)
+
+### 2026-12-04 07:35 — stop: waits for the owner
+- **Digest:** done: 6.9 (#101), 6.10 (#102), 6.11 (#103, under auto-merge), 6.7's live check (6.7 ✅), the deployment's one-time setup (the key, its gate, the four `VM_*` secrets and `VM_PLATFORM`); decided alone: the two workers by model (D0, 06:06), the setup (D0, 06:12), the stacked 6.11 (06:40), 6.7 closed (D1, 06:55), issue I-8 (D2, 07:21); usage: 5-hour 48% (resets 08:39 UTC), weekly 59%; step 9 used 5-hour +37%, weekly +5%, against 45% and 6.3%
+- **Next:** once #103 is merged, the VM takes `develop` (`deploy/update.sh develop` over the owner's key), then the owner's acceptance run 6.4 on the test channel; then step 10, the cut of `0.1.0`, whose merge into `main` is 6.8's first deployment and the first run of the workflows `Deploy` and `Hosted process`

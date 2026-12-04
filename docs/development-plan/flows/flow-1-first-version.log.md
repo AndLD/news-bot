@@ -568,3 +568,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 00:20 — decision D3: `0.2.0` is folded into `0.1.0`
 - **Owner's decision:** "Yes, fold it in", after the orchestrator's case: `0.1.0`'s acceptance (6.4) already runs on the VM's bot and needs 6.2, so a release of its own for the hosting no longer separates anything. `0.1.0` holds phases 6 and 7; `0.2.0` is ⏭ in the releases file, never cut and not reused; step 12 is dropped; steps 9 and 11 name their task ids. The cut of `0.1.0` (step 10) waits for step 9 and for the merge of 6.7's and 6.8's pull requests, and its merge into `main` is 6.8's first deployment; the VM runs `develop` until then. **Decided by:** the owner, D3
 - **Left to a worker:** the deployment guide's status line and its "Before `0.2.0` reaches `main`" section, which #89 and #92 change, are brought in line by 6.8's worker in #92
+
+### 2026-12-04 00:40 — decision D2: the releases file drops the row of `0.2.0`
+- **Owner's decision:** "0.2.0 should appear in future only": the row that marked `0.2.0` as folded is removed, and the number is free for the next release after `0.1.0`, which replaces "not reused" in the entry of 00:20. The fold stays recorded in `0.1.0`'s row, flow 1's note and phase 7's index. **Decided by:** the owner, D2

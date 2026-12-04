@@ -66,6 +66,11 @@ describe('HomepageFeedFinder', () => {
     expect(await finder.find('media.example.ua')).toBeUndefined()
   })
 
+  it('asks https://<domain>/ unless told another homepage', async () => {
+    // A port nothing listens on, so the default homepage is asked and refused at once
+    expect(await new HomepageFeedFinder({ requestTimeoutMs: 1000 }).find('127.0.0.1:1')).toBeUndefined()
+  })
+
   it('finds no feed when the site cannot be reached', async () => {
     const unreachable = new HomepageFeedFinder({ homeOf: () => 'http://127.0.0.1:1/' })
     expect(await unreachable.find('media.example.ua')).toBeUndefined()

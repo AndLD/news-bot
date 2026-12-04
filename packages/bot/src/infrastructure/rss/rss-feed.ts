@@ -21,7 +21,14 @@ export class NotAFeed extends Error {
   }
 }
 
-const NAMED_ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }
+const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0'
+}
 const ENTITY = /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi
 const CDATA = /<!\[CDATA\[([\s\S]*?)\]\]>/
 const ITEM = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g

@@ -67,7 +67,7 @@ docker run --rm hello-world             # checks the installation
 ```bash
 sudo mkdir -p /opt/news-bot/config && sudo chown -R "$USER": /opt/news-bot
 git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repository: use a read-only deploy key
-cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone, so an update never overwrites them
+cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone; an update replaces only the unedited ones (section 7)
 mkdir -p ~/.config/news-bot && echo podman > ~/.config/news-bot/runtime   # update.sh reads the runtime here (docker for the alternative)
 ```
 
@@ -91,7 +91,7 @@ ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
 No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
 Once the workflow **Deploy** runs (section 7), it writes this file from the GitHub environment `production` at each deployment, so a value changed only on the VM is lost at the next one: change `.env.production`, copy it into GitHub (below), and redeploy.
 Leave the three `*_API_URL` variables and the five file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
-`SOURCES_FILE` (task 8.1) and its file are new: before the first deployment of a version that has them, add `SOURCES_FILE=config/sources.json` to `.env.production` and copy it into GitHub (below), and copy the file to the VM, since a deployment never touches the owner-edited files (`cp ~/news-bot/packages/bot/config/sources.json /opt/news-bot/config/` on the VM after an update of its clone); without it the process does not start, and the log names the file.
+`SOURCES_FILE` (task 8.1) and its file are new: before the first deployment of a version that has them, add `SOURCES_FILE=config/sources.json` to `.env.production` and copy it into GitHub (below); the deployment copies the file itself (section 7, issue I-10), and without the variable the process does not start.
 The record of the candidates of each run (`RECORD_CANDIDATES`, default `true`) and its clean-up (`CANDIDATES_CLEANUP_ENABLED`, default `false`,
 and `CANDIDATES_CLEANUP_DAYS`, default 30) are values like the others: the workflow Deploy needs all three in the environment `production`, so
 add them to `.env.production` and copy it into GitHub (below) before the first deployment of a version that has them.
@@ -156,8 +156,22 @@ A merge into `main` deploys itself: a release or a hotfix merged there ([releasi
 
 1. writes the environment file of the VM from the secrets and variables of `production`, by the names of `.env.example`: a name the environment lacks fails the run before anything changes, naming it ([`deploy/env-file.mjs`](../../deploy/env-file.mjs)); no value is printed;
 2. builds the image once for the platform of the variable `VM_PLATFORM` and pushes it to the GitHub container registry as `ghcr.io/andld/news-bot:<commit>` and `:<version>`;
-3. connects to the VM with the key of section 9, whose forced command runs [`deploy/update.sh`](../../deploy/update.sh) `--pull <commit>`: it checks out the commit's sources, installs their unit, pulls the image with the job's own token (it expires with the job, and the VM keeps no copy), keeps the running version as the image `news-bot:previous` and the file `news-bot.env.previous`, writes the new environment file and restarts the service;
-4. waits up to 2 minutes for the process to log `started`; otherwise it puts the previous image, environment file and sources back, keeps the failed version's log in `/opt/news-bot/failed-deployment.log`, and fails.
+3. connects to the VM with the key of section 9, whose forced command runs [`deploy/update.sh`](../../deploy/update.sh) `--pull <commit>`: it checks out the commit's sources, installs their unit, brings the owner-edited files up to that version (below), pulls the image with the job's own token (it expires with the job, and the VM keeps no copy), keeps the running version as the image `news-bot:previous` and the file `news-bot.env.previous`, writes the new environment file and restarts the service;
+4. waits up to 2 minutes for the process to log `started`; otherwise it puts the previous image, environment file, sources and replaced owner-edited files back, keeps the failed version's log in `/opt/news-bot/failed-deployment.log`, and fails.
+
+**The owner-edited files** (issue I-10): each deployment, by the workflow or by hand, compares each file of `packages/bot/config` of the version
+with its copy in `/opt/news-bot/config`:
+
+- a file missing on the VM (new in the version) is copied: `config: copied <file>, new in this version`;
+- a copy equal to the version's is left alone;
+- a copy that is an unedited copy of an earlier version (its Git hash is one of the file's past versions in the history of the commit) is
+  replaced by the version's, the old one kept as `<file>.previous`: `config: replaced <file>, …`;
+- a copy the owner edited is kept, with a warning that names it: `warning: config: kept <file>, which was edited on the VM; this version's
+  differs`. Compare it with the version's (`diff /opt/news-bot/config/<file> ~/news-bot/packages/bot/config/<file>`), carry your edits into
+  the version's file, or keep yours if it still loads; a version whose file changed says so in its changelog.
+
+With nothing copied or replaced, the output says `config: nothing to replace`. Edits on the VM are therefore never lost, and an unedited
+file follows the versions.
 
 A held process ([section 9](#9-stop-and-start-from-github-the-hold)) is updated but not started, and the run's summary says **Held**: `hold.sh start` starts the new version. The summary says **Deployed** or **Failed** otherwise.
 A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy it into GitHub (section 5) before the merge; without it the deployment fails and names it.
@@ -195,7 +209,7 @@ Note the date and the results in the task log of 6.8; a failure becomes an issue
 ~/news-bot/deploy/update.sh v0.1.0      # a version tag; with no argument, the tip of main
 ```
 
-The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. A branch (`main`, `develop`) is fast-forwarded to origin's tip first, and the run fails when the VM's copy has diverged; a tag or a commit is built as it is. The environment file and the owner-edited files are not touched.
+The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. A branch (`main`, `develop`) is fast-forwarded to origin's tip first, and the run fails when the VM's copy has diverged; a tag or a commit is built as it is. The environment file is not touched; the owner-edited files are brought up to the version as above.
 A held process is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
 It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
 Podman needs a version that has `deploy/news-bot.container` (`0.1.0` and later); deploy an older tag with Docker.

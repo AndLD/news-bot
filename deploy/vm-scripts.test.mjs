@@ -32,7 +32,8 @@ const ANSWERS = {
   podman: RUNTIME_ANSWER,
   docker: RUNTIME_ANSWER,
   systemctl: '[ "$2" != is-active ] || echo inactive',
-  git: `case "$1 \${2:-}" in
+  git: `case "$1" in log | hash-object) [ -z "\${REAL_GIT:-}" ] || exec "$REAL_GIT" "$@" ;; esac
+case "$1 \${2:-}" in
   "remote get-url") echo https://github.com/AndLD/News-Bot.git ;;
   "rev-parse HEAD") echo ${'a'.repeat(40)} ;;
   "rev-parse origin/main") echo ${'b'.repeat(40)} ;;
@@ -72,6 +73,7 @@ function sandbox() {
         USER: 'ubuntu',
         STUBS: stubs,
         NEWS_BOT_HOLD: join(home, 'hold'),
+        NEWS_BOT_CONFIG_DIR: join(home, 'no-config'),
         ...env
       },
       encoding: 'utf8',
@@ -675,5 +677,132 @@ describe('news-bot.container', () => {
     assert.match(unit, /^WantedBy=default\.target$/m)
     assert.match(unit, /^LogDriver=k8s-file$/m)
     assert.match(unit, /--log-opt max-size=10m/)
+  })
+})
+
+describe('update.sh, the owner-edited files (I-10)', () => {
+  const REAL_GIT = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim()
+  const V1 = '{ "topics": "first" }\n'
+  const V2 = '{ "topics": "second" }\n'
+  const V3 = '{ "topics": "third" }\n'
+
+  /**
+   * A clone that is a real Git repository whose topics.json had the versions V1, V2, then V3 (the version checked out), with sources.json
+   * added in the last commit and update.sh in it; the folder of the VM's files; and a run of update.sh with Git's history read for real.
+   */
+  function clone() {
+    const box = sandbox()
+    const root = join(box.home, 'clone')
+    const config = join(root, 'packages/bot/config')
+    const vm = join(box.home, 'vm-config')
+    mkdirSync(config, { recursive: true })
+    mkdirSync(join(root, 'deploy'))
+    mkdirSync(vm)
+    writeFileSync(join(root, 'deploy/update.sh'), readFileSync(UPDATE))
+    writeFileSync(join(root, 'deploy/news-bot.container'), readFileSync(UNIT))
+    const git = (...args) => {
+      const result = spawnSync(REAL_GIT, args, { cwd: root, encoding: 'utf8' })
+      assert.equal(result.status, 0, result.stderr)
+    }
+    git('init', '--quiet')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'test')
+    for (const [version, files] of [
+      [V1, ['topics.json']],
+      [V2, ['topics.json']],
+      [V3, ['topics.json', 'sources.json']]
+    ]) {
+      writeFileSync(join(config, 'topics.json'), version)
+      if (files.includes('sources.json')) {
+        writeFileSync(join(config, 'sources.json'), '{ "sources": [] }\n')
+      }
+      git('add', '-A')
+      git('commit', '--quiet', '-m', 'a version')
+    }
+    const vars = { NEWS_BOT_CONFIG_DIR: vm, REAL_GIT }
+    return {
+      ...box,
+      vm,
+      update: () => box.run(join(root, 'deploy/update.sh'), ['v0.3.0'], vars),
+      pull: (env) =>
+        box.run(
+          join(root, 'deploy/update.sh'),
+          ['--pull', 'c'.repeat(40)],
+          {
+            ...vars,
+            NEWS_BOT_ENV_FILE: join(box.home, 'news-bot.env'),
+            NEWS_BOT_HEALTH_SECONDS: '0',
+            NEWS_BOT_HEALTH_INTERVAL: '0',
+            ...env
+          },
+          'octocat\nregistry-token-value\nLOG_LEVEL=info\n'
+        )
+    }
+  }
+
+  const read = (vm, name) => readFileSync(join(vm, name), 'utf8')
+
+  it('replaces an unedited copy of an earlier version, keeping it as .previous, and copies a missing file', () => {
+    const { vm, update } = clone()
+    writeFileSync(join(vm, 'topics.json'), V1)
+    const result = update()
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(read(vm, 'topics.json'), V3)
+    assert.equal(read(vm, 'topics.json.previous'), V1)
+    assert.equal(read(vm, 'sources.json'), '{ "sources": [] }\n')
+    assert.match(result.stdout, /config: replaced topics\.json, an unedited copy of an earlier version/)
+    assert.match(result.stdout, /config: copied sources\.json, new in this version/)
+    assert.ok(
+      result.calls.indexOf('podman build -t news-bot:local .') >
+        result.calls.findIndex((call) => call.startsWith('git log'))
+    )
+  })
+
+  it('keeps a file the owner edited, with a warning that names it', () => {
+    const { vm, update } = clone()
+    const edited = '{ "topics": "the owner\'s" }\n'
+    writeFileSync(join(vm, 'topics.json'), edited)
+    writeFileSync(join(vm, 'sources.json'), '{ "sources": [] }\n')
+    const result = update()
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(read(vm, 'topics.json'), edited)
+    assert.ok(!existsSync(join(vm, 'topics.json.previous')))
+    assert.match(
+      result.stderr,
+      /warning: config: kept topics\.json, which was edited on the VM; this version's differs/
+    )
+    assert.match(result.stdout, /config: nothing to replace/)
+  })
+
+  it("leaves alone a file equal to the version's, and says there is nothing to replace", () => {
+    const { vm, update } = clone()
+    writeFileSync(join(vm, 'topics.json'), V3)
+    writeFileSync(join(vm, 'sources.json'), '{ "sources": [] }\n')
+    const result = update()
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /config: nothing to replace/)
+    assert.doesNotMatch(result.stdout + result.stderr, /replaced|copied|warning/)
+    assert.ok(!existsSync(join(vm, 'topics.json.previous')))
+  })
+
+  it('updates the files of a pulled version before it starts, and puts a replaced one back when the version does not start', () => {
+    const { vm, pull } = clone()
+    writeFileSync(join(vm, 'topics.json'), V2)
+    const started = pull({ STARTED: '1', IMAGE_EXISTS: '1' })
+    assert.equal(started.status, 0, started.stderr)
+    assert.equal(read(vm, 'topics.json'), V3)
+
+    const failed = clone()
+    writeFileSync(join(failed.vm, 'topics.json'), V2)
+    const result = failed.pull({ IMAGE_EXISTS: '1' })
+    assert.equal(result.status, 1)
+    assert.equal(read(failed.vm, 'topics.json'), V2)
+    assert.ok(!existsSync(join(failed.vm, 'topics.json.previous')))
+  })
+
+  it('updates nothing, and says so, when the folder of the files is missing', () => {
+    const result = sandbox().run(UPDATE, ['v0.2.0'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /config: no folder .*no-config, so no owner-edited file is updated/)
   })
 })

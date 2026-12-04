@@ -69,7 +69,7 @@ for the merge of 6.7's and 6.8's pull requests, so that its merge into `main` de
 deployment and the owner's checks after it hold.
 
 Steps 9a to 9e were inserted on 2026-12-04 (the owner's decisions, D2): the first runs of the acceptance found that the search returns mostly news
-that is not about Ukraine ([I-9](../issues/archived/I-9.md)), that a deployment never updates the owner-edited files on the VM ([I-10](../issues/I-10.md)), and
+that is not about Ukraine ([I-9](../issues/archived/I-9.md)), that a deployment never updates the owner-edited files on the VM ([I-10](../issues/archived/I-10.md)), and
 that a run keeps no record of what it dropped ([I-11](../issues/archived/I-11.md)); the owner then added [phase 8](../phases/phase-8-news-sources/README.md),
 several news sources, all before `0.1.0`. Step 9a builds I-11 first (its breakdown shows the effect of what follows), the sources (8.1), Tavily's
 fix (I-9) and I-10, and step 9b cuts `0.1.0-dev.5`; step 9c builds the new sources (8.2 to 8.5) and the fixed items filled by an API (8.6) or a search (8.7), and step 9d cuts `0.1.0-dev.6`. The acceptance run

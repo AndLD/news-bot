@@ -1,4 +1,5 @@
 import type { Digest, DigestSection } from './digest'
+import type { FilledFixedItem } from './fixed-item'
 import type { NewsItem } from './news-item'
 import type { ItemLine, PostMedia, PostTemplate, TemplateLine } from './post-template'
 import {
@@ -7,7 +8,8 @@ import {
   type MarkedText,
   NO_WRITING,
   type PostWriting,
-  segmentsOf
+  segmentsOf,
+  type TextSegment
 } from './post-writing'
 import { TemplatePlaceholder } from './template-placeholder'
 import { TextStyle } from './text-style'
@@ -35,7 +37,7 @@ export interface RenderedPost {
   readonly media?: PostMedia
 }
 
-type Values = Partial<Record<TemplatePlaceholder, string | MarkedText>>
+type Values = Partial<Record<TemplatePlaceholder, string | MarkedText | readonly TextSegment[]>>
 
 const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: POST_TIME_ZONE })
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: POST_TIME_ZONE })
@@ -45,7 +47,8 @@ const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZ
  * header and the line under it, with the date and the weekday in Kyiv time; the summary the language model wrote, in a quote after the
  * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, an empty
  * line between two items, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
- * wrote for it, else the template's. The text of the template, of the topics, of the items and of the model is escaped, and only the
+ * wrote for it, else the template's. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
+ * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link. The text of the template, of the topics, of the items and of the model is escaped, and only the
  * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
  */
 export function renderPost(
@@ -104,13 +107,16 @@ function headingOf(section: DigestSection, template: PostTemplate): string {
     : `${heading} ${line(template.topicNote, { [TemplatePlaceholder.Note]: topic.note })}`
 }
 
-/** The lines of a topic's quote: its items, or each part's name and its items, with an empty line between two items and before a part. */
+/**
+ * The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items, with an empty line
+ * between two items and before a part.
+ */
 function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting): string[] {
   const items = (list: readonly NewsItem[]): string[] =>
     list.map((item) => itemLine(template.item, item, writing.items.get(item.id)))
   const entries =
     section.parts.length === 0
-      ? items(section.items).map((item) => [item])
+      ? withFixedItems(items(section.items), section.fixed, template.item).map((item) => [item])
       : section.parts.flatMap((entry) => {
           const [first, ...rest] = items(entry.items)
           const name = line(template.topicPart, { [TemplatePlaceholder.Name]: entry.part.name })
@@ -125,6 +131,29 @@ function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | und
     [TemplatePlaceholder.Title]: { text: item.title, highlights: writing?.highlights ?? [] },
     [TemplatePlaceholder.Source]: item.source,
     [TemplatePlaceholder.Summary]: item.summary
+  }
+  return line(
+    template,
+    values,
+    template.linked === undefined ? undefined : { placeholder: template.linked, href: item.link }
+  )
+}
+
+/** The lines of a topic's items with the lines of its fixed items inserted, in the order of their positions, each at its own (1 is first). */
+function withFixedItems(lines: readonly string[], fixed: readonly FilledFixedItem[], template: ItemLine): string[] {
+  const shown = [...lines]
+  for (const item of [...fixed].sort((a, b) => a.position - b.position)) {
+    shown.splice(Math.min(item.position - 1, shown.length), 0, fixedItemLine(template, item))
+  }
+  return shown
+}
+
+function fixedItemLine(template: ItemLine, item: FilledFixedItem): string {
+  const values: Values = {
+    [TemplatePlaceholder.Emoji]: item.emoji ?? template.emoji ?? '',
+    [TemplatePlaceholder.Title]: item.text,
+    [TemplatePlaceholder.Source]: item.label,
+    [TemplatePlaceholder.Summary]: ''
   }
   return line(
     template,
@@ -155,8 +184,14 @@ function line(
   return styled(html, template.style)
 }
 
-/** A value of a placeholder in HTML, in the line's case: escaped, and a marked text with its highlights. */
-function valueHtml(value: string | MarkedText | undefined, cased: (text: string) => string): string {
+/** A value of a placeholder in HTML, in the line's case: escaped, and a marked text or the pieces of a text with their highlights. */
+function valueHtml(
+  value: string | MarkedText | readonly TextSegment[] | undefined,
+  cased: (text: string) => string
+): string {
+  if (isSegments(value)) {
+    return segmentsHtml(value.map((segment) => ({ ...segment, text: cased(segment.text) })))
+  }
   if (typeof value === 'object') {
     return markedHtml({
       text: cased(value.text),
@@ -166,9 +201,18 @@ function valueHtml(value: string | MarkedText | undefined, cased: (text: string)
   return escapeHtml(cased(value ?? ''))
 }
 
+function isSegments(value: string | MarkedText | readonly TextSegment[] | undefined): value is readonly TextSegment[] {
+  return Array.isArray(value)
+}
+
 /** A marked text in HTML: escaped, its numbers in `<code>` and its dates underlined. */
 function markedHtml(marked: MarkedText): string {
-  return segmentsOf(marked)
+  return segmentsHtml(segmentsOf(marked))
+}
+
+/** The pieces of a text in HTML: escaped, the numbers in `<code>` and the dates underlined. */
+function segmentsHtml(segments: readonly TextSegment[]): string {
+  return segments
     .map(({ text, kind }) => {
       const html = escapeHtml(text)
       switch (kind) {

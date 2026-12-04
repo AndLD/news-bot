@@ -1,0 +1,75 @@
+import {
+  type ApiFixedItemSettings,
+  FieldType,
+  type FilledFixedItem,
+  FixedItemKind
+} from '../../../src/domain/fixed-item'
+import { HighlightKind } from '../../../src/domain/post-writing'
+
+/** A filled fixed item of the economy topic, the NBU's rates by default. */
+export function aFilledFixedItem(overrides: Partial<FilledFixedItem> = {}): FilledFixedItem {
+  return {
+    id: 'nbu-rates',
+    topicId: 'economy',
+    position: 1,
+    subject: ['офіційний курс гривні НБУ'],
+    emoji: '💵',
+    text: [
+      { text: 'НБУ: долар — ' },
+      { text: '45,21', kind: HighlightKind.Number },
+      { text: ' грн, євро — ' },
+      { text: '49,11', kind: HighlightKind.Number },
+      { text: ' грн' }
+    ],
+    link: 'https://bank.gov.ua/ua/markets/exchangerates?date=04.12.2026&period=daily',
+    label: 'НБУ',
+    ...overrides
+  }
+}
+
+/** The NBU's rates as the shipped topics file describes them, its two requests pointed at `base`. */
+export function anApiFixedItem(
+  base = 'https://bank.gov.ua',
+  overrides: Partial<ApiFixedItemSettings> = {}
+): ApiFixedItemSettings {
+  const field = (name: string, request: string): ApiFixedItemSettings['fields'][number] => ({
+    name,
+    request,
+    path: '$[0].rate',
+    type: FieldType.Number,
+    min: 10,
+    max: 1000,
+    decimals: 2,
+    decimalComma: true,
+    highlight: HighlightKind.Number
+  })
+  return {
+    kind: FixedItemKind.Api,
+    id: 'nbu-rates',
+    topicId: 'economy',
+    position: 1,
+    emoji: '💵',
+    text: 'НБУ: долар — {USD} грн, євро — {EUR} грн',
+    subject: ['офіційний курс гривні НБУ'],
+    link: 'https://bank.gov.ua/ua/markets/exchangerates?date={date:dd.MM.yyyy}&period=daily',
+    label: 'НБУ',
+    timeoutMs: 1000,
+    retries: 0,
+    requests: [
+      {
+        id: 'usd',
+        method: 'GET',
+        url: `${base}/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json`,
+        query: {}
+      },
+      {
+        id: 'eur',
+        method: 'GET',
+        url: `${base}/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json`,
+        query: {}
+      }
+    ],
+    fields: [field('USD', 'usd'), field('EUR', 'eur')],
+    ...overrides
+  }
+}

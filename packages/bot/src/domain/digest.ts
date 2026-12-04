@@ -1,4 +1,5 @@
 import { DomainRuleViolation } from './domain-rule-violation'
+import type { FilledFixedItem } from './fixed-item'
 import type { NewsItem } from './news-item'
 import type { Topic, TopicPart } from './topic'
 import { resolvePlacement } from './topic-placement'
@@ -11,12 +12,14 @@ export interface DigestPart {
 
 /**
  * One topic of a digest with its listed news items, most important first. A topic without parts holds its items in `items` and no `parts`;
- * a topic shown in parts holds them in `parts`, in the order of the list, and `items` is empty.
+ * a topic shown in parts holds them in `parts`, in the order of the list, and `items` is empty. `fixed` holds the topic's fixed items that
+ * the run filled (task 8.6), by their position; a topic shown in parts has none.
  */
 export interface DigestSection {
   readonly topic: Topic
   readonly items: readonly NewsItem[]
   readonly parts: readonly DigestPart[]
+  readonly fixed: readonly FilledFixedItem[]
 }
 
 /** What a run's post lists: its topics in the order of the list, the items it lists in the order it shows them, and the items over the news limit. */
@@ -29,12 +32,14 @@ export interface Digest {
 /**
  * The digest of a run's news items ([publishing: the post, topics](../../../../docs/product/publishing.md#topics)): the most important items up
  * to the news limit are listed (on a tie, the earlier item of the run), grouped by topic in the order of the list, a topic or part with no
- * listed item left out; the others are skipped. A run with no item makes no post: `undefined`.
+ * listed item left out; the others are skipped. The run's filled fixed items (task 8.6) join their topics outside the news limit, by their
+ * position, and a topic whose only item is a fixed one is shown. A run with no news item makes no post: `undefined`.
  */
 export function composeDigest(
   items: readonly NewsItem[],
   topics: readonly Topic[],
-  newsLimit: number
+  newsLimit: number,
+  fixedItems: readonly FilledFixedItem[] = []
 ): Digest | undefined {
   if (!Number.isInteger(newsLimit) || newsLimit < 1) {
     throw new DomainRuleViolation(`the news limit must be a whole number of at least 1, not ${String(newsLimit)}`)
@@ -50,17 +55,20 @@ export function composeDigest(
       .filter((entry) => kept.has(entry.item) && entry.topic === topic && entry.part === part)
       .map((entry) => entry.item)
 
+  const fixedOf = (topic: Topic): FilledFixedItem[] =>
+    fixedItems.filter((item) => item.topicId === topic.id).sort((a, b) => a.position - b.position)
+
   const sections = topics
     .map((topic): DigestSection => {
       if (topic.parts.length === 0) {
-        return { topic, items: listedOf(topic), parts: [] }
+        return { topic, items: listedOf(topic), parts: [], fixed: fixedOf(topic) }
       }
       const parts = topic.parts
         .map((part) => ({ part, items: listedOf(topic, part) }))
         .filter((entry) => entry.items.length > 0)
-      return { topic, items: [], parts }
+      return { topic, items: [], parts, fixed: [] }
     })
-    .filter((section) => section.items.length > 0 || section.parts.length > 0)
+    .filter((section) => section.items.length > 0 || section.parts.length > 0 || section.fixed.length > 0)
 
   const listed = sections.flatMap((section) => [...section.items, ...section.parts.flatMap((entry) => entry.items)])
   const skipped = byImportance.filter((entry) => !kept.has(entry.item)).map((entry) => entry.item)

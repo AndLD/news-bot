@@ -62,7 +62,7 @@ export class SearchRunner {
     if (run.counts.taken === 0) {
       return { run, post: { outcome: PublishOutcome.NoPost } }
     }
-    const post = await publishRunPost.publish(run.id)
+    const post = await publishRunPost.publish(run.id, run.fixedItems)
     logPost(log, run.id, post)
     return { run, post }
   }

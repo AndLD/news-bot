@@ -6,6 +6,7 @@ import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
+import { apiFixedItemSchema } from './fixed-item-schema'
 
 // The schemas of the files the owner edits (stack §3: validated at the adapter). Objects are strict, so a misspelt field is named
 // rather than ignored.
@@ -34,7 +35,9 @@ const topicSchema = z
     name: text,
     icon: text.optional(),
     note: text.optional(),
-    parts: z.array(z.strictObject({ id, name: text })).default([])
+    parts: z.array(z.strictObject({ id, name: text })).default([]),
+    /** The fixed items of the topic (task 8.6), each filled by its own kind of data. */
+    fixedItems: z.array(apiFixedItemSchema).default([])
   })
   .superRefine((topic, context) => {
     refuseRepeats(
@@ -42,6 +45,9 @@ const topicSchema = z
       (index) => ['parts', index, 'id'],
       context
     )
+    if (topic.parts.length > 0 && topic.fixedItems.length > 0) {
+      context.addIssue({ code: 'custom', path: ['fixedItems'], message: 'a topic shown in parts has no fixed items' })
+    }
   })
 
 export const topicListSchema = z
@@ -52,6 +58,14 @@ export const topicListSchema = z
       (index) => ['topics', index, 'id'],
       context
     )
+    const fixedIds = list.topics.flatMap((topic, topicIndex) =>
+      topic.fixedItems.map((item, index) => ({ id: item.id, path: ['topics', topicIndex, 'fixedItems', index, 'id'] }))
+    )
+    fixedIds.forEach((entry, index) => {
+      if (fixedIds.findIndex((other) => other.id === entry.id) !== index) {
+        context.addIssue({ code: 'custom', path: entry.path, message: `repeats the fixed item "${entry.id}"` })
+      }
+    })
   })
 
 export const searchCriteriaSchema = z.strictObject({

@@ -1,7 +1,8 @@
+import { type FixedItemsOfRun, NO_FIXED_ITEMS } from '../../domain/fixed-item'
 import { takeNewsItem } from '../../domain/news-item'
 import type { NewsCandidate } from '../../domain/news-candidate'
 import { nextTimeWindow } from '../../domain/next-time-window'
-import type { SearchCriteria } from '../../domain/search-criteria'
+import { type SearchCriteria, withFixedItemSubjects } from '../../domain/search-criteria'
 import type { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../domain/search-run'
@@ -9,6 +10,7 @@ import { searchQueriesOf } from '../../domain/search-query'
 import type { TimeWindow } from '../../domain/time-window'
 import type { DeduplicateEvents } from '../deduplication/deduplicate-events'
 import type { DropKnownLinks } from '../deduplication/drop-known-links'
+import type { FillFixedItems } from '../fixed-items/fill-fixed-items'
 import type { Clock } from '../ports/clock'
 import type { IdGenerator } from '../ports/id-generator'
 import type { NewsItemRepository } from '../ports/news-item-repository'
@@ -32,6 +34,8 @@ export interface RunSearchDependencies {
   readonly lookBackHours: number
   /** Records the candidates of each run and what became of them (issue I-11); without it, a run records none. */
   readonly recordCandidates?: Pick<RecordCandidates, 'record'>
+  /** Fills the fixed items of the topics once a run (task 8.6); without it, a run has none. */
+  readonly fixedItems?: Pick<FillFixedItems, 'fill'>
 }
 
 /**
@@ -39,7 +43,8 @@ export interface RunSearchDependencies {
  * short query of every placement (issue I-9), merged so that each link is one candidate with the sources that found it (task 8.1), the links
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
  * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
- * are recorded with the fate each reached, a failed run's included (issue I-11).
+ * are recorded with the fate each reached, a failed run's included (issue I-11). The fixed items of the topics are filled first (task 8.6)
+ * and recorded on the run for its post; the subject of each filled one excludes the news items that tell the same.
  */
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
@@ -52,14 +57,22 @@ export class RunSearch {
     const started = startSearchRun(ids.next(), window, startedAt, trigger)
     const counts = { found: 0, taken: 0 }
     const fates = new CandidateFates()
+    const fixed: FixedItemsOfRun = (await this.deps.fixedItems?.fill(startedAt)) ?? NO_FIXED_ITEMS
     let sources: RunSources | undefined
     let finished: FinishedSearchRun
     try {
       sources = await this.deps.sources.forRun(searchQueriesOf(criteria.include).length)
-      const taken = await this.search(sources, started.id, window, counts, fates)
-      finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now(), sources.failures())
+      const taken = await this.search(
+        sources,
+        started.id,
+        window,
+        counts,
+        fates,
+        withFixedItemSubjects(criteria, fixed.filled)
+      )
+      finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now(), sources.failures(), fixed)
     } catch (error) {
-      finished = failSearchRun(started, describe(error), { ...counts }, clock.now(), sources?.failures())
+      finished = failSearchRun(started, describe(error), { ...counts }, clock.now(), sources?.failures(), fixed)
     }
     await runs.save(finished)
     await this.deps.recordCandidates?.record(finished.id, fates.records(finished.id, clock.now()))
@@ -71,7 +84,8 @@ export class RunSearch {
     runId: string,
     window: TimeWindow,
     counts: { found: number },
-    fates: CandidateFates
+    fates: CandidateFates,
+    selectionCriteria: SearchCriteria
   ): Promise<number> {
     const { criteria, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
@@ -83,7 +97,7 @@ export class RunSearch {
     counts.found = found.length
     const unknown = await dropKnownLinks.drop(found)
     fates.linksMatched(unknown)
-    const selection = await selectNews.select(unknown, criteria)
+    const selection = await selectNews.select(unknown, selectionCriteria)
     fates.selected(selection)
     const stories = await deduplicateEvents.deduplicate(selection.kept, window)
     fates.deduplicated(selection.kept, stories)

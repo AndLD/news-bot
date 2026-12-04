@@ -1,6 +1,7 @@
-/** The kinds of the sources of the news search (task 8.1); 8.2 and 8.3 add Google News' RSS feed and the outlets' RSS feeds. */
+/** The kinds of the sources of the news search (task 8.1): Tavily, and Google News' RSS feed (8.2); 8.3 adds the outlets' RSS feeds. */
 export const SourceKind = {
-  Tavily: 'tavily'
+  Tavily: 'tavily',
+  GoogleNewsRss: 'google-news-rss'
 } as const
 
 export type SourceKind = (typeof SourceKind)[keyof typeof SourceKind]
@@ -34,8 +35,27 @@ export interface TavilySourceSettings extends SourceSettingsBase {
   readonly language?: SearchLanguage
 }
 
+/** The edition of Google News a search reads: its `hl`, `gl` and `ceid` parameters, such as `uk`, `UA` and `UA:uk` for the Ukrainian one. */
+export interface GoogleNewsEdition {
+  readonly hl: string
+  readonly gl: string
+  readonly ceid: string
+}
+
+/** The search of Google News' RSS feed (task 8.2): an unofficial feed whose terms record 0001 states, one request a query. */
+export interface GoogleNewsRssSourceSettings extends SourceSettingsBase {
+  readonly kind: typeof SourceKind.GoogleNewsRss
+  /** The budget of requests a run: a run whose criteria have more queries does not ask the source. */
+  readonly searchesPerRun: number
+  readonly edition: GoogleNewsEdition
+  /** The address of the feed's search, `https://news.google.com/rss/search` unless a test points it at a stub. */
+  readonly url: string
+  /** The shortest time between two requests of a run, in milliseconds: 2000 unless the file sets another. */
+  readonly requestSpacingMs: number
+}
+
 /** One source of the sources file, with the settings of its kind. */
-export type SourceSettings = TavilySourceSettings
+export type SourceSettings = TavilySourceSettings | GoogleNewsRssSourceSettings
 
 /** The file of the sources the owner edits (`config/sources.json`). */
 export interface SourcesFile {

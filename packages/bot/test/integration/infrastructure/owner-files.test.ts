@@ -54,7 +54,7 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
-  it('search Tavily alone, in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run (8.1, I-9)', () => {
+  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News off (8.1, I-9, 8.2)', () => {
     expect(loaded.sources).toEqual({
       sources: [
         {
@@ -65,6 +65,16 @@ describe('the owner-edited files of the first version', () => {
           searchesPerRun: 12,
           domains: [],
           language: { code: 'uk', strict: true }
+        },
+        {
+          id: 'google-news',
+          kind: 'google-news-rss',
+          enabled: false,
+          maxCandidates: 240,
+          searchesPerRun: 12,
+          edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' },
+          url: 'https://news.google.com/rss/search',
+          requestSpacingMs: 2000
         }
       ],
       blocked: []

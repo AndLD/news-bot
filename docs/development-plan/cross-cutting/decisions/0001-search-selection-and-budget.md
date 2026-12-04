@@ -88,6 +88,14 @@ candidate for a link with the ids of every source that found it in `foundBy`, ke
 gives a run at most its `maxCandidates`, shared evenly by the queries (Tavily: 240, so 20 a query as before), which bounds what reaches the
 model by the caps of the enabled sources. A candidate from a domain of the file's `blocked` list, or a subdomain of one, is dropped.)
 
+(Changed by [8.2](../../phases/phase-8-news-sources/8.2.md): Google News' RSS feed of the Ukrainian edition is a source of kind
+`google-news-rss`, shipped switched off. Each query is one request, `<query> when:<days>d` with the edition of the file, at least
+`requestSpacingMs` (2000) apart and never retried; its items carry no text, Google's link and the outlet's domain, up to its cap (240, 20 a
+query). **The feed's terms** allow only rendering in a personal feed reader for personal, non-commercial use ("Any other use of the feed is
+expressly prohibited"), and the feed is unofficial, so its format or its answers may change without notice. The owner accepts this risk (the task,
+from the owner's decisions of 2026-12-04 in flow 1's log); `npm run test:manual` reads the live feed, so a change of format shows there, and a failure stays the source's.
+With both sources on, the selection request holds up to twice the candidates.)
+
 **Model: option 3, one batched call per use case, on the Flash-Lite line.**
 
 - The model name is configuration (`GEMINI_MODEL`), default `gemini-flash-lite-latest`, the alias that follows the current Flash-Lite model,
@@ -148,4 +156,4 @@ characters of its summary. The answer:
 
 Tasks [3.2](../../phases/phase-3-news-search/3.2.md), [3.3](../../phases/phase-3-news-search/3.3.md),
 [3.4](../../phases/phase-3-news-search/3.4.md), [3.5](../../phases/phase-3-news-search/3.5.md),
-[3.6](../../phases/phase-3-news-search/3.6.md), [8.1](../../phases/phase-8-news-sources/8.1.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).
+[3.6](../../phases/phase-3-news-search/3.6.md), [8.1](../../phases/phase-8-news-sources/8.1.md), [8.2](../../phases/phase-8-news-sources/8.2.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).

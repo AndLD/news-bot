@@ -1,0 +1,75 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { NotAFeed, rssItemsOf } from '../../../../src/infrastructure/rss/rss-feed'
+import { FIXTURES } from '../../../support/stubs/replay-stub'
+
+const fixture = (path: string): string => readFileSync(join(FIXTURES, path), 'utf8')
+const feedOf = (items: string): string =>
+  `<?xml version="1.0"?><rss version="2.0"><channel><title>Стрічка</title>${items}</channel></rss>`
+
+describe('rssItemsOf', () => {
+  it('reads every item of a saved Google News feed, with the outlet of each', () => {
+    const items = rssItemsOf(fixture('google-news/feed.xml'))
+
+    expect(items).toHaveLength(6)
+    const { link, description, ...first } = items[0] ?? {}
+    expect(first).toEqual({
+      title:
+        'Троє дітей не гарантують відстрочку від мобілізації: у ТЦК пояснили, коли батька можуть призвати - Судово-юридична газета',
+      pubDate: 'Fri, 04 Dec 2026 20:54:00 GMT',
+      source: { url: 'https://sud.ua', name: 'Судово-юридична газета' }
+    })
+    expect(link).toMatch(/^https:\/\/news\.google\.com\/rss\/articles\/CBMi[\w-]+\?oc=5$/)
+    expect(description).toContain('<a href="https://news.google.com/rss/articles/')
+    expect(items.map((item) => item.source?.url)).toEqual([
+      'https://sud.ua',
+      'https://firtka.if.ua',
+      'https://tsn.ua',
+      'https://suspilne.media',
+      'https://amp.kiev.politeka.net',
+      'https://www.obozrevatel.com'
+    ])
+  })
+
+  it('decodes the entities and keeps the CDATA sections as they are', () => {
+    const [item] = rssItemsOf(
+      feedOf(
+        '<item><title>Курс &amp; ціни: &#8220;долар&#x201D; &lt;45&gt; &unknown;</title>' +
+          '<description><![CDATA[<p>Текст & <b>ціна</b></p>]]> і далі &quot;так&quot;</description>' +
+          "<source url='https://example.ua/?a=1&amp;b=2'>Приклад &apos;медіа&apos;</source></item>"
+      )
+    )
+
+    expect(item).toEqual({
+      title: 'Курс & ціни: “долар” <45> &unknown;',
+      description: '<p>Текст & <b>ціна</b></p> і далі "так"',
+      source: { url: 'https://example.ua/?a=1&b=2', name: "Приклад 'медіа'" }
+    })
+  })
+
+  it('leaves out the fields an item lacks, a source without its address included', () => {
+    expect(rssItemsOf(feedOf('<item><title>Лише заголовок</title><source>Без адреси</source></item>'))).toEqual([
+      { title: 'Лише заголовок' }
+    ])
+  })
+
+  it('reads the elements of the item, not those of another namespace', () => {
+    const [item] = rssItemsOf(
+      feedOf('<item><media:title>Інший</media:title><title>Свій</title><link>https://example.ua/a</link></item>')
+    )
+    expect(item).toEqual({ title: 'Свій', link: 'https://example.ua/a' })
+  })
+
+  it('reads a feed with no items as none', () => {
+    expect(rssItemsOf(feedOf(''))).toEqual([])
+  })
+
+  it.each([
+    ['a page', fixture('google-news/page.html'), 'it has no <rss> element'],
+    ['a feed cut short', fixture('google-news/feed-cut.xml'), 'it ends before its channel does'],
+    ['an empty answer', '', 'it has no <rss> element']
+  ])('refuses %s', (_case, text, reason) => {
+    expect(() => rssItemsOf(text)).toThrow(new NotAFeed(reason))
+  })
+})

@@ -1,4 +1,5 @@
 import { MediaKind } from '../../../../src/domain/media-kind'
+import { SourceKind } from '../../../../src/domain/news-source'
 import { TextStyle } from '../../../../src/domain/text-style'
 import { loadOwnerFiles, type ReadText } from '../../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../../src/infrastructure/owner-files/owner-file-error'
@@ -97,9 +98,34 @@ describe('loadOwnerFiles', () => {
         }
       })
     )
-    expect(loaded.sources.sources.map(({ domains, language }) => ({ domains, language }))).toEqual([
+    expect(
+      loaded.sources.sources.map((source) =>
+        source.kind === SourceKind.Tavily ? { domains: source.domains, language: source.language } : {}
+      )
+    ).toEqual([
       { domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
       { domains: [], language: { code: 'uk', strict: false } }
+    ])
+  })
+
+  it("loads Google News' RSS feed with its edition, at Google's address unless the file names another (task 8.2)", () => {
+    const googleNews = {
+      id: 'google-news',
+      kind: 'google-news-rss',
+      enabled: false,
+      maxCandidates: 240,
+      searchesPerRun: 12,
+      edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' }
+    }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': { sources: [googleNews, { ...googleNews, id: 'stub', url: 'http://127.0.0.1:4100/rss' }] }
+      })
+    )
+    expect(loaded.sources.sources).toEqual([
+      { ...googleNews, url: 'https://news.google.com/rss/search', requestSpacingMs: 2000 },
+      { ...googleNews, id: 'stub', url: 'http://127.0.0.1:4100/rss', requestSpacingMs: 2000 }
     ])
   })
 
@@ -109,6 +135,14 @@ describe('loadOwnerFiles', () => {
   })
 
   const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+  const googleNews = {
+    id: 'google-news',
+    kind: 'google-news-rss',
+    enabled: true,
+    maxCandidates: 240,
+    searchesPerRun: 12,
+    edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' }
+  }
   it.each([
     ['an unknown kind', { sources: [{ ...tavily, kind: 'bing' }] }, 'sources.0.kind', ''],
     ['a repeated id', { sources: [tavily, { ...tavily, enabled: false }] }, 'sources.1.id', 'repeats the id "tavily"'],
@@ -141,7 +175,32 @@ describe('loadOwnerFiles', () => {
       'sources.0.language.code',
       'two lower-case letters'
     ],
-    ['a language with no code', { sources: [{ ...tavily, language: { strict: true } }] }, 'sources.0.language.code', '']
+    [
+      'a language with no code',
+      { sources: [{ ...tavily, language: { strict: true } }] },
+      'sources.0.language.code',
+      ''
+    ],
+    [
+      'an edition of Google News with a country in lower case',
+      { sources: [{ ...googleNews, edition: { hl: 'uk', gl: 'ua', ceid: 'UA:uk' } }] },
+      'sources.0.edition.gl',
+      'two capital letters'
+    ],
+    ['Google News with no edition', { sources: [{ ...googleNews, edition: undefined }] }, 'sources.0.edition', ''],
+    [
+      'Google News at an address that is not a web one',
+      { sources: [{ ...googleNews, url: 'ftp://news.google.com/rss' }] },
+      'sources.0.url',
+      ''
+    ],
+    [
+      'a spacing below 0',
+      { sources: [{ ...googleNews, requestSpacingMs: -1 }] },
+      'sources.0.requestSpacingMs',
+      'not be below 0'
+    ],
+    ['Tavily settings on Google News', { sources: [{ ...googleNews, domains: [] }] }, 'sources.0', 'domains']
   ])('names the field of %s in the sources', (_case, content, field, problem) => {
     const error = failure({ 'sources.json': content })
     expect(error).toMatchObject({ file: 'sources.json', field })

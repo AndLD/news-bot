@@ -21,6 +21,13 @@ How news-bot finds the news it publishes.
   With a language (`uk`), Tavily prefers results in it, and when the language is strict it returns only results in it; with none, it is
   asked for no language. The file shipped asks for Ukrainian, strict, and lists no outlet. A result whose link is the page of a section, a
   tag or an archive rather than an article is dropped.
+- **Google News' RSS feed** of the Ukrainian edition is a source too (`google-news-rss`, shipped switched off; an administrator switches it on
+  with `/source on google-news`). Each query is one request of the feed for the run's days in the file's edition (`hl`, `gl`, `ceid`), at
+  least two seconds apart and never repeated. An item is its title without the outlet's name Google adds, Google's link, the outlet's domain
+  and its time; it has no text, so the selection judges the title and the outlet. The post links it as any item: the outlet's domain is the
+  link's text, and Google's link its address. The same article keeps the same Google link, so the same-link check holds for it. A failure of
+  the feed, or an answer that is not a feed, is the source's failure. The feed is unofficial: its terms allow personal, non-commercial use,
+  a risk the owner accepts ([record 0001](../development-plan/cross-cutting/decisions/0001-search-selection-and-budget.md)).
 - A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
   breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.

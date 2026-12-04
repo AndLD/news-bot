@@ -20,7 +20,7 @@ sources; 8.4 resolves 8.2's links; 8.5 ranks the outlets from the records of I-1
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
 | [8.1](./8.1.md) | Search every enabled source in each run, switched on and off in `sources.json` and from the admin bot, and tag each item with the sources that found it | C3 | 5 | ✅ |
-| [8.2](./8.2.md) | Search Google News' RSS feed of the Ukrainian edition as a source, and publish its items with Google's link under the outlet's name | C3 | 5 | ⬜ |
+| [8.2](./8.2.md) | Search Google News' RSS feed of the Ukrainian edition as a source, and publish its items with Google's link under the outlet's name | C3 | 5 | ✅ |
 | [8.3](./8.3.md) | Read the outlets' own RSS feeds as a source, keeping the items of the run's window that match a topic's words | C2 | 3 | ⬜ |
 | [8.4](./8.4.md) | Resolve Google News links to the article's own address when the owner turns it on, and give the writing each kept item's description | C2 | 3 | ⬜ |
 | [8.5](./8.5.md) | Find the outlets of the news the runs keep, use them by default for Tavily and the RSS feeds, and let the owner switch one off from the admin bot | C2 | 5 | ⬜ |

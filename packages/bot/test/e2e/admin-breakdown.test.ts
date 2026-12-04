@@ -85,7 +85,9 @@ describe('the breakdown of a run in the admin bot', () => {
     const breakdown = (await ask('/breakdown', 4))[3] ?? ''
     expect(breakdown).toContain(`Розбір запуску ${runId}`)
     expect(breakdown).toContain('Тема «')
-    expect(breakdown).toMatch(new RegExp(`Разом\\nЗнайдено: ${String(found)}, .*, Взято: 2$`))
+    expect(breakdown).toMatch(
+      new RegExp(`Разом\\nЗнайдено: ${String(found)}, .*, Взято: 2\\nЗнайшли джерела: tavily ${String(found)}$`)
+    )
 
     expect((await ask(`/breakdown ${runId}`, 5))[4]).toBe(breakdown)
     expect((await ask('/breakdown missing-run', 6))[5]).toBe('Запуску з кодом missing-run немає. Коди — у /runs.')

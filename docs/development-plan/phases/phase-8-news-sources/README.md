@@ -2,7 +2,7 @@
 
 # Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (29 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The acceptance run 6.4 found that Tavily alone gives a thin digest: about 3 results a short query from Ukrainian outlets, and two topics of eight
 ([I-9](../../issues/I-9.md)). Google News' RSS feed of the Ukrainian edition gave 27 to 62 items a query from dozens of Ukrainian outlets the same
@@ -19,7 +19,7 @@ sources; 8.4 resolves 8.2's links; 8.5 ranks the outlets from the records of I-1
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [8.1](./8.1.md) | Search every enabled source in each run, switched on and off in `sources.json` and from the admin bot, and tag each item with the sources that found it | C3 | 5 | ⬜ |
+| [8.1](./8.1.md) | Search every enabled source in each run, switched on and off in `sources.json` and from the admin bot, and tag each item with the sources that found it | C3 | 5 | ✅ |
 | [8.2](./8.2.md) | Search Google News' RSS feed of the Ukrainian edition as a source, and publish its items with Google's link under the outlet's name | C3 | 5 | ⬜ |
 | [8.3](./8.3.md) | Read the outlets' own RSS feeds as a source, keeping the items of the run's window that match a topic's words | C2 | 3 | ⬜ |
 | [8.4](./8.4.md) | Resolve Google News links to the article's own address when the owner turns it on, and give the writing each kept item's description | C2 | 3 | ⬜ |

@@ -134,7 +134,7 @@ export class RunSources {
       if (queries > budget) {
         this.fail(
           source,
-          `the search criteria have ${String(queries)} placements, more than the ${String(budget)} searches it may make a run`
+          `the search criteria have ${String(queries)} queries, more than the ${String(budget)} searches it may make a run`
         )
       } else {
         this.answering.push(source)

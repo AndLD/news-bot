@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of a scheduled digest (task 4.6, the exit criteria of phase 4): the built process, started a few seconds before a time of the
 // schedule, searches, selects and deduplicates as in the spec of a scheduled search run, then composes the post, checks its language,
 // publishes it to every channel of the stub Telegram and stores it with the ids of its messages. The services are the stub servers.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const FIRST_TICK = new Date('2026-12-02T04:59:55Z')
 const CHANNELS = ['@first_channel', '@second_channel']
 const MEDIA_TEMPLATE = 'test/fixtures/templates/post-template-media.json'
@@ -25,7 +20,7 @@ describe('a scheduled digest', () => {
     times = 1,
     writing = 'gemini/generate-content-run-writing-no-summary.json'
   ): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })

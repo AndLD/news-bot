@@ -16,9 +16,9 @@ const topics: Topic[] = [
 const criteria: SearchCriteria = {
   scope: 'Україна',
   include: [
-    { topicId: 'economy', words: ['НБУ'] },
-    { topicId: 'local', partId: 'cities', words: ['Київрада'] },
-    { topicId: 'local', partId: 'systemic', words: ['тарифи'] }
+    { topicId: 'economy', words: ['НБУ'], queries: ['запит'] },
+    { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['запит'] },
+    { topicId: 'local', partId: 'systemic', words: ['тарифи'], queries: ['запит'] }
   ],
   exclude: []
 }
@@ -35,9 +35,11 @@ describe('criteriaMismatches', () => {
   })
 
   it('names a part with no words, and the topic named without its part', () => {
-    const include = [criteria.include[0], { topicId: 'local', words: ['Київ'] }, criteria.include[2]].flatMap(
-      (entry) => (entry === undefined ? [] : [entry])
-    )
+    const include = [
+      criteria.include[0],
+      { topicId: 'local', words: ['Київ'], queries: ['запит'] },
+      criteria.include[2]
+    ].flatMap((entry) => (entry === undefined ? [] : [entry]))
     expect(criteriaMismatches({ ...criteria, include }, topics)).toEqual([
       'the topic "local/cities" has no words to include',
       '"local" is not a topic of the topic list'
@@ -45,7 +47,7 @@ describe('criteriaMismatches', () => {
   })
 
   it('names a topic with its words twice', () => {
-    const include = [...criteria.include, { topicId: 'economy', words: ['МВФ'] }]
+    const include = [...criteria.include, { topicId: 'economy', words: ['МВФ'], queries: ['запит'] }]
     expect(criteriaMismatches({ ...criteria, include }, topics)).toEqual([
       'the topic "economy" has its words more than once'
     ])

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { MediaKind } from '../../domain/media-kind'
 import { SourceKind } from '../../domain/news-source'
+import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
@@ -14,6 +15,9 @@ const id = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, 'must be lower-case letters, digits and hyphens, starting with a letter')
 const words = z.array(text).min(1, 'must hold at least one word')
+const queries = z
+  .array(text.max(MAX_SEARCH_QUERY_LENGTH, `must be at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters`))
+  .min(1, 'must hold at least one query')
 
 /** Adds an issue for each value of `ids` that appears before, at the path of that value. */
 function refuseRepeats(ids: readonly string[], path: (index: number) => PropertyKey[], context: z.RefinementCtx): void {
@@ -53,7 +57,7 @@ export const topicListSchema = z
 export const searchCriteriaSchema = z.strictObject({
   scope: text,
   include: z
-    .array(z.strictObject({ topicId: id, partId: id.optional(), words }))
+    .array(z.strictObject({ topicId: id, partId: id.optional(), words, queries }))
     .min(1, 'must hold at least one topic'),
   exclude: z.array(z.strictObject({ group: text, words }))
 })
@@ -118,20 +122,40 @@ export const languageRulesSchema = z.strictObject({
 
 const positiveWhole = z.number().int('must be a whole number').positive('must be more than 0')
 
-const tavilySourceSchema = z.strictObject({
-  id,
-  kind: z.literal(SourceKind.Tavily),
-  enabled: z.boolean(),
-  maxCandidates: positiveWhole,
-  searchesPerRun: positiveWhole
-})
-
 const domain = z
   .string()
   .regex(
     /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/,
     'must be a domain in lower case, such as example.com, with no scheme or path'
   )
+
+const tavilySourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.Tavily),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  searchesPerRun: positiveWhole,
+  domains: z
+    .array(domain)
+    .default([])
+    .superRefine((domains, context) => {
+      refuseRepeatedDomains(domains, context)
+    }),
+  language: z
+    .strictObject({
+      code: z.string().regex(/^[a-z]{2}$/, 'must be a language code of two lower-case letters, such as uk'),
+      strict: z.boolean().default(false)
+    })
+    .optional()
+})
+
+function refuseRepeatedDomains(domains: readonly string[], context: z.RefinementCtx): void {
+  domains.forEach((value, index) => {
+    if (domains.indexOf(value) !== index) {
+      context.addIssue({ code: 'custom', path: [index], message: `repeats the domain "${value}"` })
+    }
+  })
+}
 
 export const sourcesFileSchema = z
   .strictObject({

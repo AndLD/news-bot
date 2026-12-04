@@ -10,12 +10,17 @@ How news-bot finds the news it publishes.
   items it returns as **news items**.
 - A run asks every enabled **source** of the search: a service or feed that finds news for a query, the web search through Tavily first.
   The sources are listed in a file the owner edits (`config/sources.json`), each with its id, its kind, whether it is enabled, and its own
-  settings: for Tavily, its budget of searches a run. Every enabled source answers every query of a run. The same link found by several
+  settings: for Tavily, its budget of searches a run, the outlets it searches and the language of its results. Every enabled source answers
+  every query of a run. The same link found by several
   sources is one candidate, which keeps the ids of every source that found it (`foundBy`); the news item taken from it keeps them too.
 - An administrator can switch a source off and on from the admin bot without a restart; the switch is stored and takes the place of the
   file's value until the administrator resets it ([administration](./administration.md#what-an-administrator-can-do)).
 - A source gives a run at most a configurable number of candidates, shared evenly by the queries, so that the selection stays within the free
   tier of the AI service. The file also lists **blocked domains**: no source ever uses news from one of them or from its subdomains.
+- **Tavily's outlets and language are optional.** With a list of outlets, Tavily searches only those; an empty list searches every outlet.
+  With a language (`uk`), Tavily prefers results in it, and when the language is strict it returns only results in it; with none, it is
+  asked for no language. The file shipped asks for Ukrainian, strict, and lists no outlet. A result whose link is the page of a section, a
+  tag or an archive rather than an article is dropped.
 - A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
   breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.
@@ -62,6 +67,14 @@ the words that exclude an item, and the geographic scope. The criteria below are
     Львівська міськрада, Одеська міськрада, Криворізька міськрада, міськрада, рішення, сесія, бюджет міста;
   - systemic changes: вартість проїзду, зміна тарифів, відкриття мосту, нова станція, міська програма, єВідновлення, нові графіки,
     перейменування.
+
+### Queries of the search
+
+Each topic (each part, for local news) has one or more **queries**: a few Ukrainian words about one subject, which the search sends as they
+are. The words of a topic above are what the selection judges an item by; they are never sent to the search, because a long list of words
+finds mostly international news in English. Each query is one search of each source, and a run makes at most the searches of Tavily's
+budget (12), so the queries of all topics together stay within it. The first version's queries are in `config/search-criteria.json`, for
+example `енергетика відключення світла Україна` for energy and `мобілізація ТЦК Україна` for mobilisation.
 
 ### Words that exclude an item
 

@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of the times of the schedule in the admin bot (task 6.9): /schedule sets a time just ahead, which the running process arms without a
 // restart, and a run starts and publishes at it; /schedule reset brings SEARCH_SCHEDULE back, and /schedule shows it.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const ADMIN_CHAT = -1001234567890
 const ADMINISTRATOR = 101
 // 06:59:45 in Kyiv: the process starts and the command is answered before 07:00, the time the spec sets
@@ -23,7 +18,7 @@ describe('the times of the schedule in the admin bot', () => {
   const adminToken = (): string => world.environment()['ADMIN_BOT_TOKEN'] ?? ''
 
   const queueRun = (): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })

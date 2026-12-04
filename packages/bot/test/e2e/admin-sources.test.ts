@@ -1,18 +1,16 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of the sources of the search (task 8.1): a run asks every enabled source of the sources file, takes a link once with every source
 // that found it, and shows what each source found in /breakdown; a source switched off from the admin bot is left out of the next run, and
 // /source reset brings the file's state back. The two fake sources are two Tavily sources of the same stub.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const ADMIN_CHAT = -1001234567890
 const ADMINISTRATOR = 101
 // No time of the schedule comes during the spec
@@ -88,12 +86,12 @@ describe('the sources of the search in the admin bot', () => {
     )
 
   it('asks every enabled source and takes a link once, with every source that found it', async () => {
-    queueRun(2 * PLACEMENTS)
+    queueRun(2 * SEARCHES)
     const bot = await startBot()
 
     const finished = await ask('/run', 2)
     const [, found] = /Знайдено новин: (\d+), взято: 2\./.exec(finished) ?? []
-    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(2 * PLACEMENTS)
+    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(2 * SEARCHES)
     expect(new Set(await foundByOf('candidates'))).toEqual(new Set(['tavily+second']))
     expect(await foundByOf('news_items')).toEqual(['tavily+second', 'tavily+second'])
 
@@ -105,13 +103,13 @@ describe('the sources of the search in the admin bot', () => {
   })
 
   it('leaves a source switched off from the admin bot out of the next run, and brings the file’s state back on reset', async () => {
-    queueRun(PLACEMENTS)
+    queueRun(SEARCHES)
     const bot = await startBot()
 
     expect(await ask('/source off second', 1)).toContain('Джерело second тепер вимкнено.')
     expect(await ask('/sources', 2)).toContain('second (tavily) — вимкнено в адмін-боті')
     await ask('/run', 4)
-    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(PLACEMENTS)
+    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(SEARCHES)
     expect(new Set(await foundByOf('candidates'))).toEqual(new Set(['tavily']))
     expect(await ask('/breakdown', 5)).not.toContain('second')
 

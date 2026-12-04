@@ -124,7 +124,7 @@ describe('the sources of the news search', () => {
       expect(run.failures()).toEqual([
         {
           sourceId: 'tavily',
-          reason: 'the search criteria have 3 placements, more than the 2 searches it may make a run'
+          reason: 'the search criteria have 3 queries, more than the 2 searches it may make a run'
         }
       ])
     })

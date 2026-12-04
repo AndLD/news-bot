@@ -52,13 +52,22 @@ retries up to 20, would exhaust) or Flash-Lite (about 500 a day, room for retrie
   the limit, so a growing list never spends past the tier unnoticed. (Changed by [8.1](../../phases/phase-8-news-sources/8.1.md): the limit
   is Tavily's `searchesPerRun` in `config/sources.json`, 12; a source whose budget is below the placements is not asked, and the run fails
   only when no other enabled source answers.)
+- (Changed by [I-9](../../issues/archived/I-9.md): the queries of a placement are short phrases of a few Ukrainian words about one subject, written by the
+  owner in `config/search-criteria.json` (`queries`, one or more a placement, each at most 400 characters), sent as they are, with no
+  `Україна: ` prefix and none of the placement's words, which only the selection reads. Each query is one search of each source; the budget
+  counts the queries, not the placements: 12 queries for 9 placements in the shipped file. Measured on 2026-12-04, a placement's whole list
+  of words found mostly English-language international news, and a short Ukrainian query found Ukrainian news on its subject.)
 
 **Tavily parameters** (adapter of 3.2): `POST /search` with `query`, `topic: "news"`, `search_depth: "basic"`, `max_results: 20`,
 `start_date` = the date (UTC) of the window's start, `end_date` = the date (UTC) of the window's end plus one day (whether the end date is
 inclusive is not documented), `include_answer: false`, `include_raw_content: false`. The day filter is coarse, so the adapter keeps only
 the results whose `published_date` is inside the window, and drops a result with no date or an unparsable one. A candidate carries the
 title, the link, the source (the host of the link), the content snippet (cut to 500 characters) and the published time, all from Tavily: the
-summary of a news item is the snippet and is never written by the model ([R4](../risk-register.md)).
+summary of a news item is the snippet and is never written by the model ([R4](../risk-register.md)). (Changed by
+[I-9](../../issues/archived/I-9.md): Tavily's settings in `config/sources.json` may add `domains`, sent as `include_domains` only when the list is
+not empty, and `language` (`code`, sent as `language`, and `strict`, sent as `filter_by_language: true`); the shipped file has no domains
+and `uk`, strict. Rejected: the `general` topic with `country: ukraine`, which found no news for a whole list of words. A result whose link
+is a section, tag or archive page, not an article, is dropped as the window is applied.)
 
 **Budget per run:** 9 credits (12 at most), about 560 a month at two runs a day, leaving more than 400 for runs after a failure, manual
 runs and growth ([R1](../risk-register.md)). A rate limit (HTTP 429) is retried with backoff, at most 3 tries; any other failure fails the

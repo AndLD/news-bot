@@ -1,30 +1,28 @@
-import { MAX_SEARCH_QUERY_LENGTH, searchQueryOf } from '../../../src/domain/search-query'
+import type { IncludedTopic } from '../../../src/domain/search-criteria'
+import { searchQueriesOf } from '../../../src/domain/search-query'
 
-describe('the query of a placement', () => {
-  it('is the scope, then the words joined by commas', () => {
-    expect(searchQueryOf(['економіка', 'курс валют', 'НБУ'])).toBe('Україна: економіка, курс валют, НБУ')
+const economy: IncludedTopic = {
+  topicId: 'economy',
+  words: ['НБУ', 'інфляція'],
+  queries: ['курс гривні НБУ', 'пенсії Україна']
+}
+const cities: IncludedTopic = { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['Київрада рішення'] }
+
+describe('the searches of a run', () => {
+  it('are every query of every placement, in the order of the criteria, each with its placement', () => {
+    expect(searchQueriesOf([economy, cities])).toEqual([
+      { placement: economy, query: 'курс гривні НБУ' },
+      { placement: economy, query: 'пенсії Україна' },
+      { placement: cities, query: 'Київрада рішення' }
+    ])
   })
 
-  it('is kept whole when it is exactly as long as the limit', () => {
-    const word = 'а'.repeat(MAX_SEARCH_QUERY_LENGTH - 'Україна: '.length)
-    expect(searchQueryOf([word])).toHaveLength(MAX_SEARCH_QUERY_LENGTH)
+  it('send the queries as the owner wrote them, never the words of the selection', () => {
+    const queries = searchQueriesOf([economy]).map(({ query }) => query)
+    expect(queries.some((query) => query.includes('інфляція'))).toBe(false)
   })
 
-  it('is cut before the word that does not fit', () => {
-    const words = Array.from({ length: 80 }, (_unused, index) => `слово${String(index)}`)
-    const query = searchQueryOf(words)
-    expect(query.length).toBeLessThanOrEqual(MAX_SEARCH_QUERY_LENGTH)
-    expect(query.endsWith(',')).toBe(false)
-    expect(words).toContain(query.split(', ').at(-1))
-  })
-
-  it('is cut at the comma when the limit falls on the separator', () => {
-    const first = 'а'.repeat(MAX_SEARCH_QUERY_LENGTH - 'Україна: '.length)
-    expect(searchQueryOf([first, 'друге'])).toBe(`Україна: ${first}`)
-  })
-
-  it('is cut inside one very long entry at its last space', () => {
-    const entry = `${'б'.repeat(300)} ${'в'.repeat(300)}`
-    expect(searchQueryOf([entry])).toBe(`Україна: ${'б'.repeat(300)}`)
+  it('are none for no placement', () => {
+    expect(searchQueriesOf([])).toEqual([])
   })
 })

@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 
+import { searchQueriesOf } from '../../../src/domain/search-query'
 import { loadOwnerFiles, readTextFrom } from '../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../src/infrastructure/owner-files/owner-file-error'
 import { validEnvironment } from '../../support/valid-environment'
@@ -53,12 +54,32 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
-  it('search Tavily alone, as before the sources (task 8.1), within its budget of 12 searches and 240 candidates a run', () => {
+  it('search Tavily alone, in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run (8.1, I-9)', () => {
     expect(loaded.sources).toEqual({
-      sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }],
+      sources: [
+        {
+          id: 'tavily',
+          kind: 'tavily',
+          enabled: true,
+          maxCandidates: 240,
+          searchesPerRun: 12,
+          domains: [],
+          language: { code: 'uk', strict: true }
+        }
+      ],
       blocked: []
     })
-    expect(loaded.criteria.include.length).toBeLessThanOrEqual(12)
+    expect(searchQueriesOf(loaded.criteria.include).length).toBeLessThanOrEqual(12)
+  })
+
+  it('give every topic short queries, none of them a list of words (I-9)', () => {
+    for (const { queries } of loaded.criteria.include) {
+      expect(queries.length).toBeGreaterThan(0)
+      for (const query of queries) {
+        expect(query).not.toContain(',')
+        expect(query.split(' ').length).toBeLessThanOrEqual(8)
+      }
+    }
   })
 
   it('name a file that is not there', () => {

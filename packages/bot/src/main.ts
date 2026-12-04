@@ -247,7 +247,16 @@ export async function startApplication(
 
 /** A source of the sources file with the search of its kind; Tavily is the one kind until tasks 8.2 and 8.3 add theirs. */
 function sourceOf(settings: SourceSettings, config: Config): Source {
-  return { settings, searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }) }
+  const { domains, language } = settings
+  return {
+    settings,
+    searcher: new TavilyNewsSearcher({
+      apiKey: config.tavily.apiKey,
+      apiUrl: config.tavily.apiUrl,
+      domains,
+      ...(language !== undefined && { language })
+    })
+  }
 }
 
 /** Starts the process and stops it on SIGTERM or SIGINT; an invalid configuration is logged and ends the process with exit code 1. */

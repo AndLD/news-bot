@@ -21,8 +21,8 @@ const valid: Record<string, unknown> = {
   'criteria.json': {
     scope: 'Україна',
     include: [
-      { topicId: 'economy', words: ['НБУ'] },
-      { topicId: 'local', partId: 'cities', words: ['Київрада'] }
+      { topicId: 'economy', words: ['НБУ'], queries: ['курс гривні НБУ'] },
+      { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['Київрада рішення'] }
     ],
     exclude: [{ group: 'Обстріли', words: ['обстріл'] }]
   },
@@ -78,7 +78,29 @@ describe('loadOwnerFiles', () => {
     expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
     expect(loaded.template.footer).toEqual([])
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
-    expect(loaded.sources).toEqual(valid['sources.json'])
+    expect(loaded.sources).toEqual({
+      sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [] }],
+      blocked: ['example.org']
+    })
+  })
+
+  it("loads Tavily's outlets and language, the language preferred unless it is strict (issue I-9)", () => {
+    const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': {
+          sources: [
+            { ...tavily, domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
+            { ...tavily, id: 'second', language: { code: 'uk' } }
+          ]
+        }
+      })
+    )
+    expect(loaded.sources.sources.map(({ domains, language }) => ({ domains, language }))).toEqual([
+      { domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
+      { domains: [], language: { code: 'uk', strict: false } }
+    ])
   })
 
   it('lets the blocked domains of the sources be left out', () => {
@@ -100,7 +122,26 @@ describe('loadOwnerFiles', () => {
     ],
     ['a cap that is not whole', { sources: [{ ...tavily, maxCandidates: 1.5 }] }, 'sources.0.maxCandidates', 'whole'],
     ['a blocked link', { sources: [], blocked: ['https://example.org/'] }, 'blocked.0', 'domain in lower case'],
-    ['a misspelt field', { sources: [{ ...tavily, enable: true }] }, 'sources.0', 'enable']
+    ['a misspelt field', { sources: [{ ...tavily, enable: true }] }, 'sources.0', 'enable'],
+    [
+      'an outlet with its scheme',
+      { sources: [{ ...tavily, domains: ['https://pravda.com.ua'] }] },
+      'sources.0.domains.0',
+      'domain'
+    ],
+    [
+      'an outlet twice',
+      { sources: [{ ...tavily, domains: ['pravda.com.ua', 'pravda.com.ua'] }] },
+      'sources.0.domains.1',
+      'repeats the domain "pravda.com.ua"'
+    ],
+    [
+      'a language by its name',
+      { sources: [{ ...tavily, language: { code: 'ukrainian' } }] },
+      'sources.0.language.code',
+      'two lower-case letters'
+    ],
+    ['a language with no code', { sources: [{ ...tavily, language: { strict: true } }] }, 'sources.0.language.code', '']
   ])('names the field of %s in the sources', (_case, content, field, problem) => {
     const error = failure({ 'sources.json': content })
     expect(error).toMatchObject({ file: 'sources.json', field })
@@ -182,20 +223,41 @@ describe('loadOwnerFiles', () => {
   })
 
   it.each([
-    ['no scope', { scope: '', include: [{ topicId: 'economy', words: ['a'] }], exclude: [] }, 'scope'],
+    ['no scope', { scope: '', include: [{ topicId: 'economy', words: ['a'], queries: ['q'] }], exclude: [] }, 'scope'],
     [
       'a topic with no words',
-      { scope: 'x', include: [{ topicId: 'economy', words: [] }], exclude: [] },
+      { scope: 'x', include: [{ topicId: 'economy', words: [], queries: ['q'] }], exclude: [] },
       'include.0.words'
     ],
-    ['no excluding groups field', { scope: 'x', include: [{ topicId: 'economy', words: ['a'] }] }, 'exclude']
+    [
+      'a topic with no queries',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: [] }], exclude: [] },
+      'include.0.queries'
+    ],
+    [
+      'a topic with its queries left out',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'] }], exclude: [] },
+      'include.0.queries'
+    ],
+    [
+      'a query longer than the search takes',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: ['я'.repeat(401)] }], exclude: [] },
+      'include.0.queries.0'
+    ],
+    [
+      'no excluding groups field',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: ['q'] }] },
+      'exclude'
+    ]
   ])('names the field of %s in the criteria', (_case, content, field) => {
     expect(failure({ 'criteria.json': content })).toMatchObject({ file: 'criteria.json', field })
   })
 
   it('names the criteria and the topic list when they disagree', () => {
     const criteria = valid['criteria.json'] as Record<string, unknown>
-    const error = failure({ 'criteria.json': { ...criteria, include: [{ topicId: 'economy', words: ['НБУ'] }] } })
+    const error = failure({
+      'criteria.json': { ...criteria, include: [{ topicId: 'economy', words: ['НБУ'], queries: ['НБУ'] }] }
+    })
     expect(error.message).toBe('criteria.json: include: the topic "local/cities" has no words to include (topics.json)')
   })
 

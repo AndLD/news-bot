@@ -447,7 +447,10 @@ describe('a search run', () => {
 
     const run = await runSearchOf(searcher, placementsOf(7, 2)).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12 searches') as string })
+    expect(run).toMatchObject({
+      outcome: RunOutcome.Failed,
+      error: expect.stringContaining('more than the 12 it may make') as string
+    })
     expect(searcher.queries).toHaveLength(0)
   })
 })

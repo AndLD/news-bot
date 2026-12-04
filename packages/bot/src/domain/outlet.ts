@@ -1,4 +1,4 @@
-import { isBlockedDomain } from './news-source'
+import { isBlockedDomain, type OutletSettings } from './news-source'
 
 /** The state of an outlet the runs found (task 8.5): used by the sources, or switched off by an administrator and never added again. */
 export const OutletState = {
@@ -27,16 +27,6 @@ export interface KeptOutlet {
   readonly domain: string
   readonly runs: number
   readonly topics: readonly string[]
-}
-
-/** The settings of the outlets the runs find, from the sources file. */
-export interface OutletSettings {
-  /** In how many runs the model must keep an outlet's news before it is added: 3 unless the file sets another. */
-  readonly minKeptRuns: number
-  /** The most outlets the runs add, those switched off included: 30 unless the file sets another. */
-  readonly maxAdded: number
-  /** Whether a new outlet's feed is looked for on its homepage: on unless the file turns it off. */
-  readonly findFeeds: boolean
 }
 
 /** The domain an outlet is known by: the host in lower case, without `www.`. */

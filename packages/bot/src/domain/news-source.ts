@@ -1,5 +1,3 @@
-import type { OutletSettings } from './outlet'
-
 /** The kinds of the sources of the news search (task 8.1): Tavily, Google News' RSS feed (8.2) and the outlets' own RSS feeds (8.3). */
 export const SourceKind = {
   Tavily: 'tavily',
@@ -84,6 +82,16 @@ export function searchBudgetOf(settings: SourceSettings): number | undefined {
 /** The id that names an outlet's feed in `foundBy` and `/breakdown`: `rss:<domain>`. */
 export function feedSourceIdOf(domain: string): string {
   return `rss:${domain}`
+}
+
+/** The settings of the outlets the runs find, from the sources file. */
+export interface OutletSettings {
+  /** In how many runs the model must keep an outlet's news before it is added: 3 unless the file sets another. */
+  readonly minKeptRuns: number
+  /** The most outlets the runs add, those switched off included: 30 unless the file sets another. */
+  readonly maxAdded: number
+  /** Whether a new outlet's feed is looked for on its homepage: on unless the file turns it off. */
+  readonly findFeeds: boolean
 }
 
 /** The file of the sources the owner edits (`config/sources.json`). */

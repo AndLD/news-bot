@@ -1,4 +1,5 @@
-import { mergeKeptOutlets, type Outlet, type OutletSettings, OutletState, outletsToAdd } from '../../domain/outlet'
+import type { OutletSettings } from '../../domain/news-source'
+import { mergeKeptOutlets, type Outlet, OutletState, outletsToAdd } from '../../domain/outlet'
 import type { CandidateRepository } from '../ports/candidate-repository'
 import type { Clock } from '../ports/clock'
 import type { FeedFinder } from '../ports/feed-finder'

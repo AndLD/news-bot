@@ -736,8 +736,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 22:55 — decision D3: 8.4 dropped from `0.1.0` to the backlog
 - **Owner's choice:** "(b) Drop to backlog", the orchestrator's pick. **Changed** (by a plan-change worker, the procedure `change-plan`): 8.4 leaves phase 8, step 9c (now 21 SP), `0.1.0-dev.6` and `0.1.0`, and goes to the product backlog with what 8.4's worker found (the undocumented endpoint, the refused probe, option (c), matching by title); Google's links are published as 8.2 does; #125, 8.4's draft claim, is closed with a pointer to that change, its branch kept. **Decided by:** the owner
 
-### 2026-12-04 23:30 — handoff: the orchestrator's context reached its limit
+### 2026-12-04 23:10 — handoff: the orchestrator's context reached its limit
 - **State:** step 9c partial: 8.2 (#123), 8.3 (#126) merged; 8.5 (#128) under auto-merge, its worker local_15a574fd waiting for CI; 8.4 dropped to the backlog (#127, the owner's D3, 22:55), its claim #125 closed; 8.6 and 8.7 not started
-- **Decisions of this session:** the workers by model (D0, 21:31; D0, 22:43), the usage waits lifted (the owner, 22:08; D0, 22:43 at the owner's word), the syncs to `production` (D0, 22:00, 22:11), the cli fallback (D0, 22:30), the cut of `0.1.0-dev.5` (D1, 22:42), 8.2's source off (D1, 22:50), 8.4 (the owner, D3, 22:55)
-- **Next:** check that #128 merged (8.5's worker reports it), then 8.6 then 8.7 on one Opus worker (8.7 needs 8.6); then 9d, the cut of `0.1.0-dev.6`. The owner allowed starting without waiting for a usage reset (22:43). The command line of account 1 is signed out, so the cli fallback fails until the owner signs it in again
-- **Waited for:** #128's CI; the owner's VM checks of `0.1.0-dev.5` (the migration note's required actions)
+- **Decisions:** the workers by model (D0, 21:31; D0, 22:43), the usage waits lifted (the owner, 22:08; D0, 22:43 at the owner's word), the syncs to `production` (D0, 22:00, 22:11), the cli fallback (D0, 22:30), the cut of `0.1.0-dev.5` (D1, 22:42), 8.2's source off (D1, 22:50), 8.4 (the owner, D3, 22:55)
+- **Next step:** check that #128 merged (8.5's worker reports it), then 8.6 then 8.7 on one Opus worker (8.7 needs 8.6); then 9d, the cut of `0.1.0-dev.6`. The owner allowed starting without waiting for a usage reset (22:43). The command line of account 1 is signed out, so the cli fallback fails until the owner signs it in again
+- **Waiting for:** #128's CI; the owner's VM checks of `0.1.0-dev.5` (the migration note's required actions)

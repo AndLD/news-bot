@@ -27,6 +27,7 @@ import { RunTrigger } from './domain/run-trigger'
 import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
 import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
+import { RssFeedsSearcher } from './infrastructure/rss/rss-feeds-searcher'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
@@ -108,7 +109,7 @@ export async function startApplication(
   })
   const clock = new SystemClock()
   const sources = new SearchSources({
-    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config)),
+    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config, logger)),
     blocked: ownerFiles.sources.blocked,
     switches: new MongoSourceSwitchRepository(db),
     log: logger
@@ -247,7 +248,7 @@ export async function startApplication(
 }
 
 /** A source of the sources file with the search of its kind. */
-function sourceOf(settings: SourceSettings, config: Config): Source {
+function sourceOf(settings: SourceSettings, config: Config, logger: Logger): Source {
   switch (settings.kind) {
     case SourceKind.Tavily: {
       const { domains, language } = settings
@@ -261,6 +262,16 @@ function sourceOf(settings: SourceSettings, config: Config): Source {
         })
       }
     }
+    case SourceKind.Rss:
+      return {
+        settings,
+        searcher: new RssFeedsSearcher({
+          feeds: settings.feeds,
+          onFeedFailed: (feed, reason, error) => {
+            logger.warn({ source: settings.id, feed: feed.domain, err: error, reason }, 'an outlet feed failed')
+          }
+        })
+      }
     case SourceKind.GoogleNewsRss:
       return {
         settings,

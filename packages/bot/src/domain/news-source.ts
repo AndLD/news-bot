@@ -1,7 +1,8 @@
-/** The kinds of the sources of the news search (task 8.1): Tavily, and Google News' RSS feed (8.2); 8.3 adds the outlets' RSS feeds. */
+/** The kinds of the sources of the news search (task 8.1): Tavily, Google News' RSS feed (8.2) and the outlets' own RSS feeds (8.3). */
 export const SourceKind = {
   Tavily: 'tavily',
-  GoogleNewsRss: 'google-news-rss'
+  GoogleNewsRss: 'google-news-rss',
+  Rss: 'rss'
 } as const
 
 export type SourceKind = (typeof SourceKind)[keyof typeof SourceKind]
@@ -54,8 +55,34 @@ export interface GoogleNewsRssSourceSettings extends SourceSettingsBase {
   readonly requestSpacingMs: number
 }
 
+/** An outlet's own feed, RSS 2.0 or Atom: the outlet's domain, which names it in `foundBy` (`rss:<domain>`), and the feed's address. */
+export interface RssFeed {
+  readonly domain: string
+  readonly url: string
+}
+
+/**
+ * The outlets' own feeds (task 8.3): no search, so each run reads every feed once and keeps the items of its window that have a word of a
+ * query's terms. It has no budget of searches.
+ */
+export interface RssSourceSettings extends SourceSettingsBase {
+  readonly kind: typeof SourceKind.Rss
+  /** The feeds the owner lists; 8.5 adds the feeds of the outlets the runs find. */
+  readonly feeds: readonly RssFeed[]
+}
+
 /** One source of the sources file, with the settings of its kind. */
-export type SourceSettings = TavilySourceSettings | GoogleNewsRssSourceSettings
+export type SourceSettings = TavilySourceSettings | GoogleNewsRssSourceSettings | RssSourceSettings
+
+/** The budget of searches a run of the source, or none for a source that does not search (the outlets' feeds). */
+export function searchBudgetOf(settings: SourceSettings): number | undefined {
+  return settings.kind === SourceKind.Rss ? undefined : settings.searchesPerRun
+}
+
+/** The id that names an outlet's feed in `foundBy` and `/breakdown`: `rss:<domain>`. */
+export function feedSourceIdOf(domain: string): string {
+  return `rss:${domain}`
+}
 
 /** The file of the sources the owner edits (`config/sources.json`). */
 export interface SourcesFile {

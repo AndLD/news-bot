@@ -54,7 +54,7 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
-  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News off (8.1, I-9, 8.2)', () => {
+  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News and the outlet feeds off (8.1, I-9, 8.2, 8.3)', () => {
     expect(loaded.sources).toEqual({
       sources: [
         {
@@ -75,6 +75,16 @@ describe('the owner-edited files of the first version', () => {
           edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' },
           url: 'https://news.google.com/rss/search',
           requestSpacingMs: 2000
+        },
+        {
+          id: 'rss',
+          kind: 'rss',
+          enabled: false,
+          maxCandidates: 240,
+          feeds: [
+            { domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/view_news/' },
+            { domain: 'ukrinform.ua', url: 'https://www.ukrinform.ua/rss/block-lastnews' }
+          ]
         }
       ],
       blocked: []

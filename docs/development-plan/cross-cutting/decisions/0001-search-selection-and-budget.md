@@ -96,6 +96,11 @@ expressly prohibited"), and the feed is unofficial, so its format or its answers
 from the owner's decisions of 2026-12-04 in flow 1's log); `npm run test:manual` reads the live feed, so a change of format shows there, and a failure stays the source's.
 With both sources on, the selection request holds up to twice the candidates.)
 
+(Changed by [8.3](../../phases/phase-8-news-sources/8.3.md): the outlets' own feeds are a source of kind `rss`, shipped switched off. It
+does not search, so it has no `searchesPerRun`: a run reads each feed once and keeps for each query the items of the window that have one
+of its terms, up to its cap (240, shared by the queries). It adds no paid call; with three sources on, the selection request holds up to three
+times the candidates.)
+
 **Model: option 3, one batched call per use case, on the Flash-Lite line.**
 
 - The model name is configuration (`GEMINI_MODEL`), default `gemini-flash-lite-latest`, the alias that follows the current Flash-Lite model,
@@ -156,4 +161,4 @@ characters of its summary. The answer:
 
 Tasks [3.2](../../phases/phase-3-news-search/3.2.md), [3.3](../../phases/phase-3-news-search/3.3.md),
 [3.4](../../phases/phase-3-news-search/3.4.md), [3.5](../../phases/phase-3-news-search/3.5.md),
-[3.6](../../phases/phase-3-news-search/3.6.md), [8.1](../../phases/phase-8-news-sources/8.1.md), [8.2](../../phases/phase-8-news-sources/8.2.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).
+[3.6](../../phases/phase-3-news-search/3.6.md), [8.1](../../phases/phase-8-news-sources/8.1.md), [8.2](../../phases/phase-8-news-sources/8.2.md), [8.3](../../phases/phase-8-news-sources/8.3.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).

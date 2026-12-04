@@ -7,6 +7,7 @@ import type { FinishedSearchRun } from '../../domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../domain/search-run'
 import { searchQueriesOf } from '../../domain/search-query'
 import type { TimeWindow } from '../../domain/time-window'
+import type { FindOutlets } from '../outlets/find-outlets'
 import type { DeduplicateEvents } from '../deduplication/deduplicate-events'
 import type { DropKnownLinks } from '../deduplication/drop-known-links'
 import type { Clock } from '../ports/clock'
@@ -32,6 +33,8 @@ export interface RunSearchDependencies {
   readonly lookBackHours: number
   /** Records the candidates of each run and what became of them (issue I-11); without it, a run records none. */
   readonly recordCandidates?: Pick<RecordCandidates, 'record'>
+  /** Finds the outlets of the news the runs keep from those records, once they are recorded (task 8.5); without it, a run adds none. */
+  readonly findOutlets?: Pick<FindOutlets, 'update'>
 }
 
 /**
@@ -39,7 +42,7 @@ export interface RunSearchDependencies {
  * short query of every placement (issue I-9), merged so that each link is one candidate with the sources that found it (task 8.1), the links
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
  * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
- * are recorded with the fate each reached, a failed run's included (issue I-11).
+ * are recorded with the fate each reached, a failed run's included (issue I-11), and the outlets the runs keep are found from them (task 8.5).
  */
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
@@ -63,6 +66,7 @@ export class RunSearch {
     }
     await runs.save(finished)
     await this.deps.recordCandidates?.record(finished.id, fates.records(finished.id, clock.now()))
+    await this.deps.findOutlets?.update(finished.id)
     return finished
   }
 

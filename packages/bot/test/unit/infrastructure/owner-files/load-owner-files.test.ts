@@ -81,7 +81,8 @@ describe('loadOwnerFiles', () => {
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
     expect(loaded.sources).toEqual({
       sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [] }],
-      blocked: ['example.org']
+      blocked: ['example.org'],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
     })
   })
 
@@ -154,7 +155,19 @@ describe('loadOwnerFiles', () => {
 
   it('lets the blocked domains of the sources be left out', () => {
     const loaded = loadOwnerFiles(files, reader({ 'sources.json': { sources: [] } }))
-    expect(loaded.sources).toEqual({ sources: [], blocked: [] })
+    expect(loaded.sources).toEqual({
+      sources: [],
+      blocked: [],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
+    })
+  })
+
+  it('loads the settings of the outlets the runs find, each defaulting when left out (task 8.5)', () => {
+    const loaded = loadOwnerFiles(
+      files,
+      reader({ 'sources.json': { sources: [], outlets: { minKeptRuns: 2, findFeeds: false } } })
+    )
+    expect(loaded.sources.outlets).toEqual({ minKeptRuns: 2, maxAdded: 30, findFeeds: false })
   })
 
   const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
@@ -225,6 +238,9 @@ describe('loadOwnerFiles', () => {
       'not be below 0'
     ],
     ['Tavily settings on Google News', { sources: [{ ...googleNews, domains: [] }] }, 'sources.0', 'domains'],
+    ['no run to keep an outlet in', { sources: [], outlets: { minKeptRuns: 0 } }, 'outlets.minKeptRuns', 'more than 0'],
+    ['a cap of outlets below 0', { sources: [], outlets: { maxAdded: -1 } }, 'outlets.maxAdded', 'not be below 0'],
+    ['a misspelt setting of the outlets', { sources: [], outlets: { minRuns: 3 } }, 'outlets', 'minRuns'],
     ['a budget of searches on the feeds', { sources: [{ ...rss, searchesPerRun: 12 }] }, 'sources.0', 'searchesPerRun'],
     [
       'a feed named by its address',

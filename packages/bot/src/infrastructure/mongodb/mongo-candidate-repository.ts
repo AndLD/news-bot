@@ -1,6 +1,7 @@
 import type { Collection, Db } from 'mongodb'
 
 import type { CandidateRepository } from '../../application/ports/candidate-repository'
+import { CandidateFate } from '../../domain/candidate-fate'
 import type { CandidateRecord } from '../../domain/candidate-record'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
@@ -39,6 +40,33 @@ export class MongoCandidateRepository implements CandidateRepository {
   async ofRun(runId: string): Promise<readonly CandidateRecord[]> {
     return storeCall(`read the candidates of the search run ${runId}`, () =>
       this.candidates.find({ runId }, { sort: { index: 1 }, projection: DOMAIN_PROJECTION }).toArray()
+    )
+  }
+
+  async keptHosts(): Promise<{ domain: string; runIds: string[]; topics: string[] }[]> {
+    return storeCall('read the hosts of the kept candidates', () =>
+      this.candidates
+        .aggregate<{ domain: string; runIds: string[]; topics: string[] }>([
+          { $match: { fate: { $in: [CandidateFate.Kept, CandidateFate.SameEvent, CandidateFate.Taken] } } },
+          {
+            $group: {
+              _id: '$source',
+              runIds: { $addToSet: '$runId' },
+              topics: {
+                $addToSet: {
+                  $cond: [
+                    { $ifNull: ['$placement.partId', false] },
+                    { $concat: ['$placement.topicId', '/', '$placement.partId'] },
+                    '$placement.topicId'
+                  ]
+                }
+              }
+            }
+          },
+          { $project: { _id: 0, domain: '$_id', runIds: 1, topics: 1 } },
+          { $sort: { domain: 1 } }
+        ])
+        .toArray()
     )
   }
 

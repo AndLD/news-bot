@@ -11,6 +11,8 @@ import { RunTrigger } from '../../../src/domain/run-trigger'
 import { aRunResult, aSucceededRun, PostResultOf } from '../../support/builders/run-result'
 import { MemoryScheduleTimes, RecordingScheduleTarget } from '../../support/fakes/memory-schedule-times'
 import { MemorySourceSwitches } from '../../support/fakes/memory-source-switches'
+import { anOutlet, MemoryOutlets } from '../../support/fakes/memory-outlets'
+import { OutletSwitch } from '../../../src/application/outlets/outlet-switch'
 import { aSource, sourcesOf } from '../../support/builders/source'
 
 const ADMIN = 7
@@ -29,6 +31,7 @@ let breakdown: (runId: string | undefined) => Promise<BreakdownResult> = () =>
   Promise.resolve({ outcome: BreakdownOutcome.NoRun })
 const breakdownsAsked: (string | undefined)[] = []
 let sourceSwitches = new MemorySourceSwitches()
+let outletStore = new MemoryOutlets()
 const noSearch = { search: () => Promise.resolve([]) }
 
 async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Promise<ReturnType<typeof createAdminBot>> {
@@ -76,6 +79,7 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
     sources: sourcesOf([aSource(noSearch, 'tavily'), aSource(noSearch, 'rss', { enabled: false })], {
       switches: sourceSwitches
     }),
+    outlets: new OutletSwitch(outletStore),
     log: { error: (fields) => errors.push(fields) }
   })
   bot.api.config.use((_previous, method, payload) => {
@@ -117,6 +121,7 @@ describe('the admin bot commands', () => {
     breakdown = () => Promise.resolve({ outcome: BreakdownOutcome.NoRun })
     breakdownsAsked.length = 0
     sourceSwitches = new MemorySourceSwitches()
+    outletStore = new MemoryOutlets()
   })
 
   it('answers each statistics command of an administrator from the statistics', async () => {
@@ -498,6 +503,74 @@ describe('the admin bot commands', () => {
     })
   })
 
+  describe('/outlets and /outlet', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const ask = async (...texts: string[]): Promise<unknown[]> => {
+      const bot = await botWith({})
+      for (const text of texts) {
+        await bot.handleUpdate(command(ADMIN, text))
+      }
+      return replies()
+    }
+
+    it('lists the outlets the runs found, the most kept first, with their state, topics and feed', async () => {
+      outletStore.outlets.set('nv.ua', anOutlet('nv.ua', { keptRuns: 3, state: 'off' }))
+      outletStore.outlets.set(
+        'pravda.com.ua',
+        anOutlet('pravda.com.ua', {
+          keptRuns: 5,
+          topics: ['economy', 'local/cities'],
+          feedUrl: 'https://pravda.com.ua/rss'
+        })
+      )
+      expect(await ask('/outlets')).toEqual([
+        [
+          AdminBotText.OutletsTitle,
+          AdminBotText.OutletLine('pravda.com.ua', 'використовується', 5, 'economy, local/cities', true),
+          AdminBotText.OutletLine('nv.ua', 'вимкнено', 3, 'economy', false),
+          '',
+          AdminBotText.OutletsUsage
+        ].join('\n')
+      ])
+    })
+
+    it('says when the runs found no outlet yet', async () => {
+      expect(await ask('/outlets')).toEqual([AdminBotText.NoOutlets])
+    })
+
+    it('switches an outlet off and on, its www form taken as the outlet, and says when nothing changes', async () => {
+      outletStore.outlets.set('nv.ua', anOutlet('nv.ua'))
+      expect(await ask('/outlet off www.NV.ua', '/outlet off nv.ua', '/outlet on nv.ua')).toEqual([
+        AdminBotText.OutletSwitched('nv.ua', 'вимкнено'),
+        AdminBotText.OutletAlreadySwitched('nv.ua', 'вимкнено'),
+        AdminBotText.OutletSwitched('nv.ua', 'використовується')
+      ])
+      expect(outletStore.outlets.get('nv.ua')?.state).toBe('active')
+    })
+
+    it('names an outlet it does not know, and shows the usage for a wrong command', async () => {
+      expect(
+        await ask('/outlet off bbc.com', '/outlet', '/outlet off', '/outlet up nv.ua', '/outlet off nv.ua x')
+      ).toEqual([
+        AdminBotText.OutletUnknown('bbc.com'),
+        AdminBotText.OutletUsage,
+        AdminBotText.OutletUsage,
+        AdminBotText.OutletUsage,
+        AdminBotText.OutletUsage
+      ])
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      outletStore.down = true
+      expect(await ask('/outlets', '/outlet off nv.ua')).toEqual([AdminBotText.Failed, AdminBotText.Failed])
+      expect(errors).toEqual([
+        expect.objectContaining({ command: 'outlets' }),
+        expect.objectContaining({ command: 'outlet' })
+      ])
+    })
+  })
+
   it('lists the commands in /help', async () => {
     const bot = await botWith({})
     await bot.handleUpdate(command(ADMIN, '/help'))
@@ -510,7 +583,9 @@ describe('the admin bot commands', () => {
       '/schedule reset',
       '/breakdown',
       '/sources',
-      '/source off'
+      '/source off',
+      '/outlets',
+      '/outlet off'
     ]) {
       expect(help).toContain(name)
     }

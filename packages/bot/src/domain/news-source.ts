@@ -1,3 +1,5 @@
+import type { OutletSettings } from './outlet'
+
 /** The kinds of the sources of the news search (task 8.1): Tavily, Google News' RSS feed (8.2) and the outlets' own RSS feeds (8.3). */
 export const SourceKind = {
   Tavily: 'tavily',
@@ -89,6 +91,8 @@ export interface SourcesFile {
   readonly sources: readonly SourceSettings[]
   /** Domains that no source ever uses: a candidate from one of them, or from one of its subdomains, is dropped as it is found. */
   readonly blocked: readonly string[]
+  /** The outlets the runs find (task 8.5). */
+  readonly outlets: OutletSettings
 }
 
 /** Where the state of a source comes from: the sources file, or an administrator's switch stored over it. */

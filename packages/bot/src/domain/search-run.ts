@@ -1,4 +1,5 @@
 import { DomainRuleViolation } from './domain-rule-violation'
+import { type FilledFixedItem, type FixedItemFailure, type FixedItemsOfRun, NO_FIXED_ITEMS } from './fixed-item'
 import type { SourceFailure } from './news-source'
 import { RunOutcome } from './run-outcome'
 import type { RunTrigger } from './run-trigger'
@@ -8,6 +9,12 @@ import type { TimeWindow } from './time-window'
 export interface RunCounts {
   readonly found: number
   readonly taken: number
+}
+
+/** The fixed items a run filled for its post and the ones it left out (task 8.6); each list is absent when empty. */
+export interface RunFixedItems {
+  readonly fixedItems?: readonly FilledFixedItem[]
+  readonly failedFixedItems?: readonly FixedItemFailure[]
 }
 
 /** One search for news inside one time window, started and not yet finished. */
@@ -21,7 +28,7 @@ export interface StartedSearchRun {
 }
 
 /** A run that took its news items; its window is where the next run starts. */
-export interface SucceededSearchRun extends Omit<StartedSearchRun, 'outcome'> {
+export interface SucceededSearchRun extends Omit<StartedSearchRun, 'outcome'>, RunFixedItems {
   readonly outcome: typeof RunOutcome.Succeeded
   readonly finishedAt: Date
   readonly counts: RunCounts
@@ -30,7 +37,7 @@ export interface SucceededSearchRun extends Omit<StartedSearchRun, 'outcome'> {
 }
 
 /** A run that failed; its window stays uncovered, so the next run looks at it again. */
-export interface FailedSearchRun extends Omit<StartedSearchRun, 'outcome'> {
+export interface FailedSearchRun extends Omit<StartedSearchRun, 'outcome'>, RunFixedItems {
   readonly outcome: typeof RunOutcome.Failed
   readonly finishedAt: Date
   readonly counts: RunCounts
@@ -58,12 +65,13 @@ export function startSearchRun(
   return { id, startedAt, timeWindow, trigger }
 }
 
-/** The run once it took its news items, with the sources that failed meanwhile. */
+/** The run once it took its news items, with the sources that failed meanwhile and its fixed items. */
 export function succeedSearchRun(
   run: SearchRun,
   counts: RunCounts,
   at: Date,
-  failedSources: readonly SourceFailure[] = []
+  failedSources: readonly SourceFailure[] = [],
+  fixed: FixedItemsOfRun = NO_FIXED_ITEMS
 ): SucceededSearchRun {
   const started = expectStarted(run, at)
   return {
@@ -71,17 +79,19 @@ export function succeedSearchRun(
     outcome: RunOutcome.Succeeded,
     finishedAt: at,
     counts: checkCounts(run.id, counts),
-    ...failuresOf(failedSources)
+    ...failuresOf(failedSources),
+    ...fixedItemsOf(fixed)
   }
 }
 
-/** The run once it failed, with what failed and the sources that failed. */
+/** The run once it failed, with what failed, the sources that failed and its fixed items. */
 export function failSearchRun(
   run: SearchRun,
   error: string,
   counts: RunCounts,
   at: Date,
-  failedSources: readonly SourceFailure[] = []
+  failedSources: readonly SourceFailure[] = [],
+  fixed: FixedItemsOfRun = NO_FIXED_ITEMS
 ): FailedSearchRun {
   const started = expectStarted(run, at)
   if (error.trim() === '') {
@@ -93,12 +103,20 @@ export function failSearchRun(
     finishedAt: at,
     counts: checkCounts(run.id, counts),
     error,
-    ...failuresOf(failedSources)
+    ...failuresOf(failedSources),
+    ...fixedItemsOf(fixed)
   }
 }
 
 function failuresOf(failedSources: readonly SourceFailure[]): { readonly failedSources?: readonly SourceFailure[] } {
   return failedSources.length === 0 ? {} : { failedSources: [...failedSources] }
+}
+
+function fixedItemsOf(fixed: FixedItemsOfRun): RunFixedItems {
+  return {
+    ...(fixed.filled.length === 0 ? {} : { fixedItems: [...fixed.filled] }),
+    ...(fixed.failed.length === 0 ? {} : { failedFixedItems: [...fixed.failed] })
+  }
 }
 
 function expectStarted(run: SearchRun, at: Date): Omit<StartedSearchRun, 'outcome'> {

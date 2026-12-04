@@ -1,6 +1,7 @@
 import type { SearchCriteria } from '../../../src/domain/search-criteria'
-import { criteriaMismatches } from '../../../src/domain/search-criteria'
+import { criteriaMismatches, withFixedItemSubjects } from '../../../src/domain/search-criteria'
 import type { Topic } from '../../../src/domain/topic'
+import { aFilledFixedItem } from '../../support/builders/fixed-item'
 
 const topics: Topic[] = [
   { id: 'economy', name: 'Економіка', parts: [] },
@@ -50,6 +51,16 @@ describe('criteriaMismatches', () => {
     const include = [...criteria.include, { topicId: 'economy', words: ['МВФ'], queries: ['запит'] }]
     expect(criteriaMismatches({ ...criteria, include }, topics)).toEqual([
       'the topic "economy" has its words more than once'
+    ])
+  })
+})
+
+describe('withFixedItemSubjects (task 8.6)', () => {
+  it('adds the subject of each filled fixed item as an excluding group, and leaves criteria with none as they are', () => {
+    expect(withFixedItemSubjects(criteria, [])).toBe(criteria)
+    expect(withFixedItemSubjects(criteria, [aFilledFixedItem({ subject: ['курс долара'] })]).exclude).toEqual([
+      ...criteria.exclude,
+      { group: 'fixed:nbu-rates', words: ['курс долара'] }
     ])
   })
 })

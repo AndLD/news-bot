@@ -1,0 +1,118 @@
+import type { HighlightKind, TextSegment } from './post-writing'
+
+/** The types of the value of a fixed item's field (task 8.6): each has its own checks and its own format. */
+export const FieldType = {
+  Number: 'number',
+  Text: 'text',
+  Date: 'date'
+} as const
+export type FieldType = (typeof FieldType)[keyof typeof FieldType]
+
+/** What every field of a fixed item has: its name, written `{name}` in the item's text, and how the post highlights its value. */
+interface FieldBase {
+  readonly name: string
+  /** The neutral style of the post's blocks (task 6.11) that each network's renderer shows its own way; none shows the value plain. */
+  readonly highlight?: HighlightKind
+}
+
+/** A number, within `min` and `max` when they are set, shown with `decimals` digits after the point (as it comes when unset) and a comma for the point when `decimalComma` is set. */
+export interface NumberField extends FieldBase {
+  readonly type: typeof FieldType.Number
+  readonly min?: number
+  readonly max?: number
+  readonly decimals?: number
+  readonly decimalComma: boolean
+}
+
+/** A text of at most `maxLength` characters when it is set. */
+export interface TextField extends FieldBase {
+  readonly type: typeof FieldType.Text
+  readonly maxLength?: number
+}
+
+/** A date (`yyyy-MM-dd`, with a time or not, or `dd.MM.yyyy`), shown by `format` (the tokens `yyyy`, `yy`, `MM` and `dd`). */
+export interface DateField extends FieldBase {
+  readonly type: typeof FieldType.Date
+  readonly format: string
+}
+
+/** A field of a fixed item, with its checks and its format. */
+export type FieldSettings = NumberField | TextField | DateField
+
+/** The methods of an API's request. */
+export const ApiMethod = {
+  Get: 'GET',
+  Post: 'POST'
+} as const
+export type ApiMethod = (typeof ApiMethod)[keyof typeof ApiMethod]
+
+/** One request of an API: its address and its query parameters may hold the variables (`{date:yyyyMMdd}`), and so may the body of a POST. */
+export interface ApiRequestSettings {
+  readonly id: string
+  readonly method: ApiMethod
+  readonly url: string
+  readonly query: Readonly<Record<string, string>>
+  readonly body?: Readonly<Record<string, string>>
+}
+
+/** A field taken from an API's answer: the request whose answer holds it, and its JSON path there, such as `$[0].rate`. */
+export type ApiFieldSettings = FieldSettings & { readonly request: string; readonly path: string }
+
+/** How a fixed item is filled. */
+export const FixedItemKind = {
+  /** By a third-party API that the owner describes (task 8.6). */
+  Api: 'api'
+} as const
+export type FixedItemKind = (typeof FixedItemKind)[keyof typeof FixedItemKind]
+
+/**
+ * A fixed item of a topic (task 8.6): a placeholder that only its own kind of data fills, never a news item. It sits at `position` in its
+ * topic's quote (1 is first), shows `text` with its fields (`{name}`) by the item line of the template, with `emoji` when set, and is
+ * linked to `link` under `label`. `subject` names what it shows, so that the selection drops a news item that tells the same.
+ */
+export interface ApiFixedItemSettings {
+  readonly kind: typeof FixedItemKind.Api
+  readonly id: string
+  readonly topicId: string
+  readonly position: number
+  readonly emoji?: string
+  readonly text: string
+  readonly subject: readonly string[]
+  /** The link of the item's source; it may hold the variables. */
+  readonly link: string
+  readonly label: string
+  readonly timeoutMs: number
+  /** How many times a request is tried again after a timeout, a lost connection or a transient status. */
+  readonly retries: number
+  readonly requests: readonly ApiRequestSettings[]
+  readonly fields: readonly ApiFieldSettings[]
+}
+
+export type FixedItemSettings = ApiFixedItemSettings
+
+/** A fixed item filled for a run: its text cut into the pieces its highlighted values mark, its link and its label, and its subject. */
+export interface FilledFixedItem {
+  readonly id: string
+  readonly topicId: string
+  readonly position: number
+  readonly subject: readonly string[]
+  readonly emoji?: string
+  readonly text: readonly TextSegment[]
+  readonly link: string
+  readonly label: string
+}
+
+/** A fixed item left out of a run, and why: the post goes out without it. */
+export interface FixedItemFailure {
+  readonly itemId: string
+  readonly reason: string
+}
+
+/** What a run made of its fixed items. */
+export interface FixedItemsOfRun {
+  readonly filled: readonly FilledFixedItem[]
+  readonly failed: readonly FixedItemFailure[]
+}
+
+/** A run with no fixed item. */
+export const NO_FIXED_ITEMS: FixedItemsOfRun = { filled: [], failed: [] }

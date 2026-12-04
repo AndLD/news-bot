@@ -2,6 +2,7 @@ import { BreakdownOutcome, type BreakdownResult } from '../../application/search
 import type { TopicBreakdown } from '../../domain/run-breakdown'
 import { placementKeyOf } from '../../domain/topic-placement'
 import { AdminBotText } from './admin-bot-texts'
+import { failedFixedItemsLine } from './format-fixed-items'
 import { failedSourcesLine } from './format-sources'
 import { formatMoment } from './format-statistics'
 
@@ -12,7 +13,7 @@ const REASON_LENGTH = 100
 
 /**
  * The answer to `/breakdown`: for each topic of the search, what became of its candidates and how many each source found, then the totals of
- * the run and the sources that failed in it.
+ * the run, the sources that failed in it and the fixed items it left out (task 8.6).
  */
 export function formatBreakdown(result: BreakdownResult): string {
   switch (result.outcome) {
@@ -22,10 +23,18 @@ export function formatBreakdown(result: BreakdownResult): string {
       return AdminBotText.BreakdownRunNotFound(result.runId)
     case BreakdownOutcome.Found: {
       const title = AdminBotText.BreakdownTitle(result.run.id, formatMoment(result.run.startedAt))
-      const failed =
-        'failedSources' in result.run ? failedSourcesLine(result.run.failedSources, REASON_LENGTH) : undefined
+      const failed = [
+        ...optional(
+          'failedSources' in result.run ? failedSourcesLine(result.run.failedSources, REASON_LENGTH) : undefined
+        ),
+        ...optional(
+          'failedFixedItems' in result.run
+            ? failedFixedItemsLine(result.run.failedFixedItems, REASON_LENGTH)
+            : undefined
+        )
+      ]
       if (result.topics.length === 0) {
-        return [title, AdminBotText.BreakdownNoRecords, ...optional(failed)].join('\n')
+        return [title, AdminBotText.BreakdownNoRecords, ...failed].join('\n')
       }
       const topics = result.topics.map((topic) =>
         [
@@ -39,7 +48,7 @@ export function formatBreakdown(result: BreakdownResult): string {
         AdminBotText.BreakdownCounts(totalOf(result.topics)),
         ...optional(sourcesLine(sourcesTotalOf(result.topics)))
       ].join('\n')
-      return [title, ...topics, total, ...optional(failed)].join('\n\n')
+      return [title, ...topics, total, ...failed].join('\n\n')
     }
   }
 }

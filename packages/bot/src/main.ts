@@ -13,6 +13,7 @@ import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
 import { WritePost } from './application/writing/write-post'
+import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
@@ -32,6 +33,7 @@ import { loadConfig } from './infrastructure/config/load-config'
 import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
 import { HomepageFeedFinder } from './infrastructure/rss/homepage-feed-finder'
 import { RssFeedsSearcher } from './infrastructure/rss/rss-feeds-searcher'
+import { HttpJsonApi } from './infrastructure/http/http-json-api'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
@@ -135,6 +137,7 @@ export async function startApplication(
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours,
+    fixedItems: new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), log: logger }),
     recordCandidates: new RecordCandidates({
       store: candidates,
       clock,

@@ -67,6 +67,7 @@ export const AdminBotText = {
   BreakdownTopic: (topic: string): string => `Тема «${topic}»`,
   BreakdownSources: (counts: string): string => `Знайшли джерела: ${counts}`,
   FailedSources: (failures: string): string => `Не відповіли джерела: ${failures}`,
+  FailedFixedItems: (failures: string): string => `Без фіксованих рядків: ${failures}`,
   BreakdownTotal: 'Разом',
   BreakdownCounts: (counts: {
     found: number

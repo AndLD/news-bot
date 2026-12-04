@@ -1,3 +1,4 @@
+import type { FilledFixedItem } from './fixed-item'
 import type { Topic } from './topic'
 import { placementKeyOf, type TopicPlacement } from './topic-placement'
 
@@ -39,4 +40,23 @@ export function criteriaMismatches(criteria: SearchCriteria, topics: readonly To
       .filter((key, index) => named.indexOf(key) !== index)
       .map((key) => `the topic "${key}" has its words more than once`)
   ]
+}
+
+/** The name of the excluding group of a fixed item's subject. */
+export function fixedItemGroupOf(itemId: string): string {
+  return `fixed:${itemId}`
+}
+
+/**
+ * The criteria with the subject of each filled fixed item as one more excluding group (task 8.6), so that the selection drops a news item
+ * that tells what a fixed item of the post shows; an item left out of the run excludes nothing.
+ */
+export function withFixedItemSubjects(criteria: SearchCriteria, filled: readonly FilledFixedItem[]): SearchCriteria {
+  if (filled.length === 0) {
+    return criteria
+  }
+  return {
+    ...criteria,
+    exclude: [...criteria.exclude, ...filled.map((item) => ({ group: fixedItemGroupOf(item.id), words: item.subject }))]
+  }
 }

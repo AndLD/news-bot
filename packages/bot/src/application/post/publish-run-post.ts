@@ -1,6 +1,7 @@
 import { composeDigest, withItems } from '../../domain/digest'
 import type { Digest } from '../../domain/digest'
 import { LanguageVerdict } from '../../domain/language-verdict'
+import type { FilledFixedItem } from '../../domain/fixed-item'
 import type { NewsItem } from '../../domain/news-item'
 import { listNewsItem, skipNewsItem } from '../../domain/news-item'
 import { publishPost, rejectPost } from '../../domain/post'
@@ -68,15 +69,16 @@ export interface PublishRunPostDependencies {
  * The post of a search run ([publishing: the post](../../../../../docs/product/publishing.md#the-post), task 4.6): the run's news items are
  * composed into a digest within the news limit, stored as a post whose items are listed or skipped, given the emoji, highlights and summary
  * the model writes (task 6.11), checked for language, rendered by the template from the checked texts, published to every channel and stored
- * as published with the ids of its messages. A failure of the store is a `StoreFailed`, left to the caller; a failure of the language model
+ * as published with the ids of its messages. The run's filled fixed items (task 8.6) join their topics; the model neither writes nor checks
+ * them, as the template's own text, and the post stores only its news items. A failure of the store is a `StoreFailed`, left to the caller; a failure of the language model
  * in the language check rejects the post with that reason, and in the writing leaves the post without what it writes.
  */
 export class PublishRunPost {
   constructor(private readonly deps: PublishRunPostDependencies) {}
 
-  async publish(runId: string): Promise<PostResult> {
+  async publish(runId: string, fixedItems: readonly FilledFixedItem[] = []): Promise<PostResult> {
     const { items, posts, clock, topics, template, newsLimit } = this.deps
-    const digest = composeDigest(await items.ofRun(runId), topics, newsLimit)
+    const digest = composeDigest(await items.ofRun(runId), topics, newsLimit, fixedItems)
     if (digest === undefined) {
       return { outcome: PublishOutcome.NoPost }
     }

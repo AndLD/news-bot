@@ -479,3 +479,136 @@ describe('loadOwnerFiles', () => {
     expect(failure({ 'template.json': [] })).toMatchObject({ file: 'template.json', field: '' })
   })
 })
+
+describe('loadOwnerFiles with the fixed items of a topic (task 8.6)', () => {
+  const nbu = {
+    kind: 'api',
+    id: 'nbu-rates',
+    text: 'НБУ: долар — {USD} грн',
+    subject: ['курс долара'],
+    link: 'https://bank.gov.ua/ua/markets/exchangerates?date={date:dd.MM.yyyy}',
+    label: 'НБУ',
+    requests: [{ url: 'https://bank.gov.ua/exchange?valcode=USD&date={date:yyyyMMdd}&json' }],
+    fields: [{ name: 'USD', path: '$[0].rate', type: 'number' }]
+  }
+  const topicsWith = (...items: unknown[]): Record<string, unknown> => ({
+    'topics.json': {
+      topics: [
+        { id: 'economy', name: 'Економіка', fixedItems: items },
+        { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста та влада' }] }
+      ]
+    }
+  })
+
+  it('loads an item apart from its topic, with its topic’s id and its defaults', () => {
+    const loaded = loadOwnerFiles(files, reader(topicsWith(nbu)))
+
+    expect(loaded.topics[0]).toEqual({ id: 'economy', name: 'Економіка', parts: [] })
+    expect(loaded.fixedItems).toEqual([
+      {
+        ...nbu,
+        topicId: 'economy',
+        position: 1,
+        timeoutMs: 10_000,
+        retries: 2,
+        requests: [{ ...nbu.requests[0], id: 'main', method: 'GET', query: {} }],
+        fields: [{ ...nbu.fields[0], request: 'main', decimalComma: false }]
+      }
+    ])
+  })
+
+  it('loads none when no topic has any, and a text and a date field with their defaults', () => {
+    expect(loadOwnerFiles(files, reader()).fixedItems).toEqual([])
+    const item = {
+      ...nbu,
+      text: '{note} {day}',
+      fields: [
+        { name: 'note', path: '$.note', type: 'text', maxLength: 20, highlight: 'date' },
+        { name: 'day', path: '$.day', type: 'date' }
+      ]
+    }
+    expect(loadOwnerFiles(files, reader(topicsWith(item))).fixedItems[0]?.fields).toEqual([
+      { name: 'note', path: '$.note', type: 'text', maxLength: 20, highlight: 'date', request: 'main' },
+      { name: 'day', path: '$.day', type: 'date', format: 'dd.MM.yyyy', request: 'main' }
+    ])
+  })
+
+  const two = [
+    { id: 'usd', url: 'https://bank.gov.ua/exchange?valcode=USD' },
+    { id: 'eur', url: 'https://bank.gov.ua/exchange?valcode=EUR' }
+  ]
+  it.each([
+    ['an address that is not HTTPS', { requests: [{ url: 'http://bank.gov.ua/x' }] }, 'requests.0.url', 'HTTPS'],
+    ['a link that is not HTTPS', { link: 'ftp://bank.gov.ua/' }, 'link', 'HTTPS'],
+    ['a variable that is not a date', { link: 'https://bank.gov.ua/{today}' }, 'link', 'has {today}'],
+    [
+      'a date with no token',
+      { requests: [{ url: 'https://bank.gov.ua/?d={date:hh}' }] },
+      'requests.0.url',
+      '{date:hh}'
+    ],
+    [
+      'a query with a bad variable',
+      { requests: [{ url: 'https://a.ua/', query: { d: '{x}' } }] },
+      'requests.0.query.d',
+      '{x}'
+    ],
+    ['a path outside the subset', { fields: [{ ...nbu.fields[0], path: '$..rate' }] }, 'fields.0.path', 'JSON path'],
+    ['a field the text lacks', { fields: [{ ...nbu.fields[0], name: 'EUR' }] }, 'fields.0.name', 'is not {EUR}'],
+    ['a field the item lacks', { text: '{USD} {EUR}' }, 'text', 'has {EUR}'],
+    ['a field twice', { text: '{USD}', fields: [nbu.fields[0], nbu.fields[0]] }, 'fields.1.name', 'repeats'],
+    [
+      'a request twice',
+      { requests: [two[0], two[0]], fields: [{ ...nbu.fields[0], request: 'usd' }] },
+      'requests.1.id',
+      'repeats'
+    ],
+    ['no request named among several', { requests: two }, 'fields.0.request', 'several'],
+    ['an unknown request', { fields: [{ ...nbu.fields[0], request: 'eur' }] }, 'fields.0.request', 'not a request'],
+    ['a range upside down', { fields: [{ ...nbu.fields[0], min: 10, max: 1 }] }, 'fields.0.min', 'above max'],
+    ['decimals of a text', { fields: [{ ...nbu.fields[0], type: 'text', decimals: 2 }] }, 'fields.0', 'decimals'],
+    ['an unknown type', { fields: [{ ...nbu.fields[0], type: 'money' }] }, 'fields.0.type', ''],
+    [
+      'a date format of no token',
+      { fields: [{ ...nbu.fields[0], type: 'date', format: 'hh' }] },
+      'fields.0.format',
+      'yyyy'
+    ],
+    ['an unknown highlight', { fields: [{ ...nbu.fields[0], highlight: 'bold' }] }, 'fields.0.highlight', ''],
+    ['no subject', { subject: [] }, 'subject', 'at least one'],
+    ['a position of 0', { position: 0 }, 'position', '1 or more'],
+    ['a timeout too long', { timeoutMs: 120_000 }, 'timeoutMs', 'at most 60000'],
+    ['too many retries', { retries: 9 }, 'retries', 'at most 5'],
+    ['a misspelt field', { labell: 'НБУ' }, '', 'labell']
+  ])('names the field of %s', (_case, change, field, problem) => {
+    const error = failure(topicsWith({ ...nbu, ...change }))
+    expect(error.field).toBe(['topics', '0', 'fixedItems', '0', field].filter((part) => part !== '').join('.'))
+    expect(error.message).toContain(problem)
+  })
+
+  it('refuses an item on a topic shown in parts, and an id that two items share', () => {
+    const inParts = failure({
+      'topics.json': {
+        topics: [
+          { id: 'economy', name: 'Економіка' },
+          { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста' }], fixedItems: [nbu] }
+        ]
+      }
+    })
+    expect(inParts).toMatchObject({
+      field: 'topics.1.fixedItems',
+      message: expect.stringContaining('in parts') as string
+    })
+
+    const repeated = failure({
+      'topics.json': {
+        topics: [
+          { id: 'economy', name: 'Економіка', fixedItems: [nbu] },
+          { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста' }] },
+          { id: 'energy', name: 'Енергетика', fixedItems: [nbu] }
+        ]
+      }
+    })
+    expect(repeated).toMatchObject({ field: 'topics.2.fixedItems.0.id' })
+  })
+})

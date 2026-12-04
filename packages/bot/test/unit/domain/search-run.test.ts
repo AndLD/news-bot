@@ -2,6 +2,7 @@ import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { RunOutcome } from '../../../src/domain/run-outcome'
 import { RunTrigger } from '../../../src/domain/run-trigger'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../../src/domain/search-run'
+import { aFilledFixedItem } from '../../support/builders/fixed-item'
 import { createTimeWindow } from '../../../src/domain/time-window'
 
 const startedAt = new Date('2026-12-01T05:00:00Z')
@@ -45,6 +46,20 @@ describe('finishing a run', () => {
       error: 'Tavily: 429',
       timeWindow: window
     })
+  })
+
+  it('records the fixed items a run filled and left out, and neither list when it is empty (task 8.6)', () => {
+    const filled = { ...aFilledFixedItem() }
+    expect(succeedSearchRun(run, counts, finishedAt, [], { filled: [filled], failed: [] })).toEqual({
+      ...run,
+      outcome: RunOutcome.Succeeded,
+      finishedAt,
+      counts,
+      fixedItems: [filled]
+    })
+    expect(
+      failSearchRun(run, 'late', counts, finishedAt, [], { filled: [], failed: [{ itemId: 'nbu-rates', reason: 'r' }] })
+    ).toMatchObject({ failedFixedItems: [{ itemId: 'nbu-rates', reason: 'r' }] })
   })
 
   it('refuses a failure with no error', () => {

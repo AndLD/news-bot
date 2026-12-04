@@ -13,11 +13,13 @@ import { SelectNews } from '../../../../src/application/selection/select-news'
 import type { NewsCandidate } from '../../../../src/domain/news-candidate'
 import { RunOutcome } from '../../../../src/domain/run-outcome'
 import { RunTrigger } from '../../../../src/domain/run-trigger'
+import type { FixedItemsOfRun } from '../../../../src/domain/fixed-item'
 import type { SearchCriteria } from '../../../../src/domain/search-criteria'
 import type { TimeWindow } from '../../../../src/domain/time-window'
 import { MongoCandidateRepository } from '../../../../src/infrastructure/mongodb/mongo-candidate-repository'
 import { MongoNewsItemRepository } from '../../../../src/infrastructure/mongodb/mongo-news-item-repository'
 import { MongoSearchRunRepository } from '../../../../src/infrastructure/mongodb/mongo-search-run-repository'
+import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aCandidate } from '../../../support/builders/selected-candidate'
 import { aSource, sourcesOf } from '../../../support/builders/source'
 import { MemorySourceSwitches } from '../../../support/fakes/memory-source-switches'
@@ -82,9 +84,11 @@ describe('a search run', () => {
     searcher: NewsSearcher,
     criteria: SearchCriteria = placementsOf(2),
     sources: Pick<SearchSources, 'forRun'> = sourcesOf([aSource(searcher)]),
-    findOutlets?: FindOutlets
+    findOutlets?: FindOutlets,
+    fixed?: FixedItemsOfRun
   ): RunSearch =>
     new RunSearch({
+      ...(fixed === undefined ? {} : { fixedItems: { fill: () => Promise.resolve(fixed) } }),
       sources,
       selectNews: new SelectNews(model),
       dropKnownLinks: new DropKnownLinks(items),
@@ -138,6 +142,35 @@ describe('a search run', () => {
       'https://example.com/news/a',
       'https://example.com/news/b'
     ])
+  })
+
+  it('fills the fixed items, records them on the run, and gives the selection the subject of each filled one (task 8.6)', async () => {
+    const fixed: FixedItemsOfRun = {
+      filled: [aFilledFixedItem()],
+      failed: [{ itemId: 'weather', reason: 'the API answered with status 503' }]
+    }
+    const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')])
+    model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
+
+    const run = await runSearchOf(searcher, placementsOf(2), undefined, undefined, fixed).run(RunTrigger.Scheduled)
+
+    expect(run).toMatchObject({ fixedItems: [aFilledFixedItem()], failedFixedItems: fixed.failed })
+    expect(await runs.findById(run.id)).toEqual(run)
+    const selection = JSON.parse(String(model.requests[0]?.input)) as { excludingGroups: unknown }
+    expect(selection.excludingGroups).toEqual([{ group: 'fixed:nbu-rates', words: ['офіційний курс гривні НБУ'] }])
+  })
+
+  it('records the fixed items of a run that fails', async () => {
+    const failing = new FakeSearcher(() => [])
+    failing.failure = new SearchFailed('the service is down')
+
+    const run = await runSearchOf(failing, placementsOf(2), undefined, undefined, {
+      filled: [],
+      failed: [{ itemId: 'x', reason: 'r' }]
+    }).run(RunTrigger.Scheduled)
+
+    expect(run).toMatchObject({ outcome: RunOutcome.Failed, failedFixedItems: [{ itemId: 'x', reason: 'r' }] })
+    expect(run).not.toHaveProperty('fixedItems')
   })
 
   it('adds the outlets of the news it kept from the candidates it recorded (task 8.5)', async () => {

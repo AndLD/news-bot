@@ -80,6 +80,25 @@ describe('formatBreakdown', () => {
     )
   })
 
+  it('names the fixed items the run left out, after the sources that failed (task 8.6)', () => {
+    const fixed = { filled: [], failed: [{ itemId: 'nbu-rates', reason: 'y'.repeat(150) }] }
+    const finished = succeedSearchRun(
+      run,
+      { found: 0, taken: 0 },
+      window.to,
+      [{ sourceId: 'rss', reason: 'down' }],
+      fixed
+    )
+    expect(formatBreakdown({ outcome: BreakdownOutcome.Found, run: finished, topics: [] })).toBe(
+      [
+        'Розбір запуску run-1 (02.12, 07:00):',
+        AdminBotText.BreakdownNoRecords,
+        'Не відповіли джерела: rss (down)',
+        `Без фіксованих рядків: nbu-rates (${'y'.repeat(100)})`
+      ].join('\n')
+    )
+  })
+
   it('says when the run has no records', () => {
     expect(formatBreakdown({ outcome: BreakdownOutcome.Found, run, topics: [] })).toBe(
       `Розбір запуску run-1 (02.12, 07:00):\n${AdminBotText.BreakdownNoRecords}`

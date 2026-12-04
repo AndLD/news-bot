@@ -24,7 +24,8 @@ is updated in the change that starts or finishes it.
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Run the first version and accept it | 25 | C1–C3 | ⬜ Not started |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
-|  | **Total of Phases 1–7** | **143** | | |
+| 8 | News sources: several sources at once, Google News, outlets' RSS feeds and the outlets found by the runs | 21 | C2–C3 | ⬜ Not started |
+|  | **Total of Phases 1–8** | **164** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -84,4 +85,5 @@ Before the first version is used for real channels:
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
 - [Phase 6 — Run the first version and accept it (25 SP)](./phases/phase-6-deployment/README.md)
 - [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
+- [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds and the outlets found by the runs (21 SP)](./phases/phase-8-news-sources/README.md)
 <!-- plan-contents:end -->

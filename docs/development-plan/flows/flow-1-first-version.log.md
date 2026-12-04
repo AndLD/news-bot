@@ -598,3 +598,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Executor:** session · **Worker:** local_320d6918 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 25 SP, 6.3% (the whole step) · cold start
 - **Usage before:** 5-hour 11% (resets 2026-12-04T08:39:59Z) · weekly 54% (resets 2026-12-08T06:59:59Z)
 - **Note:** the app cut the worker's worktree from `main`; the orchestrator told it to cut each task branch from `origin/develop`
+
+### 2026-12-04 06:12 — the deployment's one-time setup, run by the orchestrator at the owner's word
+- **Owner's request:** "You can run them on your own" (the deployment guide's sections 7 and 9). **Done:** the VM's clone fast-forwarded and `update.sh develop` run (now `ab6e239`, the container up; the old `update.sh` would have built a stale `develop`, issue I-7); the key `news-bot-github` made and let in with `restrict` and the forced command `ssh-gate.sh`; checked: `hold.sh status` runs (hold off, service active), `id` is refused; the secrets `VM_SSH_KEY`, `VM_HOST`, `VM_USER`, `VM_HOST_KEY` and the variable `VM_PLATFORM` (`linux/amd64`, the VM's `dpkg` architecture) set in the environment `production`
+- **Left:** the workflows read them from the merge of `0.1.0` into `main` on (step 10); until then 6.7's live check runs `hold.sh` over the owner's own key

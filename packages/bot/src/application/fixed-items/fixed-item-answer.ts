@@ -11,9 +11,8 @@ export function fixedItemAnswerSchema(
   refs: readonly string[],
   fieldNames: readonly string[]
 ): z.ZodType<FixedItemAnswer> {
-  const [first, ...rest] = refs
   return z.object({
-    ref: (first === undefined ? z.null() : z.enum([first, ...rest]).nullable()) as z.ZodType<string | null>,
+    ref: z.enum(refs).nullable(),
     values: z.object(Object.fromEntries(fieldNames.map((name) => [name, z.string().nullable()])))
   })
 }

@@ -1,11 +1,16 @@
-import { readWriting, SUMMARY_LENGTH, writingAnswerSchema } from '../../../../src/application/writing/writing-answer'
+import {
+  readWriting,
+  SUMMARY_LENGTH,
+  type WritingAnswerItem,
+  writingAnswerSchema
+} from '../../../../src/application/writing/writing-answer'
 import { HighlightKind } from '../../../../src/domain/post-writing'
 
 const titles = new Map([
   ['i1', { id: 'rate', title: 'Долар — 45,21 грн' }],
   ['i2', { id: 'trains', title: 'Поїзд скасовано з 3 грудня' }]
 ])
-const item = (ref: string, emoji: string | null, numbers: string[] = [], dates: string[] = []): object => ({
+const item = (ref: string, emoji: string | null, numbers: string[] = [], dates: string[] = []): WritingAnswerItem => ({
   ref,
   emoji,
   numbers,

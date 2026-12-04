@@ -311,7 +311,9 @@ describe('PublishRunPost', () => {
       model.reply({ answer: writing }, { answer: wrong }, { answer: wrong })
 
       expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.Rejected })
-      expect(posts.stored.get('POST01')?.rejectionReason).toContain('the summary of the post: російською')
+      expect(posts.stored.get('POST01')).toMatchObject({
+        rejectionReason: expect.stringContaining('the summary of the post: російською')
+      })
     })
 
     it('publishes the post without what the model writes when it gives no usable answer, and says why', async () => {

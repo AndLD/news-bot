@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"items\":[{\"ref\":\"i1\",\"emoji\":\"💵\",\"numbers\":[\"45,21\"],\"dates\":[]},{\"ref\":\"i2\",\"emoji\":\"<b>\",\"numbers\":[],\"dates\":[\"до 31 грудня\"]}],\"summary\":{\"text\":\"Долар — 45,21 грн, ідентифікацію пенсіонерам — до 31 грудня.\",\"numbers\":[\"45,21\"],\"dates\":[\"до 31 грудня\"]}}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 300,
+    "candidatesTokenCount": 80,
+    "totalTokenCount": 380
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

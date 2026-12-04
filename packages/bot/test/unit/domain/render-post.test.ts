@@ -2,6 +2,7 @@ import { composeDigest } from '../../../src/domain/digest'
 import type { Digest } from '../../../src/domain/digest'
 import { MediaKind } from '../../../src/domain/media-kind'
 import type { PostTemplate } from '../../../src/domain/post-template'
+import { HighlightKind } from '../../../src/domain/post-writing'
 import { escapeHtml, PostBlockKind, renderPost } from '../../../src/domain/render-post'
 import type { Topic } from '../../../src/domain/topic'
 import { aNewsItem } from '../../support/builders/news-item'
@@ -181,6 +182,76 @@ describe('renderPost', () => {
       at
     )
     expect(rendered.blocks[0]).toEqual({ kind: PostBlockKind.Lines, lines: ['Огляд'] })
+  })
+})
+
+describe('renderPost with what the model writes (task 6.11)', () => {
+  const withSummary: PostTemplate = { ...template, summary: { text: '⚠️ Коротко:', style: 'bold' } }
+  const digest = (): Digest =>
+    digestOf({ id: 'rate', title: 'Долар — 45,21 грн до 31 грудня', source: 'НБУ', link: 'https://bank.gov.ua/r' })
+
+  it('puts the summary in a quote after the header, behind the label, escaped and with its highlights', () => {
+    const post = renderPost(digest(), withSummary, at, {
+      items: new Map(),
+      summary: {
+        text: 'Курс <долара> — 45,21 & більше, до 31 грудня',
+        highlights: [
+          { kind: HighlightKind.Number, text: '45,21' },
+          { kind: HighlightKind.Date, text: 'до 31 грудня' }
+        ]
+      }
+    })
+
+    expect(post.blocks[1]).toEqual({
+      kind: PostBlockKind.Lines,
+      lines: [
+        '<blockquote><b>⚠️ Коротко:</b> Курс &lt;долара&gt; — <code>45,21</code> &amp; більше, <u>до 31 грудня</u></blockquote>'
+      ]
+    })
+    expect(post.blocks[2]).toMatchObject({ kind: PostBlockKind.Quote })
+  })
+
+  it('leaves the summary out when the template has no label for it, or the model wrote none', () => {
+    const summary = { text: 'Підсумок', highlights: [] }
+    expect(renderPost(digest(), template, at, { items: new Map(), summary }).blocks).toHaveLength(3)
+    expect(renderPost(digest(), withSummary, at).blocks).toHaveLength(3)
+  })
+
+  it("shows the item's emoji and the highlights of its title, inside the link when the title is linked", () => {
+    const writing = {
+      items: new Map([
+        [
+          'rate',
+          {
+            emoji: '💵',
+            highlights: [
+              { kind: HighlightKind.Number, text: '45,21' },
+              { kind: HighlightKind.Date, text: '31 грудня' }
+            ]
+          }
+        ]
+      ])
+    }
+    const shown = renderPost(digest(), template, at, writing)
+    expect(shown.blocks[1]).toMatchObject({
+      lines: ['💵 Долар — <code>45,21</code> грн до <u>31 грудня</u> · <a href="https://bank.gov.ua/r">НБУ</a>']
+    })
+
+    const linked = renderPost(digest(), { ...template, item: { ...template.item, linked: 'title' } }, at, writing)
+    expect(linked.blocks[1]).toMatchObject({
+      lines: ['💵 <a href="https://bank.gov.ua/r">Долар — <code>45,21</code> грн до <u>31 грудня</u></a> · НБУ']
+    })
+  })
+
+  it("keeps the template's emoji for an item the model wrote none for, and highlights a title in capitals", () => {
+    const capitals: PostTemplate = { ...template, item: { ...template.item, upperCase: true } }
+    const post = renderPost(digest(), capitals, at, {
+      items: new Map([['rate', { highlights: [{ kind: HighlightKind.Date, text: 'до 31 грудня' }] }]])
+    })
+
+    expect(post.blocks[1]).toMatchObject({
+      lines: ['▪️ ДОЛАР — 45,21 ГРН <u>ДО 31 ГРУДНЯ</u> · <a href="https://bank.gov.ua/r">НБУ</a>']
+    })
   })
 })
 

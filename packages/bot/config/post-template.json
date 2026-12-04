@@ -1,6 +1,7 @@
 {
   "header": { "text": "🇺🇦 Головне за {date}", "style": "bold", "upperCase": true },
   "subheader": { "text": "{weekday} · дайджест новин, що стосуються кожного", "style": "italic" },
+  "summary": { "text": "⚠️ Коротко:", "style": "bold" },
   "topic": { "text": "{icon} {name}", "style": "bold" },
   "topicNote": { "text": "· {note}", "style": "italic" },
   "topicPart": { "text": "{name}", "style": "underline" },

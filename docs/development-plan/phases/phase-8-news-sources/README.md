@@ -5,7 +5,7 @@
 **Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The acceptance run 6.4 found that Tavily alone gives a thin digest: about 3 results a short query from Ukrainian outlets, and two topics of eight
-([I-9](../../issues/I-9.md)). Google News' RSS feed of the Ukrainian edition gave 27 to 62 items a query from dozens of Ukrainian outlets the same
+([I-9](../../issues/archived/I-9.md)). Google News' RSS feed of the Ukrainian edition gave 27 to 62 items a query from dozens of Ukrainian outlets the same
 day. This phase makes the search use every source the owner enables, each tagged on what it found: Tavily, Google News RSS, the outlets' own RSS
 feeds, and the outlets the runs find, accepted by default and switched off by the owner from the admin bot. It changes
 [design record 0001](../../cross-cutting/decisions/0001-search-selection-and-budget.md), which named Tavily as the source. The owner's decisions of

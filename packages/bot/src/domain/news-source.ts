@@ -15,11 +15,23 @@ interface SourceSettingsBase {
   readonly maxCandidates: number
 }
 
+/** The language of the results Tavily is asked for (issue I-9). */
+export interface SearchLanguage {
+  /** The language's code, such as `uk`: Tavily prefers results in it. */
+  readonly code: string
+  /** Whether Tavily keeps only the results in the language, rather than preferring them. */
+  readonly strict: boolean
+}
+
 /** Tavily, the web search in its news topic (design record 0001). */
 export interface TavilySourceSettings extends SourceSettingsBase {
   readonly kind: typeof SourceKind.Tavily
-  /** The budget of searches a run: a run whose criteria have more placements does not ask the source. */
+  /** The budget of searches a run: a run whose criteria have more queries does not ask the source. */
   readonly searchesPerRun: number
+  /** The outlets Tavily searches (issue I-9); none searches every outlet. */
+  readonly domains: readonly string[]
+  /** The language of the results; none asks for no language. */
+  readonly language?: SearchLanguage
 }
 
 /** One source of the sources file, with the settings of its kind. */

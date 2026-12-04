@@ -3,12 +3,15 @@ import type { AddressInfo } from 'node:net'
 
 import { SearchFailed } from '../../../../src/application/errors/search-failed'
 import { createTimeWindow } from '../../../../src/domain/time-window'
-import { TavilyNewsSearcher } from '../../../../src/infrastructure/tavily/tavily-news-searcher'
+import {
+  TavilyNewsSearcher,
+  type TavilyNewsSearcherOptions
+} from '../../../../src/infrastructure/tavily/tavily-news-searcher'
 import { createTavilyStub, readFixture, TavilyRoute } from '../../../support/stubs/replay-stub'
 import { StubServer, type RecordedRequest, type StubReply } from '../../../support/stubs/stub-server'
 
 const window = createTimeWindow(new Date('2026-12-01T00:00:00Z'), new Date('2026-12-01T12:00:00Z'))
-const QUERY = 'Україна: економіка, податки'
+const QUERY = 'енергетика відключення світла Україна'
 
 describe('TavilyNewsSearcher', () => {
   const stub = createTavilyStub()
@@ -61,6 +64,42 @@ describe('TavilyNewsSearcher', () => {
       end_date: '2026-12-02',
       include_answer: false,
       include_raw_content: false
+    })
+  })
+
+  describe("with the owner's outlets and language (issue I-9)", () => {
+    const narrowed = (options: Pick<TavilyNewsSearcherOptions, 'domains' | 'language'>): TavilyNewsSearcher =>
+      new TavilyNewsSearcher({ apiKey: 'tvly-test-key', apiUrl: stub.url, ...options })
+
+    const bodyOf = async (searcher: TavilyNewsSearcher): Promise<Record<string, unknown>> => {
+      stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+      await searcher.search(QUERY, window)
+      const [request] = stub.requestsOf(TavilyRoute.Search)
+      return request?.body as Record<string, unknown>
+    }
+
+    it('sends the outlets and the strict language', async () => {
+      const body = await bodyOf(
+        narrowed({ domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } })
+      )
+      expect(body).toMatchObject({
+        include_domains: ['pravda.com.ua', 'suspilne.media'],
+        language: 'uk',
+        filter_by_language: true
+      })
+    })
+
+    it('sends a preferred language without the filter', async () => {
+      const body = await bodyOf(narrowed({ language: { code: 'uk', strict: false } }))
+      expect(body).toMatchObject({ language: 'uk' })
+      expect(body).not.toHaveProperty('filter_by_language')
+    })
+
+    it('sends no outlets for an empty list, which is valid, and no language when none is set', async () => {
+      const body = await bodyOf(narrowed({ domains: [] }))
+      expect(body).not.toHaveProperty('include_domains')
+      expect(body).not.toHaveProperty('language')
+      expect(body).not.toHaveProperty('filter_by_language')
     })
   })
 

@@ -11,9 +11,9 @@ import { SelectionVerdict } from '../../../../src/domain/selection-verdict'
 const criteria: SearchCriteria = {
   scope: 'Україна',
   include: [
-    { topicId: 'economy', words: ['НБУ'] },
-    { topicId: 'local', partId: 'cities', words: ['Київрада'] },
-    { topicId: 'local', partId: 'systemic', words: ['вартість проїзду'] }
+    { topicId: 'economy', words: ['НБУ'], queries: ['запит'] },
+    { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['запит'] },
+    { topicId: 'local', partId: 'systemic', words: ['вартість проїзду'], queries: ['запит'] }
   ],
   exclude: [{ group: 'Обстріли та тривоги', words: ['обстріл'] }]
 }
@@ -156,7 +156,7 @@ describe('selectionAnswerSchema', () => {
   it('allows only null for the parts and the groups when the criteria have none', () => {
     const plain = selectionAnswerSchema(new Map([['c1', 'first']]), {
       ...criteria,
-      include: [{ topicId: 'economy', words: ['НБУ'] }],
+      include: [{ topicId: 'economy', words: ['НБУ'], queries: ['запит'] }],
       exclude: []
     })
 

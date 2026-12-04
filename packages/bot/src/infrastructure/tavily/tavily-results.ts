@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { FoundNews } from '../../domain/news-candidate'
+import { isSectionPage } from '../../domain/section-page'
 import type { TimeWindow } from '../../domain/time-window'
 
 /** The longest snippet kept as the summary of a candidate, in characters (design record 0001). */
@@ -22,7 +23,8 @@ export type TavilyResult = z.infer<typeof tavilySearchResponseSchema>['results']
 
 /**
  * The candidates of the results that were published inside the window. Tavily filters by whole days, so the window is applied here; a result
- * with no publication date, or one that is not a date, is dropped, because it cannot be placed in a window.
+ * with no publication date, or one that is not a date, is dropped, because it cannot be placed in a window. A result whose link is a section
+ * page rather than an article is dropped too (issue I-9).
  */
 export function candidatesInWindow(results: readonly TavilyResult[], window: TimeWindow): FoundNews[] {
   const candidates: FoundNews[] = []
@@ -32,7 +34,8 @@ export function candidatesInWindow(results: readonly TavilyResult[], window: Tim
       publishedAt === undefined ||
       Number.isNaN(publishedAt.getTime()) ||
       publishedAt < window.from ||
-      publishedAt >= window.to
+      publishedAt >= window.to ||
+      isSectionPage(result.url)
     ) {
       continue
     }

@@ -6,7 +6,7 @@ import { MemorySourceSwitches } from '../fakes/memory-source-switches'
 
 /** The settings of an enabled Tavily source `id`, as the sources file of the repository has them, with `changes` laid over them. */
 export function aTavilySource(id = 'tavily', changes: Partial<TavilySourceSettings> = {}): TavilySourceSettings {
-  return { id, kind: SourceKind.Tavily, enabled: true, maxCandidates: 240, searchesPerRun: 12, ...changes }
+  return { id, kind: SourceKind.Tavily, enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [], ...changes }
 }
 
 /** A source `id` that searches with `searcher`. */

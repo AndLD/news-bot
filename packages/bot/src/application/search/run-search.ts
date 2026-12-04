@@ -5,7 +5,7 @@ import type { SearchCriteria } from '../../domain/search-criteria'
 import type { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../domain/search-run'
-import { searchQueryOf } from '../../domain/search-query'
+import { searchQueriesOf } from '../../domain/search-query'
 import type { TimeWindow } from '../../domain/time-window'
 import type { DeduplicateEvents } from '../deduplication/deduplicate-events'
 import type { DropKnownLinks } from '../deduplication/drop-known-links'
@@ -36,7 +36,7 @@ export interface RunSearchDependencies {
 
 /**
  * One search run (record 0001 gives the order): the window from the last successful run, a search of every enabled source for every
- * placement, merged so that each link is one candidate with the sources that found it (task 8.1), the links
+ * short query of every placement (issue I-9), merged so that each link is one candidate with the sources that found it (task 8.1), the links
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
  * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
  * are recorded with the fate each reached, a failed run's included (issue I-11).
@@ -55,7 +55,7 @@ export class RunSearch {
     let sources: RunSources | undefined
     let finished: FinishedSearchRun
     try {
-      sources = await this.deps.sources.forRun(criteria.include.length)
+      sources = await this.deps.sources.forRun(searchQueriesOf(criteria.include).length)
       const taken = await this.search(sources, started.id, window, counts, fates)
       finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now(), sources.failures())
     } catch (error) {
@@ -75,10 +75,10 @@ export class RunSearch {
   ): Promise<number> {
     const { criteria, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
-    for (const placement of criteria.include) {
-      const ofPlacement = await sources.search(searchQueryOf(placement.words), window)
-      fates.found(placement, ofPlacement)
-      found.push(...ofPlacement)
+    for (const { placement, query } of searchQueriesOf(criteria.include)) {
+      const ofQuery = await sources.search(query, window)
+      fates.found(placement, ofQuery)
+      found.push(...ofQuery)
     }
     counts.found = found.length
     const unknown = await dropKnownLinks.drop(found)

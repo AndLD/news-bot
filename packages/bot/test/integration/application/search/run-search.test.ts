@@ -39,11 +39,15 @@ class ControlledClock implements Clock {
   }
 }
 
-const placementsOf = (count: number): SearchCriteria => ({
+/** Criteria of `count` placements, each with `queriesEach` queries: `запит0`, then `запит0.1` and on. */
+const placementsOf = (count: number, queriesEach = 1): SearchCriteria => ({
   scope: 'Лише новини про Україну.',
   include: Array.from({ length: count }, (_unused, index) => ({
     topicId: `topic${String(index)}`,
-    words: [`слово${String(index)}`]
+    words: [`слово${String(index)}`],
+    queries: Array.from({ length: queriesEach }, (_none, query) =>
+      query === 0 ? `запит${String(index)}` : `запит${String(index)}.${String(query)}`
+    )
   })),
   exclude: []
 })
@@ -114,7 +118,7 @@ describe('a search run', () => {
   })
 
   it('stores the news and records a successful run with its window and counts', async () => {
-    const searcher = new FakeSearcher((query) => [aCandidate(query.includes('слово0') ? 'a' : 'b')])
+    const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')])
     model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
 
     const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
@@ -124,7 +128,7 @@ describe('a search run', () => {
       counts: { found: 2, taken: 2 },
       timeWindow: { from: new Date('2026-11-30T05:00:00Z'), to: new Date('2026-12-01T05:00:00Z') }
     })
-    expect(searcher.queries.map(({ query }) => query)).toEqual(['Україна: слово0', 'Україна: слово1'])
+    expect(searcher.queries.map(({ query }) => query)).toEqual(['запит0', 'запит1'])
     expect(await runs.findById(run.id)).toEqual(run)
     expect((await items.ofRun(run.id)).map(({ link }) => link).sort()).toEqual([
       'https://example.com/news/a',
@@ -185,7 +189,7 @@ describe('a search run', () => {
 
     it('records every candidate with the search topic that found it and what became of it', async () => {
       const searcher = new FakeSearcher((query) =>
-        query.includes('слово0')
+        query.startsWith('запит0')
           ? [aCandidate('a'), aCandidate('b')]
           : [aCandidate('b'), aCandidate('c'), aCandidate('d'), aCandidate('e')]
       )
@@ -254,8 +258,8 @@ describe('a search run', () => {
 
   describe('with several sources (task 8.1)', () => {
     it('asks every enabled source, takes a link once with every source that found it, and goes on when one fails', async () => {
-      const tavily = new FakeSearcher((query) => (query.includes('слово0') ? [aCandidate('a'), aCandidate('b')] : []))
-      const rss = new FakeSearcher((query) => (query.includes('слово0') ? [aCandidate('b'), aCandidate('c')] : []))
+      const tavily = new FakeSearcher((query) => (query.startsWith('запит0') ? [aCandidate('a'), aCandidate('b')] : []))
+      const rss = new FakeSearcher((query) => (query.startsWith('запит0') ? [aCandidate('b'), aCandidate('c')] : []))
       const off = new FakeSearcher(() => [aCandidate('z')])
       const failing = new FakeSearcher(() => [])
       failing.failure = new SearchFailed('the feed is down')
@@ -341,10 +345,22 @@ describe('a search run', () => {
     expect(stopped).toMatchObject({ outcome: RunOutcome.Failed, error: 'the store is cut' })
   })
 
-  it('fails at its start, before any search, when the criteria have more placements than the searches a run of its source', async () => {
+  it('searches each query of a placement apart and records what each found under the placement (issue I-9)', async () => {
+    const searcher = new FakeSearcher((query) => (query === 'запит0.1' ? [aCandidate('b')] : [aCandidate('a')]))
+    model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
+
+    const run = await runSearchOf(searcher, placementsOf(1, 2)).run(RunTrigger.Scheduled)
+
+    expect(searcher.queries.map(({ query }) => query)).toEqual(['запит0', 'запит0.1'])
+    expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 2 } })
+    const records = await candidates.ofRun(run.id)
+    expect(records.map(({ searchTopic }) => searchTopic)).toEqual([{ topicId: 'topic0' }, { topicId: 'topic0' }])
+  })
+
+  it('fails at its start, before any search, when the criteria have more queries than the searches a run of its source', async () => {
     const searcher = new FakeSearcher(() => [])
 
-    const run = await runSearchOf(searcher, placementsOf(13)).run(RunTrigger.Scheduled)
+    const run = await runSearchOf(searcher, placementsOf(7, 2)).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12 searches') as string })
     expect(searcher.queries).toHaveLength(0)

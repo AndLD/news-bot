@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
+import { TIME_OF_DAY } from '../../domain/schedule-times'
 import { LogLevel } from '../logger/log-level'
 import { TELEGRAM_ADDRESS } from '../telegram/telegram-address'
 import type { Config } from './config'
 
 const TELEGRAM_TOKEN = /^\d+:[\w-]{20,}$/
-const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 const MONGODB_URI = /^mongodb(\+srv)?:\/\/\S+$/
 
 /** Where each external service answers: its public address by default; the tests point it at a local stub server. */

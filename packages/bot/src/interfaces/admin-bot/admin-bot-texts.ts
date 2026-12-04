@@ -12,7 +12,10 @@ export const AdminBotText = {
     '/delete <код> — зняти допис з усіх каналів',
     '/pause — призупинити пошук за розкладом',
     '/resume — відновити пошук за розкладом',
-    '/run — запустити пошук і допис зараз'
+    '/run — запустити пошук і допис зараз',
+    '/schedule — час пошуку за розкладом',
+    '/schedule 07:00,16:00 — змінити час пошуку (київський час)',
+    '/schedule reset — повернути час із файлу середовища'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -46,7 +49,20 @@ export const AdminBotText = {
   RunRejected: (postId: string, reason: string): string =>
     `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
   RunNotDelivered: (postId: string): string =>
-    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`
+    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`,
+  ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
+  ScheduleFromAdminBot: 'Час задано в адмін-боті.',
+  ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',
+  ScheduleRunning: 'Пошук за розкладом працює.',
+  SchedulePaused: 'Пошук за розкладом призупинено. Відновити — /resume.',
+  ScheduleUsage: 'Змінити — /schedule 07:00,16:00, повернути з файлу середовища — /schedule reset.',
+  ScheduleSet: (times: string): string =>
+    `Новий час пошуку (київський час): ${times}. Діє одразу; запуск, що вже триває, завершиться.`,
+  ScheduleNoTimes: 'Час не змінено: не вказано жодного часу. Приклад: /schedule 07:00,16:00.',
+  ScheduleWrongTime: (wrong: string): string =>
+    `Час не змінено: «${wrong}» — не час доби у форматі ГГ:ХХ. Приклад: /schedule 07:00,16:00.`,
+  ScheduleReset: (times: string): string => `Час пошуку знову з файлу середовища: ${times}.`,
+  ScheduleAlreadyFromEnvironment: (times: string): string => `Час пошуку й так із файлу середовища: ${times}.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */

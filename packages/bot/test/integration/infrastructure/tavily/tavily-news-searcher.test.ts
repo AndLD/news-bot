@@ -84,6 +84,7 @@ describe('TavilyNewsSearcher', () => {
       )
       expect(body).toMatchObject({
         include_domains: ['pravda.com.ua', 'suspilne.media'],
+        include_domains_mode: 'prefer',
         language: 'uk',
         filter_by_language: true
       })
@@ -98,9 +99,38 @@ describe('TavilyNewsSearcher', () => {
     it('sends no outlets for an empty list, which is valid, and no language when none is set', async () => {
       const body = await bodyOf(narrowed({ domains: [] }))
       expect(body).not.toHaveProperty('include_domains')
+      expect(body).not.toHaveProperty('include_domains_mode')
       expect(body).not.toHaveProperty('language')
       expect(body).not.toHaveProperty('filter_by_language')
     })
+  })
+
+  it('prefers the owner’s outlets with the active outlets the runs found, read once a run (task 8.5)', async () => {
+    const asked: (readonly string[])[] = []
+    const searcher = new TavilyNewsSearcher({
+      apiKey: 'tvly-test-key',
+      apiUrl: stub.url,
+      domains: ['pravda.com.ua'],
+      outlets: {
+        domains: (owner) => {
+          asked.push(owner)
+          return Promise.resolve([...owner, 'nv.ua'])
+        }
+      }
+    })
+    const nextWindow = { from: window.to, to: new Date(window.to.getTime() + 24 * 60 * 60 * 1000) }
+    for (const searched of [window, window, nextWindow]) {
+      stub.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-news.json' })
+      await searcher.search(QUERY, searched)
+    }
+
+    const bodies = stub.requestsOf(TavilyRoute.Search).map((request) => request.body as Record<string, unknown>)
+    expect(bodies.map((body) => [body['include_domains'], body['include_domains_mode']])).toEqual([
+      [['pravda.com.ua', 'nv.ua'], 'prefer'],
+      [['pravda.com.ua', 'nv.ua'], 'prefer'],
+      [['pravda.com.ua', 'nv.ua'], 'prefer']
+    ])
+    expect(asked).toEqual([['pravda.com.ua'], ['pravda.com.ua']])
   })
 
   it('tries a rate-limited request again with a growing wait', async () => {

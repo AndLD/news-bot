@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { ApiMethod, FieldType, FixedItemKind } from '../../domain/fixed-item'
 import { badVariablesOf, fieldNamesOf, isDateFormat, pathStepsOf, withVariables } from '../../domain/fixed-item-values'
 import { HighlightKind } from '../../domain/post-writing'
+import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { isAllowedApiAddress } from '../http/http-json-api'
 
 // The schema of a fixed item of a topic (task 8.6), in the topics file. Objects are strict, so a misspelt field is named rather than ignored.
@@ -94,15 +95,7 @@ export const apiFixedItemSchema = z
         context.addIssue({ code: 'custom', path: ['requests', index, 'id'], message: `repeats the id "${value}"` })
       }
     })
-    const names = item.fields.map((field) => field.name)
     item.fields.forEach((field, index) => {
-      if (names.indexOf(field.name) !== index) {
-        context.addIssue({
-          code: 'custom',
-          path: ['fields', index, 'name'],
-          message: `repeats the field "${field.name}"`
-        })
-      }
       if (field.request === undefined ? item.requests.length > 1 : !requestIds.includes(field.request)) {
         context.addIssue({
           code: 'custom',
@@ -113,24 +106,81 @@ export const apiFixedItemSchema = z
               : `names "${field.request}", which is not a request of the item`
         })
       }
-      if (field.type === FieldType.Number && (field.min ?? -Infinity) > (field.max ?? Infinity)) {
-        context.addIssue({ code: 'custom', path: ['fields', index, 'min'], message: 'must not be above max' })
-      }
-      if (!fieldNamesOf(item.text).includes(field.name)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['fields', index, 'name'],
-          message: `is not {${field.name}} of the text`
-        })
-      }
     })
-    for (const name of fieldNamesOf(item.text)) {
-      if (!names.includes(name)) {
-        context.addIssue({ code: 'custom', path: ['text'], message: `has {${name}}, which is not a field of the item` })
-      }
-    }
+    refuseFieldMismatches(item, context)
   })
   .transform((item) => ({
     ...item,
     fields: item.fields.map((field) => ({ ...field, request: field.request ?? item.requests[0]?.id ?? '' }))
   }))
+
+/** The fields of a fixed item and the names its text holds must agree: no field twice, each one in the text, and each name of the text a field. */
+function refuseFieldMismatches(
+  item: {
+    readonly text: string
+    readonly fields: readonly {
+      readonly name: string
+      readonly type: string
+      readonly min?: number
+      readonly max?: number
+    }[]
+  },
+  context: z.RefinementCtx
+): void {
+  const names = item.fields.map((field) => field.name)
+  item.fields.forEach((field, index) => {
+    if (names.indexOf(field.name) !== index) {
+      context.addIssue({
+        code: 'custom',
+        path: ['fields', index, 'name'],
+        message: `repeats the field "${field.name}"`
+      })
+    }
+    if (field.type === FieldType.Number && (field.min ?? -Infinity) > (field.max ?? Infinity)) {
+      context.addIssue({ code: 'custom', path: ['fields', index, 'min'], message: 'must not be above max' })
+    }
+    if (!fieldNamesOf(item.text).includes(field.name)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['fields', index, 'name'],
+        message: `is not {${field.name}} of the text`
+      })
+    }
+  })
+  for (const name of fieldNamesOf(item.text)) {
+    if (!names.includes(name)) {
+      context.addIssue({ code: 'custom', path: ['text'], message: `has {${name}}, which is not a field of the item` })
+    }
+  }
+}
+
+/** What a field of an item filled from a search adds: what it is, for the model. */
+const searchShape = { description: text }
+
+const searchFieldSchema = z.discriminatedUnion('type', [
+  z.strictObject({ ...fieldBase, ...searchShape, ...numberShape }),
+  z.strictObject({ ...fieldBase, ...searchShape, ...textShape }),
+  z.strictObject({ ...fieldBase, ...searchShape, ...dateShape })
+])
+
+/** A fixed item filled from a search (task 8.7), as the topics file holds it on its topic; its sources are checked against the sources file. */
+export const searchFixedItemSchema = z
+  .strictObject({
+    kind: z.literal(FixedItemKind.Search),
+    id,
+    position: whole.positive('must be 1 or more').default(1),
+    emoji: text.optional(),
+    text,
+    subject: z.array(text).min(1, 'must hold at least one word'),
+    query: text.max(MAX_SEARCH_QUERY_LENGTH, `must be at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters`),
+    description: text,
+    sources: z.array(id).default([]),
+    lookBackHours: whole.positive('must be more than 0').max(168, 'must be at most 168').default(24),
+    fields: z.array(searchFieldSchema).min(1, 'must hold at least one field')
+  })
+  .superRefine((item, context) => {
+    refuseFieldMismatches(item, context)
+  })
+
+/** A fixed item of either kind. */
+export const fixedItemSchema = z.discriminatedUnion('kind', [apiFixedItemSchema, searchFixedItemSchema])

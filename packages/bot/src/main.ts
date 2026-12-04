@@ -137,7 +137,7 @@ export async function startApplication(
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours,
-    fixedItems: new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), log: logger }),
+    fixedItems: new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger }),
     recordCandidates: new RecordCandidates({
       store: candidates,
       clock,

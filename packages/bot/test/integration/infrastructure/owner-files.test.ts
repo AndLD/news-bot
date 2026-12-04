@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 
 import { searchQueriesOf } from '../../../src/domain/search-query'
+import { FixedItemKind } from '../../../src/domain/fixed-item'
 import { loadOwnerFiles, readTextFrom } from '../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../src/infrastructure/owner-files/owner-file-error'
 import { validEnvironment } from '../../support/valid-environment'
@@ -34,10 +35,11 @@ describe('the owner-edited files of the first version', () => {
   })
 
   it('start the economy topic with the NBU’s rates of the dollar and the euro for the post’s date, from its public API (task 8.6)', () => {
-    expect(loaded.fixedItems.map((item) => [item.topicId, item.id, item.position, item.label])).toEqual([
-      ['economy', 'nbu-rates', 1, 'НБУ']
+    expect(loaded.fixedItems.map((item) => [item.topicId, item.id, item.position])).toEqual([
+      ['economy', 'nbu-rates', 1]
     ])
-    const [nbu] = loaded.fixedItems
+    const [nbu] = loaded.fixedItems.filter((item) => item.kind === FixedItemKind.Api)
+    expect(nbu?.label).toBe('НБУ')
     expect(nbu?.requests.map((request) => request.url)).toEqual([
       'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json',
       'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json'

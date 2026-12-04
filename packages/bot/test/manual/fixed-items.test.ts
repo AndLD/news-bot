@@ -23,10 +23,13 @@ describe('the fixed items of the topics file, live', () => {
     const fill = new FillFixedItems({
       items: files.fixedItems,
       api: new HttpJsonApi(),
+      model: { generateStructured: () => Promise.reject(new Error('the manual test fills no item from a search')) },
       log: { warn: (fields) => failed.push(JSON.stringify(fields)) }
     })
 
-    const result = await fill.fill(new Date())
+    const result = await fill.fill(new Date(), {
+      search: () => Promise.reject(new Error('the manual test fills no item from a search'))
+    })
 
     process.stdout.write(
       `${result.filled.map((item) => `${item.id}: ${item.text.map((piece) => piece.text).join('')} · ${item.label} ${item.link}`).join('\n')}\n`

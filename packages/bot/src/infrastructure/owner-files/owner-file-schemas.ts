@@ -6,7 +6,7 @@ import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
-import { apiFixedItemSchema } from './fixed-item-schema'
+import { fixedItemSchema } from './fixed-item-schema'
 
 // The schemas of the files the owner edits (stack §3: validated at the adapter). Objects are strict, so a misspelt field is named
 // rather than ignored.
@@ -36,8 +36,8 @@ const topicSchema = z
     icon: text.optional(),
     note: text.optional(),
     parts: z.array(z.strictObject({ id, name: text })).default([]),
-    /** The fixed items of the topic (task 8.6), each filled by its own kind of data. */
-    fixedItems: z.array(apiFixedItemSchema).default([])
+    /** The fixed items of the topic (tasks 8.6 and 8.7), each filled by its own kind of data. */
+    fixedItems: z.array(fixedItemSchema).default([])
   })
   .superRefine((topic, context) => {
     refuseRepeats(

@@ -48,7 +48,7 @@ The values you collect go into the file of the environment, `.env.development` o
 6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
    keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
 7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
-   (`/stats`, `/runs`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`). A person outside the group gets no answer.
+   (`/stats`, `/runs`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`). A person outside the group gets no answer.
    The first digest comes at the next time of `SEARCH_SCHEDULE`; to see one at once on a test channel, send `/run`. `/pause` stops the
    scheduled runs until `/resume`, a restart included.
 
@@ -64,6 +64,8 @@ An invalid file stops the start with an error that names the file and the field.
 
 **The schedule** is not a file: it is `SEARCH_SCHEDULE` of the environment, the times of day of the search runs as `HH:MM` in Kyiv time, separated by
 commas (default `07:00,16:00`), with `LOOK_BACK_HOURS` (how far back a run looks for news) and `NEWS_LIMIT` (the most items one post lists).
+The admin bot changes the times without a restart: `/schedule` shows them, `/schedule 07:00,16:00` sets them (kept in the store, over a restart
+too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings `SEARCH_SCHEDULE` back.
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
   the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).

@@ -15,7 +15,7 @@ describe('the admin bot against the stub Telegram', () => {
   const telegram = new TelegramStub()
   let application: Application
   // Empties the database of the worker after each test, so the run and the switch of these tests do not reach the next file
-  useTestDatabase()
+  const db = useTestDatabase()
 
   beforeAll(async () => {
     await telegram.start()
@@ -49,7 +49,7 @@ describe('the admin bot against the stub Telegram', () => {
         from: { id: userId, is_bot: false, first_name: 'Person' },
         chat: { id: userId, type: 'private' },
         text,
-        entities: [{ type: 'bot_command', offset: 0, length: text.length }]
+        entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0]?.length ?? 0 }]
       }
     })
   const answersTo = (userId: number): ReturnType<TelegramStub['calls']> =>
@@ -125,5 +125,28 @@ describe('the admin bot against the stub Telegram', () => {
     say(admin, '/runs')
     const runs = (await answersAfter(admin, 3))[2]
     expect(runs).toContain('— помилка (вручну)')
+  })
+  it('sets the times of the schedule in the store with /schedule, shows them, and brings SEARCH_SCHEDULE (its default) back with reset', async () => {
+    const admin = 203
+    telegram.setChatMember(ADMIN_CHAT, admin, 'member')
+    say(admin, '/schedule 21:15,06:45')
+    expect(await answersAfter(admin, 1)).toEqual([AdminBotText.ScheduleSet('06:45, 21:15')])
+    expect(
+      await db()
+        .collection('settings')
+        .findOne({ id: 'schedule-times' }, { projection: { _id: 0 } })
+    ).toEqual({
+      id: 'schedule-times',
+      times: ['06:45', '21:15']
+    })
+
+    say(admin, '/schedule')
+    const shown = (await answersAfter(admin, 2))[1]
+    expect(shown).toContain('06:45, 21:15')
+    expect(shown).toContain(AdminBotText.ScheduleFromAdminBot)
+
+    say(admin, '/schedule reset')
+    expect((await answersAfter(admin, 3))[2]).toBe(AdminBotText.ScheduleReset('07:00, 16:00'))
+    expect(await db().collection('settings').countDocuments({ id: 'schedule-times' })).toBe(0)
   })
 })

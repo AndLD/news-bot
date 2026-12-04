@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of the candidates of a run and its breakdown (issue I-11): a run started with /run records every candidate it found, /runs shows the
 // run's id, and /breakdown, of the last run or of that id, shows by topic what became of the candidates, with totals that match the run's counts.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const ADMIN_CHAT = -1001234567890
 const ADMINISTRATOR = 101
 // No time of the schedule comes during the spec
@@ -22,7 +17,7 @@ describe('the breakdown of a run in the admin bot', () => {
   const adminToken = (): string => world.environment()['ADMIN_BOT_TOKEN'] ?? ''
 
   const queueRun = (): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })

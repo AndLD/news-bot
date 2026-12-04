@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of the pause, the resume and the run now in the admin bot (task 6.5): with the schedule paused, a time of the schedule passes with
 // no run, and the pause outlives a restart of the process; /resume brings the next time back, and it publishes; /run publishes a post at once,
 // while the schedule is paused, answers when it starts and when it ends, and the run is stored and shown as manual.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const ADMIN_CHAT = -1001234567890
 const ADMINISTRATOR = 101
 // A few seconds before a time of the schedule, enough for the process to start and the command to be answered before it
@@ -26,7 +21,7 @@ describe('the pause, the resume and the run now in the admin bot', () => {
   const adminToken = (): string => world.environment()['ADMIN_BOT_TOKEN'] ?? ''
 
   const queueRun = (): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })

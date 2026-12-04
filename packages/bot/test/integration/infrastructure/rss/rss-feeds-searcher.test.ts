@@ -87,7 +87,11 @@ describe('RssFeedsSearcher', () => {
   })
 
   it.each([
-    ['a status of failure', { status: 503, body: 'Unavailable', contentType: 'text/plain' }, 'the feed answered with status 503'],
+    [
+      'a status of failure',
+      { status: 503, body: 'Unavailable', contentType: 'text/plain' },
+      'the feed answered with status 503'
+    ],
     [
       'a page instead of the feed',
       fixtureReply('google-news/page.html'),

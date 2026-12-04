@@ -14,5 +14,7 @@ export interface SearchQuery {
 
 /** The searches of a run: every query of every placement, in the order of the criteria; each one is one search of each source. */
 export function searchQueriesOf(include: readonly IncludedTopic[]): SearchQuery[] {
-  return include.flatMap((placement) => placement.queries.map((query) => ({ placement, query, terms: termsOf(placement, query, include) })))
+  return include.flatMap((placement) =>
+    placement.queries.map((query) => ({ placement, query, terms: termsOf(placement, query, include) }))
+  )
 }

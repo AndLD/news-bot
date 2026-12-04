@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { NotAFeed, rssItemsOf } from '../../../../src/infrastructure/rss/rss-feed'
+import { feedItemsOf, NotAFeed, rssItemsOf } from '../../../../src/infrastructure/rss/rss-feed'
 import { FIXTURES } from '../../../support/stubs/replay-stub'
 
 const fixture = (path: string): string => readFileSync(join(FIXTURES, path), 'utf8')
@@ -71,5 +71,46 @@ describe('rssItemsOf', () => {
     ['an empty answer', '', 'it has no <rss> element']
   ])('refuses %s', (_case, text, reason) => {
     expect(() => rssItemsOf(text)).toThrow(new NotAFeed(reason))
+  })
+})
+
+describe('feedItemsOf', () => {
+  it('reads an RSS 2.0 feed as rssItemsOf does', () => {
+    const feed = fixture('rss/outlet-feed.xml')
+    expect(feedItemsOf(feed)).toEqual(rssItemsOf(feed))
+  })
+
+  it('reads the entries of an Atom feed into the fields of an item: the alternate link, the time and the summary', () => {
+    expect(feedItemsOf(fixture('rss/outlet-feed-atom.xml'))).toEqual([
+      {
+        title: 'Пенсії & соцвиплати: що зміниться',
+        link: 'https://media.example.ua/articles/1',
+        pubDate: '2026-12-01T12:00:00Z',
+        description: '<p>Пенсійний фонд пояснив</p>'
+      },
+      {
+        title: 'Оновлена новина про ЗСУ',
+        link: 'https://media.example.ua/articles/2',
+        pubDate: '2026-12-01T14:00:00Z',
+        description: '<p>Новий пакет допомоги.</p>'
+      }
+    ])
+  })
+
+  it('leaves out the fields an Atom entry lacks', () => {
+    const atom =
+      '<feed xmlns="http://www.w3.org/2005/Atom"><entry><link rel="self" href="https://a.ua/x"/></entry></feed>'
+    expect(feedItemsOf(atom)).toEqual([{}])
+  })
+
+  it.each([
+    ['a page', '<!doctype html><html><body>Сторінка</body></html>', 'not a feed: it has no <rss> or <feed> element'],
+    [
+      'an Atom feed cut short',
+      '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Нов',
+      'not a feed: it ends before its feed does'
+    ]
+  ])('refuses %s', (_case, text, message) => {
+    expect(() => feedItemsOf(text)).toThrow(new NotAFeed(message.replace('not a feed: ', '')))
   })
 })

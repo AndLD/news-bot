@@ -1,7 +1,25 @@
-import { candidatesPerQuery, isBlockedDomain, sourceStateOf, SourceStateOrigin } from '../../../src/domain/news-source'
+import {
+  candidatesPerQuery,
+  feedSourceIdOf,
+  isBlockedDomain,
+  searchBudgetOf,
+  SourceKind,
+  sourceStateOf,
+  SourceStateOrigin
+} from '../../../src/domain/news-source'
 import { aTavilySource } from '../../support/builders/source'
 
 describe('the sources of the news search', () => {
+  it('have a budget of searches, except the outlets’ feeds, which do not search', () => {
+    const base = { id: 'x', enabled: true, maxCandidates: 240 }
+    expect(searchBudgetOf({ ...base, kind: SourceKind.Tavily, searchesPerRun: 12, domains: [] })).toBe(12)
+    expect(searchBudgetOf({ ...base, kind: SourceKind.Rss, feeds: [] })).toBeUndefined()
+  })
+
+  it('name an outlet’s feed rss:<domain>', () => {
+    expect(feedSourceIdOf('pravda.com.ua')).toBe('rss:pravda.com.ua')
+  })
+
   it("take the state an administrator stored over the file's value", () => {
     const settings = aTavilySource('tavily', { enabled: true })
     expect(sourceStateOf(settings, undefined)).toEqual({

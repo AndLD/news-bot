@@ -4,7 +4,7 @@ import { SearchSources, SourceSwitchOutcome } from '../../../../src/application/
 import type { FoundNews } from '../../../../src/domain/news-candidate'
 import { SourceStateOrigin } from '../../../../src/domain/news-source'
 import type { TimeWindow } from '../../../../src/domain/time-window'
-import { aSource } from '../../../support/builders/source'
+import { aFeedsSource, aSource } from '../../../support/builders/source'
 import { MemorySourceSwitches } from '../../../support/fakes/memory-source-switches'
 
 const WINDOW: TimeWindow = { from: new Date('2026-12-01T05:00:00Z'), to: new Date('2026-12-02T05:00:00Z') }
@@ -20,13 +20,15 @@ const found = (name: string): FoundNews => ({
 /** A searcher that answers each query with the names given, or fails with `failure` from the query `failsFrom` (counted from 1). */
 class FakeSearcher implements NewsSearcher {
   readonly queries: string[] = []
+  readonly terms: (readonly string[])[] = []
   constructor(
     private readonly names: readonly string[],
     private readonly failure?: Error,
     private readonly failsFrom = 1
   ) {}
-  search(query: string): Promise<FoundNews[]> {
+  search(query: string, _window: TimeWindow, terms: readonly string[]): Promise<FoundNews[]> {
     this.queries.push(query)
+    this.terms.push(terms)
     if (this.failure !== undefined && this.queries.length >= this.failsFrom) {
       return Promise.reject(this.failure)
     }
@@ -127,6 +129,21 @@ describe('the sources of the news search', () => {
           reason: 'the search criteria have 3 queries, more than the 2 searches it may make a run'
         }
       ])
+    })
+
+    it('asks the outlets’ feeds, which have no budget of searches, every query of a run of any size, with its terms', async () => {
+      const feeds = new FakeSearcher(['a'])
+      const run = await new SearchSources({
+        sources: [aFeedsSource(feeds)],
+        blocked: [],
+        switches,
+        log: { warn: () => undefined }
+      }).forRun(40)
+
+      expect((await run.search('q', WINDOW, ['НБУ'])).map(({ foundBy }) => foundBy)).toEqual([['rss']])
+      expect(await run.search('r', WINDOW)).toHaveLength(1)
+      expect(feeds.terms).toEqual([['НБУ'], []])
+      expect(run.failures()).toEqual([])
     })
 
     it('fails when no source is enabled', async () => {

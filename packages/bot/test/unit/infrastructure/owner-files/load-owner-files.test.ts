@@ -129,6 +129,29 @@ describe('loadOwnerFiles', () => {
     ])
   })
 
+  it("loads the outlets' feeds with each outlet's domain and feed, and none when the file lists none (task 8.3)", () => {
+    const rss = { id: 'rss', kind: 'rss', enabled: true, maxCandidates: 240 }
+    const feeds = [
+      { domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/view_news/' },
+      { domain: 'media.example.ua', url: 'http://127.0.0.1:4100/atom.xml' }
+    ]
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': {
+          sources: [
+            { ...rss, feeds },
+            { ...rss, id: 'none' }
+          ]
+        }
+      })
+    )
+    expect(loaded.sources.sources).toEqual([
+      { ...rss, feeds },
+      { ...rss, id: 'none', feeds: [] }
+    ])
+  })
+
   it('lets the blocked domains of the sources be left out', () => {
     const loaded = loadOwnerFiles(files, reader({ 'sources.json': { sources: [] } }))
     expect(loaded.sources).toEqual({ sources: [], blocked: [] })
@@ -143,6 +166,7 @@ describe('loadOwnerFiles', () => {
     searchesPerRun: 12,
     edition: { hl: 'uk', gl: 'UA', ceid: 'UA:uk' }
   }
+  const rss = { id: 'rss', kind: 'rss', enabled: true, maxCandidates: 240 }
   it.each([
     ['an unknown kind', { sources: [{ ...tavily, kind: 'bing' }] }, 'sources.0.kind', ''],
     ['a repeated id', { sources: [tavily, { ...tavily, enabled: false }] }, 'sources.1.id', 'repeats the id "tavily"'],
@@ -200,7 +224,36 @@ describe('loadOwnerFiles', () => {
       'sources.0.requestSpacingMs',
       'not be below 0'
     ],
-    ['Tavily settings on Google News', { sources: [{ ...googleNews, domains: [] }] }, 'sources.0', 'domains']
+    ['Tavily settings on Google News', { sources: [{ ...googleNews, domains: [] }] }, 'sources.0', 'domains'],
+    ['a budget of searches on the feeds', { sources: [{ ...rss, searchesPerRun: 12 }] }, 'sources.0', 'searchesPerRun'],
+    [
+      'a feed named by its address',
+      { sources: [{ ...rss, feeds: [{ domain: 'https://pravda.com.ua', url: 'https://pravda.com.ua/rss' }] }] },
+      'sources.0.feeds.0.domain',
+      'domain'
+    ],
+    [
+      'a feed at an address that is not a web one',
+      { sources: [{ ...rss, feeds: [{ domain: 'pravda.com.ua', url: 'ftp://pravda.com.ua/rss' }] }] },
+      'sources.0.feeds.0.url',
+      ''
+    ],
+    [
+      'an outlet with two feeds',
+      {
+        sources: [
+          {
+            ...rss,
+            feeds: [
+              { domain: 'pravda.com.ua', url: 'https://pravda.com.ua/rss' },
+              { domain: 'pravda.com.ua', url: 'https://pravda.com.ua/atom' }
+            ]
+          }
+        ]
+      },
+      'sources.0.feeds.1',
+      'repeats the domain "pravda.com.ua"'
+    ]
   ])('names the field of %s in the sources', (_case, content, field, problem) => {
     const error = failure({ 'sources.json': content })
     expect(error).toMatchObject({ file: 'sources.json', field })

@@ -80,9 +80,12 @@ export class RssFeedsSearcher implements NewsSearcher {
     try {
       return feedNewsOf(feedItemsOf(text), feed.domain, window)
     } catch (error) {
-      throw new FeedFailed(`the feed answered with a text that is ${error instanceof Error ? error.message : String(error)}`, {
-        cause: error
-      })
+      throw new FeedFailed(
+        `the feed answered with a text that is ${error instanceof Error ? error.message : String(error)}`,
+        {
+          cause: error
+        }
+      )
     }
   }
 

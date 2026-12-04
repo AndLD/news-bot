@@ -29,14 +29,16 @@ function stemOf(word: string): string {
 
 /**
  * The terms an item of a source without a search must have one of to be a candidate of a query (task 8.3): the words of the query's
- * placement, and the words of the query that the queries of no other placement have (so a word every topic names, such as the country, picks
- * nothing on its own). A word of three letters or fewer of a query is left out.
+ * placement, and the words of the query whose root the queries of no other placement have (so a word every topic names, such as the country,
+ * picks nothing on its own). A word of three letters or fewer of a query is left out.
  */
 export function termsOf(placement: IncludedTopic, query: string, include: readonly IncludedTopic[]): string[] {
-  const elsewhere = new Set(
-    include.filter((other) => other !== placement).flatMap((other) => other.queries.flatMap(wordsOf).map(stemOf))
-  )
-  const own = wordsOf(query).filter((word) => word.length >= MIN_QUERY_WORD && !elsewhere.has(stemOf(word)))
+  const elsewhere = include
+    .filter((other) => other !== placement)
+    .flatMap((other) => other.queries.flatMap(wordsOf).map(stemOf))
+  // A word of the same root counts as shared too: «український» with «Україна»
+  const shared = (stem: string): boolean => elsewhere.some((other) => other.startsWith(stem) || stem.startsWith(other))
+  const own = wordsOf(query).filter((word) => word.length >= MIN_QUERY_WORD && !shared(stemOf(word)))
   const terms = new Map<string, string>()
   for (const term of [...placement.words, ...own]) {
     const key = term.toLowerCase()

@@ -20,7 +20,8 @@ const LOSSES = {
   text: 'Втрати ворога за добу: {PEOPLE} осіб',
   subject: ['втрати ворога за добу'],
   query: 'Генштаб втрати ворога за добу',
-  description: 'the losses of the enemy in the last day, as the General Staff of the Armed Forces of Ukraine gives them',
+  description:
+    'the losses of the enemy in the last day, as the General Staff of the Armed Forces of Ukraine gives them',
   sources: ['tavily'],
   fields: [
     {

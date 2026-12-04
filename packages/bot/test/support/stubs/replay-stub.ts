@@ -92,6 +92,18 @@ export function createGoogleNewsStub(): ReplayStub<GoogleNewsRoute> {
   })
 }
 
+/** The routes of two outlets' own feeds that the source of the outlets' feeds reads (task 8.3): an RSS 2.0 feed and an Atom one. */
+export const OutletFeedRoute = { Rss: 'rss', Atom: 'atom' } as const
+export type OutletFeedRoute = (typeof OutletFeedRoute)[keyof typeof OutletFeedRoute]
+
+/** A stub of two outlets' feeds: `GET /rss/` replays `rss/outlet-feed.xml`, `GET /atom.xml` replays `rss/outlet-feed-atom.xml`. */
+export function createOutletFeedStub(): ReplayStub<OutletFeedRoute> {
+  return new ReplayStub<OutletFeedRoute>({
+    [OutletFeedRoute.Rss]: { method: 'GET', path: /^\/rss\/$/, fixture: 'rss/outlet-feed.xml' },
+    [OutletFeedRoute.Atom]: { method: 'GET', path: /^\/atom\.xml$/, fixture: 'rss/outlet-feed-atom.xml' }
+  })
+}
+
 /** The routes of the Gemini API that the language model calls. */
 export const GeminiRoute = { GenerateContent: 'generateContent' } as const
 export type GeminiRoute = (typeof GeminiRoute)[keyof typeof GeminiRoute]

@@ -167,6 +167,22 @@ const googleNewsRssSourceSchema = z.strictObject({
   requestSpacingMs: z.number().int('must be a whole number').nonnegative('must not be below 0').default(2000)
 })
 
+const rssSourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.Rss),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  feeds: z
+    .array(z.strictObject({ domain, url: z.url({ protocol: /^https?$/ }) }))
+    .default([])
+    .superRefine((feeds, context) => {
+      refuseRepeatedDomains(
+        feeds.map((feed) => feed.domain),
+        context
+      )
+    })
+})
+
 function refuseRepeatedDomains(domains: readonly string[], context: z.RefinementCtx): void {
   domains.forEach((value, index) => {
     if (domains.indexOf(value) !== index) {
@@ -177,7 +193,7 @@ function refuseRepeatedDomains(domains: readonly string[], context: z.Refinement
 
 export const sourcesFileSchema = z
   .strictObject({
-    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema, googleNewsRssSourceSchema])),
+    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema, googleNewsRssSourceSchema, rssSourceSchema])),
     blocked: z.array(domain).default([])
   })
   .superRefine((file, context) => {

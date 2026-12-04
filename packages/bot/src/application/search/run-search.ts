@@ -75,8 +75,8 @@ export class RunSearch {
   ): Promise<number> {
     const { criteria, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
-    for (const { placement, query } of searchQueriesOf(criteria.include)) {
-      const ofQuery = await sources.search(query, window)
+    for (const { placement, query, terms } of searchQueriesOf(criteria.include)) {
+      const ofQuery = await sources.search(query, window, terms)
       fates.found(placement, ofQuery)
       found.push(...ofQuery)
     }

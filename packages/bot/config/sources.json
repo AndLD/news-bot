@@ -41,5 +41,9 @@
       ]
     }
   ],
-  "blocked": []
+  "blocked": [],
+  "outlets": {
+    "minKeptRuns": 3,
+    "maxAdded": 30
+  }
 }

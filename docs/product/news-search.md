@@ -17,7 +17,8 @@ How news-bot finds the news it publishes.
   file's value until the administrator resets it ([administration](./administration.md#what-an-administrator-can-do)).
 - A source gives a run at most a configurable number of candidates, shared evenly by the queries, so that the selection stays within the free
   tier of the AI service. The file also lists **blocked domains**: no source ever uses news from one of them or from its subdomains.
-- **Tavily's outlets and language are optional.** With a list of outlets, Tavily searches only those; an empty list searches every outlet.
+- **Tavily's outlets and language are optional.** With a list of outlets, Tavily prefers them and still searches the others;
+  an empty list, with no active outlet, sends none.
   With a language (`uk`), Tavily prefers results in it, and when the language is strict it returns only results in it; with none, it is
   asked for no language. The file shipped asks for Ukrainian, strict, and lists no outlet. A result whose link is the page of a section, a
   tag or an archive rather than an article is dropped.
@@ -35,6 +36,15 @@ How news-bot finds the news it publishes.
   inflection of a word do not matter. An item is its title, the article's own link and host, its summary without markup, cut to 500
   characters, and its time; its `foundBy` is `rss:<domain>`, so `/breakdown` shows each feed. A feed that fails is logged and left out of the
   run; the source fails only when every feed does.
+- **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
+  sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
+  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains. It comes from the records of the
+  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. Its host is taken without `www.`. For a new outlet its feed is
+  looked for once (unless `outlets.findFeeds` is false): the homepage's `<link rel="alternate">` of RSS or Atom, else `/rss`, else `/feed`;
+  one that answers with a feed makes the outlet a feed of the `rss` source, beside the owner's. Tavily's `include_domains` are the owner's
+  domains and the active outlets, with `include_domains_mode: prefer`, so the search still finds outlets not listed yet; with none, it sends
+  no domains. The administrators are told in the admin chat of the outlets a run added; an outlet switched off from the admin bot is used by
+  no source and never added again. A failure here is logged and never fails the run.
 - A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
   breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.

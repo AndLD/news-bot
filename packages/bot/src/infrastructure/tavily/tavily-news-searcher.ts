@@ -18,8 +18,10 @@ export interface TavilyNewsSearcherOptions {
   readonly apiKey: string
   /** The address of the Tavily API, with no trailing slash. */
   readonly apiUrl: string
-  /** The outlets to search, sent as `include_domains`; none sends no domains and searches every outlet (issue I-9). */
+  /** The owner's outlets, sent as `include_domains`; none, with no active outlet, sends no domains and searches every outlet (issue I-9). */
   readonly domains?: readonly string[]
+  /** The owner's outlets with the active outlets the runs found (task 8.5), read once a run; without it, the owner's alone. */
+  readonly outlets?: { domains(owner: readonly string[]): Promise<string[]> }
   /** The language of the results, sent as `language` and, when strict, `filter_by_language`; none sends neither. */
   readonly language?: SearchLanguage
   /** Waits between two tries of a request that failed transiently; a test passes a fake. */
@@ -40,6 +42,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
   private readonly sleep: (ms: number) => Promise<void>
   private readonly requestTimeoutMs: number
   private readonly firstBackoffMs: number
+  private run: { readonly key: string; readonly domains: Promise<readonly string[]> } | undefined
 
   constructor(private readonly options: TavilyNewsSearcherOptions) {
     this.sleep = options.sleep ?? wait
@@ -48,6 +51,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
   }
 
   async search(query: string, window: TimeWindow): Promise<FoundNews[]> {
+    const domains = await this.domainsOf(window)
     const body = JSON.stringify({
       query,
       topic: 'news',
@@ -58,7 +62,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
       end_date: day(new Date(window.to.getTime() + DAY_MS)),
       include_answer: false,
       include_raw_content: false,
-      ...this.narrowing()
+      ...this.narrowing(domains)
     })
     const payload = await this.post(body)
     const parsed = tavilySearchResponseSchema.safeParse(payload)
@@ -68,11 +72,27 @@ export class TavilyNewsSearcher implements NewsSearcher {
     return candidatesInWindow(parsed.data.results, window)
   }
 
-  /** The outlets and the language of the owner's settings, only those that are set. */
-  private narrowing(): Record<string, unknown> {
-    const { domains = [], language } = this.options
+  /** The outlets of a run: the owner's, with the active outlets when they are wired, read once for a window. */
+  private domainsOf(window: TimeWindow): Promise<readonly string[]> {
+    const { domains = [], outlets } = this.options
+    if (outlets === undefined) {
+      return Promise.resolve(domains)
+    }
+    const key = `${window.from.toISOString()}/${window.to.toISOString()}`
+    if (this.run?.key !== key) {
+      this.run = { key, domains: outlets.domains(domains) }
+    }
+    return this.run.domains
+  }
+
+  /**
+   * The outlets and the language, only those that are set. The outlets are preferred, not the only ones searched (task 8.5), so the search
+   * keeps finding outlets that are not listed yet.
+   */
+  private narrowing(domains: readonly string[]): Record<string, unknown> {
+    const { language } = this.options
     return {
-      ...(domains.length > 0 && { include_domains: domains }),
+      ...(domains.length > 0 && { include_domains: domains, include_domains_mode: 'prefer' }),
       ...(language !== undefined && { language: language.code }),
       ...(language?.strict === true && { filter_by_language: true })
     }

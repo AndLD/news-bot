@@ -72,7 +72,7 @@ How the news items of a search run become one post on the social networks, and h
 
 ## Deletion after the retention period
 
-- Deletion after the **retention period** is optional and on by default. The retention period is configurable; by default it is **3 days**, so
+- Deletion after the **retention period** is optional and off by default (`RETENTION_ENABLED`). The retention period is configurable; by default it is **3 days**, so
   every published post older than 3 days is deleted from every network.
 - Deleting a post from the networks never deletes it from news-bot's store; the post is marked as deleted there, with the time.
 - An administrator can also take a single post down by hand, through the [admin bot](./administration.md).

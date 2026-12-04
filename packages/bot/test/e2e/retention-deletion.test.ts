@@ -45,7 +45,7 @@ describe('the retention deletion', () => {
   it('deletes every message of a post older than the retention period from every channel, and marks it deleted', async () => {
     await seed()
 
-    const bot = world.startBot({ clockStart: BEFORE_THE_HOUR })
+    const bot = world.startBot({ clockStart: BEFORE_THE_HOUR, changes: { RETENTION_ENABLED: 'true' } })
     await bot.waitForLog('a retention pass finished', 30000)
 
     expect(deleted()).toEqual(['@first_channel/11', '@first_channel/12', '@second_channel/21'])
@@ -65,10 +65,10 @@ describe('the retention deletion', () => {
     expect(bot.stderr).toBe('')
   })
 
-  it('deletes nothing when the switch is off', async () => {
+  it('deletes nothing when the switch is left off, as it is by default', async () => {
     await seed()
 
-    const bot = world.startBot({ clockStart: BEFORE_THE_HOUR, changes: { RETENTION_ENABLED: 'false' } })
+    const bot = world.startBot({ clockStart: BEFORE_THE_HOUR })
     await new Promise((resolve) => setTimeout(resolve, 7000))
 
     expect(deleted()).toEqual([])

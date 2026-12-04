@@ -71,7 +71,7 @@ describe('loadOwnerFiles', () => {
     expect(loaded.criteria.exclude[0]?.words).toEqual(['обстріл'])
     expect(loaded.template.header.style).toBe(TextStyle.Bold)
     expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
-    expect(loaded.template.footer).toBeUndefined()
+    expect(loaded.template.footer).toEqual([])
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
   })
 
@@ -168,23 +168,43 @@ describe('loadOwnerFiles', () => {
   })
 
   it.each([
-    [
-      'an unknown style',
-      { ...template, topic: { text: '{name}', style: 'underline' } },
-      'topic.style',
-      'Invalid option'
-    ],
+    ['an unknown style', { ...template, topic: { text: '{name}', style: 'strike' } }, 'topic.style', 'Invalid option'],
     [
       'a placeholder the line does not allow',
       { ...template, header: { text: '{title}', style: 'bold' } },
       'header.text',
-      'has the placeholder {title}; this line allows {date}'
+      'has the placeholder {title}; this line allows {date}, {weekday}'
     ],
     [
       'a footer with an unknown placeholder',
-      { ...template, footer: { text: '{dat}', style: 'plain' } },
-      'footer.text',
+      {
+        ...template,
+        footer: [
+          { text: '#дайджест', style: 'plain' },
+          { text: '{dat}', style: 'spoiler' }
+        ]
+      },
+      'footer.1.text',
       '{dat}'
+    ],
+    ['a footer that is one line, not a list', { ...template, footer: { text: 'x', style: 'plain' } }, 'footer', ''],
+    [
+      'a topic note with the name of the topic',
+      { ...template, topicNote: { text: '{name}', style: 'italic' } },
+      'topicNote.text',
+      'this line allows {note}'
+    ],
+    [
+      'an empty emoji of the item',
+      { ...template, item: { text: '{emoji} {title}', style: 'plain', emoji: ' ' } },
+      'item.emoji',
+      ''
+    ],
+    [
+      'a capital letters switch that is not true or false',
+      { ...template, header: { text: 'x', style: 'bold', upperCase: 'yes' } },
+      'header.upperCase',
+      ''
     ],
     [
       'a link to a placeholder the item lacks',
@@ -199,6 +219,32 @@ describe('loadOwnerFiles', () => {
     const error = failure({ 'template.json': content })
     expect(error).toMatchObject({ file: 'template.json', field })
     expect(error.message).toContain(problem)
+  })
+
+  it('loads the layout of the owner draft: the line under the header, the topic note, the item emoji, the footer lines, the icon and the note of a topic', () => {
+    const draft = {
+      ...template,
+      header: { text: 'Головне за {date}', style: 'bold', upperCase: true },
+      subheader: { text: '{weekday} · дайджест', style: 'italic' },
+      topic: { text: '{icon} {name}', style: 'bold' },
+      topicNote: { text: '· {note}', style: 'italic' },
+      topicPart: { text: '{name}', style: 'underline' },
+      item: { text: '{emoji} {title} · {source}', style: 'plain', linked: 'source', emoji: '▪️' },
+      footer: [
+        { text: '💬 Бережіть себе', style: 'spoiler' },
+        { text: '#дайджест', style: 'plain' }
+      ]
+    }
+    const topicList = valid['topics.json'] as { topics: Record<string, unknown>[] }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'template.json': draft,
+        'topics.json': { topics: topicList.topics.map((topic) => ({ ...topic, icon: '💰', note: 'примітка' })) }
+      })
+    )
+    expect(loaded.template).toMatchObject(draft)
+    expect(loaded.topics[0]).toMatchObject({ icon: '💰', note: 'примітка' })
   })
 
   it('names the file alone when its content is not an object', () => {

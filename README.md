@@ -68,14 +68,19 @@ The admin bot changes the times without a restart: `/schedule` shows them, `/sch
 too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings `SEARCH_SCHEDULE` back.
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
-  the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).
+  the `name` a post shows, its optional `icon` and `note` (shown after the topic's heading) and, for a topic a post shows in parts, its
+  `parts` (each an `id` and a `name`).
 - **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
   `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
   item about them, judged by meaning.
-- **Template** (`post-template.json`): the lines `header`, `topic`, `topicPart`, `item` and the optional `footer`, each a `text` and a
-  `style` (`plain`, `bold` or `italic`). A text may hold placeholders: `{date}` in the header and the footer, `{name}` in a topic and a
-  part, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link to
-  the news. The optional `media` (`kind` `photo` or `video`, and an `https` `url`) is sent before the text of every post.
+- **Template** (`post-template.json`): the lines `header`, the optional `subheader` under it, `topic`, the optional `topicNote`,
+  `topicPart` and `item`, and `footer`, a list of lines (none by default). Each line is a `text`, a `style` (`plain`, `bold`, `italic`,
+  `underline` or `spoiler`) and, optionally, `upperCase: true` to write it in capitals. A text may hold placeholders: `{date}` and
+  `{weekday}` in the header, the line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
+  `{emoji}`, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
+  to the news, and its `emoji` is the emoji every item shows. A post shows each topic's heading, then its items in one collapsed quote,
+  with an empty line between two items, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
+  or `video`, and an `https` `url`) is sent before the text of every post.
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
 

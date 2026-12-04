@@ -11,13 +11,14 @@ const topics: Topic[] = [
   { id: 'economy', name: 'Економіка', parts: [] },
   { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста' }] }
 ]
-const template: PostTemplate = {
+const noSummary: PostTemplate = {
   header: { text: 'Новини', style: 'bold' },
-  summary: { text: 'Коротко:', style: 'bold' },
   topic: { text: '{name}', style: 'bold' },
   topicPart: { text: '{name}', style: 'underline' },
   item: { text: '{emoji} {title} · {source}', style: 'plain', emoji: '▪️' }
 }
+
+const template: PostTemplate = { ...noSummary, summary: { text: 'Коротко:', style: 'bold' } }
 
 function digest(): Digest {
   const composed = composeDigest(
@@ -69,14 +70,12 @@ describe('WritePost', () => {
     const model = new FakeLanguageModel().reply({
       answer: { items: [], summary: { text: 'Підсумок', numbers: [], dates: [] } }
     })
-    const { summary: _summary, ...noSummary } = template
 
     expect(await new WritePost(model).write(digest(), noSummary)).toEqual({ items: new Map() })
   })
 
   it('asks nothing when the template shows nothing the model writes, or the post lists no item', async () => {
     const model = new FakeLanguageModel()
-    const { summary: _summary, ...noSummary } = template
     const plain = { ...noSummary, item: { text: '{source}', style: 'plain' as const } }
 
     expect(await new WritePost(model).write(digest(), plain)).toBe(NO_WRITING)

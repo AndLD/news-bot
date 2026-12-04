@@ -311,9 +311,10 @@ describe('PublishRunPost', () => {
       model.reply({ answer: writing }, { answer: wrong }, { answer: wrong })
 
       expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.Rejected })
-      expect(posts.stored.get('POST01')).toMatchObject({
-        rejectionReason: expect.stringContaining('the summary of the post: російською')
-      })
+      const rejected = posts.stored.get('POST01')
+      expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toContain(
+        'the summary of the post: російською'
+      )
     })
 
     it('publishes the post without what the model writes when it gives no usable answer, and says why', async () => {
@@ -324,7 +325,7 @@ describe('PublishRunPost', () => {
 
       expect(result).toMatchObject({
         outcome: PublishOutcome.Published,
-        writingProblem: expect.stringContaining('the model is overloaded')
+        writingProblem: 'the language model failed: the model is overloaded'
       })
       expect(publisher.published[0]?.blocks).toHaveLength(2)
       expect(publisher.published[0]?.blocks[1]).toMatchObject({ lines: ['▪️ Курс долара — 45,21 грн'] })
@@ -341,7 +342,7 @@ describe('PublishRunPost', () => {
       undelivered.model.reply({ failure: new LanguageModelFailed('no answer') }, { answer: { texts: [ok('t1')] } })
       expect(await undelivered.useCase.publish('run-1')).toMatchObject({
         outcome: PublishOutcome.NotDelivered,
-        writingProblem: expect.stringContaining('no answer')
+        writingProblem: 'the language model failed: no answer'
       })
 
       const rejected = setUp({ items, template: withSummary, writes: true })
@@ -349,7 +350,7 @@ describe('PublishRunPost', () => {
       rejected.model.reply({ failure: new LanguageModelFailed('no answer') }, { answer: wrong }, { answer: wrong })
       expect(await rejected.useCase.publish('run-1')).toMatchObject({
         outcome: PublishOutcome.Rejected,
-        writingProblem: expect.stringContaining('no answer')
+        writingProblem: 'the language model failed: no answer'
       })
     })
 

@@ -175,7 +175,10 @@ describe('CheckPostLanguage', () => {
 
     const result = await check.check(post, [rate, metro], template, 'Ставку сохранили')
 
-    expect(JSON.parse(model.requests[0]?.input ?? '').texts[2]).toEqual({ ref: 't3', text: 'Ставку сохранили' })
+    expect((JSON.parse(model.requests[0]?.input ?? '') as { texts: unknown[] }).texts[2]).toEqual({
+      ref: 't3',
+      text: 'Ставку сохранили'
+    })
     expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate, metro], summary: 'Ставку збережено' })
   })
 
@@ -192,9 +195,10 @@ describe('CheckPostLanguage', () => {
     const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['ы'], corrected: null }] }
     failing.model.reply({ answer: wrong }, { answer: wrong })
     await failing.check.check(post, [rate], template, 'Ставкы')
-    expect(failing.posts.saved[0]).toMatchObject({
-      rejectionReason: expect.stringContaining('the summary of the post: letters Ukrainian does not use: ы, ы')
-    })
+    const rejected = failing.posts.saved[0]
+    expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toContain(
+      'the summary of the post: letters Ukrainian does not use: ы, ы'
+    )
   })
 
   it('asks the model nothing when the template shows no text of an item', async () => {

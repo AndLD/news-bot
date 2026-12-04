@@ -763,3 +763,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 23:36 — decision D1: 8.3's source ships switched off
 - **Own pick** (the recommendations already read, said so): accept, as 8.2's (22:50): `rss` ships off with pravda.com.ua and ukrinform.ua, the owner switches it on with `/source on rss` after the VM check; the e2e suite reads the shipped file. **Worker's pick:** the same, D1. **Decided by:** orchestrator, D1
 - **For later (the worker's recommendation):** the pre-push gate does not run `check:boundaries`, which let #128's cycle reach CI; a candidate for the issue queue, the owner's to file (the gate is the vendored harness's)
+
+### 2026-12-04 23:55 — step 9c ended: done
+- **Status:** the 8.6/8.7 worker (local_368b29a9) done: 8.6 merged (#129), 8.7's #130 under auto-merge, merged before this record (checked by the orchestrator) · **Not verified:** the `/run` on the VM for both (the NBU line needs the economy topic's `fixedItems` copied into the VM's edited `topics.json`, the deployment guide, section 3); the live NBU was checked by the manual test
+- **Decisions:** the worker's own, inside its tasks (D1): fixed items live on their topic (`fixedItems`, kinds `api` and `search`); only filled items exclude their subject from the selection; a search item's model request gets no links; no search item is shipped (the VM's, the General Staff's losses, is the owner's to set up) · **Deviations:** HTTP allowed to a loopback host for the test stubs; each search item counts one more search in each source's budget, so adding one needs Tavily's `searchesPerRun` raised to 13 (the deployment guide says so); `.env.example` unchanged
+- **Usage after:** 5-hour 69% (resets 2026-12-05T03:49:59Z) · weekly 89% (resets 2026-12-08T06:59:59Z) · the step measured 5-hour +46%, weekly +6% against 37.8% and 5.3% (under twice the estimate) · the worker's context 40%
+
+### 2026-12-05 00:02 — decision D0: step 9d waits for the owner's click to start
+- **Choice:** the app refused the session start of 9d (a turn that a background event began, not the owner's words); the cli fallback fails (the command line of account 1 is signed out); so 9d waits as a proposed session (card "flow-1-step-9d: cut 0.1.0-dev.6", Sonnet 5.5, the prompt of `flow prompt 1 9d` with the orchestrator's note) for the owner to start it, the manual executor's role. The gate said GO (5-hour 69% + 4.1%, weekly 89% + 0.8%). **Decided by:** orchestrator, D0
+
+### 2026-12-05 00:03 — stop: waits for the owner to start step 9d
+- **Done:** step 9c (8.2 #123, 8.3 #126, 8.5 #128, 8.6 #129, 8.7 #130; 8.4 to the backlog, #127)
+- **Decided alone:** D0 8.6 beside 8.5's fix (23:20); D1 Tavily prefers the owner's `domains` (23:36); D1 `rss` ships off (23:36); D0 9d's start (00:02). No D2 to D4 in this session
+- **Usage:** 5-hour 69% (resets 2026-12-05 03:49 UTC), weekly 89% (resets 2026-12-08 06:59 UTC): 9d fits, then the week is at the flow's 90%
+- **Next step:** 9d, the cut of `0.1.0-dev.6`, once the owner starts its proposed session (or says "start 9d" to the orchestrator); then 9e, the owner's acceptance run 6.4

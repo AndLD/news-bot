@@ -18,7 +18,7 @@ The owner wants a video generated from the news and published to YouTube and Tik
 A user who adds a fixed item to a template (an item of a topic filled by its own data, such as the NBU's exchange rates, task 8.6) should not wait
 for someone to write its API configuration by hand. The owner wants an agent that writes it: from the item's text and description it finds a
 suitable public API, writes the configuration that 8.6's generic runner executes, runs it once on the spot, and keeps it only when the values pass
-their checks; when no API fits, it gives the item a search query instead, once a search kind of filling exists.
+their checks; when no API fits, it writes a search configuration instead (task 8.7).
 
 **Depends on, not part of it:** news-bot as a service for many users, which the owner plans and which other work, not yet planned, provides
 before this item is promoted: the users' accounts, the storage of each user's templates and configurations, and the guards that requests

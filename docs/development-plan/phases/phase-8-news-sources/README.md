@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API (26 SP)
+# Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (29 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -9,12 +9,12 @@ The acceptance run 6.4 found that Tavily alone gives a thin digest: about 3 resu
 day. This phase makes the search use every source the owner enables, each tagged on what it found: Tavily, Google News RSS, the outlets' own RSS
 feeds, and the outlets the runs find, accepted by default and switched off by the owner from the admin bot. It changes
 [design record 0001](../../cross-cutting/decisions/0001-search-selection-and-budget.md), which named Tavily as the source. The owner's decisions of
-2026-12-04 (flow 1's log): all of it before `0.1.0`, in `0.1.0-dev.5` (8.1) and `0.1.0-dev.6` (8.2 to 8.6). The owner added the fixed items
+2026-12-04 (flow 1's log): all of it before `0.1.0`, in `0.1.0-dev.5` (8.1) and `0.1.0-dev.6` (8.2 to 8.7). The owner added the fixed items
 of a topic the same day (8.6): a placeholder filled by a third-party API that the owner describes in the JSON, run by one generic runner, so a new
-one needs no code; the NBU's exchange rates first.
+one needs no code; the NBU's exchange rates first; and a fixed item filled from a search (8.7), for data that no API gives.
 
-**Execution order:** 8.1 (with I-11 before it and I-9 after it, in flow 1's step 9a), then 8.2, 8.3, 8.4, 8.5, 8.6 — every source plugs into 8.1's
-sources; 8.4 resolves 8.2's links; 8.5 ranks the outlets from the records of I-11 and feeds 8.3 and Tavily; 8.6 reports its failures as 8.1's sources do.
+**Execution order:** 8.1 (with I-11 before it and I-9 after it, in flow 1's step 9a), then 8.2, 8.3, 8.4, 8.5, 8.6, 8.7 — every source plugs into 8.1's
+sources; 8.4 resolves 8.2's links; 8.5 ranks the outlets from the records of I-11 and feeds 8.3 and Tavily; 8.6 reports its failures as 8.1's sources do, and 8.7 fills a fixed item through 8.1's sources.
 
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
@@ -25,6 +25,7 @@ sources; 8.4 resolves 8.2's links; 8.5 ranks the outlets from the records of I-1
 | [8.4](./8.4.md) | Resolve Google News links to the article's own address when the owner turns it on, and give the writing each kept item's description | C2 | 3 | ⬜ |
 | [8.5](./8.5.md) | Find the outlets of the news the runs keep, use them by default for Tavily and the RSS feeds, and let the owner switch one off from the admin bot | C2 | 5 | ⬜ |
 | [8.6](./8.6.md) | Fixed items of a topic, each filled by a third-party API described in the owner-edited JSON and run by one generic runner; the NBU's exchange rates first | C3 | 5 | ⬜ |
+| [8.7](./8.7.md) | Fill a fixed item from a search too: its own query, the fields the model reads from the best result, and their checks, in the owner-edited JSON | C2 | 3 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).
@@ -33,7 +34,7 @@ Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log
 shows what each source found, by topic; switching a source off from the admin bot leaves it out of the next run, and a source that fails does not
 fail the run; a post links each item to its outlet's name, with Google's link where the item came from Google News; the outlets found by the
 runs are listed by `/outlets`, used by Tavily and by the RSS feeds, and one switched off by `/outlet off` is no longer used; the economy topic starts with the day's official NBU rates of the dollar and the euro,
-and a post whose API fails goes out without that line.
+and a post whose API fails goes out without that line; a fixed item filled from a search shows checked values linked to their article.
 
 ## Implementation log
 

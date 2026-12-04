@@ -81,6 +81,22 @@ describe('RssFeedsSearcher', () => {
     expect(stub.requestsOf(OutletFeedRoute.Rss)).toHaveLength(2)
   })
 
+  it('reads the feeds of the active outlets the runs found beside the owner’s (task 8.5)', async () => {
+    const withOutlets = new RssFeedsSearcher({
+      feeds: [feeds[0] as RssFeed],
+      outlets: { feeds: (owner) => Promise.resolve([...owner, feeds[1] as RssFeed]) },
+      onFeedFailed: () => undefined
+    })
+
+    const news = await withOutlets.search('курс гривні НБУ', day, ECONOMY)
+
+    expect(news.map(({ finder }) => finder)).toEqual([
+      'rss:news.example.ua',
+      'rss:news.example.ua',
+      'rss:media.example.ua'
+    ])
+  })
+
   it('finds nothing with no feed, and asks nothing', async () => {
     expect(await searcherOf([]).search('НБУ', day, ECONOMY)).toEqual([])
     expect(stub.requests).toHaveLength(0)

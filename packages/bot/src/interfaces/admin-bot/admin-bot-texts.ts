@@ -21,7 +21,10 @@ export const AdminBotText = {
     '/sources — джерела пошуку та їхній стан',
     '/source off <код> — вимкнути джерело',
     '/source on <код> — увімкнути джерело',
-    '/source reset <код> — повернути стан джерела з файлу джерел'
+    '/source reset <код> — повернути стан джерела з файлу джерел',
+    '/outlets — видання, знайдені запусками',
+    '/outlet off <домен> — не використовувати видання',
+    '/outlet on <домен> — знову використовувати видання'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -111,7 +114,21 @@ export const AdminBotText = {
     `Джерело ${id} тепер ${state}. Діє з наступного запуску; запуск, що вже триває, завершиться як почав.`,
   SourceAlreadySwitched: (id: string, state: string): string => `Джерело ${id} й так ${state} в адмін-боті.`,
   SourceReset: (id: string, state: string): string => `Стан джерела ${id} знову з файлу джерел: ${state}.`,
-  SourceAlreadyFromFile: (id: string, state: string): string => `Стан джерела ${id} й так із файлу джерел: ${state}.`
+  SourceAlreadyFromFile: (id: string, state: string): string => `Стан джерела ${id} й так із файлу джерел: ${state}.`,
+  OutletsTitle: 'Видання, знайдені запусками:',
+  NoOutlets: 'Запуски ще не знайшли жодного видання.',
+  OutletOn: 'використовується',
+  OutletOff: 'вимкнено',
+  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: boolean): string =>
+    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed ? 'є стрічка RSS' : 'стрічки RSS немає'}`,
+  OutletsUsage: 'Змінити — /outlet off <домен>, /outlet on <домен>.',
+  OutletUsage: 'Вкажіть дію і домен видання: /outlet off <домен> або /outlet on <домен>. Домени — у /outlets.',
+  OutletUnknown: (domain: string): string => `Видання ${domain} немає серед знайдених. Список — у /outlets.`,
+  OutletSwitched: (domain: string, state: string): string =>
+    `Видання ${domain} тепер ${state}. Діє з наступного запуску.`,
+  OutletAlreadySwitched: (domain: string, state: string): string => `Видання ${domain} й так ${state}.`,
+  OutletsAdded: (count: number, domains: string): string =>
+    `Запуски знайшли нові видання (${String(count)}): ${domains}. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */

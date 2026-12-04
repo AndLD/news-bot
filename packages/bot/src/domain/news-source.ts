@@ -84,11 +84,23 @@ export function feedSourceIdOf(domain: string): string {
   return `rss:${domain}`
 }
 
+/** The settings of the outlets the runs find, from the sources file. */
+export interface OutletSettings {
+  /** In how many runs the model must keep an outlet's news before it is added: 3 unless the file sets another. */
+  readonly minKeptRuns: number
+  /** The most outlets the runs add, those switched off included: 30 unless the file sets another. */
+  readonly maxAdded: number
+  /** Whether a new outlet's feed is looked for on its homepage: on unless the file turns it off. */
+  readonly findFeeds: boolean
+}
+
 /** The file of the sources the owner edits (`config/sources.json`). */
 export interface SourcesFile {
   readonly sources: readonly SourceSettings[]
   /** Domains that no source ever uses: a candidate from one of them, or from one of its subdomains, is dropped as it is found. */
   readonly blocked: readonly string[]
+  /** The outlets the runs find (task 8.5). */
+  readonly outlets: OutletSettings
 }
 
 /** Where the state of a source comes from: the sources file, or an administrator's switch stored over it. */

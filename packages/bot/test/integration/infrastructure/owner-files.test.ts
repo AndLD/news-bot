@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 
+import { searchQueriesOf } from '../../../src/domain/search-query'
 import { loadOwnerFiles, readTextFrom } from '../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../src/infrastructure/owner-files/owner-file-error'
 import { validEnvironment } from '../../support/valid-environment'
@@ -9,24 +10,26 @@ const files = {
   searchCriteria: validEnvironment['SEARCH_CRITERIA_FILE'] ?? '',
   topics: validEnvironment['TOPICS_FILE'] ?? '',
   postTemplate: validEnvironment['POST_TEMPLATE_FILE'] ?? '',
-  languageRules: validEnvironment['LANGUAGE_RULES_FILE'] ?? ''
+  languageRules: validEnvironment['LANGUAGE_RULES_FILE'] ?? '',
+  sources: validEnvironment['SOURCES_FILE'] ?? ''
 }
 
 // The committed files of the first version (packages/bot/config/), read from disk by the paths of the example environment
 describe('the owner-edited files of the first version', () => {
   const loaded = loadOwnerFiles(files, readTextFrom(PACKAGE_ROOT))
 
-  it('list the eight topics in order, the local one in two parts', () => {
-    expect(loaded.topics.map((topic) => topic.name)).toEqual([
-      'Економіка, фінанси та світ',
-      'ЗСУ, озброєння та міжнародна допомога',
-      'Мобілізація та військовий облік',
-      'Держпослуги та закони',
-      'Інфраструктура та транспорт (загальнодержавні)',
-      'Енергетика та побут',
-      'Культура, спорт, IT',
-      'Локальні (Київ, Харків, Кривий Ріг — лише глобальні зміни)'
+  it('list the eight topics in order with the short names and icons of the draft, the local one with its note and in two parts', () => {
+    expect(loaded.topics.map((topic) => `${topic.icon ?? ''} ${topic.name}`)).toEqual([
+      '💰 Економіка, фінанси та світ',
+      '🛡 ЗСУ, озброєння та допомога',
+      '🪖 Мобілізація та військовий облік',
+      '⚖️ Держпослуги та закони',
+      '🚆 Інфраструктура та транспорт',
+      '⚡ Енергетика та побут',
+      '🎭 Культура, спорт, IT',
+      '📍 Локальні'
     ])
+    expect(loaded.topics.at(-1)?.note).toBe('великі міста, лише масштабні зміни')
     expect(loaded.topics.at(-1)?.parts.map((part) => part.name)).toEqual(['Міста та влада', 'Системні зміни'])
   })
 
@@ -38,14 +41,45 @@ describe('the owner-edited files of the first version', () => {
     )
   })
 
-  it('give the post a header with its date and items linked by their title', () => {
+  it('lay the post out as the owner draft: the date in capitals and the weekday, the source as the link, a spoiler and hashtags', () => {
+    expect(loaded.template.header).toMatchObject({ style: 'bold', upperCase: true })
     expect(loaded.template.header.text).toContain('{date}')
-    expect(loaded.template.item.linked).toBe('title')
+    expect(loaded.template.subheader?.text).toContain('{weekday}')
+    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} · {source}', linked: 'source' })
+    expect(loaded.template.footer?.map((line) => line.style)).toEqual(['spoiler', 'plain'])
   })
 
   it('forbid the four letters Ukrainian does not use, and tell the model that Latin names are fine', () => {
     expect(loaded.languageRules.nonUkrainianLetters).toEqual(['ё', 'ы', 'э', 'ъ'])
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
+  })
+
+  it('search Tavily alone, in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run (8.1, I-9)', () => {
+    expect(loaded.sources).toEqual({
+      sources: [
+        {
+          id: 'tavily',
+          kind: 'tavily',
+          enabled: true,
+          maxCandidates: 240,
+          searchesPerRun: 12,
+          domains: [],
+          language: { code: 'uk', strict: true }
+        }
+      ],
+      blocked: []
+    })
+    expect(searchQueriesOf(loaded.criteria.include).length).toBeLessThanOrEqual(12)
+  })
+
+  it('give every topic short queries, none of them a list of words (I-9)', () => {
+    for (const { queries } of loaded.criteria.include) {
+      expect(queries.length).toBeGreaterThan(0)
+      for (const query of queries) {
+        expect(query).not.toContain(',')
+        expect(query.split(' ').length).toBeLessThanOrEqual(8)
+      }
+    }
   })
 
   it('name a file that is not there', () => {

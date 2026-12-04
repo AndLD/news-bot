@@ -11,5 +11,6 @@ export const validEnvironment: Readonly<Record<string, string>> = {
   SEARCH_CRITERIA_FILE: 'config/search-criteria.json',
   TOPICS_FILE: 'config/topics.json',
   POST_TEMPLATE_FILE: 'config/post-template.json',
-  LANGUAGE_RULES_FILE: 'config/language-rules.json'
+  LANGUAGE_RULES_FILE: 'config/language-rules.json',
+  SOURCES_FILE: 'config/sources.json'
 }

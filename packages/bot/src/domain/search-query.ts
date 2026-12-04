@@ -1,20 +1,15 @@
-/** The scope every query starts with: the news is about Ukraine. */
-export const SEARCH_QUERY_PREFIX = 'Україна: '
+import type { IncludedTopic } from './search-criteria'
 
-/** The longest query the news search takes, in characters. */
+/** The longest query the news search takes, in characters (Tavily's limit). */
 export const MAX_SEARCH_QUERY_LENGTH = 400
 
-/** The most placements, so the most searches, one search run may make: the free tier of the news search is spent on no more (record 0001). */
-export const MAX_PLACEMENTS_PER_RUN = 12
+/** One search of a run: a short query of the owner's and the placement whose search it is (issue I-9). */
+export interface SearchQuery {
+  readonly placement: IncludedTopic
+  readonly query: string
+}
 
-/** The query of a placement: the scope, then its words joined by commas, cut at a whole word so that it fits the limit. */
-export function searchQueryOf(words: readonly string[]): string {
-  const full = `${SEARCH_QUERY_PREFIX}${words.join(', ')}`
-  if (full.length <= MAX_SEARCH_QUERY_LENGTH) {
-    return full
-  }
-  const head = full.slice(0, MAX_SEARCH_QUERY_LENGTH)
-  const endsAtWord = /[\s,]/.test(full.charAt(MAX_SEARCH_QUERY_LENGTH))
-  const whole = endsAtWord ? head : head.slice(0, Math.max(head.lastIndexOf(' '), 0))
-  return whole.replace(/[\s,]+$/, '')
+/** The searches of a run: every query of every placement, in the order of the criteria; each one is one search of each source. */
+export function searchQueriesOf(include: readonly IncludedTopic[]): SearchQuery[] {
+  return include.flatMap((placement) => placement.queries.map((query) => ({ placement, query })))
 }

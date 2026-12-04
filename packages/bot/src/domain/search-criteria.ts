@@ -1,9 +1,11 @@
 import type { Topic } from './topic'
-import type { TopicPlacement } from './topic-placement'
+import { placementKeyOf, type TopicPlacement } from './topic-placement'
 
-/** The words of one topic to include (or of one part, for a topic shown in parts). */
+/** One topic to include (or one part, for a topic shown in parts): the words the selection judges by, the short queries the search sends. */
 export interface IncludedTopic extends TopicPlacement {
   readonly words: readonly string[]
+  /** A few words about one subject each, every one a search of each source (issue I-9); the words are never sent to the search. */
+  readonly queries: readonly string[]
 }
 
 /** A group of words that exclude an item about them, even when it matches a topic. */
@@ -19,9 +21,6 @@ export interface SearchCriteria {
   readonly exclude: readonly ExcludedGroup[]
 }
 
-const placementKey = (placement: TopicPlacement): string =>
-  placement.partId === undefined ? placement.topicId : `${placement.topicId}/${placement.partId}`
-
 /**
  * The places where the criteria and the topic list disagree: the topics to include are the same groups as the topic list, so every topic
  * (every part of a topic shown in parts) has its words once, and the criteria name no other. Empty when they agree.
@@ -29,10 +28,10 @@ const placementKey = (placement: TopicPlacement): string =>
 export function criteriaMismatches(criteria: SearchCriteria, topics: readonly Topic[]): string[] {
   const expected = topics.flatMap((topic) =>
     topic.parts.length === 0
-      ? [placementKey({ topicId: topic.id })]
-      : topic.parts.map((part) => placementKey({ topicId: topic.id, partId: part.id }))
+      ? [placementKeyOf({ topicId: topic.id })]
+      : topic.parts.map((part) => placementKeyOf({ topicId: topic.id, partId: part.id }))
   )
-  const named = criteria.include.map(placementKey)
+  const named = criteria.include.map(placementKeyOf)
   return [
     ...expected.filter((key) => !named.includes(key)).map((key) => `the topic "${key}" has no words to include`),
     ...named.filter((key) => !expected.includes(key)).map((key) => `"${key}" is not a topic of the topic list`),

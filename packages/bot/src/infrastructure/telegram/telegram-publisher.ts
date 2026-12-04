@@ -8,6 +8,7 @@ import type { PostMedia } from '../../domain/post-template'
 import type { RenderedPost } from '../../domain/render-post'
 import { splitPost } from '../../domain/split-post'
 import { wait } from '../http/retry-with-backoff'
+import { parseTelegramAddress, sendParamsOf, type TelegramTarget } from './telegram-address'
 
 const HTTP_TOO_MANY_REQUESTS = 429
 const MAX_TRIES = 3
@@ -19,7 +20,7 @@ export interface TelegramPublisherOptions {
   readonly token: string
   /** The address of the Telegram Bot API, with no trailing slash. */
   readonly apiUrl: string
-  /** The channels to publish to, each an @username or a -100… id. */
+  /** The channels to publish to, each an @username, a -100… id, or a -100…/<topic id> topic of a forum group. */
   readonly channels: readonly string[]
   readonly logger: Pick<Logger, 'warn'>
   /** Waits for the time Telegram gives after a rate limit; a test passes a fake. */
@@ -45,7 +46,8 @@ const MEDIA_METHODS = {
 /**
  * The Telegram adapter of the `Publisher` port (task 4.5): to each channel in turn, the media of the post with no caption, then its text split
  * between news items (task 4.4), keeping the id of every message. A rate limit waits the time Telegram gives and tries again, at most 3 tries;
- * any other refusal, or a channel that cannot be reached, fails that channel alone and is logged, and the others go on.
+ * any other refusal, or a channel that cannot be reached, fails that channel alone and is logged, and the others go on. A channel that names a
+ * topic of a forum group gets every message in that topic (issue I-3).
  */
 export class TelegramPublisher implements Publisher {
   private readonly sleep: (ms: number) => Promise<void>
@@ -57,18 +59,19 @@ export class TelegramPublisher implements Publisher {
   }
 
   async publish(post: RenderedPost): Promise<Publication> {
-    const texts = splitPost(post.lines)
+    const texts = splitPost(post.blocks)
     const delivered: ChannelMessages[] = []
     const failed: ChannelFailure[] = []
     for (const address of this.options.channels) {
       const channel: Channel = { network: Network.Telegram, address }
+      const target = parseTelegramAddress(address)
       const messageIds: string[] = []
       try {
         if (post.media !== undefined) {
-          messageIds.push(await this.sendMedia(address, post.media))
+          messageIds.push(await this.sendMedia(target, post.media))
         }
         for (const text of texts) {
-          messageIds.push(await this.sendText(address, text))
+          messageIds.push(await this.sendText(target, text))
         }
         delivered.push({ channel, messageIds })
       } catch (error) {
@@ -85,14 +88,14 @@ export class TelegramPublisher implements Publisher {
     return { delivered, failed }
   }
 
-  private sendMedia(chat: string, media: PostMedia): Promise<string> {
+  private sendMedia(target: TelegramTarget, media: PostMedia): Promise<string> {
     const { method, field } = MEDIA_METHODS[media.kind]
-    return this.send(method, { chat_id: chat, [field]: media.url })
+    return this.send(method, { ...sendParamsOf(target), [field]: media.url })
   }
 
-  private sendText(chat: string, text: string): Promise<string> {
+  private sendText(target: TelegramTarget, text: string): Promise<string> {
     return this.send('sendMessage', {
-      chat_id: chat,
+      ...sendParamsOf(target),
       text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true }

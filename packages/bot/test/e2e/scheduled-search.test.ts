@@ -1,19 +1,13 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
-import { PACKAGE_ROOT } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of a scheduled search run (task 3.8): the built process, started a few seconds before a time of the schedule, searches Tavily,
 // selects and deduplicates with Gemini, stores the news items and records the run in MongoDB; a failed run is recorded with its error and the
 // next run covers its window; the post of the items is the spec of a scheduled digest. The services are the stub servers; the clock of the
 // process is controlled.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 
-const FOUND = PLACEMENTS * 5
+const FOUND = SEARCHES * 5
 const SEARCH_FIXTURE = 'tavily/search-run.json'
 // 07:00 in Kyiv (UTC+2 in winter) is 05:00 UTC; the process starts five seconds before it
 const FIRST_TICK = new Date('2026-12-02T04:59:55Z')
@@ -33,7 +27,7 @@ describe('a scheduled search run', () => {
   const world = useE2eWorld()
 
   const queueSearches = (): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: SEARCH_FIXTURE })
     }
   }
@@ -56,15 +50,18 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
 
     const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
     const finished = await bot.waitForLog('a search run finished', 30000)
 
     expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
-    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(PLACEMENTS)
-    // The selection, the grouping by event and the language check of the post the run's items make
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
+    expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(SEARCHES)
+    // The selection, the grouping by event, and the writing and the language check of the post the run's items make
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 
     const items = await world
       .db()
@@ -99,9 +96,34 @@ describe('a scheduled search run', () => {
     expect(bot.stderr).toBe('')
   })
 
+  it('tries the selection again after Gemini answers that the model is overloaded, and the run succeeds', async () => {
+    await seedPreviousRun()
+    queueSearches()
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      status: 503,
+      body: { error: { code: 503, message: 'The model is overloaded. Please try again later.', status: 'UNAVAILABLE' } }
+    })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
+
+    const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
+    const finished = await bot.waitForLog('a search run finished', 30000)
+
+    expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
+    // The overloaded try, then the selection, the grouping by event, the writing of the post and the language check
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(5)
+    expect(await world.db().collection('news_items').countDocuments()).toBe(2)
+    expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
+  })
+
   it('records a failed run with its error, stores nothing, and the next run covers its window', async () => {
     await seedPreviousRun()
-    world.tavily.queueReply(TavilyRoute.Search, { status: 500, body: { detail: { error: 'Internal error' } } })
+    // A failure that is not transient: a server error would be tried again (I-6)
+    world.tavily.queueReply(TavilyRoute.Search, { status: 400, body: { detail: { error: 'Bad request' } } })
 
     const first = world.startBot({
       clockStart: FIRST_TICK,
@@ -120,6 +142,9 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
     const second = world.startBot({
       clockStart: SECOND_TICK,

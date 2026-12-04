@@ -35,6 +35,8 @@ export interface RunSummary {
   readonly id: string
   readonly startedAt: Date
   readonly timeWindow: TimeWindow
+  /** Whether an administrator started the run with `/run`. */
+  readonly manual: boolean
   /** Absent while the run works. */
   readonly outcome?: RunOutcome | undefined
   readonly found: number

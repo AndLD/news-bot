@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
-import { PACKAGE_ROOT, type BotProcess } from './support/bot-process'
+import type { BotProcess } from './support/bot-process'
 import { useE2eWorld } from './support/e2e-world'
+import { SEARCHES } from './support/searches'
 
 // The spec of a scheduled digest (task 4.6, the exit criteria of phase 4): the built process, started a few seconds before a time of the
 // schedule, searches, selects and deduplicates as in the spec of a scheduled search run, then composes the post, checks its language,
 // publishes it to every channel of the stub Telegram and stores it with the ids of its messages. The services are the stub servers.
-const PLACEMENTS = (
-  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'search-criteria.json'), 'utf8')) as { include: unknown[] }
-).include.length
 const FIRST_TICK = new Date('2026-12-02T04:59:55Z')
 const CHANNELS = ['@first_channel', '@second_channel']
 const MEDIA_TEMPLATE = 'test/fixtures/templates/post-template-media.json'
@@ -19,12 +14,18 @@ const MEDIA_TEMPLATE = 'test/fixtures/templates/post-template-media.json'
 describe('a scheduled digest', () => {
   const world = useE2eWorld()
 
-  const queueRun = (language: string, times = 1): void => {
-    for (let placement = 0; placement < PLACEMENTS; placement++) {
+  /** Queues the answers of a run: the search, the selection, the grouping by event, the writing of the post (task 6.11) and the checks. */
+  const queueRun = (
+    language: string,
+    times = 1,
+    writing = 'gemini/generate-content-run-writing-no-summary.json'
+  ): void => {
+    for (let search = 0; search < SEARCHES; search++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: writing })
     for (let check = 0; check < times; check++) {
       world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: language })
     }
@@ -37,7 +38,7 @@ describe('a scheduled digest', () => {
     })
 
   it('publishes the digest to every channel in topic order, and stores the post with the ids of its messages', async () => {
-    queueRun('gemini/generate-content-run-language-ok.json')
+    queueRun('gemini/generate-content-run-language-ok-summary.json', 1, 'gemini/generate-content-run-writing.json')
 
     const bot = startAtTick()
     await bot.waitForLog('a post was published', 30000)
@@ -45,11 +46,26 @@ describe('a scheduled digest', () => {
     const sent = world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
-    expect(text.startsWith('<b>Новини України за 2 грудня</b>\n\n<b>Економіка, фінанси та світ</b>\n• ')).toBe(true)
-    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('Мобілізація та військовий облік'))
-    expect(text).toContain('<a href="https://news5.example.ua/2026/12/01/story-5">Новий порядок військового обліку</a>')
+    // The layout of the owner's draft (task 6.10): the header and the weekday, the model's summary in a quote and each item's emoji (task
+    // 6.11), a collapsed quote per topic, the source as the link, a footer
+    expect(
+      text.startsWith(
+        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
+          '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
+          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>🧾 '
+      )
+    ).toBe(true)
+    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('🪖 Мобілізація та військовий облік'))
+    expect(text).toMatch(
+      /\n<blockquote expandable>🪖 Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
+    )
+    expect(
+      text.endsWith(
+        '\n\n<tg-spoiler>💬 Бережіть себе і перевіряйте графіки свого обленерго</tg-spoiler>\n#дайджест #Україна'
+      )
+    ).toBe(true)
     expect(sent[1]?.params['text']).toBe(text)
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 
     const posts = await world
       .db()
@@ -98,6 +114,31 @@ describe('a scheduled digest', () => {
     expect(post).toMatchObject({
       state: 'published',
       messages: [{ channel: { address: CHANNELS[1] }, messageIds: ['4', '5'] }]
+    })
+    await bot.stop('SIGTERM')
+  })
+
+  it('publishes into the topic of a forum group that a channel names, and stores the whole address', async () => {
+    queueRun('gemini/generate-content-run-language-ok.json')
+    const topic = '-1001234567890/42'
+
+    const bot = startAtTick({ POST_TEMPLATE_FILE: MEDIA_TEMPLATE, TELEGRAM_CHANNELS: topic })
+    await bot.waitForLog('a post was published', 30000)
+
+    const sends = world.telegram
+      .calls()
+      .filter((call) => call.method.startsWith('send') && call.method !== 'sendChatAction')
+    expect(sends.map((call) => [call.method, call.params['chat_id'], call.params['message_thread_id']])).toEqual([
+      ['sendPhoto', '-1001234567890', 42],
+      ['sendMessage', '-1001234567890', 42]
+    ])
+    const post = await world.db().collection('posts').findOne({})
+    // The stub numbers the messages across the tests of this file, so only their count is checked
+    expect(post).toMatchObject({
+      state: 'published',
+      messages: [
+        { channel: { network: 'telegram', address: topic }, messageIds: [expect.any(String), expect.any(String)] }
+      ]
     })
     await bot.stop('SIGTERM')
   })

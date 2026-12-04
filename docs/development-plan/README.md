@@ -22,18 +22,20 @@ is updated in the change that starts or finishes it.
 | 3 | News search | 26 | C2–C3 | ✅ Done |
 | 4 | Post and Telegram publishing | 22 | C1–C3 | ✅ Done |
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
-| 6 | Deployment and the first version in use | 10 | C1–C2 | ⬜ Not started |
-|  | **Total of Phases 1–6** | **113** | | |
+| 6 | Run the first version and accept it | 25 | C1–C3 | ⬜ Not started |
+| 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
+| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 29 | C2–C3 | 🟡 In progress |
+|  | **Total of Phases 1–8** | **172** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [0 open](./issues/README.md), 0 SP; 2 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [3 open](./issues/README.md), 3 SP; 8 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.4` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.5` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---
@@ -42,7 +44,7 @@ Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-de
 
 The first version of the [product specification](../product/README.md#versions-of-the-product): the search runs on the schedule with their
 criteria and deduplication, one post per run as a digest by topic in checked Ukrainian, publishing to Telegram channels only, the deletion after
-the retention period, and the admin bot with its statistics and take-down; it runs on the Oracle Cloud Always Free VM with every external
+the retention period, and the admin bot with its statistics and take-down; it runs on the Oracle Cloud Always Free VM (`0.1.0`, with [phase 7](./phases/phase-7-hosting/README.md)) with every external
 service on a free tier ([stack](../engineering/stack.md#1-tech-stack-and-test-tooling)).
 
 Excluded: Instagram, Facebook, Threads and X, and video for YouTube and TikTok (the [product backlog](../product/backlog.md)); any web page or
@@ -52,12 +54,12 @@ dashboard.
 
 ## Gates
 
-Before the first version is deployed for real channels:
+Before the first version is used for real channels:
 
 - Every core user flow has its end-to-end spec: the scheduled digest (4.6), the retention deletion (5.2), the statistics (5.5) and the take-down (5.6).
 - The CI runs every check of the definition of done on each pull request (1.5, 1.8).
 - The search design and its free-tier budget are accepted (3.1).
-- The deployment guide is followed on the VM (6.2), and the acceptance run, with the free-tier use measured, passes (6.4).
+- The acceptance run on the owner's machine, with the free-tier use measured, passes (6.4); the deployment guide is followed on the VM (6.2) in phase 7.
 
 ---
 
@@ -81,5 +83,7 @@ Before the first version is deployed for real channels:
 - [Phase 3 — News search (26 SP)](./phases/phase-3-news-search/README.md)
 - [Phase 4 — Post and Telegram publishing (22 SP)](./phases/phase-4-post-publishing/README.md)
 - [Phase 5 — Retention and the admin bot (19 SP)](./phases/phase-5-retention-and-admin-bot/README.md)
-- [Phase 6 — Deployment and the first version in use (10 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 6 — Run the first version and accept it (25 SP)](./phases/phase-6-deployment/README.md)
+- [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
+- [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (29 SP)](./phases/phase-8-news-sources/README.md)
 <!-- plan-contents:end -->

@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
+import { TIME_OF_DAY } from '../../domain/schedule-times'
 import { LogLevel } from '../logger/log-level'
+import { TELEGRAM_ADDRESS } from '../telegram/telegram-address'
 import type { Config } from './config'
 
 const TELEGRAM_TOKEN = /^\d+:[\w-]{20,}$/
-const CHANNEL = /^(@[A-Za-z]\w{3,}|-100\d+)$/
-const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 const MONGODB_URI = /^mongodb(\+srv)?:\/\/\S+$/
 
 /** Where each external service answers: its public address by default; the tests point it at a local stub server. */
@@ -25,6 +25,11 @@ const serviceUrl = (fallback: string): z.ZodType<string, string | undefined> =>
     .default(fallback)
     .transform((value) => value.replace(/\/+$/, ''))
 const positiveWholeNumber = z.coerce.number().int().positive()
+const switchOf = (fallback: 'true' | 'false'): z.ZodType<boolean, string | undefined> =>
+  z
+    .enum(['true', 'false'])
+    .default(fallback)
+    .transform((value) => value === 'true')
 const list = (item: z.ZodString): z.ZodType<string[], string> =>
   z
     .string()
@@ -51,8 +56,9 @@ const VARIABLES = {
     expected: 'a Telegram chat id, a whole number'
   },
   TELEGRAM_CHANNELS: {
-    schema: list(z.string().regex(CHANNEL)),
-    expected: 'channels separated by commas, each an @username or a -100… id'
+    schema: list(z.string().regex(TELEGRAM_ADDRESS)),
+    expected:
+      'channels separated by commas, each an @username, a -100… id, or a -100…/<topic id> topic of a forum group'
   },
   TELEGRAM_API_URL: {
     schema: serviceUrl(SERVICE_URLS.telegram),
@@ -86,14 +92,23 @@ const VARIABLES = {
     expected: 'a positive whole number of news items'
   },
   RETENTION_ENABLED: {
-    schema: z
-      .enum(['true', 'false'])
-      .default('true')
-      .transform((value) => value === 'true'),
+    schema: switchOf('false'),
     expected: 'true or false'
   },
   RETENTION_DAYS: {
     schema: positiveWholeNumber.default(3),
+    expected: 'a positive whole number of days'
+  },
+  RECORD_CANDIDATES: {
+    schema: switchOf('true'),
+    expected: 'true or false'
+  },
+  CANDIDATES_CLEANUP_ENABLED: {
+    schema: switchOf('false'),
+    expected: 'true or false'
+  },
+  CANDIDATES_CLEANUP_DAYS: {
+    schema: positiveWholeNumber.default(30),
     expected: 'a positive whole number of days'
   },
   SEARCH_CRITERIA_FILE: {
@@ -109,6 +124,7 @@ const VARIABLES = {
     schema: text,
     expected: 'the path of the language rules file'
   },
+  SOURCES_FILE: { schema: text, expected: 'the path of the sources file' },
   LOG_LEVEL: {
     schema: z.enum(LogLevel).default(LogLevel.Info),
     expected: 'a pino log level'
@@ -167,11 +183,17 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     },
     post: { newsLimit: env.NEWS_LIMIT },
     retention: { enabled: env.RETENTION_ENABLED, days: env.RETENTION_DAYS },
+    candidates: {
+      recording: env.RECORD_CANDIDATES,
+      cleanupEnabled: env.CANDIDATES_CLEANUP_ENABLED,
+      cleanupDays: env.CANDIDATES_CLEANUP_DAYS
+    },
     files: {
       searchCriteria: env.SEARCH_CRITERIA_FILE,
       topics: env.TOPICS_FILE,
       postTemplate: env.POST_TEMPLATE_FILE,
-      languageRules: env.LANGUAGE_RULES_FILE
+      languageRules: env.LANGUAGE_RULES_FILE,
+      sources: env.SOURCES_FILE
     },
     logLevel: env.LOG_LEVEL
   }

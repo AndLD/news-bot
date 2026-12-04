@@ -1,23 +1,30 @@
 [← Development plan](../../README.md)
 
-# Phase 6 — Deployment and the first version in use (10 SP)
+# Phase 6 — Run the first version and accept it (25 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
-news-bot runs on the Oracle Cloud Always Free VM against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up and keep it running, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)).
+news-bot runs against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)). The hosting on the Oracle Cloud VM moved to [phase 7](../phase-7-hosting/README.md) on 2026-12-03 (the owner's decision D3); the same day the owner moved the acceptance run (6.4) from their machine to the bot hosted on the VM (D2), so 6.4 needs 6.2 of phase 7.
+
+**Execution order:** 6.1, 6.3, 6.5, 6.6, 6.2a, 6.9, 6.10, 6.11, 6.4 — 6.6 needs nothing and goes first; the provisioning tooling (6.2a), the change of the schedule's times from the admin bot (6.9) and the post laid out as the owner's draft (6.10, 6.11), all three added 2026-12-03 at the owner's request, are done before the acceptance run (6.4), which the owner runs last, on the VM's bot (6.2 of phase 7).
 
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [6.1](./6.1.md) | Build the container image of the process and check it in CI | C2 | 2 | ⬜ |
-| [6.2](./6.2.md) | Deploy to the Oracle Cloud Always Free VM: provisioning guide, environment file, restart policy and updates | C2 | 3 | ⬜ |
-| [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | C1 | 2 | ⬜ |
-| [6.4](./6.4.md) | Run the acceptance of the first version on a test channel and measure the use of the free tiers | C2 | 3 | ⬜ |
+| [6.1](./6.1.md) | Build the container image of the process and check it in CI | C2 | 2 | ✅ |
+| [6.2a](./6.2a.md) | Provision the VM by an agent through the OCI CLI, after a one-time setup by the owner | C2 | 2 | ✅ |
+| [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | C1 | 2 | ✅ |
+| [6.4](./6.4.md) | Run the acceptance of the first version on a test channel with the bot hosted on the VM and measure the use of the free tiers | C2 | 3 | ⬜ |
+| [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
+| [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ✅ |
+| [6.9](./6.9.md) | Show and change the times of the search schedule from the admin bot, without a restart | C2 | 3 | ✅ |
+| [6.10](./6.10.md) | Lay the Telegram post out as the owner's draft: header with the weekday, a collapsed quote per topic, the source as the link, a blank line between items, a footer | C2 | 3 | ✅ |
+| [6.11](./6.11.md) | Let the language model write each item's emoji, a short summary at the top and the highlights of numbers and dates, as in the owner's draft | C3 | 5 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).
 
-**Exit criteria:** The process runs on the VM and survives a restart of the VM; an acceptance run on a test channel shows two scheduled digests, a take-down and a deletion after a shortened retention period; the measured use of Tavily and Gemini per day is within their free tiers, recorded in the task log of 6.4.
+**Exit criteria:** An acceptance run of the bot hosted on the Oracle Cloud VM, on a test channel, shows two scheduled digests, a take-down and a deletion after a shortened retention period; the measured use of Tavily and Gemini per day is within their free tiers, recorded in the task log of 6.4.
 
 ## Implementation log
 

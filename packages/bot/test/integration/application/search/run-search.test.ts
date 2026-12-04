@@ -3,15 +3,22 @@ import { DropKnownLinks } from '../../../../src/application/deduplication/drop-k
 import { SearchFailed } from '../../../../src/application/errors/search-failed'
 import type { Clock } from '../../../../src/application/ports/clock'
 import type { NewsSearcher } from '../../../../src/application/ports/news-searcher'
+import { RecordCandidates } from '../../../../src/application/search/record-candidates'
 import { RunSearch } from '../../../../src/application/search/run-search'
+import type { SearchSources } from '../../../../src/application/search/search-sources'
+import { CandidateFate } from '../../../../src/domain/candidate-fate'
 import { SelectNews } from '../../../../src/application/selection/select-news'
 import type { NewsCandidate } from '../../../../src/domain/news-candidate'
 import { RunOutcome } from '../../../../src/domain/run-outcome'
+import { RunTrigger } from '../../../../src/domain/run-trigger'
 import type { SearchCriteria } from '../../../../src/domain/search-criteria'
 import type { TimeWindow } from '../../../../src/domain/time-window'
+import { MongoCandidateRepository } from '../../../../src/infrastructure/mongodb/mongo-candidate-repository'
 import { MongoNewsItemRepository } from '../../../../src/infrastructure/mongodb/mongo-news-item-repository'
 import { MongoSearchRunRepository } from '../../../../src/infrastructure/mongodb/mongo-search-run-repository'
 import { aCandidate } from '../../../support/builders/selected-candidate'
+import { aSource, sourcesOf } from '../../../support/builders/source'
+import { MemorySourceSwitches } from '../../../support/fakes/memory-source-switches'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 import { useTestDatabase } from '../../support/test-database'
 
@@ -32,11 +39,15 @@ class ControlledClock implements Clock {
   }
 }
 
-const placementsOf = (count: number): SearchCriteria => ({
+/** Criteria of `count` placements, each with `queriesEach` queries: `запит0`, then `запит0.1` and on. */
+const placementsOf = (count: number, queriesEach = 1): SearchCriteria => ({
   scope: 'Лише новини про Україну.',
   include: Array.from({ length: count }, (_unused, index) => ({
     topicId: `topic${String(index)}`,
-    words: [`слово${String(index)}`]
+    words: [`слово${String(index)}`],
+    queries: Array.from({ length: queriesEach }, (_none, query) =>
+      query === 0 ? `запит${String(index)}` : `запит${String(index)}.${String(query)}`
+    )
   })),
   exclude: []
 })
@@ -45,6 +56,7 @@ describe('a search run', () => {
   const db = useTestDatabase()
   let runs: MongoSearchRunRepository
   let items: MongoNewsItemRepository
+  let candidates: MongoCandidateRepository
   let model: FakeLanguageModel
   let clock: ControlledClock
   let counter: number
@@ -53,7 +65,9 @@ describe('a search run', () => {
     runs = new MongoSearchRunRepository(db())
     items = new MongoNewsItemRepository(db())
     await runs.ensureIndexes()
+    candidates = new MongoCandidateRepository(db())
     await items.ensureIndexes()
+    await candidates.ensureIndexes()
   })
 
   beforeEach(() => {
@@ -62,9 +76,13 @@ describe('a search run', () => {
     counter = 0
   })
 
-  const runSearchOf = (searcher: NewsSearcher, criteria: SearchCriteria = placementsOf(2)): RunSearch =>
+  const runSearchOf = (
+    searcher: NewsSearcher,
+    criteria: SearchCriteria = placementsOf(2),
+    sources: Pick<SearchSources, 'forRun'> = sourcesOf([aSource(searcher)])
+  ): RunSearch =>
     new RunSearch({
-      searcher,
+      sources,
       selectNews: new SelectNews(model),
       dropKnownLinks: new DropKnownLinks(items),
       deduplicateEvents: new DeduplicateEvents(model, items),
@@ -73,7 +91,14 @@ describe('a search run', () => {
       clock,
       ids: { next: () => `id-${String(++counter)}` },
       criteria,
-      lookBackHours: 24
+      lookBackHours: 24,
+      recordCandidates: new RecordCandidates({
+        store: candidates,
+        clock,
+        log: { info: () => undefined, warn: () => undefined },
+        recording: true,
+        cleanupDays: undefined
+      })
     })
 
   const keepAll = (refs: readonly string[]): { answer: unknown } => ({
@@ -93,17 +118,17 @@ describe('a search run', () => {
   })
 
   it('stores the news and records a successful run with its window and counts', async () => {
-    const searcher = new FakeSearcher((query) => [aCandidate(query.includes('слово0') ? 'a' : 'b')])
+    const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')])
     model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
 
-    const run = await runSearchOf(searcher).run()
+    const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({
       outcome: RunOutcome.Succeeded,
       counts: { found: 2, taken: 2 },
       timeWindow: { from: new Date('2026-11-30T05:00:00Z'), to: new Date('2026-12-01T05:00:00Z') }
     })
-    expect(searcher.queries.map(({ query }) => query)).toEqual(['Україна: слово0', 'Україна: слово1'])
+    expect(searcher.queries.map(({ query }) => query)).toEqual(['запит0', 'запит1'])
     expect(await runs.findById(run.id)).toEqual(run)
     expect((await items.ofRun(run.id)).map(({ link }) => link).sort()).toEqual([
       'https://example.com/news/a',
@@ -112,7 +137,7 @@ describe('a search run', () => {
   })
 
   it('records an empty run with no call of the model', async () => {
-    const run = await runSearchOf(new FakeSearcher(() => [])).run()
+    const run = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 0, taken: 0 } })
     expect(model.requests).toHaveLength(0)
@@ -120,12 +145,12 @@ describe('a search run', () => {
   })
 
   it('records a failed search and leaves the last window in place, so the next run covers the missed span', async () => {
-    const first = await runSearchOf(new FakeSearcher(() => [])).run()
+    const first = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
     clock.time = new Date('2026-12-01T14:00:00Z')
     const failing = new FakeSearcher(() => [])
     failing.failure = new SearchFailed('the service is down')
 
-    const failed = await runSearchOf(failing).run()
+    const failed = await runSearchOf(failing).run(RunTrigger.Scheduled)
 
     expect(failed).toMatchObject({
       outcome: RunOutcome.Failed,
@@ -135,40 +160,209 @@ describe('a search run', () => {
     expect(await runs.lastSuccessful()).toEqual(first)
 
     clock.time = new Date('2026-12-02T05:00:00Z')
-    const next = await runSearchOf(new FakeSearcher(() => [])).run()
+    const next = await runSearchOf(new FakeSearcher(() => [])).run(RunTrigger.Scheduled)
     expect(next.timeWindow).toEqual({ from: first.timeWindow.to, to: new Date('2026-12-02T05:00:00Z') })
   })
 
   it('takes nothing the store already has by link, and fails a run whose model answer is malformed', async () => {
     const same = new FakeSearcher(() => [aCandidate('same')])
     model.reply(keepAll(['c1']), eachItsOwnEvent(['n1']))
-    const first = await runSearchOf(same, placementsOf(1)).run()
+    const first = await runSearchOf(same, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(first.counts).toEqual({ found: 1, taken: 1 })
 
-    const second = await runSearchOf(same, placementsOf(1)).run()
+    const second = await runSearchOf(same, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(second).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 1, taken: 0 } })
 
     model.reply({ answer: { items: [] } })
     const other = new FakeSearcher(() => [aCandidate('other')])
-    const broken = await runSearchOf(other, placementsOf(1)).run()
+    const broken = await runSearchOf(other, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(broken).toMatchObject({ outcome: RunOutcome.Failed, counts: { found: 1, taken: 0 } })
+  })
+
+  describe('the candidates it records', () => {
+    const fatesOf = async (runId: string): Promise<unknown[]> =>
+      (await candidates.ofRun(runId)).map(({ link, searchTopic, fate }) => ({
+        name: link.split('/').pop(),
+        topic: searchTopic.topicId,
+        fate
+      }))
+
+    it('records every candidate with the search topic that found it and what became of it', async () => {
+      const searcher = new FakeSearcher((query) =>
+        query.startsWith('запит0')
+          ? [aCandidate('a'), aCandidate('b')]
+          : [aCandidate('b'), aCandidate('c'), aCandidate('d'), aCandidate('e')]
+      )
+      const criteria = { ...placementsOf(2), exclude: [{ group: 'crime', words: ['злочин'] }] }
+      const verdict = (ref: string, importance: number | null, rest: object = {}): object => ({
+        ref,
+        verdict: 'keep',
+        topicId: 'topic1',
+        partId: null,
+        importance,
+        excludedGroup: null,
+        ...rest
+      })
+      model.reply(
+        {
+          answer: {
+            items: [
+              verdict('c1', 4),
+              verdict('c2', 3),
+              verdict('c3', null, { verdict: 'excluded', topicId: null, excludedGroup: 'crime' }),
+              verdict('c4', null, { verdict: 'out_of_scope', topicId: null }),
+              verdict('c5', 2)
+            ]
+          }
+        },
+        {
+          answer: {
+            events: [
+              { refs: ['n1', 'n2'], storedId: null },
+              { refs: ['n3'], storedId: null }
+            ]
+          }
+        }
+      )
+
+      const run = await runSearchOf(searcher, criteria).run(RunTrigger.Manual)
+
+      expect(run.counts).toEqual({ found: 6, taken: 2 })
+      expect(await fatesOf(run.id)).toEqual([
+        { name: 'a', topic: 'topic0', fate: CandidateFate.Taken },
+        { name: 'b', topic: 'topic0', fate: CandidateFate.SameEvent },
+        { name: 'b', topic: 'topic1', fate: CandidateFate.SameLink },
+        { name: 'c', topic: 'topic1', fate: CandidateFate.Excluded },
+        { name: 'd', topic: 'topic1', fate: CandidateFate.OutOfScope },
+        { name: 'e', topic: 'topic1', fate: CandidateFate.Taken }
+      ])
+      expect((await candidates.ofRun(run.id))[0]).toMatchObject({
+        placement: { topicId: 'topic1' },
+        importance: 4,
+        recordedAt: clock.now()
+      })
+      expect(await db().collection('news_items').countDocuments()).toBe(2)
+    })
+
+    it('records the fate each candidate reached when the run fails', async () => {
+      model.reply(keepAll(['c1']), { failure: new Error('the model is down') })
+
+      const run = await runSearchOf(new FakeSearcher(() => [aCandidate('kept')]), placementsOf(1)).run(
+        RunTrigger.Scheduled
+      )
+
+      expect(run.outcome).toBe(RunOutcome.Failed)
+      expect(await fatesOf(run.id)).toEqual([{ name: 'kept', topic: 'topic0', fate: CandidateFate.Kept }])
+    })
+  })
+
+  describe('with several sources (task 8.1)', () => {
+    it('asks every enabled source, takes a link once with every source that found it, and goes on when one fails', async () => {
+      const tavily = new FakeSearcher((query) => (query.startsWith('запит0') ? [aCandidate('a'), aCandidate('b')] : []))
+      const rss = new FakeSearcher((query) => (query.startsWith('запит0') ? [aCandidate('b'), aCandidate('c')] : []))
+      const off = new FakeSearcher(() => [aCandidate('z')])
+      const failing = new FakeSearcher(() => [])
+      failing.failure = new SearchFailed('the feed is down')
+      const sources = sourcesOf([
+        aSource(tavily, 'tavily'),
+        aSource(rss, 'rss'),
+        aSource(off, 'off', { enabled: false }),
+        aSource(failing, 'broken')
+      ])
+      model.reply(keepAll(['c1', 'c2', 'c3']), eachItsOwnEvent(['n1', 'n2', 'n3']))
+
+      const run = await runSearchOf(tavily, placementsOf(2), sources).run(RunTrigger.Manual)
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Succeeded,
+        counts: { found: 3, taken: 3 },
+        failedSources: [{ sourceId: 'broken', reason: 'the feed is down' }]
+      })
+      expect(await runs.findById(run.id)).toEqual(run)
+      expect(off.queries).toHaveLength(0)
+      expect(failing.queries).toHaveLength(1)
+      expect(tavily.queries).toHaveLength(2)
+      const foundBy = (records: readonly { link: string; foundBy?: readonly string[] }[]): unknown[] =>
+        records.map(({ link, foundBy: ids }) => [link.split('/').pop(), ids])
+      expect(foundBy(await candidates.ofRun(run.id))).toEqual([
+        ['a', ['tavily']],
+        ['b', ['tavily', 'rss']],
+        ['c', ['rss']]
+      ])
+      expect(foundBy(await items.ofRun(run.id))).toEqual([
+        ['a', ['tavily']],
+        ['b', ['tavily', 'rss']],
+        ['c', ['rss']]
+      ])
+    })
+
+    it('fails, asking no source, when the switches of the sources cannot be read', async () => {
+      const searcher = new FakeSearcher(() => [aCandidate('a')])
+      const switches = new MemorySourceSwitches()
+      switches.down = true
+
+      const run = await runSearchOf(searcher, placementsOf(1), sourcesOf([aSource(searcher)], { switches })).run(
+        RunTrigger.Scheduled
+      )
+
+      expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the store is down' })
+      expect(run).not.toHaveProperty('failedSources')
+      expect(searcher.queries).toHaveLength(0)
+    })
+
+    it('fails when every enabled source fails, and records each', async () => {
+      const down = new FakeSearcher(() => [])
+      down.failure = new SearchFailed('the service is down')
+      const sources = sourcesOf([aSource(down, 'tavily'), aSource(down, 'rss')])
+
+      const run = await runSearchOf(down, placementsOf(1), sources).run(RunTrigger.Scheduled)
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Failed,
+        error:
+          'the news search failed: every enabled source failed: tavily: the service is down; rss: the service is down'
+      })
+      expect(await runs.findById(run.id)).toMatchObject({
+        failedSources: [{ sourceId: 'tavily' }, { sourceId: 'rss' }]
+      })
+    })
   })
 
   it('records a failure that is no Error by its text', async () => {
     const searcher = new FakeSearcher(() => [])
     searcher.failure = 'the line is cut' as unknown as Error
 
-    const run = await runSearchOf(searcher).run()
+    const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the line is cut' })
+    expect(run).toMatchObject({
+      outcome: RunOutcome.Failed,
+      error: 'the news search failed: every enabled source failed: tavily: the line is cut',
+      failedSources: [{ sourceId: 'tavily', reason: 'the line is cut' }]
+    })
+    const cut = 'the store is cut' as unknown as Error
+    const sources = { forRun: () => Promise.reject(cut) }
+    const stopped = await runSearchOf(searcher, placementsOf(1), sources).run(RunTrigger.Scheduled)
+    expect(stopped).toMatchObject({ outcome: RunOutcome.Failed, error: 'the store is cut' })
   })
 
-  it('fails at its start, before any search, when the criteria have more than 12 placements', async () => {
+  it('searches each query of a placement apart and records what each found under the placement (issue I-9)', async () => {
+    const searcher = new FakeSearcher((query) => (query === 'запит0.1' ? [aCandidate('b')] : [aCandidate('a')]))
+    model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
+
+    const run = await runSearchOf(searcher, placementsOf(1, 2)).run(RunTrigger.Scheduled)
+
+    expect(searcher.queries.map(({ query }) => query)).toEqual(['запит0', 'запит0.1'])
+    expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 2 } })
+    const records = await candidates.ofRun(run.id)
+    expect(records.map(({ searchTopic }) => searchTopic)).toEqual([{ topicId: 'topic0' }, { topicId: 'topic0' }])
+  })
+
+  it('fails at its start, before any search, when the criteria have more queries than the searches a run of its source', async () => {
     const searcher = new FakeSearcher(() => [])
 
-    const run = await runSearchOf(searcher, placementsOf(13)).run()
+    const run = await runSearchOf(searcher, placementsOf(7, 2)).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12') as string })
+    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12 searches') as string })
     expect(searcher.queries).toHaveLength(0)
   })
 })

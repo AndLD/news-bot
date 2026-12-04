@@ -33,12 +33,22 @@ export interface Config {
     /** The retention period, in days. */
     readonly days: number
   }
+  readonly candidates: {
+    /** Whether each search run records its candidates and what became of them (issue I-11). */
+    readonly recording: boolean
+    /** Whether the records older than `cleanupDays` are deleted. */
+    readonly cleanupEnabled: boolean
+    /** The age of the records the clean-up deletes, in days. */
+    readonly cleanupDays: number
+  }
   /** The paths of the files the owner edits. */
   readonly files: {
     readonly searchCriteria: string
     readonly topics: string
     readonly postTemplate: string
     readonly languageRules: string
+    /** The sources of the news search (task 8.1). */
+    readonly sources: string
   }
   readonly logLevel: LogLevel
 }

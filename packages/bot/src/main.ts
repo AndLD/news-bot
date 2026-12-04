@@ -12,18 +12,30 @@ import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
-import { PublishOutcome, PublishRunPost, type PostResult } from './application/post/publish-run-post'
+import { WritePost } from './application/writing/write-post'
+import { PublishRunPost } from './application/post/publish-run-post'
+import { ScheduleSwitch } from './application/schedule/schedule-switch'
+import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
+import { RecordCandidates } from './application/search/record-candidates'
+import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
+import { SearchRunner } from './application/search/search-runner'
+import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
-import { RunOutcome } from './domain/run-outcome'
-import type { FinishedSearchRun } from './domain/search-run'
+import type { SourceSettings } from './domain/news-source'
+import { RunTrigger } from './domain/run-trigger'
+import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
+import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
+import { MongoScheduleTimesRepository } from './infrastructure/mongodb/mongo-schedule-times-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
+import { MongoSourceSwitchRepository } from './infrastructure/mongodb/mongo-source-switch-repository'
 import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
@@ -54,23 +66,6 @@ const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
 // The relative paths of the owner-edited files are read from the package folder, from the sources and from dist/ alike
 const PACKAGE_ROOT = resolve(__dirname, '..')
 
-/** Logs what became of the post of a run: an error for a post no channel took, a warning for a rejected post, and the channels that failed. */
-function logPost(logger: Logger, runId: string, result: PostResult): void {
-  switch (result.outcome) {
-    case PublishOutcome.NoPost:
-      break
-    case PublishOutcome.Published:
-      logger.info({ runId, postId: result.post.id, failedChannels: result.failed.length }, 'a post was published')
-      break
-    case PublishOutcome.Rejected:
-      logger.warn({ runId, postId: result.post.id, reason: result.post.rejectionReason }, 'a post was rejected')
-      break
-    case PublishOutcome.NotDelivered:
-      logger.error({ runId, postId: result.post.id, failed: result.failed }, 'a post reached no channel')
-      break
-  }
-}
-
 /**
  * Reads the configuration and the files the owner edits, connects the store and starts the process; throws a `ConfigError` when the
  * environment is invalid, an `OwnerFileError` when a file is, and the error of the MongoDB driver when the store cannot be reached or prepared.
@@ -89,8 +84,17 @@ export async function startApplication(
   const runs = new MongoSearchRunRepository(db)
   const posts = new MongoPostRepository(db, Math.random)
   const statistics = new MongoStatisticsReader(db)
+  const scheduleState = new MongoScheduleStateRepository(db)
+  const candidates = new MongoCandidateRepository(db)
   try {
-    await Promise.all([items.ensureIndexes(), runs.ensureIndexes(), posts.ensureIndexes(), statistics.ensureIndexes()])
+    await Promise.all([
+      items.ensureIndexes(),
+      candidates.ensureIndexes(),
+      runs.ensureIndexes(),
+      posts.ensureIndexes(),
+      statistics.ensureIndexes(),
+      scheduleState.ensureIndexes()
+    ])
   } catch (error) {
     await client.close()
     throw error
@@ -102,8 +106,14 @@ export async function startApplication(
     model: config.gemini.model
   })
   const clock = new SystemClock()
+  const sources = new SearchSources({
+    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config)),
+    blocked: ownerFiles.sources.blocked,
+    switches: new MongoSourceSwitchRepository(db),
+    log: logger
+  })
   const runSearch = new RunSearch({
-    searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }),
+    sources,
     selectNews: new SelectNews(model),
     dropKnownLinks: new DropKnownLinks(items),
     deduplicateEvents: new DeduplicateEvents(model, items),
@@ -112,11 +122,19 @@ export async function startApplication(
     clock,
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
-    lookBackHours: config.search.lookBackHours
+    lookBackHours: config.search.lookBackHours,
+    recordCandidates: new RecordCandidates({
+      store: candidates,
+      clock,
+      log: logger,
+      recording: config.candidates.recording,
+      cleanupDays: config.candidates.cleanupEnabled ? config.candidates.cleanupDays : undefined
+    })
   })
   const publishRunPost = new PublishRunPost({
     items,
     posts,
+    writePost: new WritePost(model),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
     publisher: new TelegramPublisher({
       token: config.telegram.publisherToken,
@@ -129,22 +147,28 @@ export async function startApplication(
     template: ownerFiles.template,
     newsLimit: config.post.newsLimit
   })
+  // The schedule and the admin bot's /run share the runner, so one run works at a time
+  const runner = new SearchRunner({ runSearch, publishRunPost, log: logger })
+  const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,
     log: logger,
-    job: {
-      run: async (): Promise<FinishedSearchRun> => {
-        const finished = await runSearch.run()
-        if (finished.outcome === RunOutcome.Failed) {
-          logger.error({ runId: finished.id, error: finished.error }, 'a search run failed')
-        } else if (finished.counts.taken > 0) {
-          const result = await publishRunPost.publish(finished.id)
-          logPost(logger, finished.id, result)
-        }
-        return finished
-      }
-    }
+    pause: scheduleSwitch,
+    job: { start: () => runner.start(RunTrigger.Scheduled)?.then((result) => result.run) }
   })
+  // The times an administrator stored take precedence over SEARCH_SCHEDULE; they are read before the schedule is armed
+  const scheduleTimes = new ScheduleTimes({
+    store: new MongoScheduleTimesRepository(db),
+    defaults: config.search.schedule,
+    schedule
+  })
+  let timesInForce: TimesInForce
+  try {
+    timesInForce = await scheduleTimes.load()
+  } catch (error) {
+    await client.close()
+    throw error
+  }
   schedule.start()
   const deletePost = new DeletePost({
     posts,
@@ -174,6 +198,11 @@ export async function startApplication(
     }),
     statistics: new QueryStatistics({ reader: statistics, clock }),
     deletePost,
+    scheduleSwitch,
+    scheduleTimes,
+    runner,
+    breakdowns: new RunBreakdowns({ runs, candidates }),
+    sources,
     log: logger
   })
   let stopped: Promise<void> | undefined
@@ -191,6 +220,7 @@ export async function startApplication(
 
   const stop = async (): Promise<void> => {
     await schedule.stop()
+    await runner.idle()
     await retention.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')
@@ -200,12 +230,32 @@ export async function startApplication(
     logger.info('stopped')
   }
   logger.info(
-    { channels: config.telegram.channels.length, schedule: config.search.schedule, topics: ownerFiles.topics.length },
+    {
+      channels: config.telegram.channels.length,
+      schedule: timesInForce.times,
+      scheduleFrom: timesInForce.source,
+      sources: ownerFiles.sources.sources.length,
+      topics: ownerFiles.topics.length
+    },
     'started'
   )
   return {
     logger,
     stop: (): Promise<void> => (stopped ??= stop())
+  }
+}
+
+/** A source of the sources file with the search of its kind; Tavily is the one kind until tasks 8.2 and 8.3 add theirs. */
+function sourceOf(settings: SourceSettings, config: Config): Source {
+  const { domains, language } = settings
+  return {
+    settings,
+    searcher: new TavilyNewsSearcher({
+      apiKey: config.tavily.apiKey,
+      apiUrl: config.tavily.apiUrl,
+      domains,
+      ...(language !== undefined && { language })
+    })
   }
 }
 

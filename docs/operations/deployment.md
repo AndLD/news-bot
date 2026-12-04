@@ -1,0 +1,291 @@
+[← README](../../README.md)
+
+# Deploying to the Oracle Cloud Always Free VM
+
+How to run news-bot on one free virtual machine, against the hosted MongoDB, so that it survives a restart of the VM and is updated by one command. The process only
+makes outgoing connections (Telegram, Tavily, Gemini, MongoDB); the VM needs no open port but SSH. Do the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat)
+first: you need the tokens, the channel names, the admin chat id and the API keys.
+
+**Status:** `0.1.0` runs on the VM from `develop` until its merge into `main`, which is the first deployment of the workflow Deploy (section 7); this guide is [phase 7](../development-plan/phases/phase-7-hosting/README.md) of the plan, part of release `0.1.0`.
+
+The files this guide uses are in [`deploy/`](../../deploy): `news-bot.container` (the container under Podman, the default runtime: its restart, its start at boot and its log rotation), `compose.yaml` (the same under Docker, the alternative), `update.sh` (a deployment), `hold.sh` (the stop and start with a hold, [section 9](#9-stop-and-start-from-github-the-hold)), and `provision-oci.mjs` with `prepare-vm.sh` (the VM created and prepared by an agent, [section 1a](#1a-the-vm-by-an-agent-through-the-oci-cli)).
+
+**The runtime.** news-bot runs under rootless **Podman** by default: it has no daemon, which leaves more of a 1 GB VM to the process. **Docker** is the alternative and works as before: `prepare-vm.sh` and `update.sh` take `--runtime docker` (or the variable `NEWS_BOT_RUNTIME=docker`), and each section below gives the Docker commands after the Podman ones.
+
+## 1. The VM
+
+1. In the Oracle Cloud console create an instance in your **home region** with an **Always Free** shape:
+   - `VM.Standard.E2.1.Micro` (AMD, x86-64, 1 GB): the shape news-bot runs on (the owner's choice of 2026-12-03, as `eu-milan-1` had no Arm capacity). It is enough for the process under Podman; building the image there is slow and needs the 2 GB swap file that `prepare-vm.sh` creates (section 2); or
+   - `VM.Standard.A1.Flex` (Ampere, ARM): 1 OCPU and 6 GB are plenty (the free tier allows up to 4 OCPU and 24 GB in all), when the region has the capacity.
+   Image: Ubuntu 24.04 (Canonical). Both architectures are fine: the image is built on the VM itself.
+2. Give it your SSH public key, and keep the default network: only port 22 needs to be open in the security list.
+3. Note the public IP of the instance. It is the address you let into MongoDB (step 4); make it a **reserved public IP** (Networking → Reserved public IPs →
+   attach to the instance's VNIC), so that a restart of the VM never changes it.
+4. Connect: `ssh ubuntu@<public ip>`. Then `sudo apt-get update && sudo apt-get -y upgrade`.
+
+## 1a. The VM by an agent, through the OCI CLI
+
+Instead of the console steps of section 1 (and the commands of sections 2 and 3), an agent can create and prepare the VM. You do three things once, and the agent never reads or enters your keys:
+
+1. Create the Oracle Cloud account (choose the home region), install the [OCI CLI](https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm) and run `oci setup config`; upload the public API key it prints in the console (your profile → API keys). Prefer a user of its own whose policy covers one compartment only.
+2. Create the SSH key pair: `ssh-keygen -t ed25519 -f ~/.ssh/news-bot-vm`.
+3. Note the OCID of the compartment to use (the tenancy's root works).
+
+Then the agent runs, from the repository root:
+
+```bash
+node deploy/provision-oci.mjs --compartment-id <ocid>           # the plan: reads only, lists what it would create, changes nothing
+node deploy/provision-oci.mjs --compartment-id <ocid> --shape VM.Standard.E2.1.Micro --apply   # only after you read the plan and confirm it
+deploy/prepare-vm.sh <public ip>                                # Podman, a swap file, the sources, /opt/news-bot and its config folder (sections 2 and 3)
+deploy/prepare-vm.sh --runtime docker <public ip>               # the same with Docker, the alternative
+```
+
+`provision-oci.mjs` creates a VCN, an internet gateway, a security list with port 22 only, a public subnet, an instance (by default `VM.Standard.A1.Flex`, 1 OCPU, 6 GB; news-bot uses `--shape VM.Standard.E2.1.Micro`, the 1 GB micro shape; Ubuntu 24.04) and a reserved public IP, each found by its `news-bot-*` name, so a second run creates nothing twice. It refuses a shape that is not Always Free, tries the other availability domains on an "Out of host capacity" answer (run it again later when all are full), and deletes nothing. Options: `--profile`, `--name`, `--ssh-public-key`, `--shape`, `--ocpus`, `--memory-gb`. It prints the OCIDs and the public IP, which are not secret: keep them in the task log. Then add the IP to the network access of MongoDB Atlas (section 4) and write the environment file (section 5). Oracle also publishes MCP servers ([github.com/oracle/mcp](https://github.com/oracle/mcp)) you may connect instead; the CLI needs no extra server. The script's tests run in CI (`npm run test:deploy`).
+
+## 2. The runtime and the swap file
+
+`deploy/prepare-vm.sh` does this section and the next one (section 1a); by hand, on the VM:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab      # the swap file stays after a reboot; building the image on 1 GB needs it
+sudo apt-get -y install podman uidmap slirp4netns dbus-user-session git
+sudo loginctl enable-linger "$USER"     # your services start at boot, without a login
+podman info --format '{{.Host.Security.Rootless}}'   # prints true: Podman runs as you, without root and without a daemon
+```
+
+**Docker instead:** install Docker Engine and the Compose plugin from Docker's repository ([instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/)), then:
+
+```bash
+sudo systemctl enable --now docker      # Docker starts at boot, and with it every container whose restart policy asks for it
+sudo usermod -aG docker "$USER"         # log out and in again afterwards
+docker run --rm hello-world             # checks the installation
+```
+
+## 3. The sources
+
+```bash
+sudo mkdir -p /opt/news-bot/config && sudo chown -R "$USER": /opt/news-bot
+git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repository: use a read-only deploy key
+cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone; an update replaces only the unedited ones (section 7)
+mkdir -p ~/.config/news-bot && echo podman > ~/.config/news-bot/runtime   # update.sh reads the runtime here (docker for the alternative)
+```
+
+## 4. The hosted MongoDB
+
+In MongoDB Atlas (the free M0 cluster), *Network Access* → *Add IP Address* → the reserved public IP of the VM (not `0.0.0.0/0`). The connection string is
+`MONGODB_URI`; a database user with read and write rights on the database of the connection string is enough. If the process cannot connect, the log names
+`MongoServerSelectionError`: check this list first.
+
+## 5. The environment file
+
+The values of the hosted process are those of `.env.production` at the root of your local clone (Git ignores it; `.env.development` is the
+one of your machine). Fill it from `.env.example` as the [setup guide](../../README.md#setting-up-the-bots-the-channels-and-the-admin-chat) says,
+with the database `news-bot_prod` in `MONGODB_URI`, then copy it to the VM, where it is readable by you alone and never committed:
+
+```bash
+scp .env.production ubuntu@<public ip>:/opt/news-bot/news-bot.env      # from your local clone
+ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
+```
+
+No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
+Once the workflow **Deploy** runs (section 7), it writes this file from the GitHub environment `production` at each deployment, so a value changed only on the VM is lost at the next one: change `.env.production`, copy it into GitHub (below), and redeploy.
+Leave the three `*_API_URL` variables and the five file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+`SOURCES_FILE` (task 8.1) and its file are new: before the first deployment of a version that has them, add `SOURCES_FILE=config/sources.json` to `.env.production` and copy it into GitHub (below); the deployment copies the file itself (section 7, issue I-10), and without the variable the process does not start.
+The record of the candidates of each run (`RECORD_CANDIDATES`, default `true`) and its clean-up (`CANDIDATES_CLEANUP_ENABLED`, default `false`,
+and `CANDIDATES_CLEANUP_DAYS`, default 30) are values like the others: the workflow Deploy needs all three in the environment `production`, so
+add them to `.env.production` and copy it into GitHub (below) before the first deployment of a version that has them.
+
+### Keeping the values in a GitHub environment
+
+To keep the values in GitHub as well (the workflow Deploy writes the VM's environment file from them, section 7), copy them from your local `.env.production` (the file of the environment; `.env.development` is the one of your machine) with
+[`deploy/sync-github-env.mjs`](../../deploy/sync-github-env.mjs). It needs the GitHub CLI signed in (`gh auth login`) with the rights of an
+administrator of the repository:
+
+```bash
+node deploy/sync-github-env.mjs production --dry-run
+node deploy/sync-github-env.mjs production --create
+```
+
+- The tokens, keys and connection strings (names ending in `TOKEN`, `KEY`, `SECRET`, `PASSWORD` or `URI`) become **secrets**; the rest become
+  **variables**. Only the names of `.env.example` are copied; an empty value is skipped.
+- Each value goes to the GitHub CLI on its standard input: the script prints names only, and no value reaches a command line or the shell
+  history. GitHub never shows a secret again, so keep your own copy of the file.
+- Copy every variable, the four `*_FILE` paths included: they are required, and the paths of `.env.example` are the right ones on the VM
+  too (the owner-edited files are mounted where they point). `--exclude` is only for a name you mean to keep out of GitHub.
+- `--create` creates the environment when it does not exist; `--prune` deletes what the environment holds and the file does not name
+  (without it, the script lists those names); `--file` reads another file than `.env.<environment>`; `--repo owner/name` names the repository.
+- Then restrict the environment to the branch `main` (*Settings* → *Environments* → `production` → *Deployment branches*), so that only a
+  workflow running on `main` can read the secrets.
+- Run it again after you change a value: it overwrites the values it copies.
+
+## 6. Start
+
+The first start is a deployment (section 7): `~/news-bot/deploy/update.sh` builds the image and starts the container. Then:
+
+```bash
+systemctl --user status news-bot        # active (running)
+podman logs --tail 20 news-bot
+```
+
+The log shows `started` and `admin bot polling` (JSON lines). Send `/start` in the admin chat: the admin bot answers.
+
+- **The unit:** [`deploy/news-bot.container`](../../deploy/news-bot.container) is a Quadlet file; `update.sh` copies it to `~/.config/containers/systemd/`, and systemd makes the user service `news-bot.service` of it.
+- **Restart:** the service comes back after a crash (`Restart=always`) and starts at boot without a login (lingering, section 2). `systemctl --user stop news-bot` keeps it stopped until `systemctl --user start news-bot` or the next boot; to keep it stopped across a reboot and a deployment, put the hold ([section 9](#9-stop-and-start-from-github-the-hold)).
+- **Log rotation:** the container keeps one log file of at most 10 MB, started again when full (`podman logs news-bot` reads it); nothing else grows on the disk.
+- **Changing an owner-edited file or the environment file:** edit `/opt/news-bot/config/*.json` or `/opt/news-bot/news-bot.env`, then `systemctl --user restart news-bot`, which creates the container again and reads both. An invalid file stops the start: read the log.
+
+**Docker instead:**
+
+```bash
+cd ~/news-bot && git checkout main      # or a tag: git checkout v0.1.0
+docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml logs --tail 20
+```
+
+- **Restart policy:** `restart: unless-stopped` brings the container back after a crash and after a reboot of the VM; `docker compose -f deploy/compose.yaml stop` keeps it stopped until you start it again.
+- **Log rotation:** the container keeps the last three files of 10 MB (`docker compose … logs` reads them).
+- **Changing an owner-edited file:** edit `/opt/news-bot/config/*.json` (or the environment file), then `docker compose -f deploy/compose.yaml restart`
+  (after a change of the environment file use `up -d --force-recreate`, which reads it again).
+
+## 7. Updating
+
+A merge into `main` deploys itself: a release or a hotfix merged there ([releasing](./releasing.md)) starts the workflow **Deploy**
+([`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)), in the GitHub environment `production`, one deployment at a time
+(a push to `develop` shows a skipped run). A stop or a start of the workflow Hosted process has a queue of its own, so a deployment never drops it; on the VM, `update.sh` and `hold.sh stop|start` wait for each other (the lock `~/.config/news-bot/lock`), and the waiting one says so in its log. It:
+
+1. writes the environment file of the VM from the secrets and variables of `production`, by the names of `.env.example`: a name the environment lacks fails the run before anything changes, naming it ([`deploy/env-file.mjs`](../../deploy/env-file.mjs)); no value is printed;
+2. builds the image once for the platform of the variable `VM_PLATFORM` and pushes it to the GitHub container registry as `ghcr.io/andld/news-bot:<commit>` and `:<version>`;
+3. connects to the VM with the key of section 9, whose forced command runs [`deploy/update.sh`](../../deploy/update.sh) `--pull <commit>`: it checks out the commit's sources, installs their unit, brings the owner-edited files up to that version (below), pulls the image with the job's own token (it expires with the job, and the VM keeps no copy), keeps the running version as the image `news-bot:previous` and the file `news-bot.env.previous`, writes the new environment file and restarts the service;
+4. waits up to 2 minutes for the process to log `started`; otherwise it puts the previous image, environment file, sources and replaced owner-edited files back, keeps the failed version's log in `/opt/news-bot/failed-deployment.log`, and fails.
+
+**The owner-edited files** (issue I-10): each deployment, by the workflow or by hand, compares each file of `packages/bot/config` of the version
+with its copy in `/opt/news-bot/config`:
+
+- a file missing on the VM (new in the version) is copied: `config: copied <file>, new in this version`;
+- a copy equal to the version's is left alone;
+- a copy that is an unedited copy of an earlier version (its Git hash is one of the file's past versions in the history of the commit) is
+  replaced by the version's, the old one kept as `<file>.previous`: `config: replaced <file>, …`;
+- a copy the owner edited is kept, with a warning that names it: `warning: config: kept <file>, which was edited on the VM; this version's
+  differs`. Compare it with the version's (`diff /opt/news-bot/config/<file> ~/news-bot/packages/bot/config/<file>`), carry your edits into
+  the version's file, or keep yours if it still loads; a version whose file changed says so in its changelog.
+
+With nothing copied or replaced, the output says `config: nothing to replace`. Edits on the VM are therefore never lost, and an unedited
+file follows the versions.
+
+A held process ([section 9](#9-stop-and-start-from-github-the-hold)) is updated but not started, and the run's summary says **Held**: `hold.sh start` starts the new version. The summary says **Deployed** or **Failed** otherwise.
+A version that needs a new variable says so in its [changelog](../../CHANGELOG.md): add it to `.env.production` and copy it into GitHub (section 5) before the merge; without it the deployment fails and names it.
+To deploy the tip of `main` again: `gh workflow run deploy.yml --ref main` (or *Actions* → *Deploy* → *Run workflow*).
+
+### Set up the deployment once
+
+1. **The key and its forced command** of [section 9](#set-it-up-once), and the VM's clone at a version that has `deploy/ssh-gate.sh` (`develop` from task 6.8 on): `~/news-bot/deploy/update.sh develop` on the VM, once, before the first deployment.
+2. **The platform of the VM's image**, a variable of the environment (`linux/amd64` for the micro shape, which is x86-64; `linux/arm64` for an Ampere shape, which the job builds under emulation):
+
+   ```bash
+   printf linux/amd64 | gh variable set VM_PLATFORM --env production
+   ```
+
+Nothing else: the job's own token pushes and pulls the image, and the package `news-bot` appears under the repository's packages after the first run. `node deploy/sync-github-env.mjs production --prune` keeps `VM_PLATFORM`. The first deployment is the merge of `0.1.0` into `main`; the VM runs `develop` until then.
+
+### Check it (the owner, once)
+
+1. The key runs the hold and nothing else (while you still have its private key):
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 hold.sh status      # prints the hold and the state
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 id                  # refused: this key runs only …
+   ```
+
+2. At the merge of `0.1.0` into `main`, the run of **Deploy** ends **Deployed** (or **Held**); `systemctl --user status news-bot` on the VM shows the service `active`, and `podman image ls` shows `news-bot:local` and `news-bot:previous`.
+3. The workflow **Hosted process** with `status` (after that merge) prints the hold and the state.
+4. The next `~/news-bot/deploy/update.sh develop` on the VM builds origin's tip of `develop` (issue I-7): after it, `git -C ~/news-bot log -1 --oneline` and `git -C ~/news-bot log -1 --oneline origin/develop` print the same commit.
+
+Note the date and the results in the task log of 6.8; a failure becomes an issue of the queue.
+
+### By hand (the fallback)
+
+```bash
+~/news-bot/deploy/update.sh v0.1.0      # a version tag; with no argument, the tip of main
+```
+
+The script fetches the sources, installs the unit of that version, builds the image on the VM, restarts the service and prints the state of the container. A branch (`main`, `develop`) is fast-forwarded to origin's tip first, and the run fails when the VM's copy has diverged; a tag or a commit is built as it is. The environment file is not touched; the owner-edited files are brought up to the version as above.
+A held process is updated but not started, and the script says so: `deploy/hold.sh start` starts the new version.
+It uses the runtime `prepare-vm.sh` recorded in `~/.config/news-bot/runtime`; `--runtime docker` (or `NEWS_BOT_RUNTIME=docker`) chooses Docker for one run, which then runs `docker compose … up -d --build`.
+Podman needs a version that has `deploy/news-bot.container` (`0.1.0` and later); deploy an older tag with Docker.
+To go back, run it with the previous tag, or put the previous pulled version back: `podman tag news-bot:previous news-bot:local && systemctl --user restart news-bot`.
+
+## 8. Check that it survives a reboot
+
+1. `sudo reboot`, wait a minute, connect again.
+2. `systemctl --user status news-bot` shows `active (running)`, and `podman logs news-bot` shows a new `started`. With Docker: `docker compose -f ~/news-bot/deploy/compose.yaml ps` shows the container `Up`.
+3. `/stats` in the admin chat answers.
+4. `systemctl --user stop news-bot`, wait a minute: the service stays `inactive` and `/stats` gets no answer; `systemctl --user start news-bot` brings it back.
+
+## 9. Stop and start from GitHub (the hold)
+
+news-bot on the VM and news-bot on your machine share the Telegram bots, so they must never run at once. To test locally, stop the hosted process from GitHub, without logging in to the VM: the workflow **Hosted process** ([`.github/workflows/hosted-process.yml`](../../.github/workflows/hosted-process.yml)) connects to the VM over SSH with a key of its own and runs [`deploy/hold.sh`](../../deploy/hold.sh):
+
+- `stop` puts the **hold**, the file `/opt/news-bot/hold`, then stops the process. While the hold exists the process stays stopped: `update.sh` (and the workflow Deploy) installs a new version without starting it, and under Podman a reboot leaves it stopped (`ConditionPathExists=!/opt/news-bot/hold` in the unit; under Docker, `unless-stopped` does the same).
+- `start` removes the hold, then starts the process (the newest version built).
+- `status` prints the hold (with the time it was put) and the state of the service and the container; it changes nothing.
+
+### Set it up once
+
+1. **A key for GitHub only**, on your machine, without a passphrase (the workflow cannot type one):
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C news-bot-github -f ~/.ssh/news-bot-github
+   ```
+
+2. **Let it in on the VM** with `restrict` (no forwarding, no terminal) and a forced command, [`deploy/ssh-gate.sh`](../../deploy/ssh-gate.sh) of the clone: whatever a client asks, the key runs only `hold.sh stop|start|status` and `update.sh [commit]`, so a leaked key can do nothing else. The clone must hold the script (`~/news-bot/deploy/update.sh develop` from task 6.8 on). A line added for this key before (with `restrict` only) is removed first:
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "sed -i '/ news-bot-github\$/d' ~/.ssh/authorized_keys"
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 "echo 'restrict,command=\"/home/ubuntu/news-bot/deploy/ssh-gate.sh\" $(cat ~/.ssh/news-bot-github.pub)' >> ~/.ssh/authorized_keys"
+   ```
+
+   Check it from your machine while you still have the private key: the first command prints the hold and the state, the second is refused.
+
+   ```bash
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 hold.sh status
+   ssh -i ~/.ssh/news-bot-github ubuntu@89.168.22.7 id
+   ```
+
+3. **The secrets of the environment `production`** (`~/.ssh/news-bot-vm` is your own key of section 1a) (the GitHub CLI signed in with the rights of an administrator; each value goes on standard input). The host key is read over your own SSH connection, which you already trust, so the workflow checks that it talks to this VM:
+
+   ```bash
+   gh secret set VM_SSH_KEY --env production < ~/.ssh/news-bot-github
+   printf 89.168.22.7 | gh secret set VM_HOST --env production
+   printf ubuntu | gh secret set VM_USER --env production
+   ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 cat /etc/ssh/ssh_host_ed25519_key.pub | awk '{print "89.168.22.7", $1, $2}' | gh secret set VM_HOST_KEY --env production
+   ```
+
+   Then delete the private key from your machine if you like (`rm ~/.ssh/news-bot-github`): GitHub keeps the only copy needed, and a new key replaces it in two commands (steps 1–3 again, and the old line removed from `~/.ssh/authorized_keys`). `node deploy/sync-github-env.mjs production --prune` keeps these four secrets. The workflow Deploy (section 7) connects with the same key.
+
+### Run it
+
+```bash
+gh workflow run hosted-process.yml --ref main -f action=status
+gh run watch "$(gh run list --workflow hosted-process.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Or in GitHub: *Actions* → *Hosted process* → *Run workflow* → the action. The log of the run prints the hold and the state of the container.
+
+**Before `0.1.0` reaches `main`.** GitHub lists a workflow started by hand only when its file is on the default branch, `main`, and the environment `production` lets only `main` read its secrets; the workflow therefore works from the release of `0.1.0` on. Your own key (`~/.ssh/news-bot-vm`) has no forced command, so it runs the script as it is. Until then, run the same script over your own SSH connection: the hold is the same. `update.sh` and the unit respect the hold once the VM has deployed a version that contains them (this one or later); an older deployment restarts a held process.
+
+```bash
+ssh -i ~/.ssh/news-bot-vm ubuntu@89.168.22.7 sh -s -- status < deploy/hold.sh      # from your local clone; stop or start the same way
+```
+
+### Test locally
+
+1. Stop the hosted process: `gh workflow run hosted-process.yml --ref main -f action=stop`, and wait until the run's log shows `hold: on` and the service `inactive`.
+2. Run news-bot on your machine with `.env.development`: `npm run start:development`.
+3. Stop it (Ctrl+C) when you are done.
+4. Start the hosted one: `gh workflow run hosted-process.yml --ref main -f action=start`; its log shows `hold: off`, the service `active`, and the admin bot answers `/start` again.
+
+## Free-tier notes
+
+Oracle's Always Free resources stay free while the instance stays within the shapes above; an instance of an idle account may be reclaimed, so log in now and then. MongoDB Atlas M0 is
+limited to 512 MB, which the retention period keeps far from (posts are kept in the store after they are deleted from Telegram, a few kilobytes each). The use of Tavily and Gemini per day is measured in task 6.4.

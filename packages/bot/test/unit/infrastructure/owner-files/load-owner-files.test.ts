@@ -7,7 +7,8 @@ const files = {
   searchCriteria: 'criteria.json',
   topics: 'topics.json',
   postTemplate: 'template.json',
-  languageRules: 'rules.json'
+  languageRules: 'rules.json',
+  sources: 'sources.json'
 }
 
 const valid: Record<string, unknown> = {
@@ -20,12 +21,16 @@ const valid: Record<string, unknown> = {
   'criteria.json': {
     scope: 'Україна',
     include: [
-      { topicId: 'economy', words: ['НБУ'] },
-      { topicId: 'local', partId: 'cities', words: ['Київрада'] }
+      { topicId: 'economy', words: ['НБУ'], queries: ['курс гривні НБУ'] },
+      { topicId: 'local', partId: 'cities', words: ['Київрада'], queries: ['Київрада рішення'] }
     ],
     exclude: [{ group: 'Обстріли', words: ['обстріл'] }]
   },
   'rules.json': { nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] },
+  'sources.json': {
+    sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }],
+    blocked: ['example.org']
+  },
   'template.json': {
     header: { text: 'Новини за {date}', style: 'bold' },
     topic: { text: '{name}', style: 'bold' },
@@ -62,7 +67,7 @@ function failure(changes: Record<string, unknown>): OwnerFileError {
 const template = valid['template.json'] as Record<string, unknown>
 
 describe('loadOwnerFiles', () => {
-  it('loads the four files, with the parts of a topic defaulting to none', () => {
+  it('loads the five files, with the parts of a topic defaulting to none', () => {
     const loaded = loadOwnerFiles(files, reader())
     expect(loaded.topics.map((topic) => [topic.id, topic.parts.length])).toEqual([
       ['economy', 0],
@@ -71,8 +76,76 @@ describe('loadOwnerFiles', () => {
     expect(loaded.criteria.exclude[0]?.words).toEqual(['обстріл'])
     expect(loaded.template.header.style).toBe(TextStyle.Bold)
     expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
-    expect(loaded.template.footer).toBeUndefined()
+    expect(loaded.template.footer).toEqual([])
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
+    expect(loaded.sources).toEqual({
+      sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [] }],
+      blocked: ['example.org']
+    })
+  })
+
+  it("loads Tavily's outlets and language, the language preferred unless it is strict (issue I-9)", () => {
+    const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'sources.json': {
+          sources: [
+            { ...tavily, domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
+            { ...tavily, id: 'second', language: { code: 'uk' } }
+          ]
+        }
+      })
+    )
+    expect(loaded.sources.sources.map(({ domains, language }) => ({ domains, language }))).toEqual([
+      { domains: ['pravda.com.ua', 'suspilne.media'], language: { code: 'uk', strict: true } },
+      { domains: [], language: { code: 'uk', strict: false } }
+    ])
+  })
+
+  it('lets the blocked domains of the sources be left out', () => {
+    const loaded = loadOwnerFiles(files, reader({ 'sources.json': { sources: [] } }))
+    expect(loaded.sources).toEqual({ sources: [], blocked: [] })
+  })
+
+  const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+  it.each([
+    ['an unknown kind', { sources: [{ ...tavily, kind: 'bing' }] }, 'sources.0.kind', ''],
+    ['a repeated id', { sources: [tavily, { ...tavily, enabled: false }] }, 'sources.1.id', 'repeats the id "tavily"'],
+    ['an id in capitals', { sources: [{ ...tavily, id: 'Tavily' }] }, 'sources.0.id', 'lower-case'],
+    ['no budget of searches', { sources: [{ ...tavily, searchesPerRun: undefined }] }, 'sources.0.searchesPerRun', ''],
+    [
+      'a cap of no candidates',
+      { sources: [{ ...tavily, maxCandidates: 0 }] },
+      'sources.0.maxCandidates',
+      'more than 0'
+    ],
+    ['a cap that is not whole', { sources: [{ ...tavily, maxCandidates: 1.5 }] }, 'sources.0.maxCandidates', 'whole'],
+    ['a blocked link', { sources: [], blocked: ['https://example.org/'] }, 'blocked.0', 'domain in lower case'],
+    ['a misspelt field', { sources: [{ ...tavily, enable: true }] }, 'sources.0', 'enable'],
+    [
+      'an outlet with its scheme',
+      { sources: [{ ...tavily, domains: ['https://pravda.com.ua'] }] },
+      'sources.0.domains.0',
+      'domain'
+    ],
+    [
+      'an outlet twice',
+      { sources: [{ ...tavily, domains: ['pravda.com.ua', 'pravda.com.ua'] }] },
+      'sources.0.domains.1',
+      'repeats the domain "pravda.com.ua"'
+    ],
+    [
+      'a language by its name',
+      { sources: [{ ...tavily, language: { code: 'ukrainian' } }] },
+      'sources.0.language.code',
+      'two lower-case letters'
+    ],
+    ['a language with no code', { sources: [{ ...tavily, language: { strict: true } }] }, 'sources.0.language.code', '']
+  ])('names the field of %s in the sources', (_case, content, field, problem) => {
+    const error = failure({ 'sources.json': content })
+    expect(error).toMatchObject({ file: 'sources.json', field })
+    expect(error.message).toContain(problem)
   })
 
   it('lets the notes of the language rules be left out', () => {
@@ -150,41 +223,88 @@ describe('loadOwnerFiles', () => {
   })
 
   it.each([
-    ['no scope', { scope: '', include: [{ topicId: 'economy', words: ['a'] }], exclude: [] }, 'scope'],
+    ['no scope', { scope: '', include: [{ topicId: 'economy', words: ['a'], queries: ['q'] }], exclude: [] }, 'scope'],
     [
       'a topic with no words',
-      { scope: 'x', include: [{ topicId: 'economy', words: [] }], exclude: [] },
+      { scope: 'x', include: [{ topicId: 'economy', words: [], queries: ['q'] }], exclude: [] },
       'include.0.words'
     ],
-    ['no excluding groups field', { scope: 'x', include: [{ topicId: 'economy', words: ['a'] }] }, 'exclude']
+    [
+      'a topic with no queries',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: [] }], exclude: [] },
+      'include.0.queries'
+    ],
+    [
+      'a topic with its queries left out',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'] }], exclude: [] },
+      'include.0.queries'
+    ],
+    [
+      'a query longer than the search takes',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: ['я'.repeat(401)] }], exclude: [] },
+      'include.0.queries.0'
+    ],
+    [
+      'no excluding groups field',
+      { scope: 'x', include: [{ topicId: 'economy', words: ['a'], queries: ['q'] }] },
+      'exclude'
+    ]
   ])('names the field of %s in the criteria', (_case, content, field) => {
     expect(failure({ 'criteria.json': content })).toMatchObject({ file: 'criteria.json', field })
   })
 
   it('names the criteria and the topic list when they disagree', () => {
     const criteria = valid['criteria.json'] as Record<string, unknown>
-    const error = failure({ 'criteria.json': { ...criteria, include: [{ topicId: 'economy', words: ['НБУ'] }] } })
+    const error = failure({
+      'criteria.json': { ...criteria, include: [{ topicId: 'economy', words: ['НБУ'], queries: ['НБУ'] }] }
+    })
     expect(error.message).toBe('criteria.json: include: the topic "local/cities" has no words to include (topics.json)')
   })
 
   it.each([
-    [
-      'an unknown style',
-      { ...template, topic: { text: '{name}', style: 'underline' } },
-      'topic.style',
-      'Invalid option'
-    ],
+    ['an unknown style', { ...template, topic: { text: '{name}', style: 'strike' } }, 'topic.style', 'Invalid option'],
     [
       'a placeholder the line does not allow',
       { ...template, header: { text: '{title}', style: 'bold' } },
       'header.text',
-      'has the placeholder {title}; this line allows {date}'
+      'has the placeholder {title}; this line allows {date}, {weekday}'
     ],
     [
       'a footer with an unknown placeholder',
-      { ...template, footer: { text: '{dat}', style: 'plain' } },
-      'footer.text',
+      {
+        ...template,
+        footer: [
+          { text: '#дайджест', style: 'plain' },
+          { text: '{dat}', style: 'spoiler' }
+        ]
+      },
+      'footer.1.text',
       '{dat}'
+    ],
+    ['a footer that is one line, not a list', { ...template, footer: { text: 'x', style: 'plain' } }, 'footer', ''],
+    [
+      'a topic note with the name of the topic',
+      { ...template, topicNote: { text: '{name}', style: 'italic' } },
+      'topicNote.text',
+      'this line allows {note}'
+    ],
+    [
+      'a summary label with a placeholder',
+      { ...template, summary: { text: '{date}:', style: 'bold' } },
+      'summary.text',
+      'has the placeholder {date}; this line allows no placeholder'
+    ],
+    [
+      'an empty emoji of the item',
+      { ...template, item: { text: '{emoji} {title}', style: 'plain', emoji: ' ' } },
+      'item.emoji',
+      ''
+    ],
+    [
+      'a capital letters switch that is not true or false',
+      { ...template, header: { text: 'x', style: 'bold', upperCase: 'yes' } },
+      'header.upperCase',
+      ''
     ],
     [
       'a link to a placeholder the item lacks',
@@ -199,6 +319,32 @@ describe('loadOwnerFiles', () => {
     const error = failure({ 'template.json': content })
     expect(error).toMatchObject({ file: 'template.json', field })
     expect(error.message).toContain(problem)
+  })
+
+  it('loads the layout of the owner draft: the line under the header, the topic note, the item emoji, the footer lines, the icon and the note of a topic', () => {
+    const draft = {
+      ...template,
+      header: { text: 'Головне за {date}', style: 'bold', upperCase: true },
+      subheader: { text: '{weekday} · дайджест', style: 'italic' },
+      topic: { text: '{icon} {name}', style: 'bold' },
+      topicNote: { text: '· {note}', style: 'italic' },
+      topicPart: { text: '{name}', style: 'underline' },
+      item: { text: '{emoji} {title} · {source}', style: 'plain', linked: 'source', emoji: '▪️' },
+      footer: [
+        { text: '💬 Бережіть себе', style: 'spoiler' },
+        { text: '#дайджест', style: 'plain' }
+      ]
+    }
+    const topicList = valid['topics.json'] as { topics: Record<string, unknown>[] }
+    const loaded = loadOwnerFiles(
+      files,
+      reader({
+        'template.json': draft,
+        'topics.json': { topics: topicList.topics.map((topic) => ({ ...topic, icon: '💰', note: 'примітка' })) }
+      })
+    )
+    expect(loaded.template).toMatchObject(draft)
+    expect(loaded.topics[0]).toMatchObject({ icon: '💰', note: 'примітка' })
   })
 
   it('names the file alone when its content is not an object', () => {

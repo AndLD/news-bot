@@ -10,4 +10,10 @@ It is read to find out whether a new report is a problem that was fixed already.
 | ----- | ----- | ---- | -- | -------- |
 | [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | 2 | — |
 | [I-2](./I-2.md) | Store the channels that missed a post, and the media left behind when its text failed | Unclassified | 3 | — |
+| [I-3](./I-3.md) | Publish into a topic of a forum group | Unclassified | 2 | — |
+| [I-6](./I-6.md) | Retry the transient server errors of Gemini and Tavily (500, 502, 503, 504, 408) with backoff | Unclassified | 1 | — |
+| [I-7](./I-7.md) | `deploy/update.sh <branch>` builds the VM's stale local branch: it fetches but never fast-forwards a named branch | Unclassified | 1 | — |
+| [I-9](./I-9.md) | The news search returns mostly news that is not about Ukraine, so the selection keeps a few items of a run | Unclassified | 5 | — |
+| [I-10](./I-10.md) | A deployment never updates the owner-edited files on the VM, so a version that changes them runs with the old ones | Unclassified | 3 | — |
+| [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | 3 | — |
 <!-- issue-queue:end -->

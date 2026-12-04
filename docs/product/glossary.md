@@ -9,6 +9,7 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 | **administrator** | `Admin` | admin | a member of the admin chat, whom the admin bot answers |
 | **admin bot** | `AdminBot` | – | the separate Telegram bot through which an administrator reads statistics and takes posts down |
 | **admin chat** | `adminChatId` | – | the private Telegram chat whose members are the administrators |
+| **candidate** | `NewsCandidate` | – | one piece of news a search run found, before the run judged it: it becomes a news item or is dropped |
 | **channel** | `Channel` | group | a group or a channel on a social network that news-bot publishes to |
 | **news** | – | – | news about Ukraine, international news that concerns Ukraine included |
 | **look-back limit** | `lookBackLimit` | – | the longest time window a search run may have; 24 hours by default |

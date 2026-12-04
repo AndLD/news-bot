@@ -3,14 +3,19 @@ import type { AddressInfo } from 'node:net'
 
 import { MediaKind } from '../../../../src/domain/media-kind'
 import { Network } from '../../../../src/domain/network'
-import type { RenderedPost } from '../../../../src/domain/render-post'
+import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
 import { TELEGRAM_MESSAGE_LIMIT } from '../../../../src/domain/split-post'
 import { TelegramPublisher } from '../../../../src/infrastructure/telegram/telegram-publisher'
 import { TelegramMethod, TelegramStub } from '../../../support/stubs/telegram-stub'
 
 const TOKEN = '123456789:test-publisher-token-0000000000000'
 const CHANNELS = ['@news_test_channel', '-1009876543210']
-const post: RenderedPost = { lines: ['<b>Новини</b>', '', '• перша', '• друга'] }
+const post: RenderedPost = {
+  blocks: [
+    { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
+    { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: ['• перша', '', '• друга'] }
+  ]
+}
 
 describe('TelegramPublisher', () => {
   // A stub of its own for each test, so the ids it gives start at 1
@@ -57,7 +62,7 @@ describe('TelegramPublisher', () => {
     expect(calls[0]?.token).toBe(TOKEN)
     expect(calls[0]?.params).toMatchObject({
       chat_id: CHANNELS[0],
-      text: '<b>Новини</b>\n\n• перша\n• друга',
+      text: '<b>Новини</b>\n\n<b>Тема</b>\n<blockquote expandable>• перша\n\n• друга</blockquote>',
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true }
     })
@@ -88,13 +93,33 @@ describe('TelegramPublisher', () => {
     expect(stub.calls(TelegramMethod.SendVideo)[0]?.params).toMatchObject({ video: 'https://example.com/cover.mp4' })
   })
 
+  it('sends every message of a post into the topic of a forum group that a channel names, and keeps the whole address', async () => {
+    const topic = '-1001234567890/42'
+    const publication = await publisherFor([topic, CHANNELS[0] ?? '']).publish({
+      ...post,
+      media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' }
+    })
+
+    expect(publication.delivered.map((delivered) => delivered.channel.address)).toEqual([topic, CHANNELS[0]])
+    expect(stub.calls().map((call) => [call.method, call.params['chat_id'], call.params['message_thread_id']])).toEqual(
+      [
+        [TelegramMethod.SendPhoto, '-1001234567890', 42],
+        [TelegramMethod.SendMessage, '-1001234567890', 42],
+        [TelegramMethod.SendPhoto, CHANNELS[0], undefined],
+        [TelegramMethod.SendMessage, CHANNELS[0], undefined]
+      ]
+    )
+  })
+
   it('splits a long post between lines into messages in a row, and keeps every id in order', async () => {
     const lines = Array.from(
       { length: 3 },
       (_value, index) => `${String(index)}${'x'.repeat(TELEGRAM_MESSAGE_LIMIT - 1000)}`
     )
 
-    const publication = await publisherFor([CHANNELS[0] ?? '']).publish({ lines })
+    const publication = await publisherFor([CHANNELS[0] ?? '']).publish({
+      blocks: [{ kind: PostBlockKind.Lines, lines }]
+    })
 
     expect(publication.delivered[0]?.messageIds).toEqual(['1', '2', '3'])
     expect(stub.calls(TelegramMethod.SendMessage).map((call) => call.params['text'])).toEqual(lines)

@@ -18,9 +18,15 @@ The project adds these services, chosen so that the first version costs nothing 
 | Language model (selection, writing the post in Ukrainian, spelling) | Google Gemini API | a model of the free tier; the model name is configuration, not code |
 | Store (news items, posts, their ids on each network, runs) | MongoDB, hosted remotely | the connection string comes from the environment |
 | Publishing and the admin bot | Telegram Bot API | two bots: the publisher and the admin bot. The media of a post is its own message (a photo or a video with no caption) sent before the digest text, because Telegram caps a caption at 1024 characters; the text message holds up to 4096, enough for a usual digest of 30 short lines, and a longer one is split between items. Every message id is stored. To delete a channel post older than 48 hours, the publisher must be a channel admin with the right to delete messages |
-| Hosting | Oracle Cloud Always Free VM | one always-on process in a Docker container (the schedule, the retention job and the admin bot); the bots use long polling, so no public address is needed |
+| Hosting | Oracle Cloud Always Free VM | one always-on process in a container run by rootless Podman, Docker the alternative ([deployment guide](../operations/deployment.md)) (the schedule, the retention job and the admin bot); the bots use long polling, so no public address is needed |
 
 The search criteria, the template, the schedule, the channels and the retention period are files or environment values, never constants in code.
+
+The environments are `development` (the process on the owner's machine) and `production` (the process on the VM). Each keeps its values in
+the git-ignored file `.env.<environment>` at the root: `.env.development` is read by `npm run start:development`, `.env.production` is copied to
+the VM and into the GitHub environment `production` ([deployment guide](../operations/deployment.md#5-the-environment-file)); they replace the
+old `.env`. `.env.example` stays the one list of the names. The two share the Telegram bots for now, so only one runs at a time; each has its own
+database (`news-bot` and `news-bot_prod`).
 
 Libraries of the application (each behind a port of the application layer, so it can be replaced):
 
@@ -59,7 +65,8 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
   schema at the adapter; the layers inside receive typed values only. Exported functions declare their return types.
 - **Errors.** An adapter turns a failure of its service into a typed error of the application (`SearchFailed`, `PublishFailed`, with the
   cause); a use case records it on the search run or the post and never throws past the job that called it, so one failed run never stops the
-  process. Retries with backoff are the adapter's, for rate limits and timeouts only.
+  process. Retries with backoff are the adapter's, for transient failures only: a timeout, a rate limit and a transient error of the server
+  (HTTP 408, 429, 500, 502, 503, 504; `isTransientStatus`); any other failure fails at once.
 - **Logging.** The pino logger, injected; every line carries the run id or the post id it concerns. Never log a token, a key or a connection
   string. No `console` in committed code.
 - **Time.** All times are stored in UTC; the schedule is read in Kyiv time. Code reads the time from the injected `Clock`, never from `Date.now()`.

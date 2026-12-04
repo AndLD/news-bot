@@ -4,6 +4,7 @@ import type { NewsItemRepository } from '../../../../src/application/ports/news-
 import type { PostRepository } from '../../../../src/application/ports/post-repository'
 import type { Publication, Publisher } from '../../../../src/application/ports/publisher'
 import { PublishOutcome, PublishRunPost } from '../../../../src/application/post/publish-run-post'
+import { WritePost } from '../../../../src/application/writing/write-post'
 import type { Channel } from '../../../../src/domain/channel'
 import type { NewsItem } from '../../../../src/domain/news-item'
 import { NewsItemState } from '../../../../src/domain/news-item-state'
@@ -12,7 +13,8 @@ import type { Post, PostFields } from '../../../../src/domain/post'
 import { composePost } from '../../../../src/domain/post'
 import { PostState } from '../../../../src/domain/post-state'
 import type { PostTemplate } from '../../../../src/domain/post-template'
-import type { RenderedPost } from '../../../../src/domain/render-post'
+import { NO_WRITING } from '../../../../src/domain/post-writing'
+import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
 import type { Topic } from '../../../../src/domain/topic'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
@@ -84,7 +86,18 @@ const drones = aNewsItem({ id: 'drones', title: 'Нові дрони для ЗС
 const budget = aNewsItem({ id: 'budget', title: 'Бюджет ухвалено', importance: 1, placement: { topicId: 'economy' } })
 const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
 
-function setUp(options: { items?: NewsItem[]; publication?: Publication; newsLimit?: number } = {}): {
+/** A writer that writes nothing, so that the model answers only the language check. */
+const writesNothing = { write: () => Promise.resolve(NO_WRITING) }
+
+function setUp(
+  options: {
+    items?: NewsItem[]
+    publication?: Publication
+    newsLimit?: number
+    template?: PostTemplate
+    writes?: boolean
+  } = {}
+): {
   items: MemoryItems
   posts: MemoryPosts
   model: FakeLanguageModel
@@ -99,11 +112,12 @@ function setUp(options: { items?: NewsItem[]; publication?: Publication; newsLim
   const useCase = new PublishRunPost({
     items,
     posts,
+    writePost: options.writes === true ? new WritePost(model) : writesNothing,
     checkLanguage: new CheckPostLanguage(model, posts, clock, rules),
     publisher,
     clock,
     topics,
-    template,
+    template: options.template ?? template,
     newsLimit: options.newsLimit ?? 30
   })
   return { items, posts, model, publisher, useCase }
@@ -134,15 +148,14 @@ describe('PublishRunPost', () => {
       publishedAt: now,
       messages: delivered.delivered
     })
-    expect(publisher.published[0]?.lines).toEqual([
-      '<b>Новини за 2 грудня</b>',
-      '',
-      '<b>Економіка</b>',
-      '• НБУ зберіг ставку',
-      '• Бюджет ухвалено',
-      '',
-      '<b>ЗСУ</b>',
-      '• Нові дрони для ЗСУ'
+    expect(publisher.published[0]?.blocks).toEqual([
+      { kind: PostBlockKind.Lines, lines: ['<b>Новини за 2 грудня</b>'] },
+      {
+        kind: PostBlockKind.Quote,
+        heading: '<b>Економіка</b>',
+        lines: ['• НБУ зберіг ставку', '', '• Бюджет ухвалено']
+      },
+      { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])
     expect(items.saved.every((item) => item.state === NewsItemState.Listed)).toBe(true)
   })
@@ -170,7 +183,7 @@ describe('PublishRunPost', () => {
 
     await useCase.publish('run-1')
 
-    expect(publisher.published[0]?.lines).toContain('• Новини дня')
+    expect(publisher.published[0]?.blocks[1]).toMatchObject({ lines: ['• Новини дня'] })
   })
 
   it('stores a post that fails the check as rejected and publishes nothing', async () => {
@@ -239,5 +252,113 @@ describe('PublishRunPost', () => {
 
     expect(result).toMatchObject({ outcome: PublishOutcome.NotDelivered, failed: [failure] })
     expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Composed })
+  })
+
+  describe('with what the model writes (task 6.11)', () => {
+    const withSummary: PostTemplate = {
+      ...template,
+      summary: { text: 'Коротко:', style: 'bold' },
+      item: { text: '{emoji} {title}', style: 'plain', emoji: '▪️' }
+    }
+    const items = [aNewsItem({ id: 'rate', title: 'Курс долара — 45,21 грн', placement: { topicId: 'economy' } })]
+    const writing = {
+      items: [{ ref: 'i1', emoji: '💵', numbers: ['45,21'], dates: [] }],
+      summary: { text: 'Долар коштує 45,21 грн', numbers: ['45,21'], dates: [] }
+    }
+
+    it('asks the model once before the check, which checks the summary too, and renders the emoji, the highlights and the summary', async () => {
+      const { useCase, publisher, model } = setUp({ items, template: withSummary, writes: true })
+      model.reply({ answer: writing }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+      const result = await useCase.publish('run-1')
+
+      expect(result).toMatchObject({ outcome: PublishOutcome.Published })
+      expect(result).not.toHaveProperty('writingProblem')
+      expect(model.requests).toHaveLength(2)
+      expect(model.requests[1]?.input).toContain('Долар коштує 45,21 грн')
+      expect(publisher.published[0]?.blocks.slice(1, 3)).toEqual([
+        {
+          kind: PostBlockKind.Lines,
+          lines: ['<blockquote><b>Коротко:</b> Долар коштує <code>45,21</code> грн</blockquote>']
+        },
+        {
+          kind: PostBlockKind.Quote,
+          heading: '<b>Економіка</b>',
+          lines: ['💵 Курс долара — <code>45,21</code> грн']
+        }
+      ])
+    })
+
+    it('publishes the summary as the language check corrected it, with the highlights it still holds', async () => {
+      const { useCase, publisher, model } = setUp({ items, template: withSummary, writes: true })
+      model.reply(
+        { answer: writing },
+        { answer: { texts: [ok('t1'), { ref: 't2', problems: ['тире'], corrected: 'Долар — 45,21 грн' }] } },
+        { answer: { texts: [ok('t1'), ok('t2')] } }
+      )
+
+      await useCase.publish('run-1')
+
+      expect(publisher.published[0]?.blocks[1]).toEqual({
+        kind: PostBlockKind.Lines,
+        lines: ['<blockquote><b>Коротко:</b> Долар — <code>45,21</code> грн</blockquote>']
+      })
+    })
+
+    it('rejects the post when its summary fails the check twice, as any text of the post', async () => {
+      const { useCase, posts, model } = setUp({ items, template: withSummary, writes: true })
+      const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['російською'], corrected: null }] }
+      model.reply({ answer: writing }, { answer: wrong }, { answer: wrong })
+
+      expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.Rejected })
+      const rejected = posts.stored.get('POST01')
+      expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toContain(
+        'the summary of the post: російською'
+      )
+    })
+
+    it('publishes the post without what the model writes when it gives no usable answer, and says why', async () => {
+      const { useCase, publisher, model } = setUp({ items, template: withSummary, writes: true })
+      model.reply({ failure: new LanguageModelFailed('the model is overloaded') }, { answer: { texts: [ok('t1')] } })
+
+      const result = await useCase.publish('run-1')
+
+      expect(result).toMatchObject({
+        outcome: PublishOutcome.Published,
+        writingProblem: 'the language model failed: the model is overloaded'
+      })
+      expect(publisher.published[0]?.blocks).toHaveLength(2)
+      expect(publisher.published[0]?.blocks[1]).toMatchObject({ lines: ['▪️ Курс долара — 45,21 грн'] })
+    })
+
+    it('says why on a rejected or undelivered post too', async () => {
+      const failure = { channel: telegram('@a'), reason: 'Forbidden', messageIds: [] }
+      const undelivered = setUp({
+        items,
+        template: withSummary,
+        writes: true,
+        publication: { delivered: [], failed: [failure] }
+      })
+      undelivered.model.reply({ failure: new LanguageModelFailed('no answer') }, { answer: { texts: [ok('t1')] } })
+      expect(await undelivered.useCase.publish('run-1')).toMatchObject({
+        outcome: PublishOutcome.NotDelivered,
+        writingProblem: 'the language model failed: no answer'
+      })
+
+      const rejected = setUp({ items, template: withSummary, writes: true })
+      const wrong = { texts: [{ ref: 't1', problems: ['помилка'], corrected: null }] }
+      rejected.model.reply({ failure: new LanguageModelFailed('no answer') }, { answer: wrong }, { answer: wrong })
+      expect(await rejected.useCase.publish('run-1')).toMatchObject({
+        outcome: PublishOutcome.Rejected,
+        writingProblem: 'the language model failed: no answer'
+      })
+    })
+
+    it('does not hide an unexpected error of the writing', async () => {
+      const { useCase, model } = setUp({ items, template: withSummary, writes: true })
+      model.reply({ failure: new Error('a bug') })
+
+      await expect(useCase.publish('run-1')).rejects.toThrow('a bug')
+    })
   })
 })

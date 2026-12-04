@@ -63,7 +63,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** owner
 
 ### 2026-12-02 18:01 — step 1 started
-- **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
+- **Executor:** session · **Worker:** local_3b80eaa9-46e5-46b4-8794-18ff6301aa12 (tasks 1.1–1.7) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 36 SP, 9%
 - **Usage before:** 5-hour 40% (resets 2026-12-02T16:20:00Z) · weekly 6% (resets 2026-12-08T07:00:00Z)
 
 ### 2026-12-02 19:04 — step 1 ended: partial
@@ -95,7 +95,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** orchestrator
 
 ### 2026-12-02 19:07 — step 1 started
-- **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
+- **Executor:** session · **Worker:** local_861b0818-7b08-4339-a0af-083a4eb96f2b (task 1.8) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Estimate:** 5 SP
 - **Usage before:** 5-hour 9% (resets 2026-12-02T21:19:59Z) · weekly 9% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 19:55 — step 1 ended: blocked
@@ -118,7 +118,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** stack while Actions is down: each task branches from the previous task's branch and its pull request targets that branch; the local gate must pass before a task is stacked on; before each task the worker reads the Actions status, and once it is operational it waits until the stack below merges (bottom-up: retarget to develop, `harness branch update`, push) and starts the next task from develop. The cap is the end of step 1 (task 2.5), since the cut of step 2 needs green checks. · **Decided by:** owner (an exception to `agent.stack` for this flow, during this outage)
 
 ### 2026-12-02 20:43 — step 1 started
-- **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
+- **Executor:** session · **Worker:** local_71f56178-a7af-45e1-bac5-faf240755bb3 (tasks 2.1–2.5, stacked on #15 while Actions is down) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 14 SP
 - **Usage before:** not sampled
 
 ### 2026-12-02 21:10 — step 1 ended: partial
@@ -136,7 +136,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Report:** the stack #15–#20 merged bottom-up with green CI after the outage, the squash conflicts in the phase index resolved by `harness branch update`; phases 1 and 2 not closed yet (finish-phase); no decisions; next: close phases 1 and 2, then step 2
 
 ### 2026-12-02 21:40 — step 2 started
-- **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
+- **Executor:** session · **Worker:** local_78739b1f-87ff-4f78-9f47-57a4ecafda89 (closes phases 1 and 2, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 45% (resets 2026-12-02T21:19:59Z) · weekly 13% (resets 2026-12-08T06:59:59Z); the app refused the start on a turn that a worker's end began, so it waited for the owner's next message
 
 ### 2026-12-02 21:48 — decision D3: a `permissions` setting for flow 1
@@ -174,7 +174,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start 3.1 now · **Decided by:** orchestrator
 
 ### 2026-12-02 21:55 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8b644d40-9702-42af-9896-d80047d3ee93 (task 3.1) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 2 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8b644d40-9702-42af-9896-d80047d3ee93 (task 3.1) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 2 SP
 - **Usage before:** 5-hour 54% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 22:05 — step 3 ended: partial
@@ -194,7 +194,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start 3.2–3.3 after #27 merges · **Decided by:** orchestrator
 
 ### 2026-12-02 22:23 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8be86eee-71cc-4663-8098-81159605101d (tasks 3.2–3.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 6 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 8be86eee-71cc-4663-8098-81159605101d (tasks 3.2–3.3) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 6 SP
 - **Usage before:** 5-hour 60% (resets 2026-12-02T21:19:59Z) · weekly 15% (resets 2026-12-08T06:59:59Z); #27 merged at 20:22Z after the orchestrator updated its branch (BEHIND, the update workflow did not)
 
 ### 2026-12-02 22:34 — step 3 ended: partial
@@ -217,7 +217,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** start now · **Decided by:** owner
 
 ### 2026-12-02 22:41 — step 3 started
-- **Executor:** session · **Worker:** local_696aea90-87a3-470d-80f8-dcc614e3f023 (tasks 3.4–3.5) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 8 SP
+- **Executor:** session · **Worker:** local_696aea90-87a3-470d-80f8-dcc614e3f023 (tasks 3.4–3.5) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 8 SP
 - **Usage before:** 5-hour 66% (resets 2026-12-02T21:19:59Z) · weekly 16% (resets 2026-12-08T06:59:59Z)
 
 ### 2026-12-02 22:56 — step 3 ended: partial
@@ -234,7 +234,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Digest:** done 3.1–3.5 (3.5 on #32's merge); decided alone D3 accept record 0001; usage 5-hour 82%, weekly 18%; next 3.6–3.7 on Sonnet after the reset at 2026-12-02T21:20:00Z
 
 ### 2026-12-02 23:21 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 104c1e9f-fe2e-4ef5-bb5d-4a6922dc1039 (tasks 3.6–3.7) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 7 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 104c1e9f-fe2e-4ef5-bb5d-4a6922dc1039 (tasks 3.6–3.7) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 7 SP
 - **Usage before:** 5-hour 0% after the reset at 2026-12-02T21:20:00Z · weekly 18%
 
 ### 2026-12-02 23:34 — step 3 ended: partial
@@ -254,7 +254,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** return a failed run · **Decided by:** orchestrator
 
 ### 2026-12-02 23:38 — step 3 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 17b7d3ec-1816-4112-8760-8473aee9ac9a (task 3.8) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP
 - **Usage before:** 5-hour 6% (resets 2026-12-03T02:19:59Z) · weekly 20%
 
 ### 2026-12-02 23:47 — step 3 ended: done
@@ -262,7 +262,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Report:** 3.8 wired the store, the adapters and the schedule into `main.ts` with the end-to-end spec of a scheduled run; `startApplication` is async and logs `started` last; not covered: a SIGTERM in the middle of a real search (unit tests only, the stubs cannot delay a reply) and an unreachable MongoDB at start (the driver waits 30 s); phase 3 not closed yet
 
 ### 2026-12-02 23:46 — step 4 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 36dc6a24-f332-4089-8503-ed75b011661a (closes phase 3, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 12% (resets 2026-12-03T02:20:00Z) · weekly 20%; issue I-1 ran beside it on its own cli worker (7bc69506-a036-4f15-a428-756d127c1821), as the owner asked
 
 ### 2026-12-02 23:55 — step 4 ended: done
@@ -288,7 +288,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** Opus for 4.1–4.3, Sonnet for 4.4–4.6 · **Decided by:** orchestrator
 
 ### 2026-12-02 23:59 — step 5 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** see the step's end (tasks 4.1–4.3) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 20 SP, 5%
 - **Usage before:** 5-hour 17% (resets 2026-12-03T02:20:00Z) · weekly 21% (resets 2026-12-08T07:00:00Z)
 
 ### 2026-12-03 00:08 — step 5 ended: partial
@@ -308,7 +308,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** task 4.3a, built by the next worker of step 5 · **Decided by:** orchestrator
 
 ### 2026-12-03 00:10 — step 5 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** de373640-3eea-47f2-ae96-3c71561b4893 (tasks 4.3a–4.6) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 14 SP
 - **Usage before:** 5-hour 29% (resets 2026-12-03T02:19:59Z) · weekly 23%
 
 ### 2026-12-03 00:36 — step 5 ended: done
@@ -328,7 +328,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Choice:** issue I-2 (3 SP), built with step 7 after 5.1 · **Decided by:** orchestrator
 
 ### 2026-12-03 00:36 — step 6 started
-- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 0d2b59b0-2e29-4b2d-a2e6-0ed49cf98f82 (closes phase 4, then prepares the cut) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** 0d2b59b0-2e29-4b2d-a2e6-0ed49cf98f82 (closes phase 4, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
 - **Usage before:** 5-hour 38% (resets 2026-12-03T02:19:59Z) · weekly 24%
 
 ### 2026-12-03 00:45 — step 6 ended: done
@@ -340,3 +340,354 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 4 (compose by topic within the news limit, render by the template in Telegram's HTML with media, the language check with one correction and the rules in an owner file, the split under the message limit, publishing to every channel media first, publishing after each run) and I-1 matches the worker's list from the fragments; no migration note, as for dev.1 and dev.2; checks seen on 486e622: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
 - **Worker's recommendation:** the orchestrator tags
 - **Choice:** the tag `0.1.0-dev.3` on 486e622, pushed from an up-to-date worktree (the main checkout's pre-push lint ran out of memory); #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-03 00:48 — step 7 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** fe6cc1ba-cfe6-4c0d-a363-24b73de03012 (tasks 5.1–5.6 and issue I-2) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 22 SP (19 and I-2's 3)
+- **Usage before:** 5-hour 42% (resets 2026-12-03T02:20:00Z) · weekly 24%
+
+### 2026-12-03 01:31 — step 7 ended: done
+- **Usage after:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26% (resets 2026-12-08T06:59:59Z) · **Measured:** 5-hour +14%, weekly +2% for 22 SP · **Pull requests merged:** #54–#60 · **Ids done:** 5.1–5.6, I-2
+- **Report:** a failed deletion of 5.1 is a warning log and the post stays published (a retry is safe); 5.4's adapter wired into `main.ts` by 5.5; I-2 adds an optional `missed` to a published post, read by 5.4's counts; I-2 archived by the plan summary; e2e 16 tests in 7 specs; the retry of a failed retention pass at the next hour is covered by unit and integration tests only
+
+### 2026-12-03 01:33 — decision D1: the worker's choices in phase 5
+- **Options:** keep them; change them
+- **Own analysis** (written after the worker's report was read): keep them: a channel's published count includes deleted posts (the history of what went out), a post with any message out is stored so its media can be deleted (I-2's purpose), the retention pass every hour is well inside the 3-day period, `/delete <post id>` matches the take-down of the specification; none changes a contract
+- **Worker's recommendation:** none needs the owner
+- **Choice:** keep them · **Decided by:** orchestrator
+
+### 2026-12-03 01:35 — step 8 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** d5d104e7-2221-46ef-b9ff-ffee1e6067e7 (closes phase 5, then prepares the cut) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7%
+- **Usage before:** 5-hour 56% (resets 2026-12-03T02:19:59Z) · weekly 26%
+
+### 2026-12-03 01:45 — step 8 ended: done
+- **Usage after:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +3% · **Pull requests merged:** #62 (close phase 5) · **Ids done:** phase 5 closed
+- **Report:** develop merged into `release/0.1.0`, version `0.1.0-dev.4` (1324585) set by hand as for dev.2 and dev.3; no new fragment needed (5.1 and 5.4 are internal); every exit criterion of phase 5 holds by `npm run e2e` (7 suites, 16 tests)
+
+### 2026-12-03 01:46 — decision D1: cut `0.1.0-dev.4`
+- **Options:** tag 1324585 on `release/0.1.0`; send the cut back
+- **Own analysis** (written before the worker's recommendation was read): tag it: my list of phase 5 (the retention deletion every hour, the admin bot answering only the admin chat, the statistics, the take-down by post id) and I-2 (the missed channels and the media left behind) matches the worker's list from the fragments; no migration note, as for the earlier cuts; checks seen on 1324585: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, verify, all green
+- **Worker's recommendation:** the orchestrator tags
+- **Choice:** the tag `0.1.0-dev.4` on 1324585, pushed; #25 stays open · **Decided by:** orchestrator
+
+### 2026-12-03 01:48 — step 9 started
+- **Executor:** cli, the fallback of session: the app refuses a session start on a turn that a worker's end began · **Worker:** f213ada5-6208-4f88-b374-96ca17602c17 (6.1, 6.3, and 6.2's guide) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 10 SP, 2.5%
+- **Usage before:** 5-hour 59% (resets 2026-12-03T02:20:00Z) · weekly 27%
+
+### 2026-12-03 02:18 — step 9 ended: partial
+- **Usage after:** 5-hour 67% (resets 2026-12-03T02:20:00Z) · weekly 28% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +8% · **Pull requests merged:** #64 (6.1), #65 (6.3), #66 (6.2's guide, task left 🟡) · **Ids done:** 6.1, 6.3
+- **Report:** the image builds and starts in CI (job `image`); nothing was run against Telegram, Oracle or Atlas; the setup guide asks for the admin bot to be an administrator of the admin chat, untried; waits for the owner: 6.2 on the VM by `docs/operations/deployment.md` with the reboot check, then 6.4
+
+### 2026-12-03 02:20 — stop: waits for the owner
+- **Digest:** done steps 1–8 (phases 1–5, issues I-1 and I-2, tags `0.1.0-dev.1` to `0.1.0-dev.4` on `release/0.1.0`, #25 open), step 9 partial (6.1, 6.3 and 6.2's guide); decided alone for the owner's review: [the framework defect of packages under a folder](#2026-12-02-1906--decision-d2-a-framework-defect-packages-under-a-folder-break-the-ci-shard-names-and-the-local-gates-packageof), [the changelog fragments](#2026-12-02-2153--decision-d2-the-changelog-fragments-of-the-tasks), [design record 0001 accepted](#2026-12-02-2206--decision-d3-accept-design-record-0001), [task 3.8](#2026-12-02-2340--decision-d2-who-wires-the-store-the-adapters-and-the-scheduled-run-into-the-process), [task 4.3a](#2026-12-03-0010--decision-d2-the-language-rules-as-an-owner-edited-file), [issue I-2](#2026-12-03-0041--decision-d2-the-channels-that-missed-a-post); usage 5-hour 67%, weekly 28%; next: the owner follows `docs/operations/deployment.md` (6.2, with the reboot check, noted in `6.2.log.md`) and runs the acceptance on a test channel (6.4); then the flow continues with step 9's close of phase 6 and step 10, the cut of `0.1.0`
+
+### 2026-12-03 17:05 — decision D2: task 6.5, the admin bot's control of the schedule, inserted into step 9
+- **Options:** add it to phase 6 and step 9, before the acceptance run; leave it for a later release
+- **Own analysis** (written before a worker was asked): the owner wants to pause the scheduled runs and start one at will for the checks on the VM, and keeps the commands for production; as task 6.5 of phase 6 it is in `0.1.0` with no new step, and 6.4 needs it, so the acceptance run can use it; step 9 grows from 10 to 13 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.5 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner
+
+### 2026-12-03 17:20 — running
+- **Orchestrator:** local_af6cb984 (the owner's "Continue flow 1") · **Mode:** seamless · **Steps:** 9 (task 6.5; 6.2 and 6.4 stay the owner's), then stop for the owner · **Usage:** 5-hour 19% · weekly 31%
+
+### 2026-12-03 17:22 — step 9 started
+- **Executor:** session · **Worker:** local_4c579ab2-5760-4cdf-9921-922096aefbcd (task 6.5 only) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.5)
+- **Usage before:** 5-hour 19% (resets 2026-12-03T19:19:59Z) · weekly 31% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 18:15 — decision D2: tasks 6.6 and 6.7 inserted into step 9
+- **Options:** add them to phase 6 and step 9, before the acceptance run; leave them for a later release
+- **Own analysis** (written before a worker was asked): the owner decided that `development` is the process on their machine and `production` the hosted one, each with its file `.env.<name>` and its own database, and wants to stop the hosted process to test locally, since both share the Telegram bots; both are small, in `0.1.0` with no new step, and the acceptance run (6.4) checks them; 6.7's live check is the owner's on the VM, after 6.2; continuous delivery itself is not planned yet; step 9 grows from 13 to 18 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** tasks 6.6 and 6.7 in phase 6 and step 9, needed by 6.4 · **Decided by:** owner
+
+### 2026-12-03 18:20 — step 9 ended: partial
+- **Usage after:** 5-hour 42% (resets 2026-12-03T19:20:00Z) · weekly 34% (resets 2026-12-08T07:00:00Z) · **Measured:** 5-hour +23%, weekly +3%, for 3 SP; not a clean sample: the orchestrator's own work for the owner (issue I-3, the GitHub environment sync #71, the plan changes) ran in the same window · **Pull requests merged:** #70 (6.5) · **Ids done:** 6.5
+- **Report:** a `settings` collection holds the pause; a run carries its `trigger` (`scheduled` or `manual`), and the runs stored before read as scheduled; the one-run-at-a-time rule moved from the schedule into a shared `SearchRunner` that `/run` uses too; the e2e spec of the three commands takes about 50 s; nothing was tried on the real Telegram ([6.5 log](../phases/phase-6-deployment/6.5.log.md))
+- **Open decisions:** none; the worker's additions change no contract
+
+### 2026-12-03 18:22 — handoff: the orchestrator's context is over its limit
+- **State:** step 9 🟡 ⏸: 6.1, 6.3, 6.5 ✅; 6.2 🟡 (the owner's, on the VM); 6.6 and 6.7 ⬜ (added today, needed by 6.4); 6.4 ⬜; step 10 ⬜. Release PR #25 stays open. Open PR #71 (the GitHub environment sync, off-plan) waits for the owner's approval to merge; 6.6 refers to it
+- **Decisions:** issue I-3 (publishing into a topic of a forum group, the owner's, merged as #68), [6.5 inserted](#2026-12-03-1705--decision-d2-task-65-the-admin-bots-control-of-the-schedule-inserted-into-step-9), [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9)
+- **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9 again for 6.6 (C1) and then 6.7 (C2; its live check waits for 6.2); 6.4 and the cut of `0.1.0` follow
+- **Waiting for:** the owner's VM work (6.2), the merge of #71, and the owner's word to continue
+
+### 2026-12-03 19:05 — decision D2: task 6.8, continuous delivery, inserted into step 9
+- **Options:** add it to phase 6 and step 9, so the merge of `0.1.0` is its first deployment; leave it for a later release and deploy `0.1.0` by hand
+- **Own analysis** (written before a worker was asked): the owner wants every push to `main` deployed to the VM; the GitHub environment `production` already holds the values (21, synced by the owner) and is restricted to `main`; 6.8 needs the VM (6.2) and the hold and the SSH key of 6.7; its live check can only be the merge of `0.1.0`, so step 10 checks the deployment job after the merge; a C3 task of 5 SP; step 9 grows from 18 to 23 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.8 in phase 6 and step 9, its first deployment at step 10 · **Decided by:** owner
+
+### 2026-12-03 19:30 — decision D2: task 6.2a, the provisioning of the VM by an agent, inserted into step 9
+- **Options:** an agent provisions the VM through the OCI CLI after the owner's one-time setup; the owner provisions it in the console by the guide
+- **Own analysis** (written before a worker was asked): the owner wants an agent to set the VM up; the account, the API key and the approval of each creation stay the owner's (credentials and changes to their account), the rest (the network, the instance, the reserved IP, Docker and the sources over SSH) an agent can do; the CLI needs no extra server, Oracle's MCP servers are named as an alternative; 6.2 needs 6.2a; step 9 grows from 23 to 26 SP
+- **Worker's recommendation:** none (asked by the owner in the orchestrator's session)
+- **Choice:** task 6.2a in phase 6 and step 9, before 6.2's reboot check · **Decided by:** owner
+
+### 2026-12-03 19:50 — handoff: the next step after tasks 6.2a and 6.8 were added
+- **State:** step 9 🟡 ⏸: 6.1, 6.3, 6.5 ✅; 6.2 🟡; 6.2a, 6.6, 6.7, 6.8 and 6.4 ⬜; step 10 ⬜; release PR #25 stays open; no other pull request is open. The GitHub environment `production` exists, restricted to `main`, and holds the owner's 21 values (5 secrets, 16 variables). This entry replaces the next step of the [handoff of 18:22](#2026-12-03-1822--handoff-the-orchestrators-context-is-over-its-limit)
+- **Decisions:** [6.6 and 6.7 inserted](#2026-12-03-1815--decision-d2-tasks-66-and-67-inserted-into-step-9), [6.8 inserted](#2026-12-03-1905--decision-d2-task-68-continuous-delivery-inserted-into-step-9), [6.2a inserted](#2026-12-03-1930--decision-d2-task-62a-the-provisioning-of-the-vm-by-an-agent-inserted-into-step-9); phase 6's execution order: 6.6, 6.2a, 6.2, 6.7, 6.8, 6.4
+- **Next step:** on the owner's "Continue flow 1", a new orchestrator session dispatches step 9: a worker builds 6.6, then 6.2a's tooling and guide (its live provisioning waits for the owner's one-time OCI setup and confirms each creation with the owner), then the reboot check of 6.2, 6.7 and 6.8; 6.4 is the owner's acceptance run; step 10 cuts `0.1.0`, whose merge into `main` is 6.8's first deployment
+- **Waiting for:** the owner's "Continue flow 1" and their one-time OCI setup (account, CLI with its API key, an SSH key pair)
+
+### 2026-12-03 18:55 — running
+- **Orchestrator:** local_8cc90d16-427f-4e0b-94a2-20884f60846d (the owner's "Continue flow 1", handed over by local_af6cb984 after its [handoff of 19:50](#2026-12-03-1950--handoff-the-next-step-after-tasks-62a-and-68-were-added); that session's clock ran ahead, this entry's time is the system's) · **Mode:** seamless · **Steps:** 9 (6.6, then 6.2a's tooling and guide; 6.2, 6.4, the OCI setup and the secrets stay the owner's), then step 10 when step 9 is done · **Usage:** 5-hour 69% · weekly 37%
+
+### 2026-12-03 18:56 — decision D0: the gate of step 9 is read per task
+- **Question:** `flow gate 1 9` says WAIT (the whole step, 26 SP, is 46.8% of the 5-hour window by the provisional coefficients); the step's remaining worker tasks are 6.6 (2 SP), 6.2a (3 SP), 6.7 (3 SP) and 6.8 (5 SP)
+- **Pick:** dispatch 6.6 now (2 SP, about 3.6% by the table; task 6.5 used more, about 7% per SP with the orchestrator's own work, so up to 14%: 69% + 14% stays under 85%); the worker goes on to 6.2a only if the 5-hour window is then below 75%, else it stops partial and 6.2a starts after the reset at 19:19:59Z (21:20 here)
+
+### 2026-12-03 18:58 — step 9 started
+- **Executor:** session · **Worker:** local_54cebe7d-1ec8-49a8-b5c4-a9db83344d8e (task 6.6, then 6.2a's tooling and guide if the 5-hour window is below 75%) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 to 5 SP of 13 (6.6, 6.2a)
+- **Usage before:** 5-hour 69% (resets 2026-12-03T19:19:59Z) · weekly 37% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 19:01 — step 9 ended: partial
+- **Report:** 6.6 ✅ (#76, squash 899a906): one environment file per environment and `npm run start:development`; no wrapper script, since Node's `--env-file` names a missing file ([6.6's log](../phases/phase-6-deployment/6.6.log.md)). 6.2a not started: the 5-hour window read 75% after the merge, the limit of this run's scope. No open decision, no deviation
+- **Usage after:** 5-hour 75% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z) · **Used:** 5-hour +6% for 2 SP, against 3.6% by the table
+- **Recommendations read:** CI runs no `deploy/*.test.mjs` (only the bot package's coverage), so 6.2a's tests must run in CI: taken into 6.2a's prompt (D1); phase 6's index status lags its tasks: left to `finish-phase`
+
+### 2026-12-03 19:02 — stop: usage
+- **Done:** 6.1, 6.3, 6.5, 6.6 of step 9 · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0)
+- **Usage:** 5-hour 75% · weekly 38%; 6.2a (3 SP) does not fit under 85% with the rate measured today
+- **Next step:** after the 5-hour reset at 19:19:59Z (21:20 here), this orchestrator dispatches 6.2a's tooling, tests and guide to a fresh worker; its live run waits for the owner's one-time OCI setup
+
+### 2026-12-03 19:25 — decision D2: the owner takes step 9 on past the usage gate
+- **Question:** wait for the 5-hour reset at 19:19:59Z, as [the stop of 19:02](#2026-12-03-1902--stop-usage) planned, or dispatch 6.2a now, past `usage.stopAt` (85% of the 5-hour window)
+- **Owner's decision:** "do not wait the reset, continue" (session local_af6cb984, relayed by local_ebe621fd): the wait is cancelled for this run of step 9; the setting is unchanged. If the window runs out, the runtime stops the worker: then a "stop: usage" entry, and the step continues after the reset, once
+
+### 2026-12-03 19:28 — decision D0: step 9's 6.2a runs on the cli executor
+- **Why:** the app refused the session start on a turn begun by another session's message (it starts sessions only on the owner's own words here), so the cli executor, the fallback of session, runs this run of step 9, in a worktree of its own (`.claude/worktrees/flow-1-step-9-oci`)
+
+### 2026-12-03 19:28 — step 9 started
+- **Executor:** cli, the fallback of session: the app refused the start on a turn begun by another session's message · **Worker:** claude -p --name flow-1-step-9-oci (its `session_id` is in its result) · **Account:** account 1 (the desktop app 1)@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 3 SP of 13 (6.2a's tooling, tests and guide)
+- **Usage before:** 5-hour 77% (resets 2026-12-03T19:19:59Z) · weekly 38% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-03 19:31 — step 9 ended: partial
+- **Report:** 6.2a's tooling, tests and guide merged (#78, squash e77d0ed): `deploy/provision-oci.mjs` (a plan by default, creates only with `--apply`, Always Free shapes only, deletes nothing), `deploy/prepare-vm.sh`, section 1a of the deployment guide; verified with `oci` and `ssh` stubbed only, so the first live run may need small fixes of the CLI's flags. 6.2a stays 🟡 until the owner's live run ([6.2a's log](../phases/phase-6-deployment/6.2a.log.md)). Worker session b97cfc8b-a36c-4d3f-9513-b895da42002c, 19 turns
+- **Usage after:** 5-hour 80% (resets 2026-12-03T19:19:59Z) · weekly 39% (resets 2026-12-08T06:59:59Z) · **Used:** 5-hour +3% for 3 SP, 1.15M tokens (mostly cache reads)
+- **Recommendations read:** run the plan mode first (taken into the digest); build 6.7 or 6.8 before 6.2 (not taken, see below)
+
+### 2026-12-03 19:32 — decision D1: the deployment scripts' tests run in CI
+- **Question:** CI ran no `deploy/*.test.mjs`; options: move the tests into the bot package, or run them in CI. **Pick** (made before the report, in the run's scope): run them in CI. The worker added `npm run test:deploy` to the `static checks` job, which now also runs `sync-github-env.test.mjs` (25 tests). It adds a check and weakens none; the scope of the run named the change
+
+### 2026-12-03 19:33 — decision D2: 6.7 and 6.8 keep their place after 6.2
+- **Question:** build 6.7 and 6.8 now, while the VM waits for the owner (the worker's recommendation), or keep phase 6's execution order. **Pick:** keep the order. Both name 6.2 in `Needs`, the order was set today, and the brief of this orchestrator fixes it; the owner may move them, a one-line answer
+
+### 2026-12-03 19:34 — stop: waits for the owner
+- **Done:** 6.1, 6.3, 6.5, 6.6 ✅; 6.2a's tooling, tests and guide merged (#78), its live run open · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0), [the cli fallback](#2026-12-03-1928--decision-d0-step-9s-62a-runs-on-the-cli-executor) (D0), [the tests in CI](#2026-12-03-1932--decision-d1-the-deployment-scripts-tests-run-in-ci) (D1), [6.7 and 6.8 after 6.2](#2026-12-03-1933--decision-d2-67-and-68-keep-their-place-after-62) (D2); by the owner: [past the usage gate](#2026-12-03-1925--decision-d2-the-owner-takes-step-9-on-past-the-usage-gate)
+- **Usage:** 5-hour 80% · weekly 39%
+- **Next step:** the owner's one-time OCI setup (account, `oci setup config` with an API key, `ssh-keygen -t ed25519 -f ~/.ssh/news-bot-vm`), then "Continue flow 1": a worker runs `deploy/provision-oci.mjs` in its plan mode, the owner confirms each creation before `--apply`, then `deploy/prepare-vm.sh`, the VM's IP in Atlas, and 6.2's reboot check by the owner; 6.7, 6.8, 6.4 and step 10 follow
+
+### 2026-12-03 21:20 — decision D2: the owner confirms the creations of 6.2a's live run
+- **Question:** apply the plan of `deploy/provision-oci.mjs` (read-only run by this orchestrator: `news-bot-vcn`, `news-bot-igw`, the default route rule, `news-bot-ssh-only`, `news-bot-subnet`, `news-bot-vm` VM.Standard.A1.Flex 1 OCPU 6 GB Ubuntu 24.04, `news-bot-ip`; eu-milan-1, the tenancy root compartment)
+- **Owner's decision:** "Yes, create them" (session local_af6cb984, relayed by local_ebe621fd), these seven creations only, nothing deleted. The auto mode refused this orchestrator the `--apply`, so the owner ran it in their own terminal
+
+### 2026-12-03 21:21 — step 9 ended: blocked
+- **6.2a's live run:** "out of host capacity in every availability domain (dqhr:EU-MILAN-1-AD-1)"; eu-milan-1 has one availability domain. A read-only listing by the owner's session shows `news-bot-vcn` and `news-bot-subnet` AVAILABLE and no instance; the gateway, the route rule and the security list were probably created too. They are free and stay; nothing is deleted and no retry runs. No fix of the script was needed up to the launch
+
+### 2026-12-03 21:22 — decision D3: the owner defers the hosting
+- **Owner's decision:** "Let's skip setting up hosting now then. We will use just local run for nearest time" (session local_af6cb984, relayed by local_ebe621fd)
+- **Open:** the re-plan of steps 9 and 10 (6.2a's live part, 6.2, 6.7 and 6.8 wait for a VM; 6.4 and the cut of `0.1.0` assume one) is asked of the owner; no plan file changes until they pick
+
+### 2026-12-03 21:35 — decision D3: `0.1.0` is a locally run version, the hosting moves to a later release
+- **Options:** (a) move 6.2a's live run, 6.2, 6.7 and 6.8 to a new release `0.2.0` (a new phase 7, Hosting, by `change-plan`), make 6.4 a local acceptance run, and cut `0.1.0` with no deployment check; (b) keep `0.1.0` and pause flow 1 until a VM exists. **Orchestrator's pick:** (a): the product runs locally now and a tag is a stable checkpoint, while the capacity has no date
+- **Owner's decision:** "Option a" (session local_af6cb984, relayed by local_ebe621fd). A worker makes the re-plan in its own plan-related pull request: the releases file, phases 6 and 7, task 6.4, and the flow file's steps 9 and 10
+
+### 2026-12-03 21:24 — decision D2: step 9 re-planned for a locally run `0.1.0`
+- **Change** (#81, by a cli worker, session 4ca4ff79-3ac2-421c-b2b3-86cf8a4e449a, after the [owner's decision](#2026-12-03-2135--decision-d3-010-is-a-locally-run-version-the-hosting-moves-to-a-later-release)): a new phase 7, Hosting, for `0.2.0` holds 7.1 (6.2a's live run, split off; 6.2a closed ✅ at 2 SP), 6.2, 6.7 and 6.8; 6.4 is the owner's local acceptance run; step 9 is 14 SP; step 10 cuts with no deployment check. The cli executor ran it: the app starts no session on a turn begun by another session's message (D0)
+- **Kept:** the network created in eu-milan-1 stays for 7.1's retry, which finds it by name
+
+### 2026-12-03 21:25 — stop: waits for the owner (the 21:35 entry above was stamped ahead of the clock)
+- **Done:** step 9's 6.1, 6.3, 6.5, 6.6, 6.2a ✅; 6.4 ⬜ is the owner's local acceptance run · **Decided alone:** [the gate read per task](#2026-12-03-1856--decision-d0-the-gate-of-step-9-is-read-per-task) (D0), [the cli fallback](#2026-12-03-1928--decision-d0-step-9s-62a-runs-on-the-cli-executor) (D0), [the tests in CI](#2026-12-03-1932--decision-d1-the-deployment-scripts-tests-run-in-ci) (D1), [the re-plan's shape](#2026-12-03-2124--decision-d2-step-9-re-planned-for-a-locally-run-010) (D2); by the owner: [past the usage gate](#2026-12-03-1925--decision-d2-the-owner-takes-step-9-on-past-the-usage-gate), [the creations](#2026-12-03-2120--decision-d2-the-owner-confirms-the-creations-of-62as-live-run), [the deferral of the hosting](#2026-12-03-2122--decision-d3-the-owner-defers-the-hosting), [a local `0.1.0`](#2026-12-03-2135--decision-d3-010-is-a-locally-run-version-the-hosting-moves-to-a-later-release)
+- **Usage:** 5-hour 2% · weekly 41%
+- **Next step:** the owner runs 6.4's checklist locally and records it in `6.4.log.md` (or pastes it back); on "Continue flow 1" the orchestrator closes 6.4 and phase 6, then step 10 cuts `0.1.0` from release PR #25 on green checks and runs `harness flow calibrate`
+
+### 2026-12-03 22:20 — running
+- **Orchestrator:** local_af6cb984, the owner's own session, at the owner's word: "I want you to stop using nested orchestrator and continue orchestrate by yourself." The previous orchestrator (local_8cc90d16) ended with the stop entry of 21:25; no other orchestrator runs · **Mode:** seamless · **Steps:** 11 (beside step 9's wait for the owner), then 6.4, 10 and 12 as the owner's checks come in · **Usage:** 5-hour 8% · weekly 42% · **Context:** 53%, over the limit of 50%: the owner keeps this session, and compacts it when needed, rather than a handoff
+
+### 2026-12-03 22:21 — decision D3: the hosting comes back, on the 1 GB micro VM with Podman
+- **Owner's decision** (this session): "let's still try to make 1 GB RAM VM in Oracle. And then prepare alternative Podman setup besides Docker setup, and for now we will use Podman instead of Docker. For any tasks out of plan, register them to off-plan. But for this, you can adjust the dev plan / flow by the way."
+- **Change:** 7.1 provisions `VM.Standard.E2.1.Micro` (x86-64, 1 GB); a new task 7.2 (3 SP, C2) runs the process with Podman beside the Docker setup and makes Podman the default; 6.2, 6.7 and 6.8 use it (6.8's platform `linux/amd64`); phase 7 is 15 SP. Flow 1 gains step 11 (tasks of `0.2.0`) and step 12 (its cut)
+- **Plan read before the change:** a read-only run of `deploy/provision-oci.mjs --shape VM.Standard.E2.1.Micro` finds the whole network of the first run (VCN, internet gateway, security list, subnet) and would create only the instance, the reserved IP and its attachment
+
+### 2026-12-03 22:22 — decision D2: step 11 runs beside step 9's wait
+- **Question:** step 11 after the cut of `0.1.0` (step 10), or now, beside the owner's local acceptance run. **Pick:** now (needs step 8): the owner asked for the VM now, and the pull requests of phase 7 touch only the deployment scripts and documents, so the cut of `0.1.0` may carry them unused; step 12 cuts `0.2.0` after step 10
+
+### 2026-12-03 22:24 — step 11 started
+- **Executor:** session · **Worker:** local_85aeec2f · **Account:** — · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 15 SP, 3.8% · **Scope set by the orchestrator:** task 7.2 only; 7.1's live run is the owner's, and 6.2, 6.7 and 6.8 follow 7.2 · cold start (the previous worker's cache had expired)
+
+### 2026-12-03 22:26 — decision D2: the owner confirms the creations of 7.1 on the micro shape
+- **Question:** apply the plan of `deploy/provision-oci.mjs --shape VM.Standard.E2.1.Micro` (read-only run by this orchestrator: the instance `news-bot-vm`, the reserved IP `news-bot-ip` and its attachment; the network exists). **Owner's decision:** "Yes, create them", these three creations only, nothing deleted
+- **Result:** this session ran `--apply` twice (20:25:57 and 20:26:11 UTC); both launches were refused with HTTP 429 "Too many requests for the tenant", and no instance exists. The script treats 429 as a hard failure, not as a lack of capacity. The owner declined a slow retry for now ("Not now"); 7.1 waits for their word
+
+### 2026-12-03 22:28 — step 11 ended: partial
+- **Status:** task 7.2 done in #84 (auto-merge on); 7.1 waits for the owner, then 6.2, 6.7 and 6.8 · **Ids done:** 7.2 on its merge · **Verified:** 17 new stubbed tests (40 of 40 in `test:deploy`), lint, `harness check all`; nothing ran under real Podman or on a VM (6.2's reboot check)
+- **Deviations:** Podman keeps one log file of up to 10 MB where compose keeps three; a stop by hand lasts until the next boot, where Docker's `unless-stopped` keeps it stopped (7.2's log, in #84)
+- **Own analysis** (written before the recommendations were read): the hold of 6.7 (`/opt/news-bot/hold`) is the stop that must survive a reboot, so the unit should not start while it exists; one log file is enough for the free tier. The defect the log names in `update.sh` (it checks out a new version of itself while running) becomes issue I-4
+- **Worker's recommendations:** `ConditionPathExists=!/opt/news-bot/hold` in the unit, in 6.7 (agrees); `update.sh` re-runs itself from a copy (I-4)
+
+### 2026-12-03 22:29 — decision D1: a stop by hand of the Podman unit lasts until the next boot, and 6.7's hold is the lasting stop
+- **Choice:** accept 7.2's deviation; 6.7 adds `ConditionPathExists=!/opt/news-bot/hold` to `deploy/news-bot.container`, so a held process stays stopped after a reboot. **Decided by:** orchestrator, D1 (inside the tasks; no contract changes)
+
+### 2026-12-03 22:39 — decision D2: the owner retries the launch of 7.1, and the VM exists
+- **Owner's decision:** "retry creating the VM now" (the three creations they confirmed at 22:26). **Result:** this session's `--apply` at 20:38:56 UTC created `news-bot-vm` (`VM.Standard.E2.1.Micro`, x86_64, 952 MB, Ubuntu 24.04.5) and the reserved IP 89.168.22.7, attached; SSH with `~/.ssh/news-bot-vm` works. The OCIDs are in [7.1's log](../phases/phase-7-hosting/7.1.log.md)
+- **Next:** `deploy/prepare-vm.sh 89.168.22.7` (Podman, #84 merged) waits for the owner's confirmation; the owner adds 89.168.22.7 to Atlas's network access
+
+### 2026-12-03 23:01 — decision D1: the VM runs `develop` until a release reaches `main`
+- **Question:** what the VM deploys while `main` holds only the initial commit (release PR #25 waits for the cut of `0.1.0`). **Pick:** `develop`, by `deploy/update.sh develop`, at the owner's word ("before we copy env files, it should switch to develop branch"); after `0.2.0`'s merge, 6.8 deploys `main`. **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:02 — step 11 ended: partial
+- **Done:** 7.1 ✅ (the VM prepared with Podman on the owner's "Yes, prepare it"; [7.1's log](../phases/phase-7-hosting/7.1.log.md)); 6.2 ✅ (the owner's reboot check: the unit came back by itself; [6.2's log](../phases/phase-7-hosting/6.2.log.md)). news-bot runs on 89.168.22.7 from `develop`, about 280 MB of 952 MB
+- **Next:** 6.7 and 6.8 by workers; the owner adds their SSH secret and the platform variable `linux/amd64`
+
+### 2026-12-03 23:03 — decision D2: the owner's model check, and issue I-6
+- **Model check** (3.4's open item, on the owner's request, run by this session; the keys loaded from `.env.manual`, which the owner wrote): `npm run test:manual -w packages/bot` passed 8 of 8 on `gemini-flash-lite-latest` at the second try; the first try and three tries on `gemini-flash-latest` got HTTP 503, so the comparison with Flash is still open
+- **Issue I-6:** the adapters retry only rate limits and timeouts, so a 503 of Gemini fails a scheduled run. The owner: "Yes, record and fix at worker"; a worker (local_5f105058) records and fixes it in its own pull request
+
+### 2026-12-03 23:20 — decision D2: the acceptance run (6.4) uses the bot hosted on the VM
+- **Owner's decision:** "Adjust plans to run 6.4 on the VM bot instead". 6.4 now needs 6.2 (done), runs on a test channel through the VM's environment file, and reads the use of Tavily and Gemini from `podman logs news-bot`; no local run during it (shared bots). Phase 6's title, exit criteria, step 9's "Stops for" and `0.1.0`'s row in the releases file follow. **Decided by:** the owner, D2
+- **I-6:** fixed in #87 (retries on 408, 429, 500, 502, 503 and 504, longer backoff), auto-merge on
+
+### 2026-12-03 23:21 — step 11 ended: partial
+- **Status:** task 6.7 in #89 (auto-merge on, CI running): the script hold.sh (stop, start, status), the manual workflow `hosted-process.yml` in the environment `production`, `update.sh` builds a held process without starting it, the unit's `ConditionPathExists=!/opt/news-bot/hold`, the guide's section 9 (the key and the four `VM_*` secrets). **Verified:** `test:deploy` 55 of 55, lint, `harness check all`; nothing ran on the VM or in GitHub Actions, so 6.7 stays 🟡 until the owner's live check
+- **Deviations:** `sync-github-env.mjs --prune` now keeps the `VM_*` secrets; the hold holds through a reboot or an update only once the VM runs this version
+
+### 2026-12-03 23:22 — decision D1: before `0.2.0`, the owner stops and starts the bot by `hold.sh` over SSH
+- **Question:** GitHub starts a manual workflow only from the file on `main`, which holds only the initial commit until a release. **Options:** (a) the owner runs the script hold.sh over SSH until `0.2.0`; (b) wait for `0.2.0`. **Own pick** (the report was read whole, recommendations included): (a), the branch policy of `production` unchanged; the worker suggested (a). **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:23 — decision D1: the workflow's SSH key, shared with 6.8, gets a forced command
+- **Question:** the key is let in with `restrict` only, so a leaked secret runs any command. **Options:** (a) keep it as it is; (b) its own key per workflow, each limited to one command; (c) one key with a forced command that admits only `hold.sh stop|start|status` and `update.sh [tag]`. **Own pick:** (c), done in 6.8, which reuses the key; the worker suggested (a) with (b) as the alternative. Against the worker's argument (6.8 reuses the key): (c) keeps one key and still limits it. **Decided by:** orchestrator, D1
+
+### 2026-12-03 23:35 — decision D2: task 6.9, the schedule's times from the admin bot, joins `0.1.0`
+- **Owner's decision:** "register it as a new task … Add it to plan", in phase 6 and `0.1.0` (the owner's pick of three: phase 6, phase 7 or a new phase). Task 6.9 (3 SP, C2, needs 6.5): `/schedule` shows, sets and resets the times, stored and taking precedence over `SEARCH_SCHEDULE`, without a restart; 6.4 needs it and checks it. Step 9 grows from 14 to 17 SP and has worker work again before the owner's acceptance run. **Decided by:** the owner, D2
+
+### 2026-12-03 23:45 — decision D2: tasks 6.10 and 6.11, the post as the owner's draft, join `0.1.0`
+- **Owner's decision:** a task to derive the Telegram post's template from their draft (now `docs/product/archived/draft-post-template.html`), in `0.1.0`, with an empty line between news items, which the draft lacks. **Orchestrator's split** (D2): 6.10 (3 SP, C2), the layout a template describes; 6.11 (5 SP, C3), what the language model writes (each item's emoji, the summary at the top, the highlights), since neither fits one pull request with the other. 6.4 needs both. Step 9 grows from 17 to 25 SP. **Decided by:** the owner (the task and the release), the orchestrator (the split)
+
+### 2026-12-03 23:58 — decision D1: the owner's draft post moves to the product archive
+- **Owner's request:** keep the draft as it was written in `docs/product/archived/` with an index of the archive, and note that some of its news would not pass the exclusions of the search criteria. The draft is now `docs/product/archived/draft-post-template.html` (the entry of 23:45 names the new path), its notes in the archive's README; 6.10 and 6.11 say that the draft gives the look, not the content, and that 6.11's summary is written only from the items a post lists. **Decided by:** the owner
+
+### 2026-12-04 00:20 — decision D3: `0.2.0` is folded into `0.1.0`
+- **Owner's decision:** "Yes, fold it in", after the orchestrator's case: `0.1.0`'s acceptance (6.4) already runs on the VM's bot and needs 6.2, so a release of its own for the hosting no longer separates anything. `0.1.0` holds phases 6 and 7; `0.2.0` is ⏭ in the releases file, never cut and not reused; step 12 is dropped; steps 9 and 11 name their task ids. The cut of `0.1.0` (step 10) waits for step 9 and for the merge of 6.7's and 6.8's pull requests, and its merge into `main` is 6.8's first deployment; the VM runs `develop` until then. **Decided by:** the owner, D3
+- **Left to a worker:** the deployment guide's status line and its "Before `0.2.0` reaches `main`" section, which #89 and #92 change, are brought in line by 6.8's worker in #92
+
+### 2026-12-04 00:40 — decision D2: the releases file drops the row of `0.2.0`
+- **Owner's decision:** "0.2.0 should appear in future only": the row that marked `0.2.0` as folded is removed, and the number is free for the next release after `0.1.0`, which replaces "not reused" in the entry of 00:20. The fold stays recorded in `0.1.0`'s row, flow 1's note and phase 7's index. **Decided by:** the owner, D2
+
+### 2026-12-04 05:50 — step 11 ended: partial
+- **Status:** 6.8 merged in #92 (continuous delivery: the image built once for `linux/amd64`, pushed to the GitHub container registry and pulled by the VM over SSH; `update.sh --pull` respects the hold, checks the start and rolls back; the SSH gate `ssh-gate.sh` admits only `hold.sh` and `update.sh`; separate concurrency groups and a lock shared on the VM), with issue I-7 fixed there (`update.sh <branch>` fast-forwards from `origin`); 6.7 merged in #89. **Verified:** 84 deployment tests, the real-`flock` test in a Debian container, lint, `harness check all`; nothing ran in GitHub Actions or on the VM yet. 6.7 and 6.8 stay 🟡 until the owner's live checks; 6.8's first deployment is the merge of `0.1.0` into `main`
+- **Deviations:** none beyond those recorded in 6.8's log
+
+### 2026-12-04 05:51 — decision D1: 6.8's open decisions
+- **Choice:** the worker's four picks are accepted: the Deploy workflow triggers on both protected branches with its job gated to `main` (no exception of the harness's check); the gate pulls the image by its full commit SHA; `WORKFLOW_VARIABLES` keeps `VM_PLATFORM` from `--prune`; `hosted-process.yml` sends `hold.sh <action>` to the gate (a change of the deployment's contract that no installed key used yet). On the orchestrator's request the two workflows got separate concurrency groups with a lock on the VM, since GitHub keeps one waiting run per group and a deployment could have dropped a queued stop. **Own analysis** (written after the report was read whole, recommendations included): the same picks; the queue was the only gap. **Decided by:** orchestrator, D1
+
+### 2026-12-04 05:52 — handoff: the owner continues the flow in a new session
+- **State:** steps 1–8 ✅; step 9 🟡 (6.1, 6.3, 6.5, 6.6, 6.2a ✅; 6.9, 6.10, 6.11, 6.4 ⬜); step 10 ⬜; step 11 🟡 (7.1, 7.2, 6.2 ✅; 6.7, 6.8 🟡, their pull requests merged). No worker is running. **Decisions:** the entries of 2026-12-03 22:20 to 2026-12-04 05:51
+- **Next step:** step 9 for 6.9, 6.10 and 6.11 (one worker, Opus for 6.11, C3): `node harness/tools/harness.mjs flow dispatch 1 9`, its prompt `flow prompt 1 9`; 6.4 stays the owner's, after them. Then step 10, the cut of `0.1.0`, whose merge into `main` is 6.8's first deployment; step 11 ends after it with the owner's checks
+- **Waiting for:** the owner: the key and the `VM_*` secrets of the deployment guide's section 9, then the live checks of 6.7 (stop, status, start over SSH; the key refused for `id`) on the VM updated by `deploy/update.sh develop`; the acceptance run 6.4 after 6.9–6.11
+- **Context:** not read · **Continued by:** a new orchestrator session the owner starts with "Continue flow 1"
+
+### 2026-12-04 05:53 — stop: waits for the owner
+- **Digest:** done: 7.1, 7.2, 6.2 (the micro VM with Podman, from `develop`), 6.7 and 6.8 merged, issues I-6 and I-7 fixed; decided alone: the D1 decisions of 6.7 and 6.8 (23:22, 23:23, 05:51); with the owner: the acceptance on the VM (D2, 23:20), tasks 6.9 (D2, 23:35), 6.10 and 6.11 (D2, 23:45), `0.2.0` folded into `0.1.0` (D3, 00:20); usage: 5-hour 42%, weekly 46% at the last reading; next: step 9's worker for 6.9, 6.10 and 6.11, by the owner's "Continue flow 1"
+
+### 2026-12-04 06:05 — running
+- **Session:** a new orchestrator session started by the owner's "Continue flow 1" · **Mode:** seamless · **Steps:** 9 (6.9, 6.10, 6.11; 6.4 stays the owner's) · **Usage:** 5-hour 11% (resets 08:39 UTC), weekly 54% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 11% + 54%, weekly 54% + 7.6%) · **Orchestrator context:** 25%
+
+### 2026-12-04 06:06 — decision D0: step 9 runs on two workers, by model
+- **Choice:** a Sonnet worker for 6.9 and 6.10 (C2), then an Opus worker for 6.11 (C3), as the step's Model column says; one Opus worker for all three would spend the 5-hour window faster on a Pro plan. **Decided by:** orchestrator, D0
+
+### 2026-12-04 06:07 — step 9 started
+- **Executor:** session · **Worker:** local_320d6918 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 25 SP, 6.3% (the whole step) · cold start
+- **Usage before:** 5-hour 11% (resets 2026-12-04T08:39:59Z) · weekly 54% (resets 2026-12-08T06:59:59Z)
+- **Note:** the app cut the worker's worktree from `main`; the orchestrator told it to cut each task branch from `origin/develop`
+
+### 2026-12-04 06:12 — decision D0: the deployment's one-time setup, run by the orchestrator at the owner's word
+- **Owner's request:** "You can run them on your own" (the deployment guide's sections 7 and 9). **Done:** the VM's clone fast-forwarded and `update.sh develop` run (now `ab6e239`, the container up; the old `update.sh` would have built a stale `develop`, issue I-7); the key `news-bot-github` made and let in with `restrict` and the forced command `ssh-gate.sh`; checked: `hold.sh status` runs (hold off, service active), `id` is refused; the secrets `VM_SSH_KEY`, `VM_HOST`, `VM_USER`, `VM_HOST_KEY` and the variable `VM_PLATFORM` (`linux/amd64`, the VM's `dpkg` architecture) set in the environment `production`
+- **Left:** the workflows read them from the merge of `0.1.0` into `main` on (step 10); until then 6.7's live check runs `hold.sh` over the owner's own key
+
+### 2026-12-04 06:40 — step 9 ended: partial
+- **Status:** the first worker done (6.9, 6.10); 6.11 and 6.4 remain · **Merged:** #101 (6.9); #102 (6.10) passes locally (571 tests with coverage, lint, typecheck, e2e 21 passed), auto-merge on, CI running · **Decisions:** none; 6.10's layout choices (a topic's note in `topics.json`, the header's `upperCase`, `footer` as a list of lines) are in 6.10's log (`phases/phase-6-deployment/6.10.log.md`, in #102) · **Deviations:** the runtime refused the CI monitor on both pull requests; they rely on the host's auto-merge
+- **Usage after:** 5-hour 27%, weekly 56% (the measured use: 5-hour +16%, weekly +2%, the orchestrator's own included; against 45% and 6.3% for the whole step)
+- **Own pick** (before the recommendations): 6.11 needs 6.10's blocks, so its branch stacks on `feature/6.10-post-layout` while #102 is open (the entry file's stacking rule), rather than waiting for the merge. **Worker's recommendations:** wait for #102's merge before 6.11 (answered: the stacked branch retargets after the merge, as the rule says); per-item emoji and the summary block before the first topic (passed on as 6.11's own design); check #102 once (the orchestrator checks it at the step's end)
+
+### 2026-12-04 06:42 — step 9 started
+- **Tasks:** 6.11 · **Executor:** session · **Worker:** local_ed743936 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (6.11 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 27%, weekly 56%)
+
+### 2026-12-04 06:55 — decision D1: 6.7's live check, run by the orchestrator at the owner's word, closes 6.7
+- **Owner's request:** "You can run 6.7 check by yourself before 6.4?". **Result:** stop, status and start through the gated key, and a deployment while held that left the process stopped ([6.7's log](../phases/phase-7-hosting/6.7.log.md)); the bot runs `develop` again, `ab6e239`. **Choice:** 6.7 ✅, its "Verified by" holds; the workflow's own run waits for `main` and is checked with 6.8's first deployment after the cut. **Decided by:** orchestrator, D1
+
+### 2026-12-04 07:20 — step 9 ended: partial
+- **Status:** 6.11's worker done; 6.4, the owner's acceptance run, remains · **Merged:** #102 (6.10); #103 (6.11) waits for CI under auto-merge, bound to this orchestrator with the app's Auto-fix on (the workers' requests for it were refused) · **Verified:** 618 tests, coverage about 99%, lint, typecheck, e2e; the new manual test 3 times on `gemini-flash-lite-latest`; not verified: the post on Telegram and the extra Gemini request per post against the free tier (6.4)
+- **Decisions:** none for the owner; 6.11's choices (a separate writing request, highlights named by the model and marked by the renderer, a summary that fails the language check twice rejects the post as the specification says) are in 6.11's log · **Deviations:** none
+- **Own pick** (before the recommendations): #103 must merge before 6.4. **Worker's recommendations:** check #103's merge (agrees: Auto-fix on); fix `test:manual` for worktrees (recorded as issue I-8, below); judge the real summary in 6.4 (passed on to the owner)
+
+### 2026-12-04 07:21 — decision D2: issue I-8, `test:manual` fails in a git worktree
+- **Question:** record the defect 6.11's worker met (the script runs the main checkout's jest and `.env.manual` by relative paths) or leave it. **Pick:** record it as I-8 (C1, 1 SP) in the issue queue, not in a phase; not fixed in flow 1, whose scope names no issue. **Decided by:** orchestrator, D2 (seamless)
+
+### 2026-12-04 07:35 — stop: waits for the owner
+- **Digest:** done: 6.9 (#101), 6.10 (#102), 6.11 (#103, under auto-merge), 6.7's live check (6.7 ✅), the deployment's one-time setup (the key, its gate, the four `VM_*` secrets and `VM_PLATFORM`); decided alone: the two workers by model (D0, 06:06), the setup (D0, 06:12), the stacked 6.11 (06:40), 6.7 closed (D1, 06:55), issue I-8 (D2, 07:21); usage: 5-hour 48% (resets 08:39 UTC), weekly 59%; step 9 used 5-hour +37%, weekly +5%, against 45% and 6.3%
+- **Next:** once #103 is merged, the VM takes `develop` (`deploy/update.sh develop` over the owner's key), then the owner's acceptance run 6.4 on the test channel; then step 10, the cut of `0.1.0`, whose merge into `main` is 6.8's first deployment and the first run of the workflows `Deploy` and `Hosted process`
+
+### 2026-12-04 18:54 — decision D2: insert the fixes found in the acceptance run before the cut of `0.1.0`
+- **Owner's request:** "Is it possible to add issues to flow 1 as new dev version before the cut? I-9, I-10, I-11", then "Yes, change flow 1" to the orchestrator's proposal. **Found in 6.4's first runs on the VM:** the search returns mostly news not about Ukraine, 4 and 8 of about 60 taken, two topics of eight ([I-9](../issues/archived/I-9.md)); the VM ran the first copies of the owner-edited files, so the post had the first layout ([I-10](../issues/archived/I-10.md), the files copied by hand); a run keeps no record of what it dropped ([I-11](../issues/archived/I-11.md)).
+- **Options:** fix them after `0.1.0`, so 6.4 accepts the version as it is; insert the fixes after step 9, so 6.4 accepts the version before them; insert them before 6.4. **Pick:** the last: steps 9a (I-11, I-9, I-10, in that order), 9b (the cut of `0.1.0-dev.5`, a row added to the releases file) and 9c (6.4, moved out of step 9, which is done), and step 10 needs 9c. The owner accepts the version that ships; 6.4's checks so far stay in its log, and the runs and the digests are run again on `0.1.0-dev.5`.
+- **Changed:** the flow's steps and notes, the releases file (`0.1.0-dev.5`, ⬜). Also decided with the owner today, outside the flow: the deletion after the retention period off by default (#105, off-plan), and `RETENTION_ENABLED=false`, `RETENTION_DAYS=1` and the new `ADMIN_CHAT_ID` on the VM.
+
+### 2026-12-04 20:24 — decision D2: add phase 8, several news sources, and a second development version before `0.1.0`
+- **Owner's request:** "I want it all before the 0.1.0", with the design settled in conversation the same day: sources switched on and off (in `sources.json` and from the admin bot), every enabled source used in each run; Google News RSS, with Google's links published under the outlet's name and resolving them optional and off by default; `foundBy` on candidates and news items (`source` stays the outlet); outlets found by the runs accepted by default and switched off from the admin bot; two development versions if relevant; then "Yes, write it". I-9 also takes short queries, optional outlets and an optional language filter (the owner's requirements, #110, #111).
+- **Measured on the VM:** Tavily, a short query, 1 to 3 results; Google News RSS of the Ukrainian edition, 27 to 62 items a query from up to 38 outlets; a Google link opened the article on the owner's phone.
+- **Pick:** [phase 8](../phases/phase-8-news-sources/README.md) (8.1 to 8.5, 21 SP); step 9a builds I-11, 8.1, I-9, I-10 (16 SP), 9b cuts `0.1.0-dev.5`, 9c builds 8.2 to 8.5 (16 SP), 9d cuts `0.1.0-dev.6`, 9e is the acceptance run 6.4 (moved from 9c), and step 10 needs 9e. The releases file holds both development versions and adds phase 8 to `0.1.0`.
+
+### 2026-12-04 21:02 — decision D2: add 8.6, the fixed items of a topic filled by an API, to step 9c
+- **Owner's request:** fixed items in the template, placeholders of a topic filled by their own kind of data, the NBU's dollar and euro rates of the owner's draft first; then, with the plan to make news-bot a service for many users: a generic runner of third-party APIs whose configurations need no code, written by hand in the owner-edited JSON for now ("one for me"), not in the database; the agent that would write them kept in the product backlog, in no release.
+- **Measured:** the NBU's official API (`bank.gov.ua/NBUStatService/v1/statdirectory/exchange`, free, no key) answered the rates from the VM; it gives the next working day's rate in advance, so the configuration asks for the post's date.
+- **Pick:** [8.6](../phases/phase-8-news-sources/8.6.md) (C3, 5 SP) in step 9c (now 21 SP) and in `0.1.0-dev.6`; phase 8 is 26 SP. The agent, the search kind of filling, the database and the guards a service for many users needs are in the [backlog](../../product/backlog.md).
+
+### 2026-12-04 21:09 — decision D2: add 8.7, a fixed item filled from a search, to step 9c
+- **Owner's request:** both ways of filling a fixed item in `0.1.0`, the API (8.6) and a search; then "Yes, add 8.7".
+- **Pick:** [8.7](../phases/phase-8-news-sources/8.7.md) (C2, 3 SP): the item's own query through 8.1's sources, one request to the model that reads the item's fields from the best result, the fields' checks, the item left out when none passes; in step 9c (now 24 SP) and `0.1.0-dev.6`; phase 8 is 29 SP. The backlog's agent writes a search configuration of 8.7 when no API fits; the agent's dependence on the storage per user, which other work provides, was corrected the same day (#114).
+
+### 2026-12-04 21:30 — running
+- **Session:** a new orchestrator session started by the owner's "Continue flow 1" · **Mode:** seamless · **Steps:** 9a (I-11, 8.1, I-9, I-10), then 9b to 9d while the usage allows · **Usage:** 5-hour 27% (resets 22:49 UTC), weekly 71% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 27% + 34.6%, weekly 71% + 4.8%) · **Orchestrator context:** 25%
+
+### 2026-12-04 21:31 — decision D0: step 9a runs on workers by model, in the scope's order
+- **Choice:** a Sonnet worker for I-11 (C2), then an Opus worker for 8.1 (C3, it needs I-11), then I-9 and I-10 (C2) on a worker that `dispatch` picks after 8.1; the scope's order holds, because 8.1 needs I-11 and I-9 changes the search that 8.1 makes one source among several. **Decided by:** orchestrator, D0
+
+### 2026-12-04 21:33 — step 9a started
+- **Tasks:** I-11 · **Executor:** session · **Worker:** local_c2789c88 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 16 SP, 4% weekly (the whole step) · cold start
+- **Usage before:** 5-hour 27% (resets 2026-12-04T22:49:59Z) · weekly 71% (resets 2026-12-08T06:59:59Z)
+- **Note:** the app cut the worker's worktree from `main`; its brief tells it to cut each task branch from `origin/develop`
+
+### 2026-12-04 21:45 — step 9a ended: partial
+- **Status:** I-11's worker done; 8.1, I-9 and I-10 remain · **Merged:** none yet; #118 (I-11) under auto-merge, bound to this orchestrator with the app's Auto-fix on (the worker's request for it was refused) · **Verified by the worker:** unit, integration and e2e tests, the documentation and boundary checks; not verified: `/run` then `/breakdown` on the VM (the owner's, after the next deployment)
+- **Decisions:** none · **Deviations:** `deploy.yml` passes I-11's three new variables (`RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED`, `CANDIDATES_CLEANUP_DAYS`), because the deployment fails on a name of `.env.example` that the environment `production` lacks; the owner adds them to `.env.production` and syncs it before the merge into `main` (step 10)
+- **Usage after:** 5-hour 39%, weekly 72% (I-11 used 5-hour +12%, weekly +1%)
+- **Own pick** (before the recommendations): 8.1 stacks on `bugfix/I-11-candidates-breakdown` while #118 is open. **Worker's recommendations:** check #118's merge before 8.1 (agrees: Auto-fix on, and 8.1 stacks); the owner's VM check (passed on to the owner); I-9's check reads the candidates by fate (passed on to I-9's worker)
+
+### 2026-12-04 21:46 — step 9a started
+- **Tasks:** 8.1 · **Executor:** session · **Worker:** local_09d12c32 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (8.1 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 39%, weekly 72%)
+
+### 2026-12-04 22:00 — decision D0: I-11's variables synced to the environment `production`, at the owner's word
+- **Owner's request:** the three variables added to `.env.production` by the owner, then "Do not ask me about syncing env vars, you can do it yourself". **Done:** `node deploy/sync-github-env.mjs production` after a dry run (24 of 24 set, no prune); `RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED` and `CANDIDATES_CLEANUP_DAYS` are in `production`, so step 10's deployment no longer waits for them
+
+### 2026-12-04 22:01 — step 9a ended: partial
+- **Status:** 8.1's worker done; I-9 and I-10 remain · **Merged:** #118 (I-11); #119 (8.1) retargeted to `develop`, under auto-merge, bound to this orchestrator with Auto-fix on (the worker's request was refused again) · **Verified by the worker:** unit, integration, e2e (`admin-sources.test.ts`), `docs:check`, the pre-push gate; not verified: the line of the sources in `/run` on the VM
+- **Decisions:** none · **Deviations:** `SOURCES_FILE` added to `.env.example` and `deploy.yml`; it needs the value in `.env.production` and the environment `production` (the orchestrator syncs it after #119's merge, at the owner's standing word), and `config/sources.json` on the VM, which a deployment does not copy until I-10
+- **Usage after:** 5-hour 61%, weekly 75% (8.1 used 5-hour +22%, weekly +3%); the whole step so far 5-hour +34%, weekly +4%, against 28.8% and 4%, so not yet twice its estimate
+- **Own pick** (before the recommendations): I-9 then I-10, in the scope's order, on one Sonnet worker. **Worker's recommendations:** check #119's merge (agrees: Auto-fix on); I-10 before the next deployment (agrees: it is in step 9a, before the cut 9b and step 10); the owner's VM check (passed on)
+
+### 2026-12-04 22:02 — stop: usage
+- **Gate:** WAIT until 22:50 UTC: the 5-hour window at 61% with the step's 34.6% to come passes 85%. **Digest:** done: I-11 (#118), 8.1 (#119, under auto-merge), I-11's variables synced to `production`; decided alone: the workers by model (D0, 21:31), the stacked 8.1 (21:45), the sync (D0, 22:00); usage: 5-hour 61%, weekly 75%; next: I-9 and I-10 on one Sonnet worker after the reset, by a one-time wake-up of this orchestrator
+
+### 2026-12-04 22:08 — decision D0: the usage wait lifted at the owner's word
+- **Owner's request:** "Do not wait for reset, continue". **Choice:** the one-time wake-up cancelled, I-9 and I-10 start now at 5-hour 61%; the 85% threshold may be crossed before 22:50 UTC, and a worker that hits the limit stops until the reset. **Decided by:** the owner
+
+### 2026-12-04 22:09 — step 9a started
+- **Tasks:** I-9, I-10 · **Executor:** session · **Worker:** local_bf67198f · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start · **Usage before:** 5-hour 61%, weekly 75%
+
+### 2026-12-04 22:11 — decision D0: 8.1's `SOURCES_FILE` synced to the environment `production`
+- **Done:** `SOURCES_FILE=config/sources.json` (the path of `.env.example`) added to the owner's `.env.production` and synced (25 of 25 set, no prune), at the owner's standing word (22:00). **Left:** `config/sources.json` on the VM, which I-10 makes a deployment copy
+
+### 2026-12-04 22:20 — step 9a ended: done
+- **Status:** I-9 and I-10's worker done · **Merged:** #121 (I-10); #120 (I-9) under auto-merge, its CI running again after a merge of `develop`, bound to this orchestrator with Auto-fix on (the worker's request was refused) · **Verified by the worker:** unit, integration and e2e locally; #120's first CI run failed on e2e specs that counted one search per placement, fixed · not verified: `/run` and `/breakdown` on the VM (the owner's, on `0.1.0-dev.5`)
+- **Decisions:** none · **Deviations:** none; the shipped `sources.json` asks Tavily for Ukrainian results with no outlet list (the owner's measured setting), its 12 queries a first set for the owner to tune
+- **Usage after:** 5-hour 73%, weekly 77%; the whole step 5-hour +46%, weekly +6%, against 28.8% and 4%: over its estimate, under twice it on the weekly window, which the gate's coefficients should learn from (`flow calibrate` at the flow's end)
+- **Own pick** (before the recommendations): 9b cuts `0.1.0-dev.5` once #120 merges; its deployment check reads I-10's output. **Worker's recommendations:** check #120's merge (agrees: Auto-fix on); read I-10's `config:` lines at the next deployment (passed on to the cut and the owner); the owner's VM check of I-9 (passed on); stack two tasks of one step that both regenerate the plan summary (agrees: the next steps' workers are told so)

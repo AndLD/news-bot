@@ -37,6 +37,14 @@ export class MongoSearchRunRepository implements SearchRunRepository {
     return run ?? undefined
   }
 
+  /** The index of `startedAt` is the statistics reader's (`started_at`). */
+  async latest(): Promise<SearchRun | undefined> {
+    const run = await storeCall('read the latest search run', () =>
+      this.runs.findOne({}, { sort: { startedAt: -1, _id: -1 }, projection: DOMAIN_PROJECTION })
+    )
+    return run ?? undefined
+  }
+
   async lastSuccessful(): Promise<SucceededSearchRun | undefined> {
     const run = await storeCall('read the last successful search run', () =>
       this.runs.findOne<SucceededSearchRun>(

@@ -11,9 +11,24 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
 - **Ask for statistics:**
   - the counts of news items found, listed and skipped, and of posts published, rejected and deleted, for today, the last 7 days and the
     last 30 days;
-  - the last search runs: when each ran, its time window, how many items it found and listed, its post, and its errors;
+  - the last search runs: when each ran, its run id, its time window, how many items it found and listed, its post, and its errors;
+  - the **breakdown** of a run, the last one or the one of a run id: for each topic of the search, the candidates found, those dropped as the
+    same link, kept by the selection, excluded, out of scope, dropped as the same event, and taken, and how many each source found, from the
+    [records of the run](./news-search.md#the-search-run), with the sources that failed in the run;
   - for each channel, the posts published to it and deleted from it;
   - the recent posts, each with its post id, time, number of news items and state, so that an administrator can find the id of a post to
     take down.
 - **Take a post down:** given a **post id**, the admin bot deletes the post from every network it was published to. The post stays in
   news-bot's store, marked as deleted, as after the [retention period](./publishing.md#deletion-after-the-retention-period).
+- **Pause and resume the schedule:** the scheduled search runs stop until an administrator resumes them; a restart of news-bot keeps the
+  pause. A run that is already working finishes, and the deletion after the retention period goes on.
+- **Change the times of the schedule:** the admin bot shows the times of the search runs in force (Kyiv time), whether an administrator
+  set them or they are the configured default, and whether the schedule is paused. An administrator sets new times of day, which take effect at
+  once, without a restart, and are kept over a restart; a run that is already working finishes. Dropping them brings the configured times
+  back.
+- **Start a search run now:** the run and its post, as a scheduled run makes them, whether the schedule is paused or not; the admin bot says
+  when it starts and what it published, and names the sources that failed in it. While another run is working, nothing starts.
+- **Switch the sources of the search:** the admin bot lists the [sources](./news-search.md#the-search-run), whether each is enabled, and
+  whether that comes from the sources file or from an administrator. An administrator switches a source off or on by its id; the switch is
+  kept over a restart and applies from the next run, and a run that is already working finishes as it started. Resetting a source brings the
+  file's value back.

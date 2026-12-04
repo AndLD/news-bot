@@ -3,33 +3,98 @@
 ## Running the process
 
 The process is the workspace `packages/bot` (Node.js 22). It reads its configuration from the environment: every variable, its example value
-and its default are in [`.env.example`](.env.example). Copy it to `.env`, which Git ignores, and fill in the real values; a missing or invalid
-variable stops the start with an error that names the variable, never its value.
+and its default are in [`.env.example`](.env.example). Each environment keeps its values in its own file at the root, which Git ignores:
+
+- `.env.development` for the process on your machine: copy `.env.example` to it and fill in the real values, with the database `news-bot` in `MONGODB_URI`;
+- `.env.production` for the process on the VM, with the database `news-bot_prod`: the [deployment guide](docs/operations/deployment.md#5-the-environment-file)
+  copies it to the VM and into the GitHub environment `production`.
+
+The two files replace the old `.env`: delete it once both work. The two environments share the Telegram bots for now, so only one of them runs
+at a time (stop the hosted one before you start yours). A missing file stops the start with an error that names the file; a missing or invalid
+variable stops it with an error that names the variable, never its value.
 
 ```bash
 npm ci && npm run build
-node --env-file=.env packages/bot/dist/main.js
+npm run start:development
 ```
 
 The process stops cleanly on SIGTERM or SIGINT. It logs JSON lines to standard output and never logs a token, a key or a connection string.
 
+## Setting up the bots, the channels and the admin chat
+
+Do this once, before the first start. You need a Telegram account, a Telegram channel (a test one first), and a private group for the administrators.
+The values you collect go into the file of the environment, `.env.development` or `.env.production` (see [`.env.example`](.env.example)); a token is a secret, so never paste it into the repository, an issue or a chat.
+
+1. **Create the two bots** in Telegram with [@BotFather](https://t.me/BotFather): send `/newbot` twice, with a name and a username that ends in `bot`
+   for each. Keep the token BotFather answers with.
+   - the **publisher bot** posts the digests: its token is `PUBLISHER_BOT_TOKEN`;
+   - the **admin bot** answers the administrators: its token is `ADMIN_BOT_TOKEN`. The two tokens must differ.
+2. **Make the publisher bot an administrator of each channel.** In the channel: *Administrators* → *Add Administrator* → pick the publisher bot, and
+   turn on **Post messages** and **Delete Messages of Others** (the bot deletes the posts after the retention period and when an administrator
+   takes one down). Leave the other rights off.
+3. **Name the channels** in `TELEGRAM_CHANNELS`, separated by commas: `@username` for a public channel, or the numeric id `-100…` for a private one.
+   Every post goes to every channel listed. To find the id of a private channel, make the publisher bot an
+   administrator, post any message in the channel, and read its `channel_post` → `chat` → `id` from
+   `https://api.telegram.org/bot<PUBLISHER_BOT_TOKEN>/getUpdates` in a browser (the publisher bot never polls, so nothing else reads them).
+   To post into one **topic of a forum group**, write the group's id, a slash and the topic's id: `-1001234567890/42`. Copy the link of any
+   message in the topic (`https://t.me/c/1234567890/42/100`): the group's id is `-100` followed by the first number, and the topic's id is the
+   second. Leave the topic out for the General topic. The publisher bot must be an administrator of the group with the same two rights.
+4. **Create the admin chat**: a private Telegram group. Add the admin bot to it and make it an administrator of the group (the bot asks Telegram
+   who is a member of the chat, and Telegram answers that question reliably only for an administrator). Whoever is in the group is an
+   administrator of news-bot; remove a person from the group to end it. Everyone else is ignored.
+5. **Give the admin chat id** as `ADMIN_CHAT_ID`: a negative number, `-100…` for a supergroup. Send any message in the group, then read the
+   `chat` → `id` of it from `https://api.telegram.org/bot<ADMIN_BOT_TOKEN>/getUpdates` (the process must not be running, because only one reader
+   gets the updates), or forward a message of the group to [@getidsbot](https://t.me/getidsbot).
+6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
+   keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
+7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
+   (`/stats`, `/runs`, `/breakdown [run id]`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`, `/sources`, `/source on|off|reset <id>`). A person outside the group gets no answer.
+   The first digest comes at the next time of `SEARCH_SCHEDULE`; to see one at once on a test channel, send `/run`. `/pause` stops the
+   scheduled runs until `/resume`, a restart included.
+
+If a start fails, the log names the variable (never its value). If a post does not appear in a channel, `/channels` shows what was published
+and what missed, and the log says why (usually the publisher bot is not an administrator of that channel, or has no right to post).
+
 ## The files the owner edits
 
-Four JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE` and `LANGUAGE_RULES_FILE` give their paths, and
+Five JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE`, `LANGUAGE_RULES_FILE` and `SOURCES_FILE` give their paths, and
 a relative path is read from the folder `packages/bot`. The first version's files are in [`packages/bot/config/`](./packages/bot/config).
-An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start.
+An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start: restart the process
+(or the container) after you edit a file.
+
+**The schedule** is not a file: it is `SEARCH_SCHEDULE` of the environment, the times of day of the search runs as `HH:MM` in Kyiv time, separated by
+commas (default `07:00,16:00`), with `LOOK_BACK_HOURS` (how far back a run looks for news) and `NEWS_LIMIT` (the most items one post lists).
+The admin bot changes the times without a restart: `/schedule` shows them, `/schedule 07:00,16:00` sets them (kept in the store, over a restart
+too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings `SEARCH_SCHEDULE` back.
+
+**The record of the candidates** is not a file either: each search run stores every candidate it found and what became of it in the collection
+`candidates`, and `/breakdown` (the last run) or `/breakdown <run id>` (the ids are in `/runs`) shows the counts by topic. `RECORD_CANDIDATES`
+(default `true`) switches it; `CANDIDATES_CLEANUP_ENABLED` (default `false`) deletes, at the end of each run, the records older than
+`CANDIDATES_CLEANUP_DAYS` (default 30). A record is about 1 KB and a run about 60 of them.
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
-  the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).
+  the `name` a post shows, its optional `icon` and `note` (shown after the topic's heading) and, for a topic a post shows in parts, its
+  `parts` (each an `id` and a `name`).
 - **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
   `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
   item about them, judged by meaning.
-- **Template** (`post-template.json`): the lines `header`, `topic`, `topicPart`, `item` and the optional `footer`, each a `text` and a
-  `style` (`plain`, `bold` or `italic`). A text may hold placeholders: `{date}` in the header and the footer, `{name}` in a topic and a
-  part, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link to
-  the news. The optional `media` (`kind` `photo` or `video`, and an `https` `url`) is sent before the text of every post.
+- **Template** (`post-template.json`): the lines `header`, the optional `subheader` under it, the optional `summary` (the label, with no
+  placeholder, before the short summary the language model writes at the top of the post; no summary without it), `topic`, the optional `topicNote`,
+  `topicPart` and `item`, and `footer`, a list of lines (none by default). Each line is a `text`, a `style` (`plain`, `bold`, `italic`,
+  `underline` or `spoiler`) and, optionally, `upperCase: true` to write it in capitals. A text may hold placeholders: `{date}` and
+  `{weekday}` in the header, the line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
+  `{emoji}`, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
+  to the news, and its `emoji` is the emoji an item shows when the language model writes none for it. A post shows each topic's heading, then its items in one collapsed quote,
+  with an empty line between two items, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
+  or `video`, and an `https` `url`) is sent before the text of every post.
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
+- **Sources** (`sources.json`): `sources`, the sources of the search, each with an `id` (lower-case letters, digits and hyphens), its `kind`
+  (`tavily`), `enabled`, `maxCandidates` (the most candidates it gives a run, shared evenly by the queries) and the settings of its kind
+  (Tavily: `searchesPerRun`, its budget of searches a run, 12); and `blocked`, domains such as `example.com` that no source ever uses.
+  Every enabled source answers every query of a run, and each item keeps the ids of the sources that found it. `/sources` lists them;
+  `/source off <id>` and `/source on <id>` switch one over the file without a restart (kept in the store), and `/source reset <id>` brings
+  the file's value back. A source that fails is named in the answer to `/run` and in `/breakdown`, and the run goes on with the others.
 
 ## Working on this repository
 

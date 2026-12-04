@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 import { MediaKind } from '../../domain/media-kind'
+import { SourceKind } from '../../domain/news-source'
+import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
@@ -13,6 +15,9 @@ const id = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, 'must be lower-case letters, digits and hyphens, starting with a letter')
 const words = z.array(text).min(1, 'must hold at least one word')
+const queries = z
+  .array(text.max(MAX_SEARCH_QUERY_LENGTH, `must be at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters`))
+  .min(1, 'must hold at least one query')
 
 /** Adds an issue for each value of `ids` that appears before, at the path of that value. */
 function refuseRepeats(ids: readonly string[], path: (index: number) => PropertyKey[], context: z.RefinementCtx): void {
@@ -27,6 +32,8 @@ const topicSchema = z
   .strictObject({
     id,
     name: text,
+    icon: text.optional(),
+    note: text.optional(),
     parts: z.array(z.strictObject({ id, name: text })).default([])
   })
   .superRefine((topic, context) => {
@@ -50,32 +57,43 @@ export const topicListSchema = z
 export const searchCriteriaSchema = z.strictObject({
   scope: text,
   include: z
-    .array(z.strictObject({ topicId: id, partId: id.optional(), words }))
+    .array(z.strictObject({ topicId: id, partId: id.optional(), words, queries }))
     .min(1, 'must hold at least one topic'),
   exclude: z.array(z.strictObject({ group: text, words }))
 })
 
-const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)) })
+const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)), upperCase: z.boolean().optional() })
 
 export const postTemplateSchema = z
   .strictObject({
     header: line,
+    subheader: line.optional(),
+    summary: line.optional(),
     topic: line,
+    topicNote: line.optional(),
     topicPart: line,
-    item: line.extend({ linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional() }),
-    footer: line.optional(),
+    item: line.extend({
+      linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional(),
+      emoji: text.optional()
+    }),
+    footer: z.array(line).default([]),
     media: z.strictObject({ kind: z.enum(Object.values(MediaKind)), url: z.url({ protocol: /^https$/ }) }).optional()
   })
   .superRefine((template, context) => {
     for (const [name, allowed] of Object.entries(ALLOWED_PLACEHOLDERS)) {
       const value = template[name as keyof typeof ALLOWED_PLACEHOLDERS]
-      for (const placeholder of placeholdersOf(value?.text ?? '')) {
-        if (!(allowed as readonly string[]).includes(placeholder)) {
-          context.addIssue({
-            code: 'custom',
-            path: [name, 'text'],
-            message: `has the placeholder {${placeholder}}; this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
-          })
+      const lines = Array.isArray(value)
+        ? value.map((entry, index) => ({ entry, path: [name, index] }))
+        : [{ entry: value, path: [name] }]
+      for (const { entry, path } of lines) {
+        for (const placeholder of placeholdersOf(entry?.text ?? '')) {
+          if (!(allowed as readonly string[]).includes(placeholder)) {
+            context.addIssue({
+              code: 'custom',
+              path: [...path, 'text'],
+              message: `has the placeholder {${placeholder}}; ${allowedText(allowed)}`
+            })
+          }
         }
       }
     }
@@ -89,9 +107,65 @@ export const postTemplateSchema = z
     }
   })
 
+function allowedText(allowed: readonly TemplatePlaceholder[]): string {
+  return allowed.length === 0
+    ? 'this line allows no placeholder'
+    : `this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
+}
+
 export const languageRulesSchema = z.strictObject({
   nonUkrainianLetters: z
     .array(z.string().regex(/^\p{L}$/u, 'must be one letter'))
     .min(1, 'must hold at least one letter'),
   notes: z.array(text).default([])
 })
+
+const positiveWhole = z.number().int('must be a whole number').positive('must be more than 0')
+
+const domain = z
+  .string()
+  .regex(
+    /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/,
+    'must be a domain in lower case, such as example.com, with no scheme or path'
+  )
+
+const tavilySourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.Tavily),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  searchesPerRun: positiveWhole,
+  domains: z
+    .array(domain)
+    .default([])
+    .superRefine((domains, context) => {
+      refuseRepeatedDomains(domains, context)
+    }),
+  language: z
+    .strictObject({
+      code: z.string().regex(/^[a-z]{2}$/, 'must be a language code of two lower-case letters, such as uk'),
+      strict: z.boolean().default(false)
+    })
+    .optional()
+})
+
+function refuseRepeatedDomains(domains: readonly string[], context: z.RefinementCtx): void {
+  domains.forEach((value, index) => {
+    if (domains.indexOf(value) !== index) {
+      context.addIssue({ code: 'custom', path: [index], message: `repeats the domain "${value}"` })
+    }
+  })
+}
+
+export const sourcesFileSchema = z
+  .strictObject({
+    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema])),
+    blocked: z.array(domain).default([])
+  })
+  .superRefine((file, context) => {
+    refuseRepeats(
+      file.sources.map((source) => source.id),
+      (index) => ['sources', index, 'id'],
+      context
+    )
+  })

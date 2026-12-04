@@ -1,0 +1,1 @@
+Fixed: a deployment brings the owner-edited files of `/opt/news-bot/config` up to the version: a missing file (such as `sources.json`) is copied, an unedited copy of an earlier version is replaced (the old one kept as `<file>.previous`, put back if the version does not start), and a file edited on the VM is kept with a warning that names it.

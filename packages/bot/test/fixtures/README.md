@@ -3,21 +3,25 @@
 The answers the stub servers of `test/support/stubs/` replay ([stack §4](../../../../docs/engineering/stack.md#4-test-tooling)), one folder per
 service. They hold no key, no token and no personal data.
 
-| File                                               | Answer of                                                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `tavily/search.json`                               | Tavily, `POST /search`                                                                                            |
-| `tavily/search-news.json`                          | Tavily, `POST /search`, results inside and outside a window, undated and with a bad date                          |
-| `tavily/search-malformed.json`                     | Tavily, `POST /search`, an answer of an unexpected shape                                                          |
-| `gemini/generate-content.json`                     | Gemini, `POST /v1beta/models/<model>:generateContent`                                                             |
-| `gemini/generate-content-selection.json`           | Gemini, the selection of the labelled candidates of `selection/labelled-candidates.json`, as their labels say     |
-| `gemini/generate-content-selection-malformed.json` | Gemini, a selection that judges one candidate twice and another not at all                                        |
-| `tavily/search-run.json`                           | Tavily, `POST /search`, five Ukrainian news results of 1 December 2026 for the spec of a scheduled run (task 3.8) |
-| `gemini/generate-content-run-selection.json`       | Gemini, the selection of those five: two kept in economy (one event), one excluded, one out of scope, one kept    |
-| `gemini/generate-content-run-events.json`          | Gemini, the grouping of the three kept by event: the first two are one event                                      |
-| `gemini/generate-content-run-language-ok.json`     | Gemini, the language check of the two texts of that run's post: no problem (task 4.6)                             |
-| `gemini/generate-content-run-language-wrong.json`  | Gemini, the same check: a problem in the first text whose correction is still wrong                               |
-| `templates/post-template-media.json`               | no service: a post template with a photo, for the spec of a scheduled digest                                      |
-| `selection/labelled-candidates.json`               | no service: candidates written by hand with the verdict a reader expects (task 3.4)                               |
+| File                                                   | Answer of                                                                                                         |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `tavily/search.json`                                   | Tavily, `POST /search`                                                                                            |
+| `tavily/search-news.json`                              | Tavily, `POST /search`, results inside and outside a window, undated and with a bad date                          |
+| `tavily/search-malformed.json`                         | Tavily, `POST /search`, an answer of an unexpected shape                                                          |
+| `gemini/generate-content.json`                         | Gemini, `POST /v1beta/models/<model>:generateContent`                                                             |
+| `gemini/generate-content-selection.json`               | Gemini, the selection of the labelled candidates of `selection/labelled-candidates.json`, as their labels say     |
+| `gemini/generate-content-selection-malformed.json`     | Gemini, a selection that judges one candidate twice and another not at all                                        |
+| `tavily/search-run.json`                               | Tavily, `POST /search`, five Ukrainian news results of 1 December 2026 for the spec of a scheduled run (task 3.8) |
+| `gemini/generate-content-run-selection.json`           | Gemini, the selection of those five: two kept in economy (one event), one excluded, one out of scope, one kept    |
+| `gemini/generate-content-run-events.json`              | Gemini, the grouping of the three kept by event: the first two are one event                                      |
+| `gemini/generate-content-run-language-ok.json`         | Gemini, the language check of the two texts of that run's post: no problem (task 4.6)                             |
+| `gemini/generate-content-run-language-wrong.json`      | Gemini, the same check: a problem in the first text whose correction is still wrong                               |
+| `gemini/generate-content-run-writing.json`             | Gemini, the writing of that run's post (task 6.11): an emoji for each of its two items and a summary              |
+| `gemini/generate-content-run-writing-no-summary.json`  | Gemini, the same writing with no summary, and a second emoji that is not one                                      |
+| `gemini/generate-content-run-language-ok-summary.json` | Gemini, the language check of the two titles and the summary of that post: no problem                             |
+| `gemini/generate-content-writing.json`                 | Gemini, the writing of two items with their highlights and a summary, one emoji that is not one                   |
+| `templates/post-template-media.json`                   | no service: a post template with a photo, for the spec of a scheduled digest                                      |
+| `selection/labelled-candidates.json`                   | no service: candidates written by hand with the verdict a reader expects (task 3.4)                               |
 
 The two files were written in the shape of the public API references, with example values, when the end-to-end harness was built (task 1.8),
 before any adapter called the services. The task that builds an adapter replaces its fixture with an answer it recorded from the service, keys

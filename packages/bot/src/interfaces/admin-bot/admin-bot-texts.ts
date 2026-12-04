@@ -6,10 +6,22 @@ export const AdminBotText = {
     '/start — привітання',
     '/help — цей список',
     '/stats — кількість новин і дописів за сьогодні, 7 і 30 днів',
-    '/runs — останні запуски пошуку',
+    '/runs — останні запуски пошуку з їхніми кодами',
+    '/breakdown — що сталося з кандидатами останнього запуску, за темами',
+    '/breakdown <код> — те саме для запуску з цим кодом',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
-    '/delete <код> — зняти допис з усіх каналів'
+    '/delete <код> — зняти допис з усіх каналів',
+    '/pause — призупинити пошук за розкладом',
+    '/resume — відновити пошук за розкладом',
+    '/run — запустити пошук і допис зараз',
+    '/schedule — час пошуку за розкладом',
+    '/schedule 07:00,16:00 — змінити час пошуку (київський час)',
+    '/schedule reset — повернути час із файлу середовища',
+    '/sources — джерела пошуку та їхній стан',
+    '/source off <код> — вимкнути джерело',
+    '/source on <код> — увімкнути джерело',
+    '/source reset <код> — повернути стан джерела з файлу джерел'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -25,7 +37,81 @@ export const AdminBotText = {
   PostAlreadyDeleted: (postId: string): string => `Допис ${postId} уже видалено.`,
   PostNotPublished: (postId: string): string => `Допис ${postId} не було опубліковано, видаляти нічого.`,
   PostDeleteFailed: (postId: string, messages: number): string =>
-    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`
+    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`,
+  Paused:
+    'Пошук за розкладом призупинено. Запуск, що вже триває, завершиться. Відновити — /resume, запустити зараз — /run.',
+  AlreadyPaused: 'Пошук за розкладом уже призупинено. Відновити — /resume.',
+  Resumed: 'Пошук за розкладом відновлено.',
+  AlreadyRunning: 'Пошук за розкладом уже працює.',
+  RunStarted: 'Пошук запущено. Напишу, коли він завершиться.',
+  RunAlreadyWorking: 'Пошук уже триває, новий не запущено. Спробуйте, коли він завершиться.',
+  RunNotRecorded: 'Пошук не вдалося завершити: сховище недоступне. Подробиці — у журналі.',
+  RunFinished: (found: number, taken: number): string =>
+    `Пошук завершено. Знайдено новин: ${String(found)}, взято: ${String(taken)}.`,
+  RunFailed: (error: string): string => `Пошук не вдався, допис не опубліковано: ${error}`,
+  RunNoNews: 'Нових новин немає, тож допис не опубліковано.',
+  RunPublished: (postId: string, listed: number): string =>
+    `Опубліковано допис ${postId}, новин у ньому: ${String(listed)}.`,
+  RunRejected: (postId: string, reason: string): string =>
+    `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
+  RunNotDelivered: (postId: string): string =>
+    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`,
+  BreakdownNoRun: 'Запусків пошуку ще не було.',
+  BreakdownRunNotFound: (runId: string): string => `Запуску з кодом ${runId} немає. Коди — у /runs.`,
+  BreakdownTitle: (runId: string, startedAt: string): string => `Розбір запуску ${runId} (${startedAt}):`,
+  BreakdownNoRecords:
+    'Кандидатів цього запуску не записано: запис вимкнено (RECORD_CANDIDATES), записи видалено або пошук нічого не знайшов.',
+  BreakdownTopic: (topic: string): string => `Тема «${topic}»`,
+  BreakdownSources: (counts: string): string => `Знайшли джерела: ${counts}`,
+  FailedSources: (failures: string): string => `Не відповіли джерела: ${failures}`,
+  BreakdownTotal: 'Разом',
+  BreakdownCounts: (counts: {
+    found: number
+    sameLinks: number
+    kept: number
+    excluded: number
+    outOfScope: number
+    sameEvents: number
+    taken: number
+  }): string =>
+    [
+      `Знайдено: ${String(counts.found)}`,
+      `Ті самі посилання: ${String(counts.sameLinks)}`,
+      `Залишено відбором: ${String(counts.kept)}`,
+      `Виключено: ${String(counts.excluded)}`,
+      `Поза межами: ${String(counts.outOfScope)}`,
+      `Ті самі події: ${String(counts.sameEvents)}`,
+      `Взято: ${String(counts.taken)}`
+    ].join(', '),
+  ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
+  ScheduleFromAdminBot: 'Час задано в адмін-боті.',
+  ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',
+  ScheduleRunning: 'Пошук за розкладом працює.',
+  SchedulePaused: 'Пошук за розкладом призупинено. Відновити — /resume.',
+  ScheduleUsage: 'Змінити — /schedule 07:00,16:00, повернути з файлу середовища — /schedule reset.',
+  ScheduleSet: (times: string): string =>
+    `Новий час пошуку (київський час): ${times}. Діє одразу; запуск, що вже триває, завершиться.`,
+  ScheduleNoTimes: 'Час не змінено: не вказано жодного часу. Приклад: /schedule 07:00,16:00.',
+  ScheduleWrongTime: (wrong: string): string =>
+    `Час не змінено: «${wrong}» — не час доби у форматі ГГ:ХХ. Приклад: /schedule 07:00,16:00.`,
+  ScheduleReset: (times: string): string => `Час пошуку знову з файлу середовища: ${times}.`,
+  ScheduleAlreadyFromEnvironment: (times: string): string => `Час пошуку й так із файлу середовища: ${times}.`,
+  SourcesTitle: 'Джерела пошуку:',
+  NoSources: 'У файлі джерел немає жодного джерела.',
+  SourceEnabled: 'увімкнено',
+  SourceDisabled: 'вимкнено',
+  SourceFromFile: 'з файлу джерел',
+  SourceFromAdminBot: 'в адмін-боті',
+  SourceLine: (id: string, kind: string, state: string, from: string): string => `${id} (${kind}) — ${state} ${from}`,
+  SourcesUsage: 'Змінити — /source off <код>, /source on <код>, повернути з файлу джерел — /source reset <код>.',
+  SourceUsage:
+    'Вкажіть дію і код джерела: /source off <код>, /source on <код> або /source reset <код>. Коди — у /sources.',
+  SourceUnknown: (id: string, known: string): string => `Джерела з кодом ${id} немає. Є: ${known}.`,
+  SourceSwitched: (id: string, state: string): string =>
+    `Джерело ${id} тепер ${state}. Діє з наступного запуску; запуск, що вже триває, завершиться як почав.`,
+  SourceAlreadySwitched: (id: string, state: string): string => `Джерело ${id} й так ${state} в адмін-боті.`,
+  SourceReset: (id: string, state: string): string => `Стан джерела ${id} знову з файлу джерел: ${state}.`,
+  SourceAlreadyFromFile: (id: string, state: string): string => `Стан джерела ${id} й так із файлу джерел: ${state}.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */
@@ -43,5 +129,6 @@ export const StateLabel = {
   deleted: 'видалено',
   succeeded: 'успішно',
   failed: 'помилка',
-  working: 'триває'
+  working: 'триває',
+  manual: 'вручну'
 } as const

@@ -9,7 +9,7 @@ const window = createTimeWindow(new Date('2026-12-01T00:00:00Z'), new Date('2026
 
 const result = (overrides: Partial<TavilyResult>): TavilyResult => ({
   title: ' A title ',
-  url: 'https://news.example.ua/a',
+  url: 'https://news.example.ua/2026/12/01/a',
   content: 'A snippet',
   published_date: '2026-12-01T06:00:00Z',
   ...overrides
@@ -20,12 +20,18 @@ describe('candidatesInWindow', () => {
     expect(candidatesInWindow([result({})], window)).toEqual([
       {
         title: 'A title',
-        link: 'https://news.example.ua/a',
+        link: 'https://news.example.ua/2026/12/01/a',
         source: 'news.example.ua',
         summary: 'A snippet',
         publishedAt: new Date('2026-12-01T06:00:00Z')
       }
     ])
+  })
+
+  it('drops a result whose link is a section page rather than an article (issue I-9)', () => {
+    const section = result({ url: 'https://vycherpno.ck.ua/news/page/15695/' })
+    const article = result({ url: 'https://www.pravda.com.ua/news/2026/12/01/7512345/' })
+    expect(candidatesInWindow([section, article], window).map(({ link }) => link)).toEqual([article.url])
   })
 
   it('keeps the start of the window and drops its end', () => {

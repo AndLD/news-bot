@@ -1,0 +1,43 @@
+import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
+import { formatRunResult } from '../../../src/interfaces/admin-bot/format-run-result'
+import { aFailedRun, aRunResult, aSucceededRun, PostResultOf } from '../../support/builders/run-result'
+
+describe('formatRunResult', () => {
+  const lines = (...rest: string[]): string => [AdminBotText.RunFinished(7, 2), ...rest].join('\n')
+
+  it('names the post it published and the news items in it', () => {
+    expect(formatRunResult(aRunResult(aSucceededRun(7, 2), PostResultOf.published()))).toBe(
+      lines('Опубліковано допис POST01, новин у ньому: 2.')
+    )
+  })
+
+  it('says no post was published when the run took no news', () => {
+    expect(formatRunResult(aRunResult(aSucceededRun(7, 0)))).toBe(
+      [AdminBotText.RunFinished(7, 0), AdminBotText.RunNoNews].join('\n')
+    )
+  })
+
+  it('says why a rejected post was not published', () => {
+    expect(formatRunResult(aRunResult(aSucceededRun(7, 2), PostResultOf.rejected('російські слова')))).toBe(
+      lines(AdminBotText.RunRejected('POST01', 'російські слова'))
+    )
+  })
+
+  it('says a post no channel took was not published', () => {
+    expect(formatRunResult(aRunResult(aSucceededRun(7, 2), PostResultOf.notDelivered()))).toBe(
+      lines(AdminBotText.RunNotDelivered('POST01'))
+    )
+  })
+
+  it('names the sources that failed in the run, each with why', () => {
+    const run = { ...aSucceededRun(7, 2), failedSources: [{ sourceId: 'rss', reason: 'the feed is down' }] }
+    expect(formatRunResult(aRunResult(run, PostResultOf.published()))).toBe(
+      lines('Опубліковано допис POST01, новин у ньому: 2.', 'Не відповіли джерела: rss (the feed is down)')
+    )
+  })
+
+  it('gives the error of a failed run, cut to 200 characters', () => {
+    const text = formatRunResult(aRunResult(aFailedRun(`Tavily: ${'x'.repeat(300)}`)))
+    expect(text).toBe([AdminBotText.RunFinished(0, 0), AdminBotText.RunFailed(`Tavily: ${'x'.repeat(192)}`)].join('\n'))
+  })
+})

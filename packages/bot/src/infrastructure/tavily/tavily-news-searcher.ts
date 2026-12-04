@@ -1,24 +1,30 @@
 import { SearchFailed } from '../../application/errors/search-failed'
 import type { NewsSearcher } from '../../application/ports/news-searcher'
-import type { NewsCandidate } from '../../domain/news-candidate'
+import type { FoundNews } from '../../domain/news-candidate'
+import type { SearchLanguage } from '../../domain/news-source'
 import type { TimeWindow } from '../../domain/time-window'
+import { HttpStatus, isTransientStatus } from '../http/http-status'
 import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
 import { candidatesInWindow, tavilySearchResponseSchema } from './tavily-results'
 
 const MAX_RESULTS = 20
-const MAX_TRIES = 3
-const FIRST_BACKOFF_MS = 1000
+/** Tries of a search that fails transiently; the waits between them add up to 14 s (I-6). */
+const MAX_TRIES = 4
+const FIRST_BACKOFF_MS = 2000
 const REQUEST_TIMEOUT_MS = 30_000
-const HTTP_TOO_MANY_REQUESTS = 429
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface TavilyNewsSearcherOptions {
   readonly apiKey: string
   /** The address of the Tavily API, with no trailing slash. */
   readonly apiUrl: string
-  /** Waits between two tries of a rate-limited request; a test passes a fake. */
+  /** The outlets to search, sent as `include_domains`; none sends no domains and searches every outlet (issue I-9). */
+  readonly domains?: readonly string[]
+  /** The language of the results, sent as `language` and, when strict, `filter_by_language`; none sends neither. */
+  readonly language?: SearchLanguage
+  /** Waits between two tries of a request that failed transiently; a test passes a fake. */
   readonly sleep?: (ms: number) => Promise<void>
-  /** The wait before the second try; it doubles for the third. */
+  /** The wait before the second try; it doubles before each next one. */
   readonly firstBackoffMs?: number
   readonly requestTimeoutMs?: number
 }
@@ -26,8 +32,9 @@ export interface TavilyNewsSearcherOptions {
 const day = (date: Date): string => date.toISOString().slice(0, 10)
 
 /**
- * The news search through Tavily (design record 0001): `POST /search` in the news topic, basic depth, the window as days, then the window
- * applied to the publication times. Retries a rate limit and a timeout with backoff, at most 3 tries; any other failure is a `SearchFailed`.
+ * The news search through Tavily (design record 0001): `POST /search` in the news topic, basic depth, the window as days, the owner's outlets
+ * and language when set (issue I-9), then the window applied to the publication times and the section pages dropped. Retries a timeout, a rate limit and a transient error of the server (`isTransientStatus`) with backoff,
+ * at most 4 tries; any other failure is a `SearchFailed`.
  */
 export class TavilyNewsSearcher implements NewsSearcher {
   private readonly sleep: (ms: number) => Promise<void>
@@ -40,7 +47,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
     this.firstBackoffMs = options.firstBackoffMs ?? FIRST_BACKOFF_MS
   }
 
-  async search(query: string, window: TimeWindow): Promise<NewsCandidate[]> {
+  async search(query: string, window: TimeWindow): Promise<FoundNews[]> {
     const body = JSON.stringify({
       query,
       topic: 'news',
@@ -50,7 +57,8 @@ export class TavilyNewsSearcher implements NewsSearcher {
       // Whether the end date is inclusive is not documented: ask for one day more, the window filter cuts it
       end_date: day(new Date(window.to.getTime() + DAY_MS)),
       include_answer: false,
-      include_raw_content: false
+      include_raw_content: false,
+      ...this.narrowing()
     })
     const payload = await this.post(body)
     const parsed = tavilySearchResponseSchema.safeParse(payload)
@@ -58,6 +66,16 @@ export class TavilyNewsSearcher implements NewsSearcher {
       throw new SearchFailed('Tavily answered in an unexpected shape', parsed.error)
     }
     return candidatesInWindow(parsed.data.results, window)
+  }
+
+  /** The outlets and the language of the owner's settings, only those that are set. */
+  private narrowing(): Record<string, unknown> {
+    const { domains = [], language } = this.options
+    return {
+      ...(domains.length > 0 && { include_domains: domains }),
+      ...(language !== undefined && { language: language.code }),
+      ...(language?.strict === true && { filter_by_language: true })
+    }
   }
 
   private post(body: string): Promise<unknown> {
@@ -84,8 +102,11 @@ export class TavilyNewsSearcher implements NewsSearcher {
       }
       throw new SearchFailed('Tavily could not be reached', error)
     }
-    if (response.status === HTTP_TOO_MANY_REQUESTS) {
+    if (response.status === HttpStatus.TooManyRequests) {
       throw new RetryableFailure('Tavily limited the rate of requests')
+    }
+    if (isTransientStatus(response.status)) {
+      throw new RetryableFailure(`Tavily answered with status ${String(response.status)}`)
     }
     if (!response.ok) {
       throw new SearchFailed(`Tavily answered with status ${String(response.status)}`)

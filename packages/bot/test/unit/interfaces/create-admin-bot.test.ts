@@ -1,13 +1,35 @@
 import { DeleteOutcome, type DeleteResult } from '../../../src/application/post/delete-post'
+import { SwitchOutcome } from '../../../src/application/schedule/schedule-switch'
+import { ScheduleTimes } from '../../../src/application/schedule/schedule-times'
+import { BreakdownOutcome, type BreakdownResult } from '../../../src/application/search/run-breakdowns'
+import type { RunResult } from '../../../src/application/search/search-runner'
 import { Network } from '../../../src/domain/network'
 import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
 import { createAdminBot, type AdminBotOptions } from '../../../src/interfaces/admin-bot/create-admin-bot'
+import { formatRunResult } from '../../../src/interfaces/admin-bot/format-run-result'
+import { RunTrigger } from '../../../src/domain/run-trigger'
+import { aRunResult, aSucceededRun, PostResultOf } from '../../support/builders/run-result'
+import { MemoryScheduleTimes, RecordingScheduleTarget } from '../../support/fakes/memory-schedule-times'
+import { MemorySourceSwitches } from '../../support/fakes/memory-source-switches'
+import { aSource, sourcesOf } from '../../support/builders/source'
 
 const ADMIN = 7
 const sent: { method: string; payload: Record<string, unknown> }[] = []
 const errors: object[] = []
 const deleted: string[] = []
 let deletion: () => Promise<DeleteResult> = () => Promise.resolve({ outcome: DeleteOutcome.Deleted })
+let switching: () => Promise<SwitchOutcome> = () => Promise.resolve(SwitchOutcome.Changed)
+const switched: string[] = []
+let starting: () => Promise<RunResult> | undefined = () => undefined
+const triggers: RunTrigger[] = []
+let paused = false
+let storedTimes = new MemoryScheduleTimes()
+let armedTimes = new RecordingScheduleTarget()
+let breakdown: (runId: string | undefined) => Promise<BreakdownResult> = () =>
+  Promise.resolve({ outcome: BreakdownOutcome.NoRun })
+const breakdownsAsked: (string | undefined)[] = []
+let sourceSwitches = new MemorySourceSwitches()
+const noSearch = { search: () => Promise.resolve([]) }
 
 async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Promise<ReturnType<typeof createAdminBot>> {
   const bot = createAdminBot({
@@ -27,6 +49,33 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
         return deletion()
       }
     },
+    scheduleSwitch: {
+      pause: () => {
+        switched.push('pause')
+        return switching()
+      },
+      resume: () => {
+        switched.push('resume')
+        return switching()
+      },
+      isPaused: () => Promise.resolve(paused)
+    },
+    scheduleTimes: new ScheduleTimes({ store: storedTimes, defaults: ['07:00', '16:00'], schedule: armedTimes }),
+    runner: {
+      start: (trigger) => {
+        triggers.push(trigger)
+        return starting()
+      }
+    },
+    breakdowns: {
+      of: (runId) => {
+        breakdownsAsked.push(runId)
+        return breakdown(runId)
+      }
+    },
+    sources: sourcesOf([aSource(noSearch, 'tavily'), aSource(noSearch, 'rss', { enabled: false })], {
+      switches: sourceSwitches
+    }),
     log: { error: (fields) => errors.push(fields) }
   })
   bot.api.config.use((_previous, method, payload) => {
@@ -58,6 +107,16 @@ describe('the admin bot commands', () => {
     errors.length = 0
     deleted.length = 0
     deletion = () => Promise.resolve({ outcome: DeleteOutcome.Deleted })
+    switching = () => Promise.resolve(SwitchOutcome.Changed)
+    switched.length = 0
+    starting = () => undefined
+    triggers.length = 0
+    paused = false
+    storedTimes = new MemoryScheduleTimes()
+    armedTimes = new RecordingScheduleTarget()
+    breakdown = () => Promise.resolve({ outcome: BreakdownOutcome.NoRun })
+    breakdownsAsked.length = 0
+    sourceSwitches = new MemorySourceSwitches()
   })
 
   it('answers each statistics command of an administrator from the statistics', async () => {
@@ -133,5 +192,327 @@ describe('the admin bot commands', () => {
       await bot.handleUpdate(command(99, '/delete ABC234'))
       expect(deleted).toEqual([])
     })
+  })
+
+  describe('/pause and /resume', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+
+    it('pauses and resumes the schedule and says so', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/pause'))
+      await bot.handleUpdate(command(ADMIN, '/resume'))
+      expect(switched).toEqual(['pause', 'resume'])
+      expect(replies()).toEqual([AdminBotText.Paused, AdminBotText.Resumed])
+    })
+
+    it('says the schedule already is in the state asked for', async () => {
+      switching = () => Promise.resolve(SwitchOutcome.Unchanged)
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/pause'))
+      await bot.handleUpdate(command(ADMIN, '/resume'))
+      expect(replies()).toEqual([AdminBotText.AlreadyPaused, AdminBotText.AlreadyRunning])
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      switching = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/pause'))
+      expect(replies()).toEqual([AdminBotText.Failed])
+      expect(errors).toEqual([expect.objectContaining({ command: 'pause' })])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(99, '/pause'))
+      expect(switched).toEqual([])
+    })
+  })
+
+  describe('/run', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+
+    it('starts a manual run, says so, and answers again with its result when it ends', async () => {
+      const result = aRunResult(aSucceededRun(7, 2), PostResultOf.published())
+      let finish: (value: RunResult) => void = () => undefined
+      starting = () => new Promise<RunResult>((resolve) => (finish = resolve))
+      const bot = await botWith({})
+
+      await bot.handleUpdate(command(ADMIN, '/run'))
+      expect(triggers).toEqual([RunTrigger.Manual])
+      expect(replies()).toEqual([AdminBotText.RunStarted])
+
+      finish(result)
+      await settle()
+      expect(replies()).toEqual([AdminBotText.RunStarted, formatRunResult(result)])
+    })
+
+    it('says a run is already working and starts nothing', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/run'))
+      expect(replies()).toEqual([AdminBotText.RunAlreadyWorking])
+    })
+
+    it('says and logs a run that could not be recorded', async () => {
+      starting = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/run'))
+      await settle()
+      expect(replies()).toEqual([AdminBotText.RunStarted, AdminBotText.RunNotRecorded])
+      expect(errors).toEqual([expect.objectContaining({ command: 'run' })])
+    })
+
+    it('logs an end it cannot report', async () => {
+      starting = () => Promise.resolve(aRunResult(aSucceededRun(1, 0)))
+      const bot = await botWith({})
+      let calls = 0
+      bot.api.config.use((previous, method, payload, signal) => {
+        if (method === 'sendMessage' && ++calls === 2) {
+          return Promise.reject(new Error('Telegram is down'))
+        }
+        return previous(method, payload, signal)
+      })
+      await bot.handleUpdate(command(ADMIN, '/run'))
+      await settle()
+      expect(errors).toEqual([expect.objectContaining({ command: 'run' })])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(99, '/run'))
+      expect(triggers).toEqual([])
+    })
+  })
+
+  describe('/breakdown', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+
+    it('shows the breakdown of the last run, or of the run whose id it is given', async () => {
+      breakdown = (runId) =>
+        Promise.resolve(
+          runId === undefined ? { outcome: BreakdownOutcome.NoRun } : { outcome: BreakdownOutcome.NotFound, runId }
+        )
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/breakdown'))
+      await bot.handleUpdate(command(ADMIN, '/breakdown  run-7 '))
+
+      expect(breakdownsAsked).toEqual([undefined, 'run-7'])
+      expect(replies()).toEqual([AdminBotText.BreakdownNoRun, AdminBotText.BreakdownRunNotFound('run-7')])
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      breakdown = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/breakdown'))
+      expect(replies()).toEqual([AdminBotText.Failed])
+      expect(errors).toEqual([expect.objectContaining({ command: 'breakdown' })])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN + 1, '/breakdown'))
+      expect(breakdownsAsked).toEqual([])
+      expect(replies()).toEqual([])
+    })
+  })
+
+  describe('/sources and /source', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const ask = async (...texts: string[]): Promise<unknown[]> => {
+      const bot = await botWith({})
+      for (const text of texts) {
+        await bot.handleUpdate(command(ADMIN, text))
+      }
+      return replies()
+    }
+
+    it('lists the sources with their state and where it comes from', async () => {
+      sourceSwitches.switches.set('rss', true)
+      expect(await ask('/sources')).toEqual([
+        [
+          AdminBotText.SourcesTitle,
+          'tavily (tavily) — увімкнено з файлу джерел',
+          'rss (tavily) — увімкнено в адмін-боті',
+          '',
+          AdminBotText.SourcesUsage
+        ].join('\n')
+      ])
+    })
+
+    it('switches a source off and on over the file, stores the switch, and says when nothing changes', async () => {
+      expect(await ask('/source off tavily', '/source OFF Tavily', '/source on rss')).toEqual([
+        AdminBotText.SourceSwitched('tavily', 'вимкнено'),
+        AdminBotText.SourceAlreadySwitched('tavily', 'вимкнено'),
+        AdminBotText.SourceSwitched('rss', 'увімкнено')
+      ])
+      expect([...sourceSwitches.switches]).toEqual([
+        ['tavily', false],
+        ['rss', true]
+      ])
+    })
+
+    it("brings the file's state back with reset", async () => {
+      sourceSwitches.switches.set('tavily', false)
+      expect(await ask('/source reset tavily', '/source reset tavily')).toEqual([
+        AdminBotText.SourceReset('tavily', 'увімкнено'),
+        AdminBotText.SourceAlreadyFromFile('tavily', 'увімкнено')
+      ])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+
+    it('names the known sources for an unknown id, and shows the usage for a wrong command', async () => {
+      expect(
+        await ask(
+          '/source off bing',
+          '/source reset bing',
+          '/source',
+          '/source off',
+          '/source up tavily',
+          '/source off tavily rss'
+        )
+      ).toEqual([
+        AdminBotText.SourceUnknown('bing', 'tavily, rss'),
+        AdminBotText.SourceUnknown('bing', 'tavily, rss'),
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage
+      ])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      sourceSwitches.down = true
+      expect(await ask('/sources', '/source off tavily')).toEqual([AdminBotText.Failed, AdminBotText.Failed])
+      expect(errors).toEqual([
+        expect.objectContaining({ command: 'sources' }),
+        expect.objectContaining({ command: 'source' })
+      ])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN + 1, '/source off tavily'))
+      expect(replies()).toEqual([])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+  })
+
+  describe('/schedule', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+
+    it('shows the times of the environment file, and that the schedule runs', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule'))
+      expect(replies()).toEqual([
+        [
+          'Час пошуку за розкладом (київський час): 07:00, 16:00.',
+          'Час — із файлу середовища (SEARCH_SCHEDULE).',
+          'Пошук за розкладом працює.',
+          AdminBotText.ScheduleUsage
+        ].join('\n')
+      ])
+    })
+
+    it('shows the times set in the admin bot, and that the schedule is paused', async () => {
+      storedTimes.times = ['09:30']
+      paused = true
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule'))
+      expect(replies()).toEqual([
+        [
+          'Час пошуку за розкладом (київський час): 09:30.',
+          AdminBotText.ScheduleFromAdminBot,
+          AdminBotText.SchedulePaused,
+          AdminBotText.ScheduleUsage
+        ].join('\n')
+      ])
+    })
+
+    it('sets new times, stores and arms them, and says so', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule 16:30, 08:15'))
+      expect(storedTimes.times).toEqual(['08:15', '16:30'])
+      expect(armedTimes.armed).toEqual([['08:15', '16:30']])
+      expect(replies()).toEqual([
+        'Новий час пошуку (київський час): 08:15, 16:30. Діє одразу; запуск, що вже триває, завершиться.'
+      ])
+    })
+
+    it('reminds that the schedule is paused when it sets new times', async () => {
+      paused = true
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule 08:15'))
+      expect(replies()).toEqual([[AdminBotText.ScheduleSet('08:15'), AdminBotText.SchedulePaused].join('\n')])
+    })
+
+    it('changes nothing and says why when a time is wrong', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule 07:00,25:00'))
+      await bot.handleUpdate(command(ADMIN, '/schedule ,'))
+      await bot.handleUpdate(command(ADMIN, `/schedule ${'x'.repeat(100)}`))
+      expect(storedTimes.times).toBeUndefined()
+      expect(armedTimes.armed).toEqual([])
+      expect(replies()).toEqual([
+        'Час не змінено: «25:00» — не час доби у форматі ГГ:ХХ. Приклад: /schedule 07:00,16:00.',
+        AdminBotText.ScheduleNoTimes,
+        AdminBotText.ScheduleWrongTime('x'.repeat(20))
+      ])
+    })
+
+    it('brings the times of the environment file back with reset', async () => {
+      storedTimes.times = ['09:30']
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule RESET'))
+      await bot.handleUpdate(command(ADMIN, '/schedule reset'))
+      expect(storedTimes.times).toBeUndefined()
+      expect(armedTimes.armed).toEqual([
+        ['07:00', '16:00'],
+        ['07:00', '16:00']
+      ])
+      expect(replies()).toEqual([
+        'Час пошуку знову з файлу середовища: 07:00, 16:00.',
+        'Час пошуку й так із файлу середовища: 07:00, 16:00.'
+      ])
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      storedTimes.down = true
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/schedule 08:00'))
+      expect(replies()).toEqual([AdminBotText.Failed])
+      expect(errors).toEqual([expect.objectContaining({ command: 'schedule' })])
+      expect(armedTimes.armed).toEqual([])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(99, '/schedule 08:00'))
+      expect(replies()).toEqual([])
+      expect(storedTimes.times).toBeUndefined()
+    })
+  })
+
+  it('lists the commands in /help', async () => {
+    const bot = await botWith({})
+    await bot.handleUpdate(command(ADMIN, '/help'))
+    const help = String(sent.find((call) => call.method === 'sendMessage')?.payload['text'])
+    for (const name of [
+      '/pause',
+      '/resume',
+      '/run',
+      '/schedule',
+      '/schedule reset',
+      '/breakdown',
+      '/sources',
+      '/source off'
+    ]) {
+      expect(help).toContain(name)
+    }
   })
 })

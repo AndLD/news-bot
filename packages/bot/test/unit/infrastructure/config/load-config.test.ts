@@ -17,6 +17,11 @@ const errorOf = (changes: Record<string, string | undefined>): ConfigError => {
 }
 
 describe('loadConfig', () => {
+  it('reads a channel that names a topic of a forum group', () => {
+    const config = loadConfig({ ...validEnvironment, TELEGRAM_CHANNELS: '@news_test_channel, -1001234567890/42' })
+    expect(config.telegram.channels).toEqual(['@news_test_channel', '-1001234567890/42'])
+  })
+
   it('uses the Flash-Lite alias when no model is named', () => {
     const withoutModel = Object.fromEntries(
       Object.entries(validEnvironment).filter(([name]) => name !== 'GEMINI_MODEL')
@@ -42,12 +47,14 @@ describe('loadConfig', () => {
       },
       search: { schedule: ['07:00', '16:00'], lookBackHours: 24 },
       post: { newsLimit: 30 },
-      retention: { enabled: true, days: 3 },
+      retention: { enabled: false, days: 3 },
+      candidates: { recording: true, cleanupEnabled: false, cleanupDays: 30 },
       files: {
         searchCriteria: 'config/search-criteria.json',
         topics: 'config/topics.json',
         postTemplate: 'config/post-template.json',
-        languageRules: 'config/language-rules.json'
+        languageRules: 'config/language-rules.json',
+        sources: 'config/sources.json'
       },
       logLevel: 'info'
     })
@@ -58,14 +65,18 @@ describe('loadConfig', () => {
       SEARCH_SCHEDULE: '06:30,12:00, 21:45',
       LOOK_BACK_HOURS: '12',
       NEWS_LIMIT: '10',
-      RETENTION_ENABLED: 'false',
+      RETENTION_ENABLED: 'true',
       RETENTION_DAYS: '7',
+      RECORD_CANDIDATES: 'false',
+      CANDIDATES_CLEANUP_ENABLED: 'true',
+      CANDIDATES_CLEANUP_DAYS: '14',
       LOG_LEVEL: 'debug',
       MONGODB_URI: 'mongodb+srv://user:secret@cluster.example.net/news'
     })
     expect(config.search).toEqual({ schedule: ['06:30', '12:00', '21:45'], lookBackHours: 12 })
     expect(config.post.newsLimit).toBe(10)
-    expect(config.retention).toEqual({ enabled: false, days: 7 })
+    expect(config.retention).toEqual({ enabled: true, days: 7 })
+    expect(config.candidates).toEqual({ recording: false, cleanupEnabled: true, cleanupDays: 14 })
     expect(config.logLevel).toBe('debug')
   })
 
@@ -111,12 +122,17 @@ describe('loadConfig', () => {
     ['ADMIN_CHAT_ID', '12.5'],
     ['TELEGRAM_CHANNELS', '@ok_channel,news'],
     ['TELEGRAM_CHANNELS', ' , '],
+    ['TELEGRAM_CHANNELS', '@news_test_channel/42'],
+    ['TELEGRAM_CHANNELS', '-1001234567890/0'],
     ['SEARCH_SCHEDULE', '7:00'],
     ['SEARCH_SCHEDULE', '24:00'],
     ['LOOK_BACK_HOURS', '0'],
     ['NEWS_LIMIT', 'thirty'],
     ['RETENTION_ENABLED', 'yes'],
     ['RETENTION_DAYS', '-3'],
+    ['RECORD_CANDIDATES', 'on'],
+    ['CANDIDATES_CLEANUP_ENABLED', '1'],
+    ['CANDIDATES_CLEANUP_DAYS', '0'],
     ['LOG_LEVEL', 'verbose'],
     ['TELEGRAM_API_URL', 'not a url'],
     ['GEMINI_API_URL', 'ftp://files.example.net']

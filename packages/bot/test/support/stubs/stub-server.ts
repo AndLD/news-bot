@@ -14,10 +14,11 @@ export interface RecordedRequest {
   readonly receivedAt: Date
 }
 
-/** What a route answers: a status and a JSON body. */
+/** What a route answers: a status and a JSON body, or a body of text sent as it is with its content type (a feed, a page). */
 export interface StubReply {
   readonly status: number
   readonly body: unknown
+  readonly contentType?: string
 }
 
 /** Answers one request; it may wait, and gets a signal that aborts when the client goes away or the server closes. */
@@ -146,7 +147,11 @@ export abstract class StubServer {
     })
     const reply = await this.handle(request, AbortSignal.any([gone.signal, this.closing.signal]))
     if (!response.writableEnded && !response.destroyed) {
-      response.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body))
+      if (reply.contentType === undefined) {
+        response.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body))
+      } else {
+        response.writeHead(reply.status, { 'content-type': reply.contentType }).end(String(reply.body))
+      }
     }
   }
 

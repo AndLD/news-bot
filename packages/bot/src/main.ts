@@ -22,10 +22,11 @@ import { RunSearch } from './application/search/run-search'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
-import type { SourceSettings } from './domain/news-source'
+import { SourceKind, type SourceSettings } from './domain/news-source'
 import { RunTrigger } from './domain/run-trigger'
 import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
+import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
@@ -245,17 +246,30 @@ export async function startApplication(
   }
 }
 
-/** A source of the sources file with the search of its kind; Tavily is the one kind until tasks 8.2 and 8.3 add theirs. */
+/** A source of the sources file with the search of its kind. */
 function sourceOf(settings: SourceSettings, config: Config): Source {
-  const { domains, language } = settings
-  return {
-    settings,
-    searcher: new TavilyNewsSearcher({
-      apiKey: config.tavily.apiKey,
-      apiUrl: config.tavily.apiUrl,
-      domains,
-      ...(language !== undefined && { language })
-    })
+  switch (settings.kind) {
+    case SourceKind.Tavily: {
+      const { domains, language } = settings
+      return {
+        settings,
+        searcher: new TavilyNewsSearcher({
+          apiKey: config.tavily.apiKey,
+          apiUrl: config.tavily.apiUrl,
+          domains,
+          ...(language !== undefined && { language })
+        })
+      }
+    }
+    case SourceKind.GoogleNewsRss:
+      return {
+        settings,
+        searcher: new GoogleNewsSearcher({
+          url: settings.url,
+          edition: settings.edition,
+          requestSpacingMs: settings.requestSpacingMs
+        })
+      }
   }
 }
 

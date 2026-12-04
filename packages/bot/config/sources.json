@@ -11,6 +11,18 @@
         "code": "uk",
         "strict": true
       }
+    },
+    {
+      "id": "google-news",
+      "kind": "google-news-rss",
+      "enabled": false,
+      "maxCandidates": 240,
+      "searchesPerRun": 12,
+      "edition": {
+        "hl": "uk",
+        "gl": "UA",
+        "ceid": "UA:uk"
+      }
     }
   ],
   "blocked": []

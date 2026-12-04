@@ -149,6 +149,24 @@ const tavilySourceSchema = z.strictObject({
     .optional()
 })
 
+/** Where Google News answers the searches of its RSS feed. */
+export const GOOGLE_NEWS_RSS_URL = 'https://news.google.com/rss/search'
+
+const googleNewsRssSourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.GoogleNewsRss),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  searchesPerRun: positiveWhole,
+  edition: z.strictObject({
+    hl: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/, 'must be a language such as uk'),
+    gl: z.string().regex(/^[A-Z]{2}$/, 'must be a country code of two capital letters, such as UA'),
+    ceid: z.string().regex(/^[A-Z]{2}:[a-z]{2}(?:-[A-Z]{2})?$/, 'must be a country and a language such as UA:uk')
+  }),
+  url: z.url({ protocol: /^https?$/ }).default(GOOGLE_NEWS_RSS_URL),
+  requestSpacingMs: z.number().int('must be a whole number').nonnegative('must not be below 0').default(2000)
+})
+
 function refuseRepeatedDomains(domains: readonly string[], context: z.RefinementCtx): void {
   domains.forEach((value, index) => {
     if (domains.indexOf(value) !== index) {
@@ -159,7 +177,7 @@ function refuseRepeatedDomains(domains: readonly string[], context: z.Refinement
 
 export const sourcesFileSchema = z
   .strictObject({
-    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema])),
+    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema, googleNewsRssSourceSchema])),
     blocked: z.array(domain).default([])
   })
   .superRefine((file, context) => {

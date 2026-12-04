@@ -701,20 +701,43 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 22:34 — stop: waits for the owner
 - **Why:** step 9b's cli worker failed at once: the command line's login of account 1 reached its time limit ("Run `claude auth login`"); the session executor needs a turn of the owner's own words, and the manual executor needs the owner. **Digest:** done: step 9a (I-11 #118, 8.1 #119, I-9 #120, I-10 #121), its record #122 under auto-merge, the variables of I-11 and 8.1 synced to `production`; decided alone: the workers by model (D0, 21:31), the syncs (D0, 22:00, 22:11), the cli fallback (D0, 22:30); with the owner: the usage wait lifted (22:08); usage: 5-hour 73% (resets 22:50 UTC), weekly 77%; next: step 9b, the cut of `0.1.0-dev.5`, started as a session at the owner's next word
 
-### 2026-12-04 22:40 — step 9b started
+### 2026-12-04 22:35 — step 9b started
 - **Executor:** session (the owner's "Continue") · **Worker:** local_d9ee07f2 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
 - **Own list of what `0.1.0-dev.5` changes for a project** (written before the note is read): every candidate of a run recorded with its fate, `/breakdown` and the run ids in `/runs`, the variables `RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED`, `CANDIDATES_CLEANUP_DAYS` (I-11); every enabled source searched and merged with `foundBy`, a blocked list, `/sources` and `/source on|off|reset`, `SOURCES_FILE` and the owner-edited `config/sources.json` (8.1); Tavily asked for Ukrainian results by short queries, its settings in `sources.json` (I-9); a deployment that replaces or copies the owner-edited files and keeps an edited one with a warning (I-10). Required actions: the four variables in the environment `production` (done, 22:00 and 22:11); `config/sources.json` on the VM, done by I-10's deployment
 
-### 2026-12-04 23:05 — step 9b ended: done
+### 2026-12-04 22:41 — step 9b ended: done
 - **Report:** `develop` merged into `release/0.1.0`, the version `0.1.0-dev.5` at d24ae81, its migration note complete (docs/migrations/0.1.0-dev.5.md, on the release branch); #25 stays open · **Decisions:** none · **Deviations:** none
 
-### 2026-12-04 23:06 — decision D1: cut `0.1.0-dev.5`
+### 2026-12-04 22:42 — decision D1: cut `0.1.0-dev.5`
 - **Options:** tag d24ae81 on `release/0.1.0`; send the note back
 - **Own analysis** (the list written at 22:40, before the note was read): every item of it is in the note (I-11's record and variables, 8.1's sources and `SOURCES_FILE`, I-9's queries, I-10's deployment of the owner-edited files); the note also carries what step 9 added after `0.1.0-dev.4` (6.1 to 6.11, I-6, I-7, the retention's default), its required actions each with a check, no `TODO`; checks seen on d24ae81: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, container image, verify, all green
 - **Choice:** the annotated tag `0.1.0-dev.5` on d24ae81, pushed; #25 stays open; the releases file marks `0.1.0-dev.5` ✅ · **Decided by:** orchestrator, D1
 
-### 2026-12-04 23:12 — decision D0: step 9c runs on workers of two tasks each, by model, without waiting for the reset
+### 2026-12-04 22:43 — decision D0: step 9c runs on workers of two tasks each, by model, without waiting for the reset
 - **Owner's request:** "After 9b completed, you can start tasks from 9c without waiting for reset". **Choice:** 8.2 then 8.4 on Opus (8.4 keeps 8.2's model, its chain), 8.3 then 8.5 on Sonnet, 8.6 then 8.7 on Opus, one worker at a time; two tasks a worker because 8.1's worker filled 69% of its context with one C3 task. **Decided by:** orchestrator, D0
 
-### 2026-12-04 23:13 — step 9c started
+### 2026-12-04 22:44 — step 9c started
 - **Tasks:** 8.2, 8.4 · **Executor:** session · **Worker:** local_086e5f44 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 24 SP, 6% weekly (the whole step) · cold start · **Usage before:** 5-hour 80% (resets 22:50 UTC), weekly 78%
+
+### 2026-12-04 22:49 — step 9c ended: partial
+- **Status:** the first worker done: 8.2 merged (#123, all 7 checks green), 8.4 stopped before code on a decision, its draft #125 holding its log · **Verified by the worker:** unit, integration, e2e (25 passed, 1 skipped), the manual test against the live feed; not verified: a run on the VM with the source on (the owner's)
+- **Decisions:** 8.2 ships Google News switched off (D1, below); 8.4's way of resolving (for the owner, below) · **Deviations:** none; the feed's address is a setting of the source, no new variable
+- **Usage after:** 5-hour 98% (reset at 22:50 UTC), weekly 80%; the worker's context 58%
+
+### 2026-12-04 22:50 — decision D1: 8.2's source ships switched off
+- **Own pick** (the recommendations already read, said so): accept: the owner switches it on with `/source on google-news` after the VM check; the e2e suite reads the shipped file, and the source doubles the selection's candidates. **Decided by:** orchestrator, D1
+
+### 2026-12-04 22:50 — decision D3: how 8.4 resolves Google News links (asked of the owner)
+- **Question:** a Google News link opens Google's page, and the article's address comes only from Google's undocumented internal endpoint (`batchexecute`); the runtime refused a probe of it. **Options:** (a) resolve by that endpoint, the owner allowing its use explicitly; (b) drop the resolving and the description from 8.4 (to the backlog), publishing Google's links as 8.2 does; (c) match a Google item to the same article found by another source, by its title, and take that source's address and text. **Own pick:** (b) for `0.1.0`: the owner's phone opened a Google link to the article, resolving was to be off by default, and an undocumented endpoint can break or be refused without notice; (c) is a heuristic worth its own task later. **Worker's pick:** none, it names (a) as the only way "as the page does it". **Level:** D3 (a feature dropped from a release), asked of the owner though the mode is seamless: the owner is at hand and the choice touches the use of a third party's service
+
+### 2026-12-04 22:51 — step 9c started
+- **Tasks:** 8.3, 8.5 · **Executor:** session · **Worker:** local_15a574fd · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start · **Usage before:** 5-hour reset at 22:50 UTC, weekly 80%
+
+### 2026-12-04 22:55 — decision D3: 8.4 dropped from `0.1.0` to the backlog
+- **Owner's choice:** "(b) Drop to backlog", the orchestrator's pick. **Changed** (by a plan-change worker, the procedure `change-plan`): 8.4 leaves phase 8, step 9c (now 21 SP), `0.1.0-dev.6` and `0.1.0`, and goes to the product backlog with what 8.4's worker found (the undocumented endpoint, the refused probe, option (c), matching by title); Google's links are published as 8.2 does; #125, 8.4's draft claim, is closed with a pointer to that change, its branch kept. **Decided by:** the owner
+
+### 2026-12-04 23:30 — handoff: the orchestrator's context reached its limit
+- **State:** step 9c partial: 8.2 (#123), 8.3 (#126) merged; 8.5 (#128) under auto-merge, its worker local_15a574fd waiting for CI; 8.4 dropped to the backlog (#127, the owner's D3, 22:55), its claim #125 closed; 8.6 and 8.7 not started
+- **Decisions of this session:** the workers by model (D0, 21:31; D0, 22:43), the usage waits lifted (the owner, 22:08; D0, 22:43 at the owner's word), the syncs to `production` (D0, 22:00, 22:11), the cli fallback (D0, 22:30), the cut of `0.1.0-dev.5` (D1, 22:42), 8.2's source off (D1, 22:50), 8.4 (the owner, D3, 22:55)
+- **Next:** check that #128 merged (8.5's worker reports it), then 8.6 then 8.7 on one Opus worker (8.7 needs 8.6); then 9d, the cut of `0.1.0-dev.6`. The owner allowed starting without waiting for a usage reset (22:43). The command line of account 1 is signed out, so the cli fallback fails until the owner signs it in again
+- **Waited for:** #128's CI; the owner's VM checks of `0.1.0-dev.5` (the migration note's required actions)

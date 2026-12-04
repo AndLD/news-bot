@@ -17,7 +17,7 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.4](./6.4.md) | Run the acceptance of the first version on a test channel with the bot hosted on the VM and measure the use of the free tiers | C2 | 3 | ⬜ |
 | [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
 | [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ✅ |
-| [6.9](./6.9.md) | Show and change the times of the search schedule from the admin bot, without a restart | C2 | 3 | ⬜ |
+| [6.9](./6.9.md) | Show and change the times of the search schedule from the admin bot, without a restart | C2 | 3 | ✅ |
 | [6.10](./6.10.md) | Lay the Telegram post out as the owner's draft: header with the weekday, a collapsed quote per topic, the source as the link, a blank line between items, a footer | C2 | 3 | ✅ |
 | [6.11](./6.11.md) | Let the language model write each item's emoji, a short summary at the top and the highlights of numbers and dates, as in the owner's draft | C3 | 5 | ⬜ |
 <!-- phase-tasks:end -->

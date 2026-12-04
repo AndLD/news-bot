@@ -5,12 +5,17 @@ import type { DeletePost } from '../../application/post/delete-post'
 import { DeleteOutcome } from '../../application/post/delete-post'
 import type { ScheduleSwitch } from '../../application/schedule/schedule-switch'
 import { SwitchOutcome } from '../../application/schedule/schedule-switch'
+import type { ScheduleTimes } from '../../application/schedule/schedule-times'
 import type { SearchRunner } from '../../application/search/search-runner'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
 import { RunTrigger } from '../../domain/run-trigger'
 import { AdminBotText } from './admin-bot-texts'
 import { formatRunResult } from './format-run-result'
+import { formatSchedule, formatTimesChange, formatTimesReset } from './format-schedule'
 import { formatChannels, formatCounts, formatPosts, formatRuns } from './format-statistics'
+
+/** The argument of `/schedule` that brings the times of the environment file back. */
+const RESET_ARGUMENT = 'reset'
 
 /** The part of the logger the admin bot writes to. */
 export interface AdminBotLog {
@@ -24,7 +29,8 @@ export interface AdminBotOptions {
   readonly access: Pick<AdminAccess, 'isAdministrator'>
   readonly statistics: Pick<QueryStatistics, 'counts' | 'lastRuns' | 'channelPosts' | 'recentPosts'>
   readonly deletePost: Pick<DeletePost, 'delete'>
-  readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume'>
+  readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume' | 'isPaused'>
+  readonly scheduleTimes: Pick<ScheduleTimes, 'current' | 'set' | 'reset'>
   readonly runner: Pick<SearchRunner, 'start'>
   readonly log: AdminBotLog
 }
@@ -32,11 +38,12 @@ export interface AdminBotOptions {
 /**
  * The admin bot (tasks 5.3, 5.5): it answers its commands in Ukrainian, and only to a member of the admin chat; an update with no sender, or from
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
- * channel (task 5.6); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5); a store
- * that fails is answered with an apology and logged.
+ * channel (task 5.6); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
+ * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9); a
+ * store that fails is answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
-  const { statistics, log, deletePost, scheduleSwitch, runner } = options
+  const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner } = options
   const bot = new Bot(options.token, { client: { apiRoot: options.apiUrl } })
   bot.use(async (context, next) => {
     const sender = context.from
@@ -109,6 +116,19 @@ export function createAdminBot(options: AdminBotOptions): Bot {
     answer('resume', async () =>
       (await scheduleSwitch.resume()) === SwitchOutcome.Changed ? AdminBotText.Resumed : AdminBotText.AlreadyRunning
     )
+  )
+  bot.command(
+    'schedule',
+    answer('schedule', async (context) => {
+      const argument = context.match.trim()
+      if (argument === '') {
+        return formatSchedule(await scheduleTimes.current(), await scheduleSwitch.isPaused())
+      }
+      if (argument.toLowerCase() === RESET_ARGUMENT) {
+        return formatTimesReset(await scheduleTimes.reset())
+      }
+      return formatTimesChange(await scheduleTimes.set(argument), await scheduleSwitch.isPaused())
+    })
   )
   // The run is not awaited, so the bot keeps answering while it works; its end is a second answer
   bot.command('run', async (context) => {

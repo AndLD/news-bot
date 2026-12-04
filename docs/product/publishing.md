@@ -14,16 +14,17 @@ How the news items of a search run become one post on the social networks, and h
 ## Topics
 
 - The **topics** come from a list the owner edits, without a change of the product. They are the same groups as the
-  [topics to include](./news-search.md#topics-to-include) of the search criteria. The first version's topics, in order, with the names a post
-  shows:
-  1. Економіка, фінанси та світ
-  2. ЗСУ, озброєння та міжнародна допомога
-  3. Мобілізація та військовий облік
-  4. Держпослуги та закони
-  5. Інфраструктура та транспорт (загальнодержавні)
-  6. Енергетика та побут
-  7. Культура, спорт, IT
-  8. Локальні (Київ, Харків, Дніпро, Львів, Одеса, Кривий Ріг та інші великі міста — лише глобальні зміни), in two parts: Міста та влада; Системні зміни
+  [topics to include](./news-search.md#topics-to-include) of the search criteria. The first version's topics, in order, with the icons and
+  the names a post shows:
+  1. 💰 Економіка, фінанси та світ
+  2. 🛡 ЗСУ, озброєння та допомога (the national army, its weapons and the international aid)
+  3. 🪖 Мобілізація та військовий облік
+  4. ⚖️ Держпослуги та закони
+  5. 🚆 Інфраструктура та транспорт (nationwide)
+  6. ⚡ Енергетика та побут
+  7. 🎭 Культура, спорт, IT
+  8. 📍 Локальні, with the note «великі міста, лише масштабні зміни» (Kyiv, Kharkiv, Dnipro, Lviv, Odesa, Kryvyi Rih and the other large
+     cities, large changes only), in two parts: Міста та влада; Системні зміни
 - Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this
   run is left out.
 - One post lists at most the **news limit**, configurable and 30 by default. When a run takes more news items than that, the most important
@@ -34,8 +35,17 @@ How the news items of a search run become one post on the social networks, and h
 - A post is written **strictly in Ukrainian**, and its language and spelling are checked before it is published. A post that fails the check is
   corrected once and checked again; if it fails again, it is not published, and it stays in news-bot's store as rejected, with the reason.
 - The post is written by the **template**: a description the owner edits (for example a JSON file) that sets the post's header, how a topic
-  and each news item in it are shown, the text formatting (bold, italics, links), and the media of the post (a photo or a video). The
-  template, like the language rules, is configurable without a change of the product.
+  and each news item in it are shown, the text formatting (bold, italics, underline, a spoiler, links), the footer, and the media of the post
+  (a photo or a video). The template, like the language rules, is configurable without a change of the product.
+- The first version's post follows the owner's draft ([the archive](./archived/README.md#the-draft-of-a-post)), with an empty line between two
+  news items:
+  - a **header** in bold with the date in capitals (`🇺🇦 ГОЛОВНЕ ЗА 3 ГРУДНЯ`), and under it in italics the weekday and a line of the
+    template (`Четвер · дайджест новин, що стосуються кожного`);
+  - each **topic**: its icon and name in bold, with its note in italics when it has one, then its news items in one **collapsed quote**
+    that a reader expands; a topic in parts shows each part's name underlined before its items;
+  - each **news item**: its emoji, its title, and its source as the link to the news (`💵 Курс НБУ · Мінфін`); until the language model
+    writes an item's emoji, every item shows the template's;
+  - a **footer**: a line hidden as a spoiler and a line of hashtags.
 
 ## Channels and networks
 
@@ -48,7 +58,7 @@ How the news items of a search run become one post on the social networks, and h
 - A post with media is published as two messages in a row: the media (a photo or a video) first, then the text of the digest. A post without
   media is the text message alone.
 - A text too long for one message on a network, which a usual digest is not, is published there as several messages in a row, split between
-  news items, never inside one.
+  news items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
 

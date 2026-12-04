@@ -45,9 +45,22 @@ describe('a scheduled digest', () => {
     const sent = world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
-    expect(text.startsWith('<b>Новини України за 2 грудня</b>\n\n<b>Економіка, фінанси та світ</b>\n• ')).toBe(true)
-    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('Мобілізація та військовий облік'))
-    expect(text).toContain('<a href="https://news5.example.ua/2026/12/01/story-5">Новий порядок військового обліку</a>')
+    // The layout of the owner's draft (task 6.10): the header and the weekday, a collapsed quote per topic, the source as the link, a footer
+    expect(
+      text.startsWith(
+        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
+          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>▪️ '
+      )
+    ).toBe(true)
+    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('🪖 Мобілізація та військовий облік'))
+    expect(text).toMatch(
+      /\n<blockquote expandable>▪️ Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
+    )
+    expect(
+      text.endsWith(
+        '\n\n<tg-spoiler>💬 Бережіть себе і перевіряйте графіки свого обленерго</tg-spoiler>\n#дайджест #Україна'
+      )
+    ).toBe(true)
     expect(sent[1]?.params['text']).toBe(text)
     expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
 

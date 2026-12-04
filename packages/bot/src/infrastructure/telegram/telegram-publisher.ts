@@ -59,7 +59,7 @@ export class TelegramPublisher implements Publisher {
   }
 
   async publish(post: RenderedPost): Promise<Publication> {
-    const texts = splitPost(post.lines)
+    const texts = splitPost(post.blocks)
     const delivered: ChannelMessages[] = []
     const failed: ChannelFailure[] = []
     for (const address of this.options.channels) {

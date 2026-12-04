@@ -2,8 +2,16 @@
 export const TemplatePlaceholder = {
   /** The date of the post, in Kyiv time. */
   Date: 'date',
+  /** The weekday of the post in Kyiv time, with a capital letter. */
+  Weekday: 'weekday',
   /** The name of a topic or of a part. */
   Name: 'name',
+  /** The icon of a topic. */
+  Icon: 'icon',
+  /** The note of a topic. */
+  Note: 'note',
+  /** The emoji of a news item. */
+  Emoji: 'emoji',
   Title: 'title',
   Source: 'source',
   Summary: 'summary'

@@ -691,3 +691,30 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** none · **Deviations:** none; the shipped `sources.json` asks Tavily for Ukrainian results with no outlet list (the owner's measured setting), its 12 queries a first set for the owner to tune
 - **Usage after:** 5-hour 73%, weekly 77%; the whole step 5-hour +46%, weekly +6%, against 28.8% and 4%: over its estimate, under twice it on the weekly window, which the gate's coefficients should learn from (`flow calibrate` at the flow's end)
 - **Own pick** (before the recommendations): 9b cuts `0.1.0-dev.5` once #120 merges; its deployment check reads I-10's output. **Worker's recommendations:** check #120's merge (agrees: Auto-fix on); read I-10's `config:` lines at the next deployment (passed on to the cut and the owner); the owner's VM check of I-9 (passed on); stack two tasks of one step that both regenerate the plan summary (agrees: the next steps' workers are told so)
+
+### 2026-12-04 22:30 — decision D0: step 9b runs on the cli executor
+- **Why:** the app refused the session start on a turn that a background event began ("Start sessions only on the user's own words"), so the cli executor runs this step only; the next step is dispatched again from `session`. **Decided by:** orchestrator, D0
+
+### 2026-12-04 22:31 — step 9b started
+- **Executor:** cli, the fallback of session: the app refused a start on a turn an automated event began · **Worker:** `claude -p --name flow-1-step-9b` (the `session_id` of its JSON answer) · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto, the flow's `allow` tools · **Estimate:** 1 SP, 0.7% · cold start · **Usage before:** 5-hour 73%, weekly 77%
+
+### 2026-12-04 22:34 — stop: waits for the owner
+- **Why:** step 9b's cli worker failed at once: the command line's login of account 1 reached its time limit ("Run `claude auth login`"); the session executor needs a turn of the owner's own words, and the manual executor needs the owner. **Digest:** done: step 9a (I-11 #118, 8.1 #119, I-9 #120, I-10 #121), its record #122 under auto-merge, the variables of I-11 and 8.1 synced to `production`; decided alone: the workers by model (D0, 21:31), the syncs (D0, 22:00, 22:11), the cli fallback (D0, 22:30); with the owner: the usage wait lifted (22:08); usage: 5-hour 73% (resets 22:50 UTC), weekly 77%; next: step 9b, the cut of `0.1.0-dev.5`, started as a session at the owner's next word
+
+### 2026-12-04 22:40 — step 9b started
+- **Executor:** session (the owner's "Continue") · **Worker:** local_d9ee07f2 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Own list of what `0.1.0-dev.5` changes for a project** (written before the note is read): every candidate of a run recorded with its fate, `/breakdown` and the run ids in `/runs`, the variables `RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED`, `CANDIDATES_CLEANUP_DAYS` (I-11); every enabled source searched and merged with `foundBy`, a blocked list, `/sources` and `/source on|off|reset`, `SOURCES_FILE` and the owner-edited `config/sources.json` (8.1); Tavily asked for Ukrainian results by short queries, its settings in `sources.json` (I-9); a deployment that replaces or copies the owner-edited files and keeps an edited one with a warning (I-10). Required actions: the four variables in the environment `production` (done, 22:00 and 22:11); `config/sources.json` on the VM, done by I-10's deployment
+
+### 2026-12-04 23:05 — step 9b ended: done
+- **Report:** `develop` merged into `release/0.1.0`, the version `0.1.0-dev.5` at d24ae81, its migration note `docs/migrations/0.1.0-dev.5.md` complete; #25 stays open · **Decisions:** none · **Deviations:** none
+
+### 2026-12-04 23:06 — decision D1: cut `0.1.0-dev.5`
+- **Options:** tag d24ae81 on `release/0.1.0`; send the note back
+- **Own analysis** (the list written at 22:40, before the note was read): every item of it is in the note (I-11's record and variables, 8.1's sources and `SOURCES_FILE`, I-9's queries, I-10's deployment of the owner-edited files); the note also carries what step 9 added after `0.1.0-dev.4` (6.1 to 6.11, I-6, I-7, the retention's default), its required actions each with a check, no `TODO`; checks seen on d24ae81: pr-title, changes, static checks, packages/bot tests, packages/bot end-to-end, container image, verify, all green
+- **Choice:** the annotated tag `0.1.0-dev.5` on d24ae81, pushed; #25 stays open; the releases file marks `0.1.0-dev.5` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-04 23:12 — decision D0: step 9c runs on workers of two tasks each, by model, without waiting for the reset
+- **Owner's request:** "After 9b completed, you can start tasks from 9c without waiting for reset". **Choice:** 8.2 then 8.4 on Opus (8.4 keeps 8.2's model, its chain), 8.3 then 8.5 on Sonnet, 8.6 then 8.7 on Opus, one worker at a time; two tasks a worker because 8.1's worker filled 69% of its context with one C3 task. **Decided by:** orchestrator, D0
+
+### 2026-12-04 23:13 — step 9c started
+- **Tasks:** 8.2, 8.4 · **Executor:** session · **Worker:** local_086e5f44 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 24 SP, 6% weekly (the whole step) · cold start · **Usage before:** 5-hour 80% (resets 22:50 UTC), weekly 78%

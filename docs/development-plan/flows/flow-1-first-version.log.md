@@ -571,3 +571,19 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-04 00:40 — decision D2: the releases file drops the row of `0.2.0`
 - **Owner's decision:** "0.2.0 should appear in future only": the row that marked `0.2.0` as folded is removed, and the number is free for the next release after `0.1.0`, which replaces "not reused" in the entry of 00:20. The fold stays recorded in `0.1.0`'s row, flow 1's note and phase 7's index. **Decided by:** the owner, D2
+
+### 2026-12-04 05:50 — step 11 ended: partial
+- **Status:** 6.8 merged in #92 (continuous delivery: the image built once for `linux/amd64`, pushed to the GitHub container registry and pulled by the VM over SSH; `update.sh --pull` respects the hold, checks the start and rolls back; the SSH gate `ssh-gate.sh` admits only `hold.sh` and `update.sh`; separate concurrency groups and a lock shared on the VM), with issue I-7 fixed there (`update.sh <branch>` fast-forwards from `origin`); 6.7 merged in #89. **Verified:** 84 deployment tests, the real-`flock` test in a Debian container, lint, `harness check all`; nothing ran in GitHub Actions or on the VM yet. 6.7 and 6.8 stay 🟡 until the owner's live checks; 6.8's first deployment is the merge of `0.1.0` into `main`
+- **Deviations:** none beyond those recorded in 6.8's log
+
+### 2026-12-04 05:51 — decision D1: 6.8's open decisions
+- **Choice:** the worker's four picks are accepted: the Deploy workflow triggers on both protected branches with its job gated to `main` (no exception of the harness's check); the gate pulls the image by its full commit SHA; `WORKFLOW_VARIABLES` keeps `VM_PLATFORM` from `--prune`; `hosted-process.yml` sends `hold.sh <action>` to the gate (a change of the deployment's contract that no installed key used yet). On the orchestrator's request the two workflows got separate concurrency groups with a lock on the VM, since GitHub keeps one waiting run per group and a deployment could have dropped a queued stop. **Own analysis** (written after the report was read whole, recommendations included): the same picks; the queue was the only gap. **Decided by:** orchestrator, D1
+
+### 2026-12-04 05:52 — handoff: the owner continues the flow in a new session
+- **State:** steps 1–8 ✅; step 9 🟡 (6.1, 6.3, 6.5, 6.6, 6.2a ✅; 6.9, 6.10, 6.11, 6.4 ⬜); step 10 ⬜; step 11 🟡 (7.1, 7.2, 6.2 ✅; 6.7, 6.8 🟡, their pull requests merged). No worker is running. **Decisions:** the entries of 2026-12-03 22:20 to 2026-12-04 05:51
+- **Next step:** step 9 for 6.9, 6.10 and 6.11 (one worker, Opus for 6.11, C3): `node harness/tools/harness.mjs flow dispatch 1 9`, its prompt `flow prompt 1 9`; 6.4 stays the owner's, after them. Then step 10, the cut of `0.1.0`, whose merge into `main` is 6.8's first deployment; step 11 ends after it with the owner's checks
+- **Waiting for:** the owner: the key and the `VM_*` secrets of the deployment guide's section 9, then the live checks of 6.7 (stop, status, start over SSH; the key refused for `id`) on the VM updated by `deploy/update.sh develop`; the acceptance run 6.4 after 6.9–6.11
+- **Context:** not read · **Continued by:** a new orchestrator session the owner starts with "Continue flow 1"
+
+### 2026-12-04 05:53 — stop: waits for the owner
+- **Digest:** done: 7.1, 7.2, 6.2 (the micro VM with Podman, from `develop`), 6.7 and 6.8 merged, issues I-6 and I-7 fixed; decided alone: the D1 decisions of 6.7 and 6.8 (23:22, 23:23, 05:51); with the owner: the acceptance on the VM (D2, 23:20), tasks 6.9 (D2, 23:35), 6.10 and 6.11 (D2, 23:45), `0.2.0` folded into `0.1.0` (D3, 00:20); usage: 5-hour 42%, weekly 46% at the last reading; next: step 9's worker for 6.9, 6.10 and 6.11, by the owner's "Continue flow 1"

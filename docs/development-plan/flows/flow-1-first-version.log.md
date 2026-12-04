@@ -621,3 +621,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-04 07:21 — decision D2: issue I-8, `test:manual` fails in a git worktree
 - **Question:** record the defect 6.11's worker met (the script runs the main checkout's jest and `.env.manual` by relative paths) or leave it. **Pick:** record it as I-8 (C1, 1 SP) in the issue queue, not in a phase; not fixed in flow 1, whose scope names no issue. **Decided by:** orchestrator, D2 (seamless)
+
+### 2026-12-04 07:35 — stop: waits for the owner
+- **Digest:** done: 6.9 (#101), 6.10 (#102), 6.11 (#103, under auto-merge), 6.7's live check (6.7 ✅), the deployment's one-time setup (the key, its gate, the four `VM_*` secrets and `VM_PLATFORM`); decided alone: the two workers by model (D0, 06:06), the setup (D0, 06:12), the stacked 6.11 (06:40), 6.7 closed (D1, 06:55), issue I-8 (D2, 07:21); usage: 5-hour 48% (resets 08:39 UTC), weekly 59%; step 9 used 5-hour +37%, weekly +5%, against 45% and 6.3%
+- **Next:** once #103 is merged, the VM takes `develop` (`deploy/update.sh develop` over the owner's key), then the owner's acceptance run 6.4 on the test channel; then step 10, the cut of `0.1.0`, whose merge into `main` is 6.8's first deployment and the first run of the workflows `Deploy` and `Hosted process`

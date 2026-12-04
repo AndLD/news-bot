@@ -613,3 +613,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-04 06:55 — decision D1: 6.7's live check, run by the orchestrator at the owner's word, closes 6.7
 - **Owner's request:** "You can run 6.7 check by yourself before 6.4?". **Result:** stop, status and start through the gated key, and a deployment while held that left the process stopped ([6.7's log](../phases/phase-7-hosting/6.7.log.md)); the bot runs `develop` again, `ab6e239`. **Choice:** 6.7 ✅, its "Verified by" holds; the workflow's own run waits for `main` and is checked with 6.8's first deployment after the cut. **Decided by:** orchestrator, D1
+
+### 2026-12-04 07:20 — step 9 ended: partial
+- **Status:** 6.11's worker done; 6.4, the owner's acceptance run, remains · **Merged:** #102 (6.10); #103 (6.11) waits for CI under auto-merge, bound to this orchestrator with the app's Auto-fix on (the workers' requests for it were refused) · **Verified:** 618 tests, coverage about 99%, lint, typecheck, e2e; the new manual test 3 times on `gemini-flash-lite-latest`; not verified: the post on Telegram and the extra Gemini request per post against the free tier (6.4)
+- **Decisions:** none for the owner; 6.11's choices (a separate writing request, highlights named by the model and marked by the renderer, a summary that fails the language check twice rejects the post as the specification says) are in 6.11's log · **Deviations:** none
+- **Own pick** (before the recommendations): #103 must merge before 6.4. **Worker's recommendations:** check #103's merge (agrees: Auto-fix on); fix `test:manual` for worktrees (recorded as issue I-8, below); judge the real summary in 6.4 (passed on to the owner)
+
+### 2026-12-04 07:21 — decision D2: issue I-8, `test:manual` fails in a git worktree
+- **Question:** record the defect 6.11's worker met (the script runs the main checkout's jest and `.env.manual` by relative paths) or leave it. **Pick:** record it as I-8 (C1, 1 SP) in the issue queue, not in a phase; not fixed in flow 1, whose scope names no issue. **Decided by:** orchestrator, D2 (seamless)

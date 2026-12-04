@@ -741,3 +741,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the workers by model (D0, 21:31; D0, 22:43), the usage waits lifted (the owner, 22:08; D0, 22:43 at the owner's word), the syncs to `production` (D0, 22:00, 22:11), the cli fallback (D0, 22:30), the cut of `0.1.0-dev.5` (D1, 22:42), 8.2's source off (D1, 22:50), 8.4 (the owner, D3, 22:55)
 - **Next step:** check that #128 merged (8.5's worker reports it), then 8.6 then 8.7 on one Opus worker (8.7 needs 8.6); then 9d, the cut of `0.1.0-dev.6`. The owner allowed starting without waiting for a usage reset (22:43). The command line of account 1 is signed out, so the cli fallback fails until the owner signs it in again
 - **Waiting for:** #128's CI; the owner's VM checks of `0.1.0-dev.5` (the migration note's required actions)
+
+### 2026-12-04 23:16 — running
+- **Session:** a new orchestrator session, started by local_12a2ecbd at its handoff · **Mode:** seamless · **Steps:** the rest of 9c (8.5's CI, then 8.6 and 8.7), 9d, then 9e, which stops for the owner · **Usage:** 5-hour 23% (resets 2026-12-05 03:49 UTC), weekly 83% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 23% + 45.4%, weekly 83% + 6.4%) · **Orchestrator context:** 26%

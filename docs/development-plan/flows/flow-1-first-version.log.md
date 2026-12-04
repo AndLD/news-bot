@@ -744,3 +744,10 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-04 23:16 — running
 - **Session:** a new orchestrator session, started by local_12a2ecbd at its handoff · **Mode:** seamless · **Steps:** the rest of 9c (8.5's CI, then 8.6 and 8.7), 9d, then 9e, which stops for the owner · **Usage:** 5-hour 23% (resets 2026-12-05 03:49 UTC), weekly 83% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 23% + 45.4%, weekly 83% + 6.4%) · **Orchestrator context:** 26%
+
+### 2026-12-04 23:20 — decision D0: 8.6 starts beside 8.5's CI fix
+- **Choice:** #128 (8.5) failed `check:boundaries` (a cycle `news-source.ts` ↔ `outlet.ts`); its worker local_15a574fd, still live, was asked to fix it in its session (the failed step continued once). 8.6 needs only 8.1, so its Opus worker starts now from `origin/develop` and takes #128 in by `harness branch update` once it merges. **Decided by:** orchestrator, D0
+
+### 2026-12-04 23:21 — step 9c started
+- **Tasks:** 8.6, then 8.7 (stacked on 8.6) · **Executor:** session · **Worker:** local_368b29a9 · **Account:** 1 · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 21 SP, 5.3% (the whole step) · cold start
+- **Usage before:** 5-hour 23% (resets 2026-12-05T03:49:59Z) · weekly 83% (resets 2026-12-08T06:59:59Z)

@@ -10,7 +10,7 @@ services:
     # The environment file lives on the VM only and is never committed (the guide, step 5)
     env_file: /opt/news-bot/news-bot.env
     volumes:
-      # The owner-edited files, copied once from packages/bot/config and edited on the VM; a change takes effect at the next restart
+      # The owner-edited files, copied from packages/bot/config and edited on the VM; deploy/update.sh replaces only an unedited copy of an earlier version (I-10); a change takes effect at the next restart
       - /opt/news-bot/config:/app/packages/bot/config:ro
     # The logs are JSON lines on standard output; keep the last 30 MB and no more
     logging:

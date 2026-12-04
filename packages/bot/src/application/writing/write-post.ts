@@ -18,25 +18,25 @@ export class WritePost {
   async write(digest: Digest, template: PostTemplate): Promise<PostWriting> {
     const shown = placeholdersOf(template.item.text)
     const withSummary = template.summary !== undefined
+    // The listed items in the order the post shows them, each with the name of its topic
+    const listed = digest.sections.flatMap((section) =>
+      [...section.items, ...section.parts.flatMap((part) => part.items)].map((item) => ({
+        item,
+        topic: section.topic.name
+      }))
+    )
     if (
-      digest.listed.length === 0 ||
+      listed.length === 0 ||
       (!withSummary && !shown.includes(TemplatePlaceholder.Emoji) && !shown.includes(TemplatePlaceholder.Title))
     ) {
       return NO_WRITING
     }
-    const topicOf = new Map(
-      digest.sections.flatMap((section) =>
-        [...section.items, ...section.parts.flatMap((part) => part.items)].map((item) => [item.id, section.topic.name])
-      )
-    )
-    const byRef = new Map(digest.listed.map((item, index) => [`i${String(index + 1)}`, item]))
+    const byRef = new Map(listed.map((entry, index) => [`i${String(index + 1)}`, entry]))
     const answer = await this.model.generateStructured({
       instruction: writingInstruction(HIGHLIGHT_LIMIT, SUMMARY_LENGTH),
-      input: writingInput(
-        new Map([...byRef].map(([ref, item]) => [ref, { topic: topicOf.get(item.id) ?? '', title: item.title }]))
-      ),
+      input: writingInput(new Map([...byRef].map(([ref, { item, topic }]) => [ref, { topic, title: item.title }]))),
       answer: writingAnswerSchema([...byRef.keys()])
     })
-    return readWriting(answer, byRef, withSummary)
+    return readWriting(answer, new Map([...byRef].map(([ref, { item }]) => [ref, item])), withSummary)
   }
 }

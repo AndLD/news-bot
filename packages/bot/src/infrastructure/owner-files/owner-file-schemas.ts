@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MediaKind } from '../../domain/media-kind'
+import { SourceKind } from '../../domain/news-source'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
@@ -114,3 +115,33 @@ export const languageRulesSchema = z.strictObject({
     .min(1, 'must hold at least one letter'),
   notes: z.array(text).default([])
 })
+
+const positiveWhole = z.number().int('must be a whole number').positive('must be more than 0')
+
+const tavilySourceSchema = z.strictObject({
+  id,
+  kind: z.literal(SourceKind.Tavily),
+  enabled: z.boolean(),
+  maxCandidates: positiveWhole,
+  searchesPerRun: positiveWhole
+})
+
+const domain = z
+  .string()
+  .regex(
+    /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/,
+    'must be a domain in lower case, such as example.com, with no scheme or path'
+  )
+
+export const sourcesFileSchema = z
+  .strictObject({
+    sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema])),
+    blocked: z.array(domain).default([])
+  })
+  .superRefine((file, context) => {
+    refuseRepeats(
+      file.sources.map((source) => source.id),
+      (index) => ['sources', index, 'id'],
+      context
+    )
+  })

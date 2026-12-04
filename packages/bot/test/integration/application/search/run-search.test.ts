@@ -5,6 +5,7 @@ import type { Clock } from '../../../../src/application/ports/clock'
 import type { NewsSearcher } from '../../../../src/application/ports/news-searcher'
 import { RecordCandidates } from '../../../../src/application/search/record-candidates'
 import { RunSearch } from '../../../../src/application/search/run-search'
+import type { SearchSources } from '../../../../src/application/search/search-sources'
 import { CandidateFate } from '../../../../src/domain/candidate-fate'
 import { SelectNews } from '../../../../src/application/selection/select-news'
 import type { NewsCandidate } from '../../../../src/domain/news-candidate'
@@ -16,6 +17,8 @@ import { MongoCandidateRepository } from '../../../../src/infrastructure/mongodb
 import { MongoNewsItemRepository } from '../../../../src/infrastructure/mongodb/mongo-news-item-repository'
 import { MongoSearchRunRepository } from '../../../../src/infrastructure/mongodb/mongo-search-run-repository'
 import { aCandidate } from '../../../support/builders/selected-candidate'
+import { aSource, sourcesOf } from '../../../support/builders/source'
+import { MemorySourceSwitches } from '../../../support/fakes/memory-source-switches'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 import { useTestDatabase } from '../../support/test-database'
 
@@ -69,9 +72,13 @@ describe('a search run', () => {
     counter = 0
   })
 
-  const runSearchOf = (searcher: NewsSearcher, criteria: SearchCriteria = placementsOf(2)): RunSearch =>
+  const runSearchOf = (
+    searcher: NewsSearcher,
+    criteria: SearchCriteria = placementsOf(2),
+    sources: Pick<SearchSources, 'forRun'> = sourcesOf([aSource(searcher)])
+  ): RunSearch =>
     new RunSearch({
-      searcher,
+      sources,
       selectNews: new SelectNews(model),
       dropKnownLinks: new DropKnownLinks(items),
       deduplicateEvents: new DeduplicateEvents(model, items),
@@ -245,21 +252,101 @@ describe('a search run', () => {
     })
   })
 
+  describe('with several sources (task 8.1)', () => {
+    it('asks every enabled source, takes a link once with every source that found it, and goes on when one fails', async () => {
+      const tavily = new FakeSearcher((query) => (query.includes('слово0') ? [aCandidate('a'), aCandidate('b')] : []))
+      const rss = new FakeSearcher((query) => (query.includes('слово0') ? [aCandidate('b'), aCandidate('c')] : []))
+      const off = new FakeSearcher(() => [aCandidate('z')])
+      const failing = new FakeSearcher(() => [])
+      failing.failure = new SearchFailed('the feed is down')
+      const sources = sourcesOf([
+        aSource(tavily, 'tavily'),
+        aSource(rss, 'rss'),
+        aSource(off, 'off', { enabled: false }),
+        aSource(failing, 'broken')
+      ])
+      model.reply(keepAll(['c1', 'c2', 'c3']), eachItsOwnEvent(['n1', 'n2', 'n3']))
+
+      const run = await runSearchOf(tavily, placementsOf(2), sources).run(RunTrigger.Manual)
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Succeeded,
+        counts: { found: 3, taken: 3 },
+        failedSources: [{ sourceId: 'broken', reason: 'the feed is down' }]
+      })
+      expect(await runs.findById(run.id)).toEqual(run)
+      expect(off.queries).toHaveLength(0)
+      expect(failing.queries).toHaveLength(1)
+      expect(tavily.queries).toHaveLength(2)
+      const foundBy = (records: readonly { link: string; foundBy?: readonly string[] }[]): unknown[] =>
+        records.map(({ link, foundBy: ids }) => [link.split('/').pop(), ids])
+      expect(foundBy(await candidates.ofRun(run.id))).toEqual([
+        ['a', ['tavily']],
+        ['b', ['tavily', 'rss']],
+        ['c', ['rss']]
+      ])
+      expect(foundBy(await items.ofRun(run.id))).toEqual([
+        ['a', ['tavily']],
+        ['b', ['tavily', 'rss']],
+        ['c', ['rss']]
+      ])
+    })
+
+    it('fails, asking no source, when the switches of the sources cannot be read', async () => {
+      const searcher = new FakeSearcher(() => [aCandidate('a')])
+      const switches = new MemorySourceSwitches()
+      switches.down = true
+
+      const run = await runSearchOf(searcher, placementsOf(1), sourcesOf([aSource(searcher)], { switches })).run(
+        RunTrigger.Scheduled
+      )
+
+      expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the store is down' })
+      expect(run).not.toHaveProperty('failedSources')
+      expect(searcher.queries).toHaveLength(0)
+    })
+
+    it('fails when every enabled source fails, and records each', async () => {
+      const down = new FakeSearcher(() => [])
+      down.failure = new SearchFailed('the service is down')
+      const sources = sourcesOf([aSource(down, 'tavily'), aSource(down, 'rss')])
+
+      const run = await runSearchOf(down, placementsOf(1), sources).run(RunTrigger.Scheduled)
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Failed,
+        error:
+          'the news search failed: every enabled source failed: tavily: the service is down; rss: the service is down'
+      })
+      expect(await runs.findById(run.id)).toMatchObject({
+        failedSources: [{ sourceId: 'tavily' }, { sourceId: 'rss' }]
+      })
+    })
+  })
+
   it('records a failure that is no Error by its text', async () => {
     const searcher = new FakeSearcher(() => [])
     searcher.failure = 'the line is cut' as unknown as Error
 
     const run = await runSearchOf(searcher).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: 'the line is cut' })
+    expect(run).toMatchObject({
+      outcome: RunOutcome.Failed,
+      error: 'the news search failed: every enabled source failed: tavily: the line is cut',
+      failedSources: [{ sourceId: 'tavily', reason: 'the line is cut' }]
+    })
+    const cut = 'the store is cut' as unknown as Error
+    const sources = { forRun: () => Promise.reject(cut) }
+    const stopped = await runSearchOf(searcher, placementsOf(1), sources).run(RunTrigger.Scheduled)
+    expect(stopped).toMatchObject({ outcome: RunOutcome.Failed, error: 'the store is cut' })
   })
 
-  it('fails at its start, before any search, when the criteria have more than 12 placements', async () => {
+  it('fails at its start, before any search, when the criteria have more placements than the searches a run of its source', async () => {
     const searcher = new FakeSearcher(() => [])
 
     const run = await runSearchOf(searcher, placementsOf(13)).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12') as string })
+    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12 searches') as string })
     expect(searcher.queries).toHaveLength(0)
   })
 })

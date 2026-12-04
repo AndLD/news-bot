@@ -47,6 +47,8 @@ export interface Config {
     readonly topics: string
     readonly postTemplate: string
     readonly languageRules: string
+    /** The sources of the news search (task 8.1). */
+    readonly sources: string
   }
   readonly logLevel: LogLevel
 }

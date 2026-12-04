@@ -17,7 +17,11 @@ export const AdminBotText = {
     '/run — запустити пошук і допис зараз',
     '/schedule — час пошуку за розкладом',
     '/schedule 07:00,16:00 — змінити час пошуку (київський час)',
-    '/schedule reset — повернути час із файлу середовища'
+    '/schedule reset — повернути час із файлу середовища',
+    '/sources — джерела пошуку та їхній стан',
+    '/source off <код> — вимкнути джерело',
+    '/source on <код> — увімкнути джерело',
+    '/source reset <код> — повернути стан джерела з файлу джерел'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -58,6 +62,8 @@ export const AdminBotText = {
   BreakdownNoRecords:
     'Кандидатів цього запуску не записано: запис вимкнено (RECORD_CANDIDATES), записи видалено або пошук нічого не знайшов.',
   BreakdownTopic: (topic: string): string => `Тема «${topic}»`,
+  BreakdownSources: (counts: string): string => `Знайшли джерела: ${counts}`,
+  FailedSources: (failures: string): string => `Не відповіли джерела: ${failures}`,
   BreakdownTotal: 'Разом',
   BreakdownCounts: (counts: {
     found: number
@@ -89,7 +95,23 @@ export const AdminBotText = {
   ScheduleWrongTime: (wrong: string): string =>
     `Час не змінено: «${wrong}» — не час доби у форматі ГГ:ХХ. Приклад: /schedule 07:00,16:00.`,
   ScheduleReset: (times: string): string => `Час пошуку знову з файлу середовища: ${times}.`,
-  ScheduleAlreadyFromEnvironment: (times: string): string => `Час пошуку й так із файлу середовища: ${times}.`
+  ScheduleAlreadyFromEnvironment: (times: string): string => `Час пошуку й так із файлу середовища: ${times}.`,
+  SourcesTitle: 'Джерела пошуку:',
+  NoSources: 'У файлі джерел немає жодного джерела.',
+  SourceEnabled: 'увімкнено',
+  SourceDisabled: 'вимкнено',
+  SourceFromFile: 'з файлу джерел',
+  SourceFromAdminBot: 'в адмін-боті',
+  SourceLine: (id: string, kind: string, state: string, from: string): string => `${id} (${kind}) — ${state} ${from}`,
+  SourcesUsage: 'Змінити — /source off <код>, /source on <код>, повернути з файлу джерел — /source reset <код>.',
+  SourceUsage:
+    'Вкажіть дію і код джерела: /source off <код>, /source on <код> або /source reset <код>. Коди — у /sources.',
+  SourceUnknown: (id: string, known: string): string => `Джерела з кодом ${id} немає. Є: ${known}.`,
+  SourceSwitched: (id: string, state: string): string =>
+    `Джерело ${id} тепер ${state}. Діє з наступного запуску; запуск, що вже триває, завершиться як почав.`,
+  SourceAlreadySwitched: (id: string, state: string): string => `Джерело ${id} й так ${state} в адмін-боті.`,
+  SourceReset: (id: string, state: string): string => `Стан джерела ${id} знову з файлу джерел: ${state}.`,
+  SourceAlreadyFromFile: (id: string, state: string): string => `Стан джерела ${id} й так із файлу джерел: ${state}.`
 } as const
 
 /** The periods of the counts, as the administrator reads them. */

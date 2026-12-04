@@ -124,6 +124,7 @@ const VARIABLES = {
     schema: text,
     expected: 'the path of the language rules file'
   },
+  SOURCES_FILE: { schema: text, expected: 'the path of the sources file' },
   LOG_LEVEL: {
     schema: z.enum(LogLevel).default(LogLevel.Info),
     expected: 'a pino log level'
@@ -191,7 +192,8 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
       searchCriteria: env.SEARCH_CRITERIA_FILE,
       topics: env.TOPICS_FILE,
       postTemplate: env.POST_TEMPLATE_FILE,
-      languageRules: env.LANGUAGE_RULES_FILE
+      languageRules: env.LANGUAGE_RULES_FILE,
+      sources: env.SOURCES_FILE
     },
     logLevel: env.LOG_LEVEL
   }

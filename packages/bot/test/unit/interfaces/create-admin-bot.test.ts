@@ -10,6 +10,8 @@ import { formatRunResult } from '../../../src/interfaces/admin-bot/format-run-re
 import { RunTrigger } from '../../../src/domain/run-trigger'
 import { aRunResult, aSucceededRun, PostResultOf } from '../../support/builders/run-result'
 import { MemoryScheduleTimes, RecordingScheduleTarget } from '../../support/fakes/memory-schedule-times'
+import { MemorySourceSwitches } from '../../support/fakes/memory-source-switches'
+import { aSource, sourcesOf } from '../../support/builders/source'
 
 const ADMIN = 7
 const sent: { method: string; payload: Record<string, unknown> }[] = []
@@ -26,6 +28,8 @@ let armedTimes = new RecordingScheduleTarget()
 let breakdown: (runId: string | undefined) => Promise<BreakdownResult> = () =>
   Promise.resolve({ outcome: BreakdownOutcome.NoRun })
 const breakdownsAsked: (string | undefined)[] = []
+let sourceSwitches = new MemorySourceSwitches()
+const noSearch = { search: () => Promise.resolve([]) }
 
 async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Promise<ReturnType<typeof createAdminBot>> {
   const bot = createAdminBot({
@@ -69,6 +73,9 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
         return breakdown(runId)
       }
     },
+    sources: sourcesOf([aSource(noSearch, 'tavily'), aSource(noSearch, 'rss', { enabled: false })], {
+      switches: sourceSwitches
+    }),
     log: { error: (fields) => errors.push(fields) }
   })
   bot.api.config.use((_previous, method, payload) => {
@@ -109,6 +116,7 @@ describe('the admin bot commands', () => {
     armedTimes = new RecordingScheduleTarget()
     breakdown = () => Promise.resolve({ outcome: BreakdownOutcome.NoRun })
     breakdownsAsked.length = 0
+    sourceSwitches = new MemorySourceSwitches()
   })
 
   it('answers each statistics command of an administrator from the statistics', async () => {
@@ -311,6 +319,89 @@ describe('the admin bot commands', () => {
     })
   })
 
+  describe('/sources and /source', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const ask = async (...texts: string[]): Promise<unknown[]> => {
+      const bot = await botWith({})
+      for (const text of texts) {
+        await bot.handleUpdate(command(ADMIN, text))
+      }
+      return replies()
+    }
+
+    it('lists the sources with their state and where it comes from', async () => {
+      sourceSwitches.switches.set('rss', true)
+      expect(await ask('/sources')).toEqual([
+        [
+          AdminBotText.SourcesTitle,
+          'tavily (tavily) — увімкнено з файлу джерел',
+          'rss (tavily) — увімкнено в адмін-боті',
+          '',
+          AdminBotText.SourcesUsage
+        ].join('\n')
+      ])
+    })
+
+    it('switches a source off and on over the file, stores the switch, and says when nothing changes', async () => {
+      expect(await ask('/source off tavily', '/source OFF Tavily', '/source on rss')).toEqual([
+        AdminBotText.SourceSwitched('tavily', 'вимкнено'),
+        AdminBotText.SourceAlreadySwitched('tavily', 'вимкнено'),
+        AdminBotText.SourceSwitched('rss', 'увімкнено')
+      ])
+      expect([...sourceSwitches.switches]).toEqual([
+        ['tavily', false],
+        ['rss', true]
+      ])
+    })
+
+    it("brings the file's state back with reset", async () => {
+      sourceSwitches.switches.set('tavily', false)
+      expect(await ask('/source reset tavily', '/source reset tavily')).toEqual([
+        AdminBotText.SourceReset('tavily', 'увімкнено'),
+        AdminBotText.SourceAlreadyFromFile('tavily', 'увімкнено')
+      ])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+
+    it('names the known sources for an unknown id, and shows the usage for a wrong command', async () => {
+      expect(
+        await ask(
+          '/source off bing',
+          '/source reset bing',
+          '/source',
+          '/source off',
+          '/source up tavily',
+          '/source off tavily rss'
+        )
+      ).toEqual([
+        AdminBotText.SourceUnknown('bing', 'tavily, rss'),
+        AdminBotText.SourceUnknown('bing', 'tavily, rss'),
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage,
+        AdminBotText.SourceUsage
+      ])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+
+    it('apologises and logs when the store fails', async () => {
+      sourceSwitches.down = true
+      expect(await ask('/sources', '/source off tavily')).toEqual([AdminBotText.Failed, AdminBotText.Failed])
+      expect(errors).toEqual([
+        expect.objectContaining({ command: 'sources' }),
+        expect.objectContaining({ command: 'source' })
+      ])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN + 1, '/source off tavily'))
+      expect(replies()).toEqual([])
+      expect(sourceSwitches.switches.size).toBe(0)
+    })
+  })
+
   describe('/schedule', () => {
     const replies = (): unknown[] =>
       sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
@@ -411,7 +502,16 @@ describe('the admin bot commands', () => {
     const bot = await botWith({})
     await bot.handleUpdate(command(ADMIN, '/help'))
     const help = String(sent.find((call) => call.method === 'sendMessage')?.payload['text'])
-    for (const name of ['/pause', '/resume', '/run', '/schedule', '/schedule reset', '/breakdown']) {
+    for (const name of [
+      '/pause',
+      '/resume',
+      '/run',
+      '/schedule',
+      '/schedule reset',
+      '/breakdown',
+      '/sources',
+      '/source off'
+    ]) {
       expect(help).toContain(name)
     }
   })

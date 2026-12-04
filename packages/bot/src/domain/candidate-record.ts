@@ -12,6 +12,8 @@ export interface CandidateRecordBase {
   readonly link: string
   readonly source: string
   readonly publishedAt: Date
+  /** The ids of the sources that found the candidate (task 8.1); absent from the records of the runs before it. */
+  readonly foundBy?: readonly string[]
   readonly recordedAt: Date
 }
 

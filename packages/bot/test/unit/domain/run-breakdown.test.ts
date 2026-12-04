@@ -14,14 +14,40 @@ describe('breakdownOf', () => {
       aCandidateRecord(1, kyiv, { fate: CandidateFate.Excluded, group: 'crime' }),
       aCandidateRecord(2, kyiv, { fate: CandidateFate.OutOfScope }),
       aCandidateRecord(3, kyiv, { fate: CandidateFate.SameEvent, ...kept }),
-      aCandidateRecord(4, economy, { fate: CandidateFate.Kept, ...kept }),
-      aCandidateRecord(6, economy)
+      aCandidateRecord(4, economy, { fate: CandidateFate.Kept, ...kept }, { foundBy: ['tavily', 'rss'] }),
+      aCandidateRecord(6, economy, undefined, { foundBy: ['rss'] })
     ]
 
     expect(breakdownOf(records)).toEqual([
-      { searchTopic: kyiv, found: 4, sameLinks: 1, kept: 1, excluded: 1, outOfScope: 1, sameEvents: 1, taken: 0 },
-      { searchTopic: economy, found: 3, sameLinks: 0, kept: 2, excluded: 0, outOfScope: 0, sameEvents: 0, taken: 1 }
+      {
+        searchTopic: kyiv,
+        found: 4,
+        sameLinks: 1,
+        kept: 1,
+        excluded: 1,
+        outOfScope: 1,
+        sameEvents: 1,
+        taken: 0,
+        bySource: { tavily: 4 }
+      },
+      {
+        searchTopic: economy,
+        found: 3,
+        sameLinks: 0,
+        kept: 2,
+        excluded: 0,
+        outOfScope: 0,
+        sameEvents: 0,
+        taken: 1,
+        bySource: { tavily: 2, rss: 2 }
+      }
     ])
+  })
+
+  it('counts no source for a record made before the sources were recorded (task 8.1)', () => {
+    const { foundBy, ...older } = aCandidateRecord(0, economy)
+    expect(foundBy).toEqual(['tavily'])
+    expect(breakdownOf([older])).toEqual([expect.objectContaining({ found: 1, bySource: {} })])
   })
 
   it('is empty for a run with no records', () => {

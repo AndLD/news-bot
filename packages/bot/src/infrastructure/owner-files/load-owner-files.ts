@@ -4,13 +4,20 @@ import { resolve } from 'node:path'
 import type { z } from 'zod'
 
 import type { LanguageRules } from '../../domain/language-rules'
+import type { SourcesFile } from '../../domain/news-source'
 import type { PostTemplate } from '../../domain/post-template'
 import type { SearchCriteria } from '../../domain/search-criteria'
 import { criteriaMismatches } from '../../domain/search-criteria'
 import type { Topic } from '../../domain/topic'
 import type { Config } from '../config/config'
 import { OwnerFileError } from './owner-file-error'
-import { languageRulesSchema, postTemplateSchema, searchCriteriaSchema, topicListSchema } from './owner-file-schemas'
+import {
+  languageRulesSchema,
+  postTemplateSchema,
+  searchCriteriaSchema,
+  sourcesFileSchema,
+  topicListSchema
+} from './owner-file-schemas'
 
 /** The content of the files the owner edits, validated. */
 export interface OwnerFiles {
@@ -18,6 +25,8 @@ export interface OwnerFiles {
   readonly topics: readonly Topic[]
   readonly template: PostTemplate
   readonly languageRules: LanguageRules
+  /** The sources of the news search and the blocked domains (task 8.1). */
+  readonly sources: SourcesFile
 }
 
 /** Reads the text of a file by the path the configuration gives. */
@@ -28,7 +37,7 @@ export function readTextFrom(directory: string): ReadText {
   return (file) => readFileSync(resolve(directory, file), 'utf8')
 }
 
-/** Reads and validates the four files the owner edits; throws an `OwnerFileError` that names the file and the field. */
+/** Reads and validates the five files the owner edits; throws an `OwnerFileError` that names the file and the field. */
 export function loadOwnerFiles(files: Config['files'], read: ReadText): OwnerFiles {
   const topics = parseFile(files.topics, read, topicListSchema).topics
   const criteria = parseFile(files.searchCriteria, read, searchCriteriaSchema)
@@ -38,7 +47,8 @@ export function loadOwnerFiles(files: Config['files'], read: ReadText): OwnerFil
   }
   const template = parseFile(files.postTemplate, read, postTemplateSchema)
   const languageRules = parseFile(files.languageRules, read, languageRulesSchema)
-  return { criteria, topics, template, languageRules }
+  const sources = parseFile(files.sources, read, sourcesFileSchema)
+  return { criteria, topics, template, languageRules, sources }
 }
 
 function parseFile<T>(file: string, read: ReadText, schema: z.ZodType<T>): T {

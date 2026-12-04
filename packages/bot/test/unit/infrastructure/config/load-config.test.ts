@@ -53,7 +53,8 @@ describe('loadConfig', () => {
         searchCriteria: 'config/search-criteria.json',
         topics: 'config/topics.json',
         postTemplate: 'config/post-template.json',
-        languageRules: 'config/language-rules.json'
+        languageRules: 'config/language-rules.json',
+        sources: 'config/sources.json'
       },
       logLevel: 'info'
     })

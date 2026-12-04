@@ -29,6 +29,13 @@ describe('formatRunResult', () => {
     )
   })
 
+  it('names the sources that failed in the run, each with why', () => {
+    const run = { ...aSucceededRun(7, 2), failedSources: [{ sourceId: 'rss', reason: 'the feed is down' }] }
+    expect(formatRunResult(aRunResult(run, PostResultOf.published()))).toBe(
+      lines('Опубліковано допис POST01, новин у ньому: 2.', 'Не відповіли джерела: rss (the feed is down)')
+    )
+  })
+
   it('gives the error of a failed run, cut to 200 characters', () => {
     const text = formatRunResult(aRunResult(aFailedRun(`Tavily: ${'x'.repeat(300)}`)))
     expect(text).toBe([AdminBotText.RunFinished(0, 0), AdminBotText.RunFailed(`Tavily: ${'x'.repeat(192)}`)].join('\n'))

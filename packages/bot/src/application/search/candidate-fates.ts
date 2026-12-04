@@ -88,6 +88,7 @@ export class CandidateFates {
       link: candidate.link,
       source: candidate.source,
       publishedAt: candidate.publishedAt,
+      foundBy: candidate.foundBy,
       recordedAt,
       ...judgement
     }))

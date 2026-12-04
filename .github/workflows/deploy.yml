@@ -60,6 +60,7 @@ jobs:
           TOPICS_FILE: ${{ vars.TOPICS_FILE }}
           POST_TEMPLATE_FILE: ${{ vars.POST_TEMPLATE_FILE }}
           LANGUAGE_RULES_FILE: ${{ vars.LANGUAGE_RULES_FILE }}
+          SOURCES_FILE: ${{ vars.SOURCES_FILE }}
           LOG_LEVEL: ${{ vars.LOG_LEVEL }}
         run: node deploy/env-file.mjs "$RUNNER_TEMP/news-bot.env"
 

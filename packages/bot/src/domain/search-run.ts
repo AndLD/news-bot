@@ -1,4 +1,5 @@
 import { DomainRuleViolation } from './domain-rule-violation'
+import type { SourceFailure } from './news-source'
 import { RunOutcome } from './run-outcome'
 import type { RunTrigger } from './run-trigger'
 import type { TimeWindow } from './time-window'
@@ -24,6 +25,8 @@ export interface SucceededSearchRun extends Omit<StartedSearchRun, 'outcome'> {
   readonly outcome: typeof RunOutcome.Succeeded
   readonly finishedAt: Date
   readonly counts: RunCounts
+  /** The sources that failed while the others answered (task 8.1); absent when none did. */
+  readonly failedSources?: readonly SourceFailure[]
 }
 
 /** A run that failed; its window stays uncovered, so the next run looks at it again. */
@@ -32,6 +35,8 @@ export interface FailedSearchRun extends Omit<StartedSearchRun, 'outcome'> {
   readonly finishedAt: Date
   readonly counts: RunCounts
   readonly error: string
+  /** The sources that failed (task 8.1); absent when none did. */
+  readonly failedSources?: readonly SourceFailure[]
 }
 
 export type FinishedSearchRun = SucceededSearchRun | FailedSearchRun
@@ -53,19 +58,47 @@ export function startSearchRun(
   return { id, startedAt, timeWindow, trigger }
 }
 
-/** The run once it took its news items. */
-export function succeedSearchRun(run: SearchRun, counts: RunCounts, at: Date): SucceededSearchRun {
+/** The run once it took its news items, with the sources that failed meanwhile. */
+export function succeedSearchRun(
+  run: SearchRun,
+  counts: RunCounts,
+  at: Date,
+  failedSources: readonly SourceFailure[] = []
+): SucceededSearchRun {
   const started = expectStarted(run, at)
-  return { ...started, outcome: RunOutcome.Succeeded, finishedAt: at, counts: checkCounts(run.id, counts) }
+  return {
+    ...started,
+    outcome: RunOutcome.Succeeded,
+    finishedAt: at,
+    counts: checkCounts(run.id, counts),
+    ...failuresOf(failedSources)
+  }
 }
 
-/** The run once it failed, with what failed. */
-export function failSearchRun(run: SearchRun, error: string, counts: RunCounts, at: Date): FailedSearchRun {
+/** The run once it failed, with what failed and the sources that failed. */
+export function failSearchRun(
+  run: SearchRun,
+  error: string,
+  counts: RunCounts,
+  at: Date,
+  failedSources: readonly SourceFailure[] = []
+): FailedSearchRun {
   const started = expectStarted(run, at)
   if (error.trim() === '') {
     throw new DomainRuleViolation(`the failure of the search run ${run.id} needs an error`)
   }
-  return { ...started, outcome: RunOutcome.Failed, finishedAt: at, counts: checkCounts(run.id, counts), error }
+  return {
+    ...started,
+    outcome: RunOutcome.Failed,
+    finishedAt: at,
+    counts: checkCounts(run.id, counts),
+    error,
+    ...failuresOf(failedSources)
+  }
+}
+
+function failuresOf(failedSources: readonly SourceFailure[]): { readonly failedSources?: readonly SourceFailure[] } {
+  return failedSources.length === 0 ? {} : { failedSources: [...failedSources] }
 }
 
 function expectStarted(run: SearchRun, at: Date): Omit<StartedSearchRun, 'outcome'> {

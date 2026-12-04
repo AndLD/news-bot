@@ -42,3 +42,19 @@ their checks; when no API fits, it writes a search configuration instead (task 8
 before this item is promoted: the users' accounts, the storage of each user's templates and configurations, and the guards that requests
 described by users need (public HTTPS addresses only, the users' keys stored encrypted). This item uses that storage and those guards; it does not
 build them. Not planned in any release (the owner's decision of 2026-12-04).
+
+## Google News links resolved to the article's own address, and each kept item's description
+
+Formerly task 8.4 of the plan (the id is not reused). Google News items (task 8.2) link to Google's page under the outlet's name; the owner wanted,
+on request and off by default, the kept items' links resolved to the article's own address (so the same-link check also matches an article found
+by Tavily or an RSS feed) and each kept item's description (the article page's `og:description`) given to the writing of the summary and the
+highlights.
+
+**Why it waits:** a Google News link answers Google's page, not a redirect, and the article's address comes only from Google's undocumented
+internal endpoint `batchexecute`, which the page itself calls; the agent runtime refused a probe of it, and the description needs that address
+too (8.4's log on the branch of draft pull request #125, 2026-12-05). The owner dropped it from `0.1.0` on 2026-12-04 (flow 1's log, decision
+D3): Google's links stay as 8.2 publishes them. Not planned in any release.
+
+**Options named for later:** calling that endpoint, with the owner's explicit permission (stated in design record 0001 with the feed's terms);
+or matching a Google item to the same article found by another source (Tavily, an outlet's RSS feed) by its title, and taking that source's
+address and text.

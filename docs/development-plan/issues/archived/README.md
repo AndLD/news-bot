@@ -13,4 +13,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-3](./I-3.md) | Publish into a topic of a forum group | Unclassified | 2 | — |
 | [I-6](./I-6.md) | Retry the transient server errors of Gemini and Tavily (500, 502, 503, 504, 408) with backoff | Unclassified | 1 | — |
 | [I-7](./I-7.md) | `deploy/update.sh <branch>` builds the VM's stale local branch: it fetches but never fast-forwards a named branch | Unclassified | 1 | — |
+| [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | 3 | — |
 <!-- issue-queue:end -->

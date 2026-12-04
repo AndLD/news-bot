@@ -18,5 +18,4 @@ the `Reported:` line of the issue that holds it.
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-9](./I-9.md) | The news search returns mostly news that is not about Ukraine, so the selection keeps a few items of a run | Unclassified | C2 | 5 | ⬜ | — |
 | [I-10](./I-10.md) | A deployment never updates the owner-edited files on the VM, so a version that changes them runs with the old ones | Unclassified | C2 | 3 | ⬜ | — |
-| [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | C2 | 3 | ⬜ | — |
 <!-- issue-queue:end -->

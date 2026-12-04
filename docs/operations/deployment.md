@@ -91,6 +91,9 @@ ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
 No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
 Once the workflow **Deploy** runs (section 7), it writes this file from the GitHub environment `production` at each deployment, so a value changed only on the VM is lost at the next one: change `.env.production`, copy it into GitHub (below), and redeploy.
 Leave the three `*_API_URL` variables and the four file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+The record of the candidates of each run (`RECORD_CANDIDATES`, default `true`) and its clean-up (`CANDIDATES_CLEANUP_ENABLED`, default `false`,
+and `CANDIDATES_CLEANUP_DAYS`, default 30) are values like the others: the workflow Deploy needs all three in the environment `production`, so
+add them to `.env.production` and copy it into GitHub (below) before the first deployment of a version that has them.
 
 ### Keeping the values in a GitHub environment
 

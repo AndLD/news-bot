@@ -40,7 +40,7 @@ export interface LabelledCandidate {
 export function labelledCandidates(): readonly LabelledCandidate[] {
   return fixtureSchema
     .parse(readFixture('selection/labelled-candidates.json'))
-    .candidates.map(({ label, ...candidate }) => ({ label, candidate }))
+    .candidates.map(({ label, ...candidate }) => ({ label, candidate: { ...candidate, foundBy: ['tavily'] } }))
 }
 
 /** The answer a model that agrees with every label gives, with the importance `importance` for each kept candidate. */

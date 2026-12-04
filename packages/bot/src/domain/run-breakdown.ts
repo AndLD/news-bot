@@ -13,9 +13,11 @@ export interface TopicBreakdown {
   readonly outOfScope: number
   readonly sameEvents: number
   readonly taken: number
+  /** How many of the candidates each source found (task 8.1), by source id in the order the sources first appear; a candidate two sources found counts for both. */
+  readonly bySource: Readonly<Record<string, number>>
 }
 
-type Counts = Omit<TopicBreakdown, 'searchTopic'>
+type Counts = Omit<TopicBreakdown, 'searchTopic' | 'bySource'>
 
 const NONE: Counts = { found: 0, sameLinks: 0, kept: 0, excluded: 0, outOfScope: 0, sameEvents: 0, taken: 0 }
 
@@ -32,15 +34,21 @@ const COUNTED: Readonly<Record<CandidateFate, readonly (keyof Counts)[]>> = {
 
 /** The breakdown of a run by the topic whose search found each candidate, in the order the run found the topics' candidates. */
 export function breakdownOf(records: readonly CandidateRecord[]): TopicBreakdown[] {
-  const byTopic = new Map<string, { searchTopic: TopicPlacement; counts: Record<keyof Counts, number> }>()
+  const byTopic = new Map<
+    string,
+    { searchTopic: TopicPlacement; counts: Record<keyof Counts, number>; bySource: Record<string, number> }
+  >()
   for (const record of [...records].sort((a, b) => a.index - b.index)) {
     const key = placementKeyOf(record.searchTopic)
-    const entry = byTopic.get(key) ?? { searchTopic: record.searchTopic, counts: { ...NONE } }
+    const entry = byTopic.get(key) ?? { searchTopic: record.searchTopic, counts: { ...NONE }, bySource: {} }
     entry.counts.found += 1
     for (const count of COUNTED[record.fate]) {
       entry.counts[count] += 1
     }
+    for (const sourceId of record.foundBy ?? []) {
+      entry.bySource[sourceId] = (entry.bySource[sourceId] ?? 0) + 1
+    }
     byTopic.set(key, entry)
   }
-  return [...byTopic.values()].map(({ searchTopic, counts }) => ({ searchTopic, ...counts }))
+  return [...byTopic.values()].map(({ searchTopic, counts, bySource }) => ({ searchTopic, ...counts, bySource }))
 }

@@ -11,6 +11,8 @@ export interface NewsItem {
   readonly link: string
   /** The publisher of the item, as the search reported it. */
   readonly source: string
+  /** The ids of the sources of the search that found the item (task 8.1); absent from the items taken before it. */
+  readonly foundBy?: readonly string[]
   readonly summary: string
   readonly publishedAt: Date
   /** The one topic (and part) the item belongs to. */

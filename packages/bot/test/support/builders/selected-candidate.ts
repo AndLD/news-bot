@@ -9,6 +9,7 @@ export function aCandidate(name: string, changes: Partial<NewsCandidate> = {}): 
     source: 'example.com',
     summary: `Коротко про новину ${name}.`,
     publishedAt: new Date('2026-12-01T09:00:00Z'),
+    foundBy: ['tavily'],
     ...changes
   }
 }

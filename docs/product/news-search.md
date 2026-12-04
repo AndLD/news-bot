@@ -8,6 +8,16 @@ How news-bot finds the news it publishes.
 
 - A **search run** asks an AI service that can search the web for news that matches the [search criteria](#search-criteria), and keeps the
   items it returns as **news items**.
+- A run asks every enabled **source** of the search: a service or feed that finds news for a query, the web search through Tavily first.
+  The sources are listed in a file the owner edits (`config/sources.json`), each with its id, its kind, whether it is enabled, and its own
+  settings: for Tavily, its budget of searches a run. Every enabled source answers every query of a run. The same link found by several
+  sources is one candidate, which keeps the ids of every source that found it (`foundBy`); the news item taken from it keeps them too.
+- An administrator can switch a source off and on from the admin bot without a restart; the switch is stored and takes the place of the
+  file's value until the administrator resets it ([administration](./administration.md#what-an-administrator-can-do)).
+- A source gives a run at most a configurable number of candidates, shared evenly by the queries, so that the selection stays within the free
+  tier of the AI service. The file also lists **blocked domains**: no source ever uses news from one of them or from its subdomains.
+- A source that fails does not fail the run: it is logged, asked no more in that run, and named in the answer to a manual run and in the
+  breakdown of the run. The run fails only when every enabled source fails, or when no source is enabled.
 - Search runs follow the **schedule**. The schedule is configurable; by default there are **two runs a day, at 07:00 and 16:00 Kyiv time**.
   An administrator can change its times from the admin bot, without a restart ([administration](./administration.md#what-an-administrator-can-do)).
 - An administrator can **pause** the schedule and **resume** it, and can **start a run now**, outside the schedule and also while it is paused
@@ -21,7 +31,7 @@ How news-bot finds the news it publishes.
   source or from different ones; the story becomes one news item. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
 - A run records each **candidate** it found and what became of it: the topic whose search found it, its title, link, source and publication
-  time, and its fate: dropped as the same link, excluded (with the group of the excluding words), out of scope, dropped as the same event, or
+  time, the sources that found it, and its fate: dropped as the same link, excluded (with the group of the excluding words), out of scope, dropped as the same event, or
   taken (with its topic and importance). A run that fails records the fate each candidate reached. These records are kept apart from the news
   items, so a dropped link never stops a later run from taking it, and they only explain a run: an administrator reads them as the
   [breakdown of a run](./administration.md#what-an-administrator-can-do). The record is on by default and can be switched off; the clean-up of

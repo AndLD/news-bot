@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { NewsCandidate } from '../../domain/news-candidate'
+import type { FoundNews } from '../../domain/news-candidate'
 import type { TimeWindow } from '../../domain/time-window'
 
 /** The longest snippet kept as the summary of a candidate, in characters (design record 0001). */
@@ -24,8 +24,8 @@ export type TavilyResult = z.infer<typeof tavilySearchResponseSchema>['results']
  * The candidates of the results that were published inside the window. Tavily filters by whole days, so the window is applied here; a result
  * with no publication date, or one that is not a date, is dropped, because it cannot be placed in a window.
  */
-export function candidatesInWindow(results: readonly TavilyResult[], window: TimeWindow): NewsCandidate[] {
-  const candidates: NewsCandidate[] = []
+export function candidatesInWindow(results: readonly TavilyResult[], window: TimeWindow): FoundNews[] {
+  const candidates: FoundNews[] = []
   for (const result of results) {
     const publishedAt = result.published_date ? new Date(result.published_date) : undefined
     if (

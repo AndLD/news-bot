@@ -9,7 +9,8 @@ const files = {
   searchCriteria: validEnvironment['SEARCH_CRITERIA_FILE'] ?? '',
   topics: validEnvironment['TOPICS_FILE'] ?? '',
   postTemplate: validEnvironment['POST_TEMPLATE_FILE'] ?? '',
-  languageRules: validEnvironment['LANGUAGE_RULES_FILE'] ?? ''
+  languageRules: validEnvironment['LANGUAGE_RULES_FILE'] ?? '',
+  sources: validEnvironment['SOURCES_FILE'] ?? ''
 }
 
 // The committed files of the first version (packages/bot/config/), read from disk by the paths of the example environment
@@ -50,6 +51,14 @@ describe('the owner-edited files of the first version', () => {
   it('forbid the four letters Ukrainian does not use, and tell the model that Latin names are fine', () => {
     expect(loaded.languageRules.nonUkrainianLetters).toEqual(['ё', 'ы', 'э', 'ъ'])
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
+  })
+
+  it('search Tavily alone, as before the sources (task 8.1), within its budget of 12 searches and 240 candidates a run', () => {
+    expect(loaded.sources).toEqual({
+      sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }],
+      blocked: []
+    })
+    expect(loaded.criteria.include.length).toBeLessThanOrEqual(12)
   })
 
   it('name a file that is not there', () => {

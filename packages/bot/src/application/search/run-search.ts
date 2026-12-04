@@ -5,21 +5,22 @@ import type { SearchCriteria } from '../../domain/search-criteria'
 import type { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../domain/search-run'
-import { MAX_PLACEMENTS_PER_RUN, searchQueryOf } from '../../domain/search-query'
+import { searchQueryOf } from '../../domain/search-query'
 import type { TimeWindow } from '../../domain/time-window'
 import type { DeduplicateEvents } from '../deduplication/deduplicate-events'
 import type { DropKnownLinks } from '../deduplication/drop-known-links'
 import type { Clock } from '../ports/clock'
 import type { IdGenerator } from '../ports/id-generator'
 import type { NewsItemRepository } from '../ports/news-item-repository'
-import type { NewsSearcher } from '../ports/news-searcher'
 import type { SearchRunRepository } from '../ports/search-run-repository'
 import type { SelectNews } from '../selection/select-news'
 import { CandidateFates } from './candidate-fates'
 import type { RecordCandidates } from './record-candidates'
+import type { RunSources, SearchSources } from './search-sources'
 
 export interface RunSearchDependencies {
-  readonly searcher: NewsSearcher
+  /** The sources of the news: a run asks each enabled one every query (task 8.1). */
+  readonly sources: Pick<SearchSources, 'forRun'>
   readonly selectNews: Pick<SelectNews, 'select'>
   readonly dropKnownLinks: Pick<DropKnownLinks, 'drop'>
   readonly deduplicateEvents: Pick<DeduplicateEvents, 'deduplicate'>
@@ -34,7 +35,8 @@ export interface RunSearchDependencies {
 }
 
 /**
- * One search run (record 0001 gives the order): the window from the last successful run, a search for every placement, the links
+ * One search run (record 0001 gives the order): the window from the last successful run, a search of every enabled source for every
+ * placement, merged so that each link is one candidate with the sources that found it (task 8.1), the links
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
  * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
  * are recorded with the fate each reached, a failed run's included (issue I-11).
@@ -50,17 +52,14 @@ export class RunSearch {
     const started = startSearchRun(ids.next(), window, startedAt, trigger)
     const counts = { found: 0, taken: 0 }
     const fates = new CandidateFates()
+    let sources: RunSources | undefined
     let finished: FinishedSearchRun
     try {
-      if (criteria.include.length > MAX_PLACEMENTS_PER_RUN) {
-        throw new Error(
-          `the search criteria have ${String(criteria.include.length)} placements, more than the ${String(MAX_PLACEMENTS_PER_RUN)} searches a run may make`
-        )
-      }
-      const taken = await this.search(started.id, window, counts, fates)
-      finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now())
+      sources = await this.deps.sources.forRun(criteria.include.length)
+      const taken = await this.search(sources, started.id, window, counts, fates)
+      finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now(), sources.failures())
     } catch (error) {
-      finished = failSearchRun(started, describe(error), { ...counts }, clock.now())
+      finished = failSearchRun(started, describe(error), { ...counts }, clock.now(), sources?.failures())
     }
     await runs.save(finished)
     await this.deps.recordCandidates?.record(finished.id, fates.records(finished.id, clock.now()))
@@ -68,15 +67,16 @@ export class RunSearch {
   }
 
   private async search(
+    sources: RunSources,
     runId: string,
     window: TimeWindow,
     counts: { found: number },
     fates: CandidateFates
   ): Promise<number> {
-    const { criteria, searcher, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
+    const { criteria, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
     for (const placement of criteria.include) {
-      const ofPlacement = await searcher.search(searchQueryOf(placement.words), window)
+      const ofPlacement = await sources.search(searchQueryOf(placement.words), window)
       fates.found(placement, ofPlacement)
       found.push(...ofPlacement)
     }

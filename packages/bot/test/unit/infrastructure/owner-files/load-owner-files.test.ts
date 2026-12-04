@@ -7,7 +7,8 @@ const files = {
   searchCriteria: 'criteria.json',
   topics: 'topics.json',
   postTemplate: 'template.json',
-  languageRules: 'rules.json'
+  languageRules: 'rules.json',
+  sources: 'sources.json'
 }
 
 const valid: Record<string, unknown> = {
@@ -26,6 +27,10 @@ const valid: Record<string, unknown> = {
     exclude: [{ group: 'Обстріли', words: ['обстріл'] }]
   },
   'rules.json': { nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] },
+  'sources.json': {
+    sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }],
+    blocked: ['example.org']
+  },
   'template.json': {
     header: { text: 'Новини за {date}', style: 'bold' },
     topic: { text: '{name}', style: 'bold' },
@@ -62,7 +67,7 @@ function failure(changes: Record<string, unknown>): OwnerFileError {
 const template = valid['template.json'] as Record<string, unknown>
 
 describe('loadOwnerFiles', () => {
-  it('loads the four files, with the parts of a topic defaulting to none', () => {
+  it('loads the five files, with the parts of a topic defaulting to none', () => {
     const loaded = loadOwnerFiles(files, reader())
     expect(loaded.topics.map((topic) => [topic.id, topic.parts.length])).toEqual([
       ['economy', 0],
@@ -73,6 +78,33 @@ describe('loadOwnerFiles', () => {
     expect(loaded.template.media?.kind).toBe(MediaKind.Photo)
     expect(loaded.template.footer).toEqual([])
     expect(loaded.languageRules).toEqual({ nonUkrainianLetters: ['ё', 'ы'], notes: ['Latin names are fine.'] })
+    expect(loaded.sources).toEqual(valid['sources.json'])
+  })
+
+  it('lets the blocked domains of the sources be left out', () => {
+    const loaded = loadOwnerFiles(files, reader({ 'sources.json': { sources: [] } }))
+    expect(loaded.sources).toEqual({ sources: [], blocked: [] })
+  })
+
+  const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }
+  it.each([
+    ['an unknown kind', { sources: [{ ...tavily, kind: 'bing' }] }, 'sources.0.kind', ''],
+    ['a repeated id', { sources: [tavily, { ...tavily, enabled: false }] }, 'sources.1.id', 'repeats the id "tavily"'],
+    ['an id in capitals', { sources: [{ ...tavily, id: 'Tavily' }] }, 'sources.0.id', 'lower-case'],
+    ['no budget of searches', { sources: [{ ...tavily, searchesPerRun: undefined }] }, 'sources.0.searchesPerRun', ''],
+    [
+      'a cap of no candidates',
+      { sources: [{ ...tavily, maxCandidates: 0 }] },
+      'sources.0.maxCandidates',
+      'more than 0'
+    ],
+    ['a cap that is not whole', { sources: [{ ...tavily, maxCandidates: 1.5 }] }, 'sources.0.maxCandidates', 'whole'],
+    ['a blocked link', { sources: [], blocked: ['https://example.org/'] }, 'blocked.0', 'domain in lower case'],
+    ['a misspelt field', { sources: [{ ...tavily, enable: true }] }, 'sources.0', 'enable']
+  ])('names the field of %s in the sources', (_case, content, field, problem) => {
+    const error = failure({ 'sources.json': content })
+    expect(error).toMatchObject({ file: 'sources.json', field })
+    expect(error.message).toContain(problem)
   })
 
   it('lets the notes of the language rules be left out', () => {

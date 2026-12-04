@@ -31,6 +31,7 @@ describe('the fates of the candidates of a run', () => {
         link: a.link,
         source: a.source,
         publishedAt: a.publishedAt,
+        foundBy: ['tavily'],
         recordedAt: AT,
         fate: CandidateFate.Found
       },

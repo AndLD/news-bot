@@ -49,7 +49,9 @@ retries up to 20, would exhaust) or Flash-Lite (about 500 a day, room for retrie
 - The query of a placement is `Україна: ` followed by its words, joined by `, `, cut at a whole word to at most 400 characters. The scope is
   in the query; the excluding words are not, because they are judged by meaning, not by the words an item contains.
 - A run makes at most **12 searches**. Criteria with more placements than that fail the run at its start with a configuration error naming
-  the limit, so a growing list never spends past the tier unnoticed.
+  the limit, so a growing list never spends past the tier unnoticed. (Changed by [8.1](../../phases/phase-8-news-sources/8.1.md): the limit
+  is Tavily's `searchesPerRun` in `config/sources.json`, 12; a source whose budget is below the placements is not asked, and the run fails
+  only when no other enabled source answers.)
 
 **Tavily parameters** (adapter of 3.2): `POST /search` with `query`, `topic: "news"`, `search_depth: "basic"`, `max_results: 20`,
 `start_date` = the date (UTC) of the window's start, `end_date` = the date (UTC) of the window's end plus one day (whether the end date is
@@ -61,12 +63,21 @@ summary of a news item is the snippet and is never written by the model ([R4](..
 **Budget per run:** 9 credits (12 at most), about 560 a month at two runs a day, leaving more than 400 for runs after a failure, manual
 runs and growth ([R1](../risk-register.md)). A rate limit (HTTP 429) is retried with backoff, at most 3 tries; any other failure fails the
 run, which keeps its window. (Changed by [I-6](../../issues/archived/I-6.md): a timeout and a transient server error, 408, 500, 502, 503 and 504, are
-retried too, at most 4 tries for Tavily and 5 for Gemini, with longer waits.)
+retried too, at most 4 tries for Tavily and 5 for Gemini, with longer waits. Changed by [8.1](../../phases/phase-8-news-sources/8.1.md): a
+source that fails is logged, named on the run (`failedSources`), in the answer to `/run` and in `/breakdown`, and asked no more in the run;
+the run goes on with the other enabled sources and fails only when every one has failed.)
 
 **Order of a run** (use case of 3.6): search every placement → normalize the links and drop the duplicates of the run and the links already
 in the store → select (one model call) → deduplicate by event (one model call) → store with `addNew`, which drops a link stored meanwhile.
 Links are matched deterministically before the model sees any item ([R5](../risk-register.md)); 3.5 adds the store lookup by normalized
 links that the second step needs. At most 180 candidates reach the model (9 × 20).
+
+(Changed by [8.1](../../phases/phase-8-news-sources/8.1.md): the search is a set of sources in the owner-edited `config/sources.json`, each
+with its id, kind, `enabled` and settings, Tavily first; an administrator switches a source over the file from the admin bot, read at each
+run. Every enabled source answers every query; the answers of a query are merged by normalized link before the same-link check, one
+candidate for a link with the ids of every source that found it in `foundBy`, kept on the candidate records and the news items. A source
+gives a run at most its `maxCandidates`, shared evenly by the queries (Tavily: 240, so 20 a query as before), which bounds what reaches the
+model by the caps of the enabled sources. A candidate from a domain of the file's `blocked` list, or a subdomain of one, is dropped.)
 
 **Model: option 3, one batched call per use case, on the Flash-Lite line.**
 
@@ -128,4 +139,4 @@ characters of its summary. The answer:
 
 Tasks [3.2](../../phases/phase-3-news-search/3.2.md), [3.3](../../phases/phase-3-news-search/3.3.md),
 [3.4](../../phases/phase-3-news-search/3.4.md), [3.5](../../phases/phase-3-news-search/3.5.md),
-[3.6](../../phases/phase-3-news-search/3.6.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).
+[3.6](../../phases/phase-3-news-search/3.6.md), [8.1](../../phases/phase-8-news-sources/8.1.md); the [risk register](../risk-register.md) (R1, R2, R3, R5).

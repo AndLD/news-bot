@@ -13,8 +13,8 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
     last 30 days;
   - the last search runs: when each ran, its run id, its time window, how many items it found and listed, its post, and its errors;
   - the **breakdown** of a run, the last one or the one of a run id: for each topic of the search, the candidates found, those dropped as the
-    same link, kept by the selection, excluded, out of scope, dropped as the same event, and taken, from the
-    [records of the run](./news-search.md#the-search-run);
+    same link, kept by the selection, excluded, out of scope, dropped as the same event, and taken, and how many each source found, from the
+    [records of the run](./news-search.md#the-search-run), with the sources that failed in the run;
   - for each channel, the posts published to it and deleted from it;
   - the recent posts, each with its post id, time, number of news items and state, so that an administrator can find the id of a post to
     take down.
@@ -27,4 +27,8 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   once, without a restart, and are kept over a restart; a run that is already working finishes. Dropping them brings the configured times
   back.
 - **Start a search run now:** the run and its post, as a scheduled run makes them, whether the schedule is paused or not; the admin bot says
-  when it starts and what it published. While another run is working, nothing starts.
+  when it starts and what it published, and names the sources that failed in it. While another run is working, nothing starts.
+- **Switch the sources of the search:** the admin bot lists the [sources](./news-search.md#the-search-run), whether each is enabled, and
+  whether that comes from the sources file or from an administrator. An administrator switches a source off or on by its id; the switch is
+  kept over a restart and applies from the next run, and a run that is already working finishes as it started. Resetting a source brings the
+  file's value back.

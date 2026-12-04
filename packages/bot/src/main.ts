@@ -20,8 +20,11 @@ import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
 import { SearchRunner } from './application/search/search-runner'
+import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
+import type { SourceSettings } from './domain/news-source'
 import { RunTrigger } from './domain/run-trigger'
+import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
@@ -32,6 +35,7 @@ import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-reposit
 import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
 import { MongoScheduleTimesRepository } from './infrastructure/mongodb/mongo-schedule-times-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
+import { MongoSourceSwitchRepository } from './infrastructure/mongodb/mongo-source-switch-repository'
 import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
 import { RandomIdGenerator } from './infrastructure/random-id-generator'
@@ -102,8 +106,14 @@ export async function startApplication(
     model: config.gemini.model
   })
   const clock = new SystemClock()
+  const sources = new SearchSources({
+    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config)),
+    blocked: ownerFiles.sources.blocked,
+    switches: new MongoSourceSwitchRepository(db),
+    log: logger
+  })
   const runSearch = new RunSearch({
-    searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }),
+    sources,
     selectNews: new SelectNews(model),
     dropKnownLinks: new DropKnownLinks(items),
     deduplicateEvents: new DeduplicateEvents(model, items),
@@ -192,6 +202,7 @@ export async function startApplication(
     scheduleTimes,
     runner,
     breakdowns: new RunBreakdowns({ runs, candidates }),
+    sources,
     log: logger
   })
   let stopped: Promise<void> | undefined
@@ -223,6 +234,7 @@ export async function startApplication(
       channels: config.telegram.channels.length,
       schedule: timesInForce.times,
       scheduleFrom: timesInForce.source,
+      sources: ownerFiles.sources.sources.length,
       topics: ownerFiles.topics.length
     },
     'started'
@@ -231,6 +243,11 @@ export async function startApplication(
     logger,
     stop: (): Promise<void> => (stopped ??= stop())
   }
+}
+
+/** A source of the sources file with the search of its kind; Tavily is the one kind until tasks 8.2 and 8.3 add theirs. */
+function sourceOf(settings: SourceSettings, config: Config): Source {
+  return { settings, searcher: new TavilyNewsSearcher({ apiKey: config.tavily.apiKey, apiUrl: config.tavily.apiUrl }) }
 }
 
 /** Starts the process and stops it on SIGTERM or SIGINT; an invalid configuration is logged and ends the process with exit code 1. */

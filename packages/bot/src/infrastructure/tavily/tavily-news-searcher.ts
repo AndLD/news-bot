@@ -1,6 +1,6 @@
 import { SearchFailed } from '../../application/errors/search-failed'
 import type { NewsSearcher } from '../../application/ports/news-searcher'
-import type { NewsCandidate } from '../../domain/news-candidate'
+import type { FoundNews } from '../../domain/news-candidate'
 import type { TimeWindow } from '../../domain/time-window'
 import { HttpStatus, isTransientStatus } from '../http/http-status'
 import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff'
@@ -42,7 +42,7 @@ export class TavilyNewsSearcher implements NewsSearcher {
     this.firstBackoffMs = options.firstBackoffMs ?? FIRST_BACKOFF_MS
   }
 
-  async search(query: string, window: TimeWindow): Promise<NewsCandidate[]> {
+  async search(query: string, window: TimeWindow): Promise<FoundNews[]> {
     const body = JSON.stringify({
       query,
       topic: 'news',

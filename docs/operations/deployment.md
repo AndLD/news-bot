@@ -90,7 +90,8 @@ ssh ubuntu@<public ip> chmod 600 /opt/news-bot/news-bot.env
 
 No quotes around a value, one `KEY=value` per line. After a change, edit `.env.production` and copy it again, so the two never differ.
 Once the workflow **Deploy** runs (section 7), it writes this file from the GitHub environment `production` at each deployment, so a value changed only on the VM is lost at the next one: change `.env.production`, copy it into GitHub (below), and redeploy.
-Leave the three `*_API_URL` variables and the four file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+Leave the three `*_API_URL` variables and the five file variables (`*_FILE`) as they are: the files are the ones of `/opt/news-bot/config`, mounted at the path they expect.
+`SOURCES_FILE` (task 8.1) and its file are new: before the first deployment of a version that has them, add `SOURCES_FILE=config/sources.json` to `.env.production` and copy it into GitHub (below), and copy the file to the VM, since a deployment never touches the owner-edited files (`cp ~/news-bot/packages/bot/config/sources.json /opt/news-bot/config/` on the VM after an update of its clone); without it the process does not start, and the log names the file.
 The record of the candidates of each run (`RECORD_CANDIDATES`, default `true`) and its clean-up (`CANDIDATES_CLEANUP_ENABLED`, default `false`,
 and `CANDIDATES_CLEANUP_DAYS`, default 30) are values like the others: the workflow Deploy needs all three in the environment `production`, so
 add them to `.env.production` and copy it into GitHub (below) before the first deployment of a version that has them.

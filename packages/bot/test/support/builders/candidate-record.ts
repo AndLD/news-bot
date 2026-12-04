@@ -7,7 +7,7 @@ export function aCandidateRecord(
   index: number,
   searchTopic: TopicPlacement,
   judgement: CandidateJudgement = { fate: CandidateFate.Found },
-  changes: Partial<Pick<CandidateRecord, 'runId' | 'recordedAt'>> = {}
+  changes: Partial<Pick<CandidateRecord, 'runId' | 'recordedAt' | 'foundBy'>> = {}
 ): CandidateRecord {
   return {
     runId: 'run-1',
@@ -17,6 +17,7 @@ export function aCandidateRecord(
     link: `https://example.com/news/${String(index)}`,
     source: 'example.com',
     publishedAt: new Date('2026-12-01T09:00:00Z'),
+    foundBy: ['tavily'],
     recordedAt: new Date('2026-12-01T10:00:00Z'),
     ...judgement,
     ...changes

@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "id": "tavily",
+      "kind": "tavily",
+      "enabled": true,
+      "maxCandidates": 240,
+      "searchesPerRun": 12
+    }
+  ],
+  "blocked": []
+}

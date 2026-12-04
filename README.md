@@ -48,7 +48,7 @@ The values you collect go into the file of the environment, `.env.development` o
 6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
    keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
 7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
-   (`/stats`, `/runs`, `/breakdown [run id]`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`). A person outside the group gets no answer.
+   (`/stats`, `/runs`, `/breakdown [run id]`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`, `/sources`, `/source on|off|reset <id>`). A person outside the group gets no answer.
    The first digest comes at the next time of `SEARCH_SCHEDULE`; to see one at once on a test channel, send `/run`. `/pause` stops the
    scheduled runs until `/resume`, a restart included.
 
@@ -57,7 +57,7 @@ and what missed, and the log says why (usually the publisher bot is not an admin
 
 ## The files the owner edits
 
-Four JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE` and `LANGUAGE_RULES_FILE` give their paths, and
+Five JSON files, read at the start; the variables `SEARCH_CRITERIA_FILE`, `TOPICS_FILE`, `POST_TEMPLATE_FILE`, `LANGUAGE_RULES_FILE` and `SOURCES_FILE` give their paths, and
 a relative path is read from the folder `packages/bot`. The first version's files are in [`packages/bot/config/`](./packages/bot/config).
 An invalid file stops the start with an error that names the file and the field. A change takes effect at the next start: restart the process
 (or the container) after you edit a file.
@@ -89,6 +89,12 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   or `video`, and an `https` `url`) is sent before the text of every post.
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
+- **Sources** (`sources.json`): `sources`, the sources of the search, each with an `id` (lower-case letters, digits and hyphens), its `kind`
+  (`tavily`), `enabled`, `maxCandidates` (the most candidates it gives a run, shared evenly by the queries) and the settings of its kind
+  (Tavily: `searchesPerRun`, its budget of searches a run, 12); and `blocked`, domains such as `example.com` that no source ever uses.
+  Every enabled source answers every query of a run, and each item keeps the ids of the sources that found it. `/sources` lists them;
+  `/source off <id>` and `/source on <id>` switch one over the file without a restart (kept in the store), and `/source reset <id>` brings
+  the file's value back. A source that fails is named in the answer to `/run` and in `/breakdown`, and the run goes on with the others.
 
 ## Working on this repository
 

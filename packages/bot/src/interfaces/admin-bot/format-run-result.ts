@@ -2,13 +2,22 @@ import { PublishOutcome } from '../../application/post/publish-run-post'
 import type { RunResult } from '../../application/search/search-runner'
 import { RunOutcome } from '../../domain/run-outcome'
 import { AdminBotText } from './admin-bot-texts'
+import { failedSourcesLine } from './format-sources'
 
 /** The most characters of an error or a rejection reason the answer shows. */
 const REASON_LENGTH = 200
 
-/** The answer to `/run` once the run ends: the news items found and taken, then the post id, or why nothing was published. */
+/**
+ * The answer to `/run` once the run ends: the news items found and taken, then the post id, or why nothing was published, then the sources
+ * that failed in the run, if any.
+ */
 export function formatRunResult({ run, post }: RunResult): string {
-  return [AdminBotText.RunFinished(run.counts.found, run.counts.taken), postLine({ run, post })].join('\n')
+  const failed = failedSourcesLine(run.failedSources, REASON_LENGTH)
+  return [
+    AdminBotText.RunFinished(run.counts.found, run.counts.taken),
+    postLine({ run, post }),
+    ...(failed === undefined ? [] : [failed])
+  ].join('\n')
 }
 
 function postLine({ run, post }: RunResult): string {

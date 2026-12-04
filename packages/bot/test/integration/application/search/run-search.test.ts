@@ -3,6 +3,8 @@ import { DropKnownLinks } from '../../../../src/application/deduplication/drop-k
 import { SearchFailed } from '../../../../src/application/errors/search-failed'
 import type { Clock } from '../../../../src/application/ports/clock'
 import type { NewsSearcher } from '../../../../src/application/ports/news-searcher'
+import { FindOutlets } from '../../../../src/application/outlets/find-outlets'
+import { MemoryOutlets } from '../../../support/fakes/memory-outlets'
 import { RecordCandidates } from '../../../../src/application/search/record-candidates'
 import { RunSearch } from '../../../../src/application/search/run-search'
 import type { SearchSources } from '../../../../src/application/search/search-sources'
@@ -82,6 +84,7 @@ describe('a search run', () => {
     searcher: NewsSearcher,
     criteria: SearchCriteria = placementsOf(2),
     sources: Pick<SearchSources, 'forRun'> = sourcesOf([aSource(searcher)]),
+    findOutlets?: FindOutlets,
     fixed?: FixedItemsOfRun
   ): RunSearch =>
     new RunSearch({
@@ -102,7 +105,8 @@ describe('a search run', () => {
         log: { info: () => undefined, warn: () => undefined },
         recording: true,
         cleanupDays: undefined
-      })
+      }),
+      ...(findOutlets !== undefined && { findOutlets })
     })
 
   const keepAll = (refs: readonly string[]): { answer: unknown } => ({
@@ -148,7 +152,7 @@ describe('a search run', () => {
     const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')])
     model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
 
-    const run = await runSearchOf(searcher, placementsOf(2), undefined, fixed).run(RunTrigger.Scheduled)
+    const run = await runSearchOf(searcher, placementsOf(2), undefined, undefined, fixed).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ fixedItems: [aFilledFixedItem()], failedFixedItems: fixed.failed })
     expect(await runs.findById(run.id)).toEqual(run)
@@ -160,13 +164,46 @@ describe('a search run', () => {
     const failing = new FakeSearcher(() => [])
     failing.failure = new SearchFailed('the service is down')
 
-    const run = await runSearchOf(failing, placementsOf(2), undefined, {
+    const run = await runSearchOf(failing, placementsOf(2), undefined, undefined, {
       filled: [],
       failed: [{ itemId: 'x', reason: 'r' }]
     }).run(RunTrigger.Scheduled)
 
     expect(run).toMatchObject({ outcome: RunOutcome.Failed, failedFixedItems: [{ itemId: 'x', reason: 'r' }] })
     expect(run).not.toHaveProperty('fixedItems')
+  })
+
+  it('adds the outlets of the news it kept from the candidates it recorded (task 8.5)', async () => {
+    const outlets = new MemoryOutlets()
+    const notices: string[][] = []
+    const findOutlets = new FindOutlets({
+      candidates,
+      outlets,
+      feeds: { find: () => Promise.resolve(undefined) },
+      notice: {
+        outletsAdded: (added) => {
+          notices.push(added.map(({ domain }) => domain))
+          return Promise.resolve()
+        }
+      },
+      clock,
+      log: { info: () => undefined, warn: () => undefined },
+      settings: { minKeptRuns: 1, maxAdded: 30, findFeeds: true },
+      blocked: []
+    })
+    model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))
+
+    await runSearchOf(
+      new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')]),
+      placementsOf(2),
+      undefined,
+      findOutlets
+    ).run(RunTrigger.Scheduled)
+
+    expect(notices).toEqual([['example.com']])
+    expect((await outlets.all()).map(({ domain, keptRuns, topics }) => [domain, keptRuns, topics])).toEqual([
+      ['example.com', 1, ['topic0']]
+    ])
   })
 
   it('records an empty run with no call of the model', async () => {

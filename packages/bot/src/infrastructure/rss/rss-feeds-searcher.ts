@@ -10,7 +10,10 @@ import { feedNewsOf } from './rss-feed-news'
 const REQUEST_TIMEOUT_MS = 30_000
 
 export interface RssFeedsSearcherOptions {
+  /** The owner's feeds. */
   readonly feeds: readonly RssFeed[]
+  /** The owner's feeds with those of the active outlets the runs found (task 8.5), read once a run; without it, the owner's alone. */
+  readonly outlets?: { feeds(owner: readonly RssFeed[]): Promise<RssFeed[]> }
   /** Told of a feed that failed in a run, which goes on with the others. */
   readonly onFeedFailed: (feed: RssFeed, reason: string, error?: unknown) => void
   readonly requestTimeoutMs?: number
@@ -55,7 +58,8 @@ export class RssFeedsSearcher implements NewsSearcher {
   }
 
   private async readAll(window: TimeWindow): Promise<FoundNews[]> {
-    const { feeds, onFeedFailed } = this.options
+    const { onFeedFailed, outlets } = this.options
+    const feeds = outlets === undefined ? this.options.feeds : await outlets.feeds(this.options.feeds)
     const read = await Promise.allSettled(feeds.map((feed) => this.read(feed, window)))
     const failures: string[] = []
     const news: FoundNews[] = []

@@ -7,7 +7,7 @@ export function aCandidateRecord(
   index: number,
   searchTopic: TopicPlacement,
   judgement: CandidateJudgement = { fate: CandidateFate.Found },
-  changes: Partial<Pick<CandidateRecord, 'runId' | 'recordedAt' | 'foundBy'>> = {}
+  changes: Partial<Pick<CandidateRecord, 'runId' | 'recordedAt' | 'foundBy' | 'source'>> = {}
 ): CandidateRecord {
   return {
     runId: 'run-1',

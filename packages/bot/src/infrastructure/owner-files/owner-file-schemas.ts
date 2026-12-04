@@ -208,7 +208,14 @@ function refuseRepeatedDomains(domains: readonly string[], context: z.Refinement
 export const sourcesFileSchema = z
   .strictObject({
     sources: z.array(z.discriminatedUnion('kind', [tavilySourceSchema, googleNewsRssSourceSchema, rssSourceSchema])),
-    blocked: z.array(domain).default([])
+    blocked: z.array(domain).default([]),
+    outlets: z
+      .strictObject({
+        minKeptRuns: positiveWhole.default(3),
+        maxAdded: z.number().int('must be a whole number').nonnegative('must not be below 0').default(30),
+        findFeeds: z.boolean().default(true)
+      })
+      .prefault({})
   })
   .superRefine((file, context) => {
     refuseRepeats(

@@ -69,7 +69,7 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.languageRules.notes.join(' ')).toContain('NATO')
   })
 
-  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News and the outlet feeds off (8.1, I-9, 8.2, 8.3)', () => {
+  it('search Tavily in Ukrainian, every outlet, within its budget of 12 searches and 240 candidates a run, with Google News and the outlet feeds off, and the outlets of the runs found after 3 runs up to 30 (8.1, I-9, 8.2, 8.3, 8.5)', () => {
     expect(loaded.sources).toEqual({
       sources: [
         {
@@ -102,7 +102,8 @@ describe('the owner-edited files of the first version', () => {
           ]
         }
       ],
-      blocked: []
+      blocked: [],
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
     })
     expect(searchQueriesOf(loaded.criteria.include).length).toBeLessThanOrEqual(12)
   })

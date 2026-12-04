@@ -15,6 +15,8 @@ import type { NewsItemRepository } from '../ports/news-item-repository'
 import type { NewsSearcher } from '../ports/news-searcher'
 import type { SearchRunRepository } from '../ports/search-run-repository'
 import type { SelectNews } from '../selection/select-news'
+import { CandidateFates } from './candidate-fates'
+import type { RecordCandidates } from './record-candidates'
 
 export interface RunSearchDependencies {
   readonly searcher: NewsSearcher
@@ -27,12 +29,15 @@ export interface RunSearchDependencies {
   readonly ids: IdGenerator
   readonly criteria: SearchCriteria
   readonly lookBackHours: number
+  /** Records the candidates of each run and what became of them (issue I-11); without it, a run records none. */
+  readonly recordCandidates?: Pick<RecordCandidates, 'record'>
 }
 
 /**
  * One search run (record 0001 gives the order): the window from the last successful run, a search for every placement, the links
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
- * as failed and leaves the window of the last successful run in place; it is returned, not thrown.
+ * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
+ * are recorded with the fate each reached, a failed run's included (issue I-11).
  */
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
@@ -44,6 +49,7 @@ export class RunSearch {
     const window = nextTimeWindow(await runs.lastSuccessful(), startedAt, lookBackHours)
     const started = startSearchRun(ids.next(), window, startedAt, trigger)
     const counts = { found: 0, taken: 0 }
+    const fates = new CandidateFates()
     let finished: FinishedSearchRun
     try {
       if (criteria.include.length > MAX_PLACEMENTS_PER_RUN) {
@@ -51,31 +57,51 @@ export class RunSearch {
           `the search criteria have ${String(criteria.include.length)} placements, more than the ${String(MAX_PLACEMENTS_PER_RUN)} searches a run may make`
         )
       }
-      const taken = await this.search(started.id, window, counts)
+      const taken = await this.search(started.id, window, counts, fates)
       finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now())
     } catch (error) {
       finished = failSearchRun(started, describe(error), { ...counts }, clock.now())
     }
     await runs.save(finished)
+    await this.deps.recordCandidates?.record(finished.id, fates.records(finished.id, clock.now()))
     return finished
   }
 
-  private async search(runId: string, window: TimeWindow, counts: { found: number }): Promise<number> {
+  private async search(
+    runId: string,
+    window: TimeWindow,
+    counts: { found: number },
+    fates: CandidateFates
+  ): Promise<number> {
     const { criteria, searcher, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
     for (const placement of criteria.include) {
-      found.push(...(await searcher.search(searchQueryOf(placement.words), window)))
+      const ofPlacement = await searcher.search(searchQueryOf(placement.words), window)
+      fates.found(placement, ofPlacement)
+      found.push(...ofPlacement)
     }
     counts.found = found.length
     const unknown = await dropKnownLinks.drop(found)
-    const { kept } = await selectNews.select(unknown, criteria)
-    const stories = await deduplicateEvents.deduplicate(kept, window)
-    const stored = await items.addNew(
-      stories.map(({ candidate, placement, importance }) =>
-        takeNewsItem({ id: ids.next(), runId, ...candidate, placement, importance })
-      )
-    )
-    return stored.length
+    fates.linksMatched(unknown)
+    const selection = await selectNews.select(unknown, criteria)
+    fates.selected(selection)
+    const stories = await deduplicateEvents.deduplicate(selection.kept, window)
+    fates.deduplicated(selection.kept, stories)
+    const taking = stories.map((story) => ({
+      story,
+      item: takeNewsItem({
+        id: ids.next(),
+        runId,
+        ...story.candidate,
+        placement: story.placement,
+        importance: story.importance
+      })
+    }))
+    const stored = new Set(await items.addNew(taking.map(({ item }) => item)))
+    for (const { story, item } of taking) {
+      fates.stored(story, stored.has(item))
+    }
+    return stored.size
   }
 }
 

@@ -16,6 +16,8 @@ import { WritePost } from './application/writing/write-post'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
+import { RecordCandidates } from './application/search/record-candidates'
+import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
 import { SearchRunner } from './application/search/search-runner'
 import { SelectNews } from './application/selection/select-news'
@@ -24,6 +26,7 @@ import { loadConfig } from './infrastructure/config/load-config'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
@@ -78,9 +81,11 @@ export async function startApplication(
   const posts = new MongoPostRepository(db, Math.random)
   const statistics = new MongoStatisticsReader(db)
   const scheduleState = new MongoScheduleStateRepository(db)
+  const candidates = new MongoCandidateRepository(db)
   try {
     await Promise.all([
       items.ensureIndexes(),
+      candidates.ensureIndexes(),
       runs.ensureIndexes(),
       posts.ensureIndexes(),
       statistics.ensureIndexes(),
@@ -107,7 +112,14 @@ export async function startApplication(
     clock,
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
-    lookBackHours: config.search.lookBackHours
+    lookBackHours: config.search.lookBackHours,
+    recordCandidates: new RecordCandidates({
+      store: candidates,
+      clock,
+      log: logger,
+      recording: config.candidates.recording,
+      cleanupDays: config.candidates.cleanupEnabled ? config.candidates.cleanupDays : undefined
+    })
   })
   const publishRunPost = new PublishRunPost({
     items,
@@ -179,6 +191,7 @@ export async function startApplication(
     scheduleSwitch,
     scheduleTimes,
     runner,
+    breakdowns: new RunBreakdowns({ runs, candidates }),
     log: logger
   })
   let stopped: Promise<void> | undefined

@@ -48,6 +48,7 @@ describe('loadConfig', () => {
       search: { schedule: ['07:00', '16:00'], lookBackHours: 24 },
       post: { newsLimit: 30 },
       retention: { enabled: false, days: 3 },
+      candidates: { recording: true, cleanupEnabled: false, cleanupDays: 30 },
       files: {
         searchCriteria: 'config/search-criteria.json',
         topics: 'config/topics.json',
@@ -65,12 +66,16 @@ describe('loadConfig', () => {
       NEWS_LIMIT: '10',
       RETENTION_ENABLED: 'true',
       RETENTION_DAYS: '7',
+      RECORD_CANDIDATES: 'false',
+      CANDIDATES_CLEANUP_ENABLED: 'true',
+      CANDIDATES_CLEANUP_DAYS: '14',
       LOG_LEVEL: 'debug',
       MONGODB_URI: 'mongodb+srv://user:secret@cluster.example.net/news'
     })
     expect(config.search).toEqual({ schedule: ['06:30', '12:00', '21:45'], lookBackHours: 12 })
     expect(config.post.newsLimit).toBe(10)
     expect(config.retention).toEqual({ enabled: true, days: 7 })
+    expect(config.candidates).toEqual({ recording: false, cleanupEnabled: true, cleanupDays: 14 })
     expect(config.logLevel).toBe('debug')
   })
 
@@ -124,6 +129,9 @@ describe('loadConfig', () => {
     ['NEWS_LIMIT', 'thirty'],
     ['RETENTION_ENABLED', 'yes'],
     ['RETENTION_DAYS', '-3'],
+    ['RECORD_CANDIDATES', 'on'],
+    ['CANDIDATES_CLEANUP_ENABLED', '1'],
+    ['CANDIDATES_CLEANUP_DAYS', '0'],
     ['LOG_LEVEL', 'verbose'],
     ['TELEGRAM_API_URL', 'not a url'],
     ['GEMINI_API_URL', 'ftp://files.example.net']

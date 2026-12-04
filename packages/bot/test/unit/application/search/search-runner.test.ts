@@ -66,6 +66,18 @@ describe('the search runner', () => {
     expect(log.lines).toEqual([line])
   })
 
+  it("warns when the post goes without the model's emoji, highlights and summary, then logs what became of it", async () => {
+    const { runner, log } = runnerOf(
+      () => Promise.resolve(aSucceededRun(3, 3)),
+      () => Promise.resolve({ ...PostResultOf.published(), writingProblem: 'the language model failed: overloaded' })
+    )
+    await runner.start(RunTrigger.Scheduled)
+    expect(log.lines).toEqual([
+      { level: 'warn', message: "a post goes without the language model's emoji, highlights and summary" },
+      { level: 'info', message: 'a post was published' }
+    ])
+  })
+
   it('starts nothing while a run works, and starts again once it ends', async () => {
     let finish: (run: FinishedSearchRun) => void = () => undefined
     const run = jest.fn(() => new Promise<FinishedSearchRun>((resolve) => (finish = resolve)))

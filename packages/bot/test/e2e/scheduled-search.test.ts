@@ -56,6 +56,9 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
 
     const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
@@ -63,8 +66,8 @@ describe('a scheduled search run', () => {
 
     expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
     expect(world.tavily.requestsOf(TavilyRoute.Search)).toHaveLength(PLACEMENTS)
-    // The selection, the grouping by event and the language check of the post the run's items make
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
+    // The selection, the grouping by event, and the writing and the language check of the post the run's items make
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 
     const items = await world
       .db()
@@ -108,14 +111,17 @@ describe('a scheduled search run', () => {
     })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
 
     const bot = world.startBot({ clockStart: FIRST_TICK, changes: { SEARCH_SCHEDULE: '07:00' } })
     const finished = await bot.waitForLog('a search run finished', 30000)
 
     expect(finished).toMatchObject({ outcome: 'succeeded', counts: { found: FOUND, taken: 2 } })
-    // The overloaded try, then the selection, the grouping by event and the language check
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
+    // The overloaded try, then the selection, the grouping by event, the writing of the post and the language check
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(5)
     expect(await world.db().collection('news_items').countDocuments()).toBe(2)
     expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
   })
@@ -142,6 +148,9 @@ describe('a scheduled search run', () => {
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-writing-no-summary.json'
+    })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-language-ok.json' })
     const second = world.startBot({
       clockStart: SECOND_TICK,

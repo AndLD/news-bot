@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[],\"corrected\":null},{\"ref\":\"t2\",\"problems\":[],\"corrected\":null},{\"ref\":\"t3\",\"problems\":[],\"corrected\":null}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 120,
+    "candidatesTokenCount": 16,
+    "totalTokenCount": 136
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

@@ -69,6 +69,12 @@ export class SearchRunner {
 }
 
 function logPost(log: RunnerLog, runId: string, result: PostResult): void {
+  if (result.outcome !== PublishOutcome.NoPost && result.writingProblem !== undefined) {
+    log.warn(
+      { runId, postId: result.post.id, reason: result.writingProblem },
+      "a post goes without the language model's emoji, highlights and summary"
+    )
+  }
   switch (result.outcome) {
     case PublishOutcome.NoPost:
       break

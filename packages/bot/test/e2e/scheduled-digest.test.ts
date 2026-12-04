@@ -19,12 +19,18 @@ const MEDIA_TEMPLATE = 'test/fixtures/templates/post-template-media.json'
 describe('a scheduled digest', () => {
   const world = useE2eWorld()
 
-  const queueRun = (language: string, times = 1): void => {
+  /** Queues the answers of a run: the search, the selection, the grouping by event, the writing of the post (task 6.11) and the checks. */
+  const queueRun = (
+    language: string,
+    times = 1,
+    writing = 'gemini/generate-content-run-writing-no-summary.json'
+  ): void => {
     for (let placement = 0; placement < PLACEMENTS; placement++) {
       world.tavily.queueReply(TavilyRoute.Search, { fixture: 'tavily/search-run.json' })
     }
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-events.json' })
+    world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: writing })
     for (let check = 0; check < times; check++) {
       world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: language })
     }
@@ -37,7 +43,7 @@ describe('a scheduled digest', () => {
     })
 
   it('publishes the digest to every channel in topic order, and stores the post with the ids of its messages', async () => {
-    queueRun('gemini/generate-content-run-language-ok.json')
+    queueRun('gemini/generate-content-run-language-ok-summary.json', 1, 'gemini/generate-content-run-writing.json')
 
     const bot = startAtTick()
     await bot.waitForLog('a post was published', 30000)
@@ -45,16 +51,18 @@ describe('a scheduled digest', () => {
     const sent = world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
-    // The layout of the owner's draft (task 6.10): the header and the weekday, a collapsed quote per topic, the source as the link, a footer
+    // The layout of the owner's draft (task 6.10): the header and the weekday, the model's summary in a quote and each item's emoji (task
+    // 6.11), a collapsed quote per topic, the source as the link, a footer
     expect(
       text.startsWith(
         '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
-          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>▪️ '
+          '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
+          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>🧾 '
       )
     ).toBe(true)
     expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('🪖 Мобілізація та військовий облік'))
     expect(text).toMatch(
-      /\n<blockquote expandable>▪️ Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
+      /\n<blockquote expandable>🪖 Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
     )
     expect(
       text.endsWith(
@@ -62,7 +70,7 @@ describe('a scheduled digest', () => {
       )
     ).toBe(true)
     expect(sent[1]?.params['text']).toBe(text)
-    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(3)
+    expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 
     const posts = await world
       .db()

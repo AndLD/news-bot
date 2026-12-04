@@ -1,6 +1,14 @@
 import type { Digest, DigestSection } from './digest'
 import type { NewsItem } from './news-item'
 import type { ItemLine, PostMedia, PostTemplate, TemplateLine } from './post-template'
+import {
+  HighlightKind,
+  type ItemWriting,
+  type MarkedText,
+  NO_WRITING,
+  type PostWriting,
+  segmentsOf
+} from './post-writing'
 import { TemplatePlaceholder } from './template-placeholder'
 import { TextStyle } from './text-style'
 
@@ -9,7 +17,7 @@ export const POST_TIME_ZONE = 'Europe/Kyiv'
 
 /** The kinds of the blocks of a post. */
 export const PostBlockKind = {
-  /** Lines shown as they are: the header, the footer. */
+  /** Lines shown as they are: the header, the summary (one line in a quote), the footer. */
   Lines: 'lines',
   /** A topic: its heading, then its lines in one collapsed quote. */
   Quote: 'quote'
@@ -27,18 +35,25 @@ export interface RenderedPost {
   readonly media?: PostMedia
 }
 
-type Values = Partial<Record<TemplatePlaceholder, string>>
+type Values = Partial<Record<TemplatePlaceholder, string | MarkedText>>
 
 const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: POST_TIME_ZONE })
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: POST_TIME_ZONE })
 
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
- * header and the line under it, with the date and the weekday in Kyiv time; each topic as its heading (with its note) and its news items in one
- * collapsed quote, an empty line between two items, and for a topic in parts each part's name before its items; then the footer. The text of
- * the template, of the topics and of the items is escaped, and only the template's formatting, the quote and the item's link are HTML.
+ * header and the line under it, with the date and the weekday in Kyiv time; the summary the language model wrote, in a quote after the
+ * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, an empty
+ * line between two items, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
+ * wrote for it, else the template's. The text of the template, of the topics, of the items and of the model is escaped, and only the
+ * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
  */
-export function renderPost(digest: Digest, template: PostTemplate, at: Date): RenderedPost {
+export function renderPost(
+  digest: Digest,
+  template: PostTemplate,
+  at: Date,
+  writing: PostWriting = NO_WRITING
+): RenderedPost {
   const dates: Values = {
     [TemplatePlaceholder.Date]: DATE_FORMAT.format(at),
     [TemplatePlaceholder.Weekday]: weekdayOf(at)
@@ -48,8 +63,19 @@ export function renderPost(digest: Digest, template: PostTemplate, at: Date): Re
     header.push(line(template.subheader, dates))
   }
   const blocks: PostBlock[] = [{ kind: PostBlockKind.Lines, lines: header }]
+  if (template.summary !== undefined && writing.summary !== undefined) {
+    const label = line(template.summary, dates)
+    blocks.push({
+      kind: PostBlockKind.Lines,
+      lines: [`<blockquote>${label} ${markedHtml(writing.summary)}</blockquote>`]
+    })
+  }
   for (const section of digest.sections) {
-    blocks.push({ kind: PostBlockKind.Quote, heading: headingOf(section, template), lines: quoteOf(section, template) })
+    blocks.push({
+      kind: PostBlockKind.Quote,
+      heading: headingOf(section, template),
+      lines: quoteOf(section, template, writing)
+    })
   }
   if (template.footer !== undefined && template.footer.length > 0) {
     blocks.push({ kind: PostBlockKind.Lines, lines: template.footer.map((footer) => line(footer, dates)) })
@@ -79,8 +105,9 @@ function headingOf(section: DigestSection, template: PostTemplate): string {
 }
 
 /** The lines of a topic's quote: its items, or each part's name and its items, with an empty line between two items and before a part. */
-function quoteOf(section: DigestSection, template: PostTemplate): string[] {
-  const items = (list: readonly NewsItem[]): string[] => list.map((item) => itemLine(template.item, item))
+function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting): string[] {
+  const items = (list: readonly NewsItem[]): string[] =>
+    list.map((item) => itemLine(template.item, item, writing.items.get(item.id)))
   const entries =
     section.parts.length === 0
       ? items(section.items).map((item) => [item])
@@ -92,10 +119,10 @@ function quoteOf(section: DigestSection, template: PostTemplate): string[] {
   return entries.flatMap((entry, index) => (index === 0 ? entry : ['', ...entry]))
 }
 
-function itemLine(template: ItemLine, item: NewsItem): string {
+function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | undefined): string {
   const values: Values = {
-    [TemplatePlaceholder.Emoji]: template.emoji ?? '',
-    [TemplatePlaceholder.Title]: item.title,
+    [TemplatePlaceholder.Emoji]: writing?.emoji ?? template.emoji ?? '',
+    [TemplatePlaceholder.Title]: { text: item.title, highlights: writing?.highlights ?? [] },
     [TemplatePlaceholder.Source]: item.source,
     [TemplatePlaceholder.Summary]: item.summary
   }
@@ -120,12 +147,40 @@ function line(
       if (index % 2 === 0) {
         return escapeHtml(cased(part))
       }
-      const value = escapeHtml(cased(values[part as TemplatePlaceholder] ?? ''))
+      const value = valueHtml(values[part as TemplatePlaceholder], cased)
       return link?.placeholder === part ? `<a href="${escapeHtml(link.href)}">${value}</a>` : value
     })
     .join('')
     .trim()
   return styled(html, template.style)
+}
+
+/** A value of a placeholder in HTML, in the line's case: escaped, and a marked text with its highlights. */
+function valueHtml(value: string | MarkedText | undefined, cased: (text: string) => string): string {
+  if (typeof value === 'object') {
+    return markedHtml({
+      text: cased(value.text),
+      highlights: value.highlights.map((highlight) => ({ ...highlight, text: cased(highlight.text) }))
+    })
+  }
+  return escapeHtml(cased(value ?? ''))
+}
+
+/** A marked text in HTML: escaped, its numbers in `<code>` and its dates underlined. */
+function markedHtml(marked: MarkedText): string {
+  return segmentsOf(marked)
+    .map(({ text, kind }) => {
+      const html = escapeHtml(text)
+      switch (kind) {
+        case HighlightKind.Number:
+          return `<code>${html}</code>`
+        case HighlightKind.Date:
+          return `<u>${html}</u>`
+        case undefined:
+          return html
+      }
+    })
+    .join('')
 }
 
 function styled(html: string, style: TextStyle): string {

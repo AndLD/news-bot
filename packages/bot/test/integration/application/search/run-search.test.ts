@@ -85,10 +85,11 @@ describe('a search run', () => {
     criteria: SearchCriteria = placementsOf(2),
     sources: Pick<SearchSources, 'forRun'> = sourcesOf([aSource(searcher)]),
     findOutlets?: FindOutlets,
-    fixed?: FixedItemsOfRun
+    fixed?: FixedItemsOfRun,
+    searches = 0
   ): RunSearch =>
     new RunSearch({
-      ...(fixed === undefined ? {} : { fixedItems: { fill: () => Promise.resolve(fixed) } }),
+      ...(fixed === undefined ? {} : { fixedItems: { searches, fill: () => Promise.resolve(fixed) } }),
       sources,
       selectNews: new SelectNews(model),
       dropKnownLinks: new DropKnownLinks(items),
@@ -158,6 +159,20 @@ describe('a search run', () => {
     expect(await runs.findById(run.id)).toEqual(run)
     const selection = JSON.parse(String(model.requests[0]?.input)) as { excludingGroups: unknown }
     expect(selection.excludingGroups).toEqual([{ group: 'fixed:nbu-rates', words: ['офіційний курс гривні НБУ'] }])
+  })
+
+  it('counts each search of a fixed item in the run’s budget, and leaves the result it was filled from out of the news (task 8.7)', async () => {
+    const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'a' : 'b')])
+    const sources = sourcesOf([aSource(searcher)])
+    const forRun = jest.spyOn(sources, 'forRun')
+    const fixed: FixedItemsOfRun = { filled: [aFilledFixedItem({ link: 'https://example.com/news/a/' })], failed: [] }
+    model.reply(keepAll(['c1']), eachItsOwnEvent(['n1']))
+
+    const run = await runSearchOf(searcher, placementsOf(2), sources, undefined, fixed, 1).run(RunTrigger.Scheduled)
+
+    expect(forRun).toHaveBeenCalledWith(3)
+    expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 1, taken: 1 } })
+    expect((await items.ofRun(run.id)).map(({ link }) => link)).toEqual(['https://example.com/news/b'])
   })
 
   it('records the fixed items of a run that fails', async () => {
@@ -432,7 +447,10 @@ describe('a search run', () => {
 
     const run = await runSearchOf(searcher, placementsOf(7, 2)).run(RunTrigger.Scheduled)
 
-    expect(run).toMatchObject({ outcome: RunOutcome.Failed, error: expect.stringContaining('12 searches') as string })
+    expect(run).toMatchObject({
+      outcome: RunOutcome.Failed,
+      error: expect.stringContaining('more than the 12 it may make') as string
+    })
     expect(searcher.queries).toHaveLength(0)
   })
 })

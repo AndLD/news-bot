@@ -612,3 +612,53 @@ describe('loadOwnerFiles with the fixed items of a topic (task 8.6)', () => {
     expect(repeated).toMatchObject({ field: 'topics.2.fixedItems.0.id' })
   })
 })
+
+describe('loadOwnerFiles with a fixed item filled from a search (task 8.7)', () => {
+  const fuel = {
+    kind: 'search',
+    id: 'fuel-prices',
+    text: 'Пальне: А-95 — {A95} грн',
+    subject: ['ціни на пальне'],
+    query: 'ціни на бензин сьогодні',
+    description: 'the average price of fuel in Ukraine today',
+    fields: [{ name: 'A95', type: 'number', description: 'the price of a litre of A-95 in hryvnias' }]
+  }
+  const topicsWith = (...items: unknown[]): Record<string, unknown> => ({
+    'topics.json': {
+      topics: [
+        { id: 'economy', name: 'Економіка', fixedItems: items },
+        { id: 'local', name: 'Локальні', parts: [{ id: 'cities', name: 'Міста та влада' }] }
+      ]
+    }
+  })
+
+  it('loads an item with its topic’s id and its defaults: every source, the last 24 hours', () => {
+    expect(loadOwnerFiles(files, reader(topicsWith(fuel))).fixedItems).toEqual([
+      {
+        ...fuel,
+        topicId: 'economy',
+        position: 1,
+        sources: [],
+        lookBackHours: 24,
+        fields: [{ ...fuel.fields[0], decimalComma: false }]
+      }
+    ])
+    expect(loadOwnerFiles(files, reader(topicsWith({ ...fuel, sources: ['tavily'] }))).fixedItems[0]).toMatchObject({
+      sources: ['tavily']
+    })
+  })
+
+  it.each([
+    ['a source the sources file lacks', { sources: ['tavily', 'bing'] }, 'sources.1', '"bing"'],
+    ['a field with no description', { fields: [{ name: 'A95', type: 'number' }] }, 'fields.0.description', ''],
+    ['a field the item lacks', { text: '{A95} {DT}' }, 'text', 'has {DT}'],
+    ['a look-back too long', { lookBackHours: 200 }, 'lookBackHours', 'at most 168'],
+    ['a query too long', { query: 'ціна '.repeat(100) }, 'query', 'at most'],
+    ['a request of an API', { requests: [{ url: 'https://a.ua/' }] }, '', 'requests'],
+    ['an unknown kind', { kind: 'feed' }, 'kind', '']
+  ])('names the field of %s', (_case, change, field, problem) => {
+    const error = failure(topicsWith({ ...fuel, ...change }))
+    expect(error.field).toBe(['topics', '0', 'fixedItems', '0', field].filter((part) => part !== '').join('.'))
+    expect(error.message).toContain(problem)
+  })
+})

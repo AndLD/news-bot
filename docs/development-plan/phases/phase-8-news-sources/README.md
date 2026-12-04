@@ -26,7 +26,7 @@ sources; 8.5 ranks the outlets from the records of I-11 and feeds 8.3 and Tavily
 | [8.3](./8.3.md) | Read the outlets' own RSS feeds as a source, keeping the items of the run's window that match a topic's words | C2 | 3 | ✅ |
 | [8.5](./8.5.md) | Find the outlets of the news the runs keep, use them by default for Tavily and the RSS feeds, and let the owner switch one off from the admin bot | C2 | 5 | ✅ |
 | [8.6](./8.6.md) | Fixed items of a topic, each filled by a third-party API described in the owner-edited JSON and run by one generic runner; the NBU's exchange rates first | C3 | 5 | ✅ |
-| [8.7](./8.7.md) | Fill a fixed item from a search too: its own query, the fields the model reads from the best result, and their checks, in the owner-edited JSON | C2 | 3 | ⬜ |
+| [8.7](./8.7.md) | Fill a fixed item from a search too: its own query, the fields the model reads from the best result, and their checks, in the owner-edited JSON | C2 | 3 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

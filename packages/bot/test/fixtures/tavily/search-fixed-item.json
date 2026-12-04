@@ -1,0 +1,25 @@
+{
+  "query": "Генштаб втрати ворога за добу",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "title": "Генштаб: втрати ворога за добу — 1150 осіб",
+      "url": "https://news6.example.ua/2026/12/02/losses",
+      "content": "Приклад новини з фікстури: за минулу добу ворог втратив 1150 осіб, повідомив Генеральний штаб ЗСУ.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Wed, 02 Dec 2026 04:30:00 GMT"
+    },
+    {
+      "title": "Огляд фронту за тиждень",
+      "url": "https://news7.example.ua/2026/12/01/week",
+      "content": "Приклад новини з фікстури: огляд подій на фронті за тиждень.",
+      "score": 0.7,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 18:00:00 GMT"
+    }
+  ],
+  "response_time": 1.0
+}

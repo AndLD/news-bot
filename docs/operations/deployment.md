@@ -76,6 +76,12 @@ NBU's rates of the dollar and the euro start the economy topic, filled from the 
 `topics.json` that the owner edited before `0.1.0-dev.6` does not get them from an update: copy the economy topic's `fixedItems` from the
 clone into it, and restart. A fixed item whose API fails is left out of the post, and the log says why (`a fixed item was left out`).
 
+A fixed item filled from a **search** (`"kind": "search"`) costs more than one of an API: each run it makes one search of each source it
+names and one more request to Gemini, on top of the run's requests of the selection, the grouping by event, the writing and the language
+check; count them against Gemini's free tier and Tavily's monthly credits before adding one. Its search also counts against each source's
+`searchesPerRun` in `sources.json`: the shipped criteria use all 12 of Tavily's, so raise it by one for each search item (or drop a query),
+or the run refuses the source (`the run needs 13 searches …`).
+
 ## 4. The hosted MongoDB
 
 In MongoDB Atlas (the free M0 cluster), *Network Access* → *Add IP Address* → the reserved public IP of the VM (not `0.0.0.0/0`). The connection string is

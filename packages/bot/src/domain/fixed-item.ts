@@ -61,7 +61,9 @@ export type ApiFieldSettings = FieldSettings & { readonly request: string; reado
 /** How a fixed item is filled. */
 export const FixedItemKind = {
   /** By a third-party API that the owner describes (task 8.6). */
-  Api: 'api'
+  Api: 'api',
+  /** By the language model, from the best result of the item's own search (task 8.7). */
+  Search: 'search'
 } as const
 export type FixedItemKind = (typeof FixedItemKind)[keyof typeof FixedItemKind]
 
@@ -88,7 +90,31 @@ export interface ApiFixedItemSettings {
   readonly fields: readonly ApiFieldSettings[]
 }
 
-export type FixedItemSettings = ApiFixedItemSettings
+/** A field the model reads from a search result: what it is, for the model. */
+export type SearchFieldSettings = FieldSettings & { readonly description: string }
+
+/**
+ * A fixed item filled from a search (task 8.7), for data that no API gives: its own short `query` to the sources of the run (`sources`, or
+ * every enabled one when empty), over the last `lookBackHours`; the model names the result that gives what `description` asks for and reads
+ * the fields from it. The item links to that result's article under its outlet's name.
+ */
+export interface SearchFixedItemSettings {
+  readonly kind: typeof FixedItemKind.Search
+  readonly id: string
+  readonly topicId: string
+  readonly position: number
+  readonly emoji?: string
+  readonly text: string
+  /** What the item shows; its words are also the terms of a source that cannot search (the outlets' feeds). */
+  readonly subject: readonly string[]
+  readonly query: string
+  readonly description: string
+  readonly sources: readonly string[]
+  readonly lookBackHours: number
+  readonly fields: readonly SearchFieldSettings[]
+}
+
+export type FixedItemSettings = ApiFixedItemSettings | SearchFixedItemSettings
 
 /** A fixed item filled for a run: its text cut into the pieces its highlighted values mark, its link and its label, and its subject. */
 export interface FilledFixedItem {

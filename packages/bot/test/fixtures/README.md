@@ -22,6 +22,9 @@ service. They hold no key, no token and no personal data.
 | `gemini/generate-content-writing.json`                 | Gemini, the writing of two items with their highlights and a summary, one emoji that is not one                   |
 | `nbu/exchange-usd.json`                                | the NBU, `GET /NBUStatService/v1/statdirectory/exchange?valcode=USD&date=<yyyyMMdd>&json`, recorded (task 8.6)    |
 | `nbu/exchange-eur.json`                                | the NBU, the same for `valcode=EUR`                                                                               |
+| `tavily/search-fixed-item.json`                        | Tavily, `POST /search`, two results of a fixed item's own search, the first the day's enemy losses (task 8.7)     |
+| `gemini/generate-content-fixed-item.json`              | Gemini, the filling of that fixed item: the first result, 1150 people                                             |
+| `gemini/generate-content-fixed-item-none.json`         | Gemini, the same filling when no result gives the item                                                            |
 | `templates/post-template-media.json`                   | no service: a post template with a photo, for the spec of a scheduled digest                                      |
 | `selection/labelled-candidates.json`                   | no service: candidates written by hand with the verdict a reader expects (task 3.4)                               |
 

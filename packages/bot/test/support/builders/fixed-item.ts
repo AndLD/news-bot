@@ -2,7 +2,8 @@ import {
   type ApiFixedItemSettings,
   FieldType,
   type FilledFixedItem,
-  FixedItemKind
+  FixedItemKind,
+  type SearchFixedItemSettings
 } from '../../../src/domain/fixed-item'
 import { HighlightKind } from '../../../src/domain/post-writing'
 
@@ -70,6 +71,35 @@ export function anApiFixedItem(
       }
     ],
     fields: [field('USD', 'usd'), field('EUR', 'eur')],
+    ...overrides
+  }
+}
+
+/** The General Staff's daily figure of the enemy's losses, filled from a search of every enabled source (task 8.7). */
+export function aSearchFixedItem(overrides: Partial<SearchFixedItemSettings> = {}): SearchFixedItemSettings {
+  return {
+    kind: FixedItemKind.Search,
+    id: 'enemy-losses',
+    topicId: 'armed-forces',
+    position: 1,
+    emoji: '💀',
+    text: 'Втрати ворога за добу: {personnel} осіб',
+    subject: ['втрати ворога', 'Генштаб'],
+    query: 'Генштаб втрати ворога за добу',
+    description: 'the daily figure of the enemy’s losses in personnel that the General Staff of Ukraine published',
+    sources: [],
+    lookBackHours: 24,
+    fields: [
+      {
+        name: 'personnel',
+        description: 'the enemy’s losses in personnel over the last day',
+        type: FieldType.Number,
+        min: 0,
+        max: 10000,
+        decimalComma: false,
+        highlight: HighlightKind.Number
+      }
+    ],
     ...overrides
   }
 }

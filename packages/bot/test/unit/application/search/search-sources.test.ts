@@ -126,7 +126,8 @@ describe('the sources of the news search', () => {
       expect(run.failures()).toEqual([
         {
           sourceId: 'tavily',
-          reason: 'the search criteria have 3 queries, more than the 2 searches it may make a run'
+          reason:
+            "the run needs 3 searches (the queries of the criteria and the fixed items' own), more than the 2 it may make a run"
         }
       ])
     })
@@ -144,6 +145,20 @@ describe('the sources of the news search', () => {
       expect(await run.search('r', WINDOW)).toHaveLength(1)
       expect(feeds.terms).toEqual([['НБУ'], []])
       expect(run.failures()).toEqual([])
+    })
+
+    it('asks only the sources a fixed item names, and fails when none of them answers (task 8.7)', async () => {
+      const tavily = new FakeSearcher(['a'])
+      const google = new FakeSearcher(['b'])
+      const run = await sourcesWith([tavily, 'tavily'], [google, 'google-news']).forRun(1)
+
+      expect((await run.search('q', WINDOW, [], ['google-news'])).map(({ foundBy }) => foundBy)).toEqual([
+        ['google-news']
+      ])
+      expect(tavily.queries).toEqual([])
+      await expect(run.search('q', WINDOW, [], ['missing'])).rejects.toThrow(
+        new SearchFailed('none of the sources missing is enabled and answering')
+      )
     })
 
     it('fails when no source is enabled', async () => {

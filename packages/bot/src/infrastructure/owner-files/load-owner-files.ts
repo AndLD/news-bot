@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 import type { z } from 'zod'
 
-import type { FixedItemSettings } from '../../domain/fixed-item'
+import { FixedItemKind, type FixedItemSettings } from '../../domain/fixed-item'
 import type { LanguageRules } from '../../domain/language-rules'
 import type { SourcesFile } from '../../domain/news-source'
 import type { PostTemplate } from '../../domain/post-template'
@@ -61,6 +61,22 @@ export function loadOwnerFiles(files: Config['files'], read: ReadText): OwnerFil
   const template = parseFile(files.postTemplate, read, postTemplateSchema)
   const languageRules = parseFile(files.languageRules, read, languageRulesSchema)
   const sources = parseFile(files.sources, read, sourcesFileSchema)
+  const sourceIds = sources.sources.map((source) => source.id)
+  topicList.forEach((topic, topicIndex) => {
+    topic.fixedItems.forEach((item, itemIndex) => {
+      if (item.kind !== FixedItemKind.Search) {
+        return
+      }
+      const unknown = item.sources.findIndex((id) => !sourceIds.includes(id))
+      if (unknown !== -1) {
+        throw new OwnerFileError(
+          files.topics,
+          `topics.${String(topicIndex)}.fixedItems.${String(itemIndex)}.sources.${String(unknown)}`,
+          `names "${String(item.sources[unknown])}", which is not a source of ${files.sources}`
+        )
+      }
+    })
+  })
   return { criteria, topics, template, languageRules, sources, fixedItems }
 }
 

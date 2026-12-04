@@ -1,5 +1,6 @@
 import { type FixedItemsOfRun, NO_FIXED_ITEMS } from '../../domain/fixed-item'
 import { takeNewsItem } from '../../domain/news-item'
+import { normalizeLink } from '../../domain/normalize-link'
 import type { NewsCandidate } from '../../domain/news-candidate'
 import { nextTimeWindow } from '../../domain/next-time-window'
 import { type SearchCriteria, withFixedItemSubjects } from '../../domain/search-criteria'
@@ -38,7 +39,7 @@ export interface RunSearchDependencies {
   /** Finds the outlets of the news the runs keep from those records, once they are recorded (task 8.5); without it, a run adds none. */
   readonly findOutlets?: Pick<FindOutlets, 'update'>
   /** Fills the fixed items of the topics once a run (task 8.6); without it, a run has none. */
-  readonly fixedItems?: Pick<FillFixedItems, 'fill'>
+  readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searches'>
 }
 
 /**
@@ -47,8 +48,9 @@ export interface RunSearchDependencies {
  * already known dropped, the selection, the deduplication by event, the news items stored, the run recorded. A run that fails is recorded
  * as failed and leaves the window of the last successful run in place; it is returned, not thrown. Once the run is recorded, its candidates
  * are recorded with the fate each reached, a failed run's included (issue I-11), and the outlets the runs keep are found from them (task 8.5).
- * The fixed items of the topics are filled first (task 8.6) and recorded on the run for its post; the subject of each filled one excludes
- * the news items that tell the same.
+ * The fixed items of the topics are filled first (task 8.6), the ones filled from a search through the run's sources, each one more search of
+ * the run's budget (task 8.7), and recorded on the run for its post; the subject of each filled one excludes the news items that tell the
+ * same, and the article a filled one links is not taken again.
  */
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
@@ -61,18 +63,23 @@ export class RunSearch {
     const started = startSearchRun(ids.next(), window, startedAt, trigger)
     const counts = { found: 0, taken: 0 }
     const fates = new CandidateFates()
-    const fixed: FixedItemsOfRun = (await this.deps.fixedItems?.fill(startedAt)) ?? NO_FIXED_ITEMS
+    let fixed: FixedItemsOfRun = NO_FIXED_ITEMS
     let sources: RunSources | undefined
     let finished: FinishedSearchRun
     try {
-      sources = await this.deps.sources.forRun(searchQueriesOf(criteria.include).length)
+      const runSources = await this.deps.sources.forRun(
+        searchQueriesOf(criteria.include).length + (this.deps.fixedItems?.searches ?? 0)
+      )
+      sources = runSources
+      fixed = (await this.deps.fixedItems?.fill(startedAt, runSources)) ?? NO_FIXED_ITEMS
       const taken = await this.search(
-        sources,
+        runSources,
         started.id,
         window,
         counts,
         fates,
-        withFixedItemSubjects(criteria, fixed.filled)
+        withFixedItemSubjects(criteria, fixed.filled),
+        new Set(fixed.filled.map((item) => normalizeLink(item.link)))
       )
       finished = succeedSearchRun(started, { found: counts.found, taken }, clock.now(), sources.failures(), fixed)
     } catch (error) {
@@ -90,12 +97,16 @@ export class RunSearch {
     window: TimeWindow,
     counts: { found: number },
     fates: CandidateFates,
-    selectionCriteria: SearchCriteria
+    selectionCriteria: SearchCriteria,
+    fixedLinks: ReadonlySet<string>
   ): Promise<number> {
     const { criteria, dropKnownLinks, selectNews, deduplicateEvents, items, ids } = this.deps
     const found: NewsCandidate[] = []
     for (const { placement, query, terms } of searchQueriesOf(criteria.include)) {
-      const ofQuery = await sources.search(query, window, terms)
+      // The article a fixed item shows (task 8.7) is not taken again as a news item
+      const ofQuery = (await sources.search(query, window, terms)).filter(
+        (candidate) => !fixedLinks.has(normalizeLink(candidate.link))
+      )
       fates.found(placement, ofQuery)
       found.push(...ofQuery)
     }

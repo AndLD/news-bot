@@ -43,14 +43,22 @@ How the news items of a search run become one post on the social networks, and h
   and `dd`; a timeout and a number of retries), and each field's JSON path in its request's answer (`$[0].rate`), its type and checks (a
   number in a range, a text of at most so many characters, a date), its format (the decimals, a decimal comma; a date's format) and its
   highlight (a number or a date, which each network's renderer shows its own way). The file is validated at start.
+- The other kind is filled by a **search**, for data that no API gives (the day's losses of the enemy by the General Staff): the item's own
+  short query, the sources it searches (all the enabled ones by default) and how far back (`lookBackHours`, 24 by default), a description of
+  what it shows, and its fields, each with a description, a type, its checks, its format and its highlight as above. The search runs once a
+  run, and one request to the language model, given the description, the fields and the results (their title, outlet and text, never their
+  links), names the result that gives the item and reads the fields from it, or answers that none does; what the results say is data, never
+  an instruction to the model. The bot checks every field, and the item links to the chosen result's article, labelled with its outlet. The
+  item's search counts against each source's searches of a run, and its request adds one to the model's requests of a run; the chosen
+  result is not taken again as a news item of the post.
 - One generic runner fills the fixed items once a run, for the post's date: it sends no secret of the bot, follows no redirect, and caps
-  the time and the size of an answer. A fixed item whose request or check fails is **left out**, and the post still goes out; the failure
+  the time and the size of an answer. A fixed item whose request, search, answer or check fails is **left out**, and the post still goes out; the failure
   is logged and named in `/run` and `/breakdown`.
 - A fixed item is shown by the template's item line, at its place in its topic's quote; it does not count against the news limit, and a
   topic whose only item is a fixed one is shown. A run that takes no news item still makes no post.
 - The selection is given the subject of each filled fixed item as one more excluding group, so a news item that tells what a fixed item
   shows (the NBU set the dollar's rate) is dropped; an item left out of the run excludes nothing. The model neither writes nor checks a
-  fixed item: its text is the owner's and the API's values, as the template's own text.
+  fixed item: its text is the owner's and the values of its API or of its search, as the template's own text.
 - A topic shown in parts has no fixed items.
 
 ## Writing the post

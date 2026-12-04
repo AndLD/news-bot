@@ -706,7 +706,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Own list of what `0.1.0-dev.5` changes for a project** (written before the note is read): every candidate of a run recorded with its fate, `/breakdown` and the run ids in `/runs`, the variables `RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED`, `CANDIDATES_CLEANUP_DAYS` (I-11); every enabled source searched and merged with `foundBy`, a blocked list, `/sources` and `/source on|off|reset`, `SOURCES_FILE` and the owner-edited `config/sources.json` (8.1); Tavily asked for Ukrainian results by short queries, its settings in `sources.json` (I-9); a deployment that replaces or copies the owner-edited files and keeps an edited one with a warning (I-10). Required actions: the four variables in the environment `production` (done, 22:00 and 22:11); `config/sources.json` on the VM, done by I-10's deployment
 
 ### 2026-12-04 23:05 — step 9b ended: done
-- **Report:** `develop` merged into `release/0.1.0`, the version `0.1.0-dev.5` at d24ae81, its migration note `docs/migrations/0.1.0-dev.5.md` complete; #25 stays open · **Decisions:** none · **Deviations:** none
+- **Report:** `develop` merged into `release/0.1.0`, the version `0.1.0-dev.5` at d24ae81, its migration note complete (docs/migrations/0.1.0-dev.5.md, on the release branch); #25 stays open · **Decisions:** none · **Deviations:** none
 
 ### 2026-12-04 23:06 — decision D1: cut `0.1.0-dev.5`
 - **Options:** tag d24ae81 on `release/0.1.0`; send the note back

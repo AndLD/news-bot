@@ -43,9 +43,17 @@ How the news items of a search run become one post on the social networks, and h
     template (`Четвер · дайджест новин, що стосуються кожного`);
   - each **topic**: its icon and name in bold, with its note in italics when it has one, then its news items in one **collapsed quote**
     that a reader expands; a topic in parts shows each part's name underlined before its items;
-  - each **news item**: its emoji, its title, and its source as the link to the news (`💵 Курс НБУ · Мінфін`); until the language model
-    writes an item's emoji, every item shows the template's;
+  - after the header, a **short summary** in a quote, behind the template's label (`⚠️ Коротко:`): one or two sentences on the most
+    important news of the post;
+  - each **news item**: its emoji, its title, and its source as the link to the news (`💵 Курс НБУ · Мінфін`);
+  - in the titles and the summary, **numbers and amounts** shown as code and **deadlines and dates** underlined, a few at most per line;
   - a **footer**: a line hidden as a spoiler and a line of hashtags.
+- The **language model writes** what no template can, in one request per post, from the titles of the news items the post lists and
+  nothing else, so that the summary never brings back news the search criteria leave out: each item's emoji, the summary, and which
+  numbers and dates of a title or of the summary to highlight. It marks them by naming them, and never writes the formatting itself. What
+  it does not give, or gives wrong, is left out: an item without a valid emoji shows the template's, a post without a summary has none,
+  and a highlight its text does not hold is not shown; when the model gives no answer at all, the post is published without them. The
+  summary goes through the language check like the titles: corrected, or the post rejected.
 
 ## Channels and networks
 

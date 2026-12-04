@@ -60,17 +60,14 @@ describe('readWriting', () => {
     })
   })
 
-  it('keeps at most three highlights, the numbers first', () => {
-    const writing = readWriting(
-      {
-        items: [item('i1', null, ['45', '45,21', '21'], ['Долар'])],
-        summary: null
-      },
-      titles,
-      false
-    )
+  it('keeps at most three highlights, a number and a date in turn', () => {
+    const highlightsOf = (numbers: string[], dates: string[]): string[] =>
+      readWriting({ items: [item('i1', null, numbers, dates)], summary: null }, titles, false)
+        .items.get('rate')
+        ?.highlights.map((highlight) => `${highlight.kind}:${highlight.text}`) ?? []
 
-    expect(writing.items.get('rate')?.highlights.map((highlight) => highlight.text)).toEqual(['45', '45,21', '21'])
+    expect(highlightsOf(['45', '45,21', '21'], ['Долар'])).toEqual(['number:45', 'date:Долар', 'number:45,21'])
+    expect(highlightsOf(['45', '45,21', '21', '4'], [])).toEqual(['number:45', 'number:45,21', 'number:21'])
   })
 
   it(`leaves out a summary that is empty, over ${String(SUMMARY_LENGTH)} characters, or not asked for`, () => {

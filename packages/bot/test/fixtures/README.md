@@ -16,6 +16,10 @@ service. They hold no key, no token and no personal data.
 | `gemini/generate-content-run-events.json`          | Gemini, the grouping of the three kept by event: the first two are one event                                      |
 | `gemini/generate-content-run-language-ok.json`     | Gemini, the language check of the two texts of that run's post: no problem (task 4.6)                             |
 | `gemini/generate-content-run-language-wrong.json`  | Gemini, the same check: a problem in the first text whose correction is still wrong                               |
+| `gemini/generate-content-run-writing.json`         | Gemini, the writing of that run's post (task 6.11): an emoji for each of its two items and a summary              |
+| `gemini/generate-content-run-writing-no-summary.json` | Gemini, the same writing with no summary, and a second emoji that is not one                                   |
+| `gemini/generate-content-run-language-ok-summary.json` | Gemini, the language check of the two titles and the summary of that post: no problem                         |
+| `gemini/generate-content-writing.json`             | Gemini, the writing of two items with their highlights and a summary, one emoji that is not one                   |
 | `templates/post-template-media.json`               | no service: a post template with a photo, for the spec of a scheduled digest                                      |
 | `selection/labelled-candidates.json`               | no service: candidates written by hand with the verdict a reader expects (task 3.4)                               |
 

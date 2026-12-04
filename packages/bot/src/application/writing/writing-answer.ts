@@ -43,8 +43,8 @@ export function writingAnswerSchema(refs: readonly string[]): z.ZodType<WritingA
 /**
  * What the model wrote for the items of the request (`titles`, by reference) and for the summary, read leniently: an item answered twice keeps
  * its first answer, an emoji that is not exactly one emoji is left out (the item shows the template's), a highlight that its text does not
- * hold is left out, at most `HIGHLIGHT_LIMIT` per text, and a summary that is empty or over `SUMMARY_LENGTH` characters is left out, as it
- * is when `withSummary` is false.
+ * hold is left out, at most `HIGHLIGHT_LIMIT` per text (a number and a date in turn), and a summary that is empty or over `SUMMARY_LENGTH`
+ * characters is left out, as it is when `withSummary` is false.
  */
 export function readWriting(
   answer: WritingAnswer,
@@ -73,11 +73,19 @@ function summaryOf(answer: WritingAnswer['summary']): MarkedText | undefined {
   return { text, highlights: highlightsOf(text, answer) }
 }
 
-/** The highlights the text holds, the numbers first, at most `HIGHLIGHT_LIMIT`. */
+/** The highlights the text holds, a number and a date in turn so that both kinds show, at most `HIGHLIGHT_LIMIT`. */
 function highlightsOf(text: string, answer: AnswerHighlights): Highlight[] {
-  const all = [
-    ...answer.numbers.map((part) => ({ kind: HighlightKind.Number, text: part.trim() })),
-    ...answer.dates.map((part) => ({ kind: HighlightKind.Date, text: part.trim() }))
-  ]
-  return all.filter((highlight) => highlight.text !== '' && text.includes(highlight.text)).slice(0, HIGHLIGHT_LIMIT)
+  const found = (parts: readonly string[], kind: HighlightKind): Highlight[] =>
+    parts
+      .map((part) => ({ kind, text: part.trim() }))
+      .filter((highlight) => highlight.text !== '' && text.includes(highlight.text))
+  const numbers = found(answer.numbers, HighlightKind.Number)
+  const dates = found(answer.dates, HighlightKind.Date)
+  return Array.from({ length: Math.max(numbers.length, dates.length) }, (_none, index) => [
+    numbers[index],
+    dates[index]
+  ])
+    .flat()
+    .filter((highlight) => highlight !== undefined)
+    .slice(0, HIGHLIGHT_LIMIT)
 }

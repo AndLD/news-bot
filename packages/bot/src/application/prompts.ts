@@ -112,14 +112,16 @@ export function writingInstruction(highlightLimit: number, summaryLength: number
     'You add the finishing touches to a Ukrainian news digest whose news items are already chosen and checked.',
     'The input is JSON: the news items of the post, each with a reference, its topic and its title.',
     'For every item, by its reference, give: emoji, one emoji that fits the subject of the item (for example 💵 for an exchange rate,',
-    '🚆 for trains, 🕯 for a day of mourning, 🇪🇺 for the European Union), or null; numbers, the numbers and amounts of its title that a',
-    'reader should notice (a rate, a sum, a count, a duration), and dates, its deadlines and dates; each copied exactly as the title writes',
+    '🚆 for trains, 🕯 for a day of mourning, 🇪🇺 for the European Union), or null; numbers, the numbers and amounts written in digits in',
+    'its title that a reader should notice (a rate, a sum, a count, a duration), and dates, its deadlines and dates; each copied exactly as the title writes',
     `it, without the words around it. Give at most ${String(highlightLimit)} numbers and dates together for one text, and none when`,
     'nothing stands out. Never change a title.',
     'Then give summary: one or two short sentences in Ukrainian, at most',
-    `${String(summaryLength)} characters, on the most important news of the post, with its own numbers and dates as above, copied exactly`,
-    'as the summary writes them. Write the summary only from the titles of the input: add no fact, number, place or event that they do not',
-    'hold. Set summary to null when the items give nothing to sum up.',
+    `${String(summaryLength)} characters, that state the two or three most important news of the post concretely, with who decided what`,
+    'and its number or deadline (for example "НБУ: долар — 45,21 грн; пенсіонерам — пройти ідентифікацію до 31 грудня."), never a list of',
+    'subjects or a vague phrase such as "important changes"; with its own numbers and dates as above, copied exactly as the summary writes',
+    'them. Write the summary only from the titles of the input: add no fact, number, place or event that they do not hold. Set summary to',
+    'null only when the input has no item.',
     'Write plain text: no HTML, no Markdown, no quotation marks or brackets around the numbers and dates.'
   ].join(' ')
 }

@@ -16,17 +16,18 @@ const files = {
 describe('the owner-edited files of the first version', () => {
   const loaded = loadOwnerFiles(files, readTextFrom(PACKAGE_ROOT))
 
-  it('list the eight topics in order, the local one in two parts', () => {
-    expect(loaded.topics.map((topic) => topic.name)).toEqual([
-      'Економіка, фінанси та світ',
-      'ЗСУ, озброєння та міжнародна допомога',
-      'Мобілізація та військовий облік',
-      'Держпослуги та закони',
-      'Інфраструктура та транспорт (загальнодержавні)',
-      'Енергетика та побут',
-      'Культура, спорт, IT',
-      'Локальні (Київ, Харків, Дніпро, Львів, Одеса, Кривий Ріг та інші великі міста — лише глобальні зміни)'
+  it('list the eight topics in order with the short names and icons of the draft, the local one with its note and in two parts', () => {
+    expect(loaded.topics.map((topic) => `${topic.icon ?? ''} ${topic.name}`)).toEqual([
+      '💰 Економіка, фінанси та світ',
+      '🛡 ЗСУ, озброєння та допомога',
+      '🪖 Мобілізація та військовий облік',
+      '⚖️ Держпослуги та закони',
+      '🚆 Інфраструктура та транспорт',
+      '⚡ Енергетика та побут',
+      '🎭 Культура, спорт, IT',
+      '📍 Локальні'
     ])
+    expect(loaded.topics.at(-1)?.note).toBe('великі міста, лише масштабні зміни')
     expect(loaded.topics.at(-1)?.parts.map((part) => part.name)).toEqual(['Міста та влада', 'Системні зміни'])
   })
 
@@ -38,9 +39,12 @@ describe('the owner-edited files of the first version', () => {
     )
   })
 
-  it('give the post a header with its date and items linked by their title', () => {
+  it('lay the post out as the owner draft: the date in capitals and the weekday, the source as the link, a spoiler and hashtags', () => {
+    expect(loaded.template.header).toMatchObject({ style: 'bold', upperCase: true })
     expect(loaded.template.header.text).toContain('{date}')
-    expect(loaded.template.item.linked).toBe('title')
+    expect(loaded.template.subheader?.text).toContain('{weekday}')
+    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} · {source}', linked: 'source' })
+    expect(loaded.template.footer?.map((line) => line.style)).toEqual(['spoiler', 'plain'])
   })
 
   it('forbid the four letters Ukrainian does not use, and tell the model that Latin names are fine', () => {

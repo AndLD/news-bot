@@ -27,6 +27,8 @@ const topicSchema = z
   .strictObject({
     id,
     name: text,
+    icon: text.optional(),
+    note: text.optional(),
     parts: z.array(z.strictObject({ id, name: text })).default([])
   })
   .superRefine((topic, context) => {
@@ -55,27 +57,37 @@ export const searchCriteriaSchema = z.strictObject({
   exclude: z.array(z.strictObject({ group: text, words }))
 })
 
-const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)) })
+const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)), upperCase: z.boolean().optional() })
 
 export const postTemplateSchema = z
   .strictObject({
     header: line,
+    subheader: line.optional(),
     topic: line,
+    topicNote: line.optional(),
     topicPart: line,
-    item: line.extend({ linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional() }),
-    footer: line.optional(),
+    item: line.extend({
+      linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional(),
+      emoji: text.optional()
+    }),
+    footer: z.array(line).default([]),
     media: z.strictObject({ kind: z.enum(Object.values(MediaKind)), url: z.url({ protocol: /^https$/ }) }).optional()
   })
   .superRefine((template, context) => {
     for (const [name, allowed] of Object.entries(ALLOWED_PLACEHOLDERS)) {
       const value = template[name as keyof typeof ALLOWED_PLACEHOLDERS]
-      for (const placeholder of placeholdersOf(value?.text ?? '')) {
-        if (!(allowed as readonly string[]).includes(placeholder)) {
-          context.addIssue({
-            code: 'custom',
-            path: [name, 'text'],
-            message: `has the placeholder {${placeholder}}; this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
-          })
+      const lines = Array.isArray(value)
+        ? value.map((entry, index) => ({ entry, path: [name, index] }))
+        : [{ entry: value, path: [name] }]
+      for (const { entry, path } of lines) {
+        for (const placeholder of placeholdersOf(entry?.text ?? '')) {
+          if (!(allowed as readonly string[]).includes(placeholder)) {
+            context.addIssue({
+              code: 'custom',
+              path: [...path, 'text'],
+              message: `has the placeholder {${placeholder}}; this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
+            })
+          }
         }
       }
     }

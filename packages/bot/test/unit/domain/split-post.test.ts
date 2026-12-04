@@ -1,5 +1,13 @@
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
-import { splitPost, TELEGRAM_MESSAGE_LIMIT, visibleLength } from '../../../src/domain/split-post'
+import { type PostBlock, PostBlockKind } from '../../../src/domain/render-post'
+import {
+  blockText,
+  QUOTE_CLOSE,
+  QUOTE_OPEN,
+  splitPost,
+  TELEGRAM_MESSAGE_LIMIT,
+  visibleLength
+} from '../../../src/domain/split-post'
 
 describe('visibleLength', () => {
   it('does not count tags and counts an entity as one character', () => {
@@ -17,52 +25,69 @@ describe('visibleLength', () => {
 
 describe('splitPost', () => {
   const line = (size: number, mark = 'x'): string => mark.repeat(size)
+  const lines = (...text: string[]): PostBlock => ({ kind: PostBlockKind.Lines, lines: text })
+  const quote = (heading: string, ...text: string[]): PostBlock => ({ kind: PostBlockKind.Quote, heading, lines: text })
+  const quoted = (text: string): string => `${QUOTE_OPEN}${text}${QUOTE_CLOSE}`
 
-  it('makes one message of a post under the limit, the lines joined by line breaks', () => {
-    expect(splitPost(['header', '', '<b>Topic</b>', 'item'])).toEqual(['header\n\n<b>Topic</b>\nitem'])
-  })
-
-  it('keeps a post of exactly the limit in one message', () => {
-    const lines = [line(2000), line(2000), line(TELEGRAM_MESSAGE_LIMIT - 4002)]
-    expect(splitPost(lines)).toHaveLength(1)
-    expect(visibleLength(splitPost(lines)[0] ?? '')).toBe(TELEGRAM_MESSAGE_LIMIT)
-  })
-
-  it('splits between lines when one more character is over the limit, with no line cut', () => {
-    const lines = [line(2000, 'a'), line(2000, 'b'), line(TELEGRAM_MESSAGE_LIMIT - 4001, 'c')]
-    expect(splitPost(lines)).toEqual([
-      `${line(2000, 'a')}\n${line(2000, 'b')}`,
-      line(TELEGRAM_MESSAGE_LIMIT - 4001, 'c')
+  it('makes one message of a post under the limit: an empty line between blocks, each topic its heading and a collapsed quote', () => {
+    expect(splitPost([lines('header', 'under'), quote('<b>Topic</b>', 'one', '', 'two'), lines('#tag')])).toEqual([
+      `header\nunder\n\n<b>Topic</b>\n${quoted('one\n\ntwo')}\n\n#tag`
     ])
   })
 
-  it('drops the empty line at a split point, from the end of one message and the start of the next', () => {
-    expect(splitPost(['aaaa', '', 'bbbb'], 6)).toEqual(['aaaa', 'bbbb'])
-    expect(splitPost(['aaaa', 'bb', '', 'cccc'], 7)).toEqual(['aaaa\nbb', 'cccc'])
+  it('keeps a post of exactly the limit in one message, the tags of the quote not counted', () => {
+    const blocks = [lines(line(2000)), quote(line(1000), line(TELEGRAM_MESSAGE_LIMIT - 3003))]
+    expect(splitPost(blocks)).toHaveLength(1)
+    expect(visibleLength(splitPost(blocks)[0] ?? '')).toBe(TELEGRAM_MESSAGE_LIMIT)
+  })
+
+  it('ends a message after a whole topic when the next topic does not fit', () => {
+    const first = quote('<b>A</b>', line(2000, 'a'))
+    const second = quote('<b>B</b>', line(2100, 'b'))
+    expect(splitPost([lines('header'), first, second])).toEqual([`header\n\n${blockText(first)}`, blockText(second)])
+  })
+
+  it('splits a topic over the limit between its items, closing the quote and opening it again, the heading only once', () => {
+    const big = quote('<b>Big</b>', 'aaaa', '', 'bbbb', '', 'cccc')
+    expect(splitPost([lines('hh'), big], 14)).toEqual(['hh', `<b>Big</b>\n${quoted('aaaa\n\nbbbb')}`, quoted('cccc')])
+  })
+
+  it('splits a block of lines over the limit between its lines, dropping the empty line at the split', () => {
+    expect(splitPost([lines('aaaa', '', 'bbbb')], 6)).toEqual(['aaaa', 'bbbb'])
+    expect(splitPost([lines('aaaa', 'bb', '', 'cccc')], 7)).toEqual(['aaaa\nbb', 'cccc'])
   })
 
   it('counts the visible characters of a line, not its markup', () => {
     const marked = `<a href="https://example.com/${line(500)}">${line(10)}</a>`
-    expect(splitPost([marked, marked], 21)).toEqual([`${marked}\n${marked}`])
-    expect(splitPost([marked, marked], 20)).toEqual([marked, marked])
+    expect(splitPost([lines(marked, marked)], 21)).toEqual([`${marked}\n${marked}`])
+    expect(splitPost([lines(marked, marked)], 20)).toEqual([marked, marked])
   })
 
-  it('splits a long post into messages that each fit and together hold every line in order', () => {
-    const lines = Array.from({ length: 200 }, (_value, index) => `• item ${String(index)} ${line(100)}`)
-    const messages = splitPost(lines)
+  it('splits a long post into messages that each fit, with every quote closed in the message that opens it, and every item in order', () => {
+    const items = Array.from({ length: 200 }, (_value, index) => `▪️ item ${String(index)} ${line(100)}`)
+    const blocks = [
+      lines('header'),
+      quote('<b>One</b>', ...items.slice(0, 120).flatMap((item, index) => (index === 0 ? [item] : ['', item]))),
+      quote('<b>Two</b>', ...items.slice(120))
+    ]
+    const messages = splitPost(blocks)
     expect(messages.length).toBeGreaterThan(4)
     for (const message of messages) {
       expect(visibleLength(message)).toBeLessThanOrEqual(TELEGRAM_MESSAGE_LIMIT)
+      expect(message.split(QUOTE_OPEN).length).toBe(message.split(QUOTE_CLOSE).length)
     }
-    expect(messages.join('\n').split('\n')).toEqual(lines)
+    const shown = messages.join('\n').replaceAll(QUOTE_OPEN, '').replaceAll(QUOTE_CLOSE, '').split('\n')
+    expect(shown.filter((text) => text.startsWith('▪️'))).toEqual(items)
+    expect(shown.filter((text) => text.startsWith('<b>'))).toEqual(['<b>One</b>', '<b>Two</b>'])
   })
 
   it('makes no message of a post with no text', () => {
     expect(splitPost([])).toEqual([])
-    expect(splitPost(['', ''])).toEqual([])
+    expect(splitPost([lines('', '')])).toEqual([])
   })
 
   it('refuses one line over the limit rather than cutting it', () => {
-    expect(() => splitPost(['ok', line(TELEGRAM_MESSAGE_LIMIT + 1)])).toThrow(DomainRuleViolation)
+    expect(() => splitPost([lines('ok', line(TELEGRAM_MESSAGE_LIMIT + 1))])).toThrow(DomainRuleViolation)
+    expect(() => splitPost([quote('<b>Heading</b>', line(TELEGRAM_MESSAGE_LIMIT - 3))])).toThrow(DomainRuleViolation)
   })
 })

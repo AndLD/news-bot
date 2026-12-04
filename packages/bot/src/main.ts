@@ -14,6 +14,7 @@ import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
+import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { RunSearch } from './application/search/run-search'
 import { SearchRunner } from './application/search/search-runner'
 import { SelectNews } from './application/selection/select-news'
@@ -25,6 +26,7 @@ import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-mod
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
 import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
+import { MongoScheduleTimesRepository } from './infrastructure/mongodb/mongo-schedule-times-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
 import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
 import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
@@ -130,6 +132,19 @@ export async function startApplication(
     pause: scheduleSwitch,
     job: { start: () => runner.start(RunTrigger.Scheduled)?.then((result) => result.run) }
   })
+  // The times an administrator stored take precedence over SEARCH_SCHEDULE; they are read before the schedule is armed
+  const scheduleTimes = new ScheduleTimes({
+    store: new MongoScheduleTimesRepository(db),
+    defaults: config.search.schedule,
+    schedule
+  })
+  let timesInForce: TimesInForce
+  try {
+    timesInForce = await scheduleTimes.load()
+  } catch (error) {
+    await client.close()
+    throw error
+  }
   schedule.start()
   const deletePost = new DeletePost({
     posts,
@@ -160,6 +175,7 @@ export async function startApplication(
     statistics: new QueryStatistics({ reader: statistics, clock }),
     deletePost,
     scheduleSwitch,
+    scheduleTimes,
     runner,
     log: logger
   })
@@ -188,7 +204,12 @@ export async function startApplication(
     logger.info('stopped')
   }
   logger.info(
-    { channels: config.telegram.channels.length, schedule: config.search.schedule, topics: ownerFiles.topics.length },
+    {
+      channels: config.telegram.channels.length,
+      schedule: timesInForce.times,
+      scheduleFrom: timesInForce.source,
+      topics: ownerFiles.topics.length
+    },
     'started'
   )
   return {

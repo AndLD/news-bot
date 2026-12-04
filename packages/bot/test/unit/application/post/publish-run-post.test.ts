@@ -12,7 +12,7 @@ import type { Post, PostFields } from '../../../../src/domain/post'
 import { composePost } from '../../../../src/domain/post'
 import { PostState } from '../../../../src/domain/post-state'
 import type { PostTemplate } from '../../../../src/domain/post-template'
-import type { RenderedPost } from '../../../../src/domain/render-post'
+import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
 import type { Topic } from '../../../../src/domain/topic'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
@@ -134,15 +134,14 @@ describe('PublishRunPost', () => {
       publishedAt: now,
       messages: delivered.delivered
     })
-    expect(publisher.published[0]?.lines).toEqual([
-      '<b>Новини за 2 грудня</b>',
-      '',
-      '<b>Економіка</b>',
-      '• НБУ зберіг ставку',
-      '• Бюджет ухвалено',
-      '',
-      '<b>ЗСУ</b>',
-      '• Нові дрони для ЗСУ'
+    expect(publisher.published[0]?.blocks).toEqual([
+      { kind: PostBlockKind.Lines, lines: ['<b>Новини за 2 грудня</b>'] },
+      {
+        kind: PostBlockKind.Quote,
+        heading: '<b>Економіка</b>',
+        lines: ['• НБУ зберіг ставку', '', '• Бюджет ухвалено']
+      },
+      { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])
     expect(items.saved.every((item) => item.state === NewsItemState.Listed)).toBe(true)
   })
@@ -170,7 +169,7 @@ describe('PublishRunPost', () => {
 
     await useCase.publish('run-1')
 
-    expect(publisher.published[0]?.lines).toContain('• Новини дня')
+    expect(publisher.published[0]?.blocks[1]).toMatchObject({ lines: ['• Новини дня'] })
   })
 
   it('stores a post that fails the check as rejected and publishes nothing', async () => {

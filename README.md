@@ -48,7 +48,7 @@ The values you collect go into the file of the environment, `.env.development` o
 6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
    keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
 7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
-   (`/stats`, `/runs`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`). A person outside the group gets no answer.
+   (`/stats`, `/runs`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`). A person outside the group gets no answer.
    The first digest comes at the next time of `SEARCH_SCHEDULE`; to see one at once on a test channel, send `/run`. `/pause` stops the
    scheduled runs until `/resume`, a restart included.
 
@@ -64,16 +64,23 @@ An invalid file stops the start with an error that names the file and the field.
 
 **The schedule** is not a file: it is `SEARCH_SCHEDULE` of the environment, the times of day of the search runs as `HH:MM` in Kyiv time, separated by
 commas (default `07:00,16:00`), with `LOOK_BACK_HOURS` (how far back a run looks for news) and `NEWS_LIMIT` (the most items one post lists).
+The admin bot changes the times without a restart: `/schedule` shows them, `/schedule 07:00,16:00` sets them (kept in the store, over a restart
+too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings `SEARCH_SCHEDULE` back.
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
-  the `name` a post shows and, for a topic a post shows in parts, its `parts` (each an `id` and a `name`).
+  the `name` a post shows, its optional `icon` and `note` (shown after the topic's heading) and, for a topic a post shows in parts, its
+  `parts` (each an `id` and a `name`).
 - **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
   `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
   item about them, judged by meaning.
-- **Template** (`post-template.json`): the lines `header`, `topic`, `topicPart`, `item` and the optional `footer`, each a `text` and a
-  `style` (`plain`, `bold` or `italic`). A text may hold placeholders: `{date}` in the header and the footer, `{name}` in a topic and a
-  part, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link to
-  the news. The optional `media` (`kind` `photo` or `video`, and an `https` `url`) is sent before the text of every post.
+- **Template** (`post-template.json`): the lines `header`, the optional `subheader` under it, `topic`, the optional `topicNote`,
+  `topicPart` and `item`, and `footer`, a list of lines (none by default). Each line is a `text`, a `style` (`plain`, `bold`, `italic`,
+  `underline` or `spoiler`) and, optionally, `upperCase: true` to write it in capitals. A text may hold placeholders: `{date}` and
+  `{weekday}` in the header, the line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
+  `{emoji}`, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
+  to the news, and its `emoji` is the emoji every item shows. A post shows each topic's heading, then its items in one collapsed quote,
+  with an empty line between two items, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
+  or `video`, and an `https` `url`) is sent before the text of every post.
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
 

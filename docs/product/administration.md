@@ -19,5 +19,9 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   news-bot's store, marked as deleted, as after the [retention period](./publishing.md#deletion-after-the-retention-period).
 - **Pause and resume the schedule:** the scheduled search runs stop until an administrator resumes them; a restart of news-bot keeps the
   pause. A run that is already working finishes, and the deletion after the retention period goes on.
+- **Change the times of the schedule:** the admin bot shows the times of the search runs in force (Kyiv time), whether an administrator
+  set them or they are the configured default, and whether the schedule is paused. An administrator sets new times of day, which take effect at
+  once, without a restart, and are kept over a restart; a run that is already working finishes. Dropping them brings the configured times
+  back.
 - **Start a search run now:** the run and its post, as a scheduled run makes them, whether the schedule is paused or not; the admin bot says
   when it starts and what it published. While another run is working, nothing starts.

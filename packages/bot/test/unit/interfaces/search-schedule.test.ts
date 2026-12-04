@@ -220,4 +220,67 @@ describe('the search schedule', () => {
 
     expect(run).not.toHaveBeenCalled()
   })
+  describe('a change of the times', () => {
+    // 00:00 UTC is 02:00 in Kyiv; 03:00 in Kyiv is an hour later, and 07:00 five hours later
+    it('arms the new times at once and drops the old ones, and logs it', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+      const run = jest.fn(() => Promise.resolve(finished('r')))
+      const { schedule, log } = scheduleOf(run)
+      schedule.start()
+
+      schedule.reschedule(['03:00'])
+      expect(log.lines).toContainEqual({
+        level: 'info',
+        message: 'the times of the schedule changed',
+        fields: { schedule: ['03:00'] }
+      })
+      await jest.advanceTimersByTimeAsync(60 * 60 * 1000)
+      expect(run).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(14 * 60 * 60 * 1000)
+      expect(run).toHaveBeenCalledTimes(1)
+      await schedule.stop()
+    })
+
+    it('lets a run that is working finish', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+      let finish: (run: ScheduledRun) => void = () => undefined
+      const run = jest.fn(() => new Promise<ScheduledRun>((resolve) => (finish = resolve)))
+      const { schedule, log } = scheduleOf(run)
+      schedule.start()
+      await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+
+      schedule.reschedule(['23:00'])
+      finish(finished('r1'))
+      await schedule.stop()
+
+      expect(log.messages('info')).toContain('a search run finished')
+    })
+
+    it('before the start only replaces the times it arms', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+      const run = jest.fn(() => Promise.resolve(finished('r')))
+      const { schedule, log } = scheduleOf(run)
+      schedule.reschedule(['03:00'])
+      expect(run).not.toHaveBeenCalled()
+      expect(log.lines).toEqual([])
+      expect(upcoming(schedule, '2026-12-01T00:00:00Z', 1)).toEqual(['2026-12-01T01:00:00.000Z'])
+
+      schedule.start()
+      await jest.advanceTimersByTimeAsync(60 * 60 * 1000)
+      expect(run).toHaveBeenCalledTimes(1)
+      await schedule.stop()
+    })
+
+    it('after a stop arms nothing', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+      const run = jest.fn(() => Promise.resolve(finished('r')))
+      const { schedule } = scheduleOf(run)
+      schedule.start()
+      await schedule.stop()
+
+      schedule.reschedule(['03:00'])
+      await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+      expect(run).not.toHaveBeenCalled()
+    })
+  })
 })

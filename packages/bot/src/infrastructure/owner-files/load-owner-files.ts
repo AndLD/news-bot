@@ -43,7 +43,13 @@ export function readTextFrom(directory: string): ReadText {
 /** Reads and validates the five files the owner edits (the fixed items are in the topics file); throws an `OwnerFileError` that names the file and the field. */
 export function loadOwnerFiles(files: Config['files'], read: ReadText): OwnerFiles {
   const topicList = parseFile(files.topics, read, topicListSchema).topics
-  const topics = topicList.map(({ fixedItems: _fixedItems, ...topic }): Topic => topic)
+  const topics = topicList.map(({ id, name, icon, note, parts }): Topic => ({
+    id,
+    name,
+    parts,
+    ...(icon === undefined ? {} : { icon }),
+    ...(note === undefined ? {} : { note })
+  }))
   const fixedItems = topicList.flatMap((topic) =>
     topic.fixedItems.map((item): FixedItemSettings => ({ ...item, topicId: topic.id }))
   )

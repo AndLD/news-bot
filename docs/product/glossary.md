@@ -12,6 +12,7 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 | **candidate** | `NewsCandidate` | – | one piece of news a search run found, before the run judged it: it becomes a news item or is dropped |
 | **channel** | `Channel` | group | a group or a channel on a social network that news-bot publishes to |
 | **news** | – | – | news about Ukraine, international news that concerns Ukraine included |
+| **fixed item** | `FixedItemSettings`, `FilledFixedItem` | – | a line of a topic filled only by its own kind of data (a third-party API), never by a news item; set by hand in the topics file |
 | **look-back limit** | `lookBackLimit` | – | the longest time window a search run may have; 24 hours by default |
 | **news limit** | `newsLimit` | – | the most news items one post lists; 30 by default |
 | **news item** | `NewsItem` | – | one piece of news that a search run found and took |

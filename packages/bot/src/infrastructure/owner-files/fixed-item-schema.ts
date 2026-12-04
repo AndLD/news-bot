@@ -35,39 +35,33 @@ const address = withDates.superRefine((value, context) => {
 
 const fieldBase = { name: fieldName, highlight: z.enum(Object.values(HighlightKind)).optional() }
 
-/** The fields of a fixed item, each of its type with its checks and its format, and with what its kind of item adds (`extra`). */
-export function fieldSchemaWith<Extra extends z.core.$ZodLooseShape>(extra: Extra) {
-  return z.discriminatedUnion('type', [
-    z.strictObject({
-      ...fieldBase,
-      ...extra,
-      type: z.literal(FieldType.Number),
-      min: z.number().optional(),
-      max: z.number().optional(),
-      decimals: whole.min(0, 'must not be below 0').max(6, 'must be at most 6').optional(),
-      decimalComma: z.boolean().default(false)
-    }),
-    z.strictObject({
-      ...fieldBase,
-      ...extra,
-      type: z.literal(FieldType.Text),
-      maxLength: whole.positive('must be more than 0').optional()
-    }),
-    z.strictObject({
-      ...fieldBase,
-      ...extra,
-      type: z.literal(FieldType.Date),
-      format: z.string().refine(isDateFormat, 'must hold yyyy, yy, MM or dd').default('dd.MM.yyyy')
-    })
-  ])
+/** What each type of field adds: its checks and its format. */
+const numberShape = {
+  type: z.literal(FieldType.Number),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  decimals: whole.min(0, 'must not be below 0').max(6, 'must be at most 6').optional(),
+  decimalComma: z.boolean().default(false)
+}
+const textShape = { type: z.literal(FieldType.Text), maxLength: whole.positive('must be more than 0').optional() }
+const dateShape = {
+  type: z.literal(FieldType.Date),
+  format: z.string().refine(isDateFormat, 'must hold yyyy, yy, MM or dd').default('dd.MM.yyyy')
 }
 
-const apiFieldSchema = fieldSchemaWith({
+/** What a field of an API's item adds: the request whose answer holds it (the only one when unset), and its JSON path there. */
+const apiShape = {
   request: id.optional(),
   path: z
     .string()
     .refine((path) => pathStepsOf(path) !== undefined, 'must be a JSON path such as $[0].rate or $.data.value')
-})
+}
+
+const apiFieldSchema = z.discriminatedUnion('type', [
+  z.strictObject({ ...fieldBase, ...apiShape, ...numberShape }),
+  z.strictObject({ ...fieldBase, ...apiShape, ...textShape }),
+  z.strictObject({ ...fieldBase, ...apiShape, ...dateShape })
+])
 
 const requestSchema = z.strictObject({
   id: id.default('main'),

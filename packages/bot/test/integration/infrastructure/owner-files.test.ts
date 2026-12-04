@@ -33,6 +33,21 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.topics.at(-1)?.parts.map((part) => part.name)).toEqual(['Міста та влада', 'Системні зміни'])
   })
 
+  it('start the economy topic with the NBU’s rates of the dollar and the euro for the post’s date, from its public API (task 8.6)', () => {
+    expect(loaded.fixedItems.map((item) => [item.topicId, item.id, item.position, item.label])).toEqual([
+      ['economy', 'nbu-rates', 1, 'НБУ']
+    ])
+    const [nbu] = loaded.fixedItems
+    expect(nbu?.requests.map((request) => request.url)).toEqual([
+      'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json',
+      'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json'
+    ])
+    expect(nbu?.fields.map((field) => [field.name, field.request, field.path])).toEqual([
+      ['USD', 'usd', '$[0].rate'],
+      ['EUR', 'eur', '$[0].rate']
+    ])
+  })
+
   it('exclude the three groups of words, and keep ППО out of them', () => {
     expect(loaded.criteria.exclude).toHaveLength(3)
     expect(loaded.criteria.exclude.flatMap((group) => group.words)).not.toContain('ППО')

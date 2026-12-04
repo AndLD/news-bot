@@ -16,6 +16,7 @@ import type { PostTemplate } from '../../../../src/domain/post-template'
 import { NO_WRITING } from '../../../../src/domain/post-writing'
 import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
 import type { Topic } from '../../../../src/domain/topic'
+import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 
@@ -158,6 +159,25 @@ describe('PublishRunPost', () => {
       { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])
     expect(items.saved.every((item) => item.state === NewsItemState.Listed)).toBe(true)
+  })
+
+  it('puts the run’s fixed items in their topics, unchecked and unwritten by the model, and stores only the news items (task 8.6)', async () => {
+    const { useCase, publisher, posts, model } = setUp({ items: [drones] })
+    model.reply({ answer: { texts: [ok('t1')] } })
+
+    await useCase.publish('run-1', [aFilledFixedItem({ emoji: undefined, label: 'НБУ' })])
+
+    expect(publisher.published[0]?.blocks.slice(1)).toEqual([
+      {
+        kind: PostBlockKind.Quote,
+        heading: '<b>Економіка</b>',
+        lines: ['• НБУ: долар — <code>45,21</code> грн, євро — <code>49,11</code> грн']
+      },
+      { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
+    ])
+    expect(posts.stored.get('POST01')).toMatchObject({ listedItemIds: ['drones'] })
+    expect(model.requests).toHaveLength(1)
+    expect(String(model.requests[0]?.input)).not.toContain('НБУ')
   })
 
   it('lists the most important within the news limit and stores the others as skipped', async () => {

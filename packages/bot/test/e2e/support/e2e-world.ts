@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { Db } from 'mongodb'
@@ -29,6 +30,19 @@ export function readEnvExample(path = ENV_EXAMPLE): Record<string, string> {
   )
 }
 
+/** The shipped topics file with no fixed item (task 8.6), whose APIs are public services that a spec does not call; its path in `folder`. */
+function topicsWithoutFixedItems(folder: string): string {
+  const shipped = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'config', 'topics.json'), 'utf8')) as {
+    topics: Record<string, unknown>[]
+  }
+  const file = join(folder, 'topics.json')
+  const withoutFixedItems = shipped.topics.map((topic) =>
+    Object.fromEntries(Object.entries(topic).filter(([key]) => key !== 'fixedItems'))
+  )
+  writeFileSync(file, JSON.stringify({ topics: withoutFixedItems }))
+  return file
+}
+
 /** The world of an end-to-end spec: the stub servers, the database of the worker, and the processes the spec starts. */
 export interface E2eWorld {
   readonly telegram: TelegramStub
@@ -38,7 +52,10 @@ export interface E2eWorld {
   db(): Db
   /** The environment the process starts with: `.env.example`, pointed at the stubs and the database of the worker. */
   environment(): Record<string, string>
-  /** Starts the built process; changes replace variables of the environment. Every process still running is stopped after the test. */
+  /**
+   * Starts the built process; changes replace variables of the environment. The topics file is the shipped one without its fixed items,
+   * unless the changes name another. Every process still running is stopped after the test.
+   */
   startBot(options?: { readonly changes?: Readonly<Record<string, string>>; readonly clockStart?: Date }): BotProcess
 }
 
@@ -52,6 +69,8 @@ export function useE2eWorld(): E2eWorld {
   const gemini = createGeminiStub()
   const db = useTestDatabase()
   const started: BotProcess[] = []
+  let folder: string | undefined
+  let topicsFile = ''
 
   const environment = (): Record<string, string> => {
     const uri = new URL(connectionString())
@@ -67,6 +86,8 @@ export function useE2eWorld(): E2eWorld {
   }
 
   beforeAll(async () => {
+    folder = mkdtempSync(join(tmpdir(), 'news-bot-e2e-world-'))
+    topicsFile = topicsWithoutFixedItems(folder)
     await Promise.all([telegram.start(), tavily.start(), gemini.start()])
   })
 
@@ -79,6 +100,9 @@ export function useE2eWorld(): E2eWorld {
 
   afterAll(async () => {
     await Promise.all([telegram.stop(), tavily.stop(), gemini.stop()])
+    if (folder !== undefined) {
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
 
   return {
@@ -89,7 +113,7 @@ export function useE2eWorld(): E2eWorld {
     environment,
     startBot: (options = {}) => {
       const bot = BotProcess.start({
-        environment: { ...environment(), ...options.changes },
+        environment: { ...environment(), TOPICS_FILE: topicsFile, ...options.changes },
         ...(options.clockStart ? { clockStart: options.clockStart } : {})
       })
       started.push(bot)

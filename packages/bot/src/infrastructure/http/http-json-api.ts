@@ -69,7 +69,7 @@ export class HttpJsonApi implements JsonApi {
           ...(request.method === ApiMethod.Post ? { 'content-type': 'application/json' } : {})
         },
         ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-        redirect: 'error',
+        redirect: 'manual',
         signal
       })
     } catch (error) {
@@ -78,7 +78,6 @@ export class HttpJsonApi implements JsonApi {
         : new RetryableFailure('the API could not be reached', { cause: error })
     }
     if (!response.ok) {
-      await response.body?.cancel()
       const failure = `the API answered with status ${String(response.status)}`
       throw isTransientStatus(response.status) ? new RetryableFailure(failure) : new ApiRequestFailed(failure)
     }
@@ -95,7 +94,7 @@ export class HttpJsonApi implements JsonApi {
       await response.body.cancel()
       throw this.tooLarge()
     }
-    const reader = response.body.getReader()
+    const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader()
     const chunks: Uint8Array[] = []
     let size = 0
     try {
@@ -124,5 +123,5 @@ export class HttpJsonApi implements JsonApi {
 }
 
 function timedOut(error: unknown): boolean {
-  return error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
+  return error instanceof DOMException && error.name === 'TimeoutError'
 }

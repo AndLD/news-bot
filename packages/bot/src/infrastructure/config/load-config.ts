@@ -89,7 +89,7 @@ const VARIABLES = {
   RETENTION_ENABLED: {
     schema: z
       .enum(['true', 'false'])
-      .default('true')
+      .default('false')
       .transform((value) => value === 'true'),
     expected: 'true or false'
   },

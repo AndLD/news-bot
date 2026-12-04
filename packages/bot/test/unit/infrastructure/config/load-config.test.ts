@@ -47,7 +47,7 @@ describe('loadConfig', () => {
       },
       search: { schedule: ['07:00', '16:00'], lookBackHours: 24 },
       post: { newsLimit: 30 },
-      retention: { enabled: true, days: 3 },
+      retention: { enabled: false, days: 3 },
       files: {
         searchCriteria: 'config/search-criteria.json',
         topics: 'config/topics.json',
@@ -63,14 +63,14 @@ describe('loadConfig', () => {
       SEARCH_SCHEDULE: '06:30,12:00, 21:45',
       LOOK_BACK_HOURS: '12',
       NEWS_LIMIT: '10',
-      RETENTION_ENABLED: 'false',
+      RETENTION_ENABLED: 'true',
       RETENTION_DAYS: '7',
       LOG_LEVEL: 'debug',
       MONGODB_URI: 'mongodb+srv://user:secret@cluster.example.net/news'
     })
     expect(config.search).toEqual({ schedule: ['06:30', '12:00', '21:45'], lookBackHours: 12 })
     expect(config.post.newsLimit).toBe(10)
-    expect(config.retention).toEqual({ enabled: false, days: 7 })
+    expect(config.retention).toEqual({ enabled: true, days: 7 })
     expect(config.logLevel).toBe('debug')
   })
 

@@ -594,19 +594,22 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 06:06 — decision D0: step 9 runs on two workers, by model
 - **Choice:** a Sonnet worker for 6.9 and 6.10 (C2), then an Opus worker for 6.11 (C3), as the step's Model column says; one Opus worker for all three would spend the 5-hour window faster on a Pro plan. **Decided by:** orchestrator, D0
 
-### 2026-12-04 06:07 — step 9 started (6.9, 6.10)
+### 2026-12-04 06:07 — step 9 started
 - **Executor:** session · **Worker:** local_320d6918 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 25 SP, 6.3% (the whole step) · cold start
 - **Usage before:** 5-hour 11% (resets 2026-12-04T08:39:59Z) · weekly 54% (resets 2026-12-08T06:59:59Z)
 - **Note:** the app cut the worker's worktree from `main`; the orchestrator told it to cut each task branch from `origin/develop`
 
-### 2026-12-04 06:12 — the deployment's one-time setup, run by the orchestrator at the owner's word
+### 2026-12-04 06:12 — decision D0: the deployment's one-time setup, run by the orchestrator at the owner's word
 - **Owner's request:** "You can run them on your own" (the deployment guide's sections 7 and 9). **Done:** the VM's clone fast-forwarded and `update.sh develop` run (now `ab6e239`, the container up; the old `update.sh` would have built a stale `develop`, issue I-7); the key `news-bot-github` made and let in with `restrict` and the forced command `ssh-gate.sh`; checked: `hold.sh status` runs (hold off, service active), `id` is refused; the secrets `VM_SSH_KEY`, `VM_HOST`, `VM_USER`, `VM_HOST_KEY` and the variable `VM_PLATFORM` (`linux/amd64`, the VM's `dpkg` architecture) set in the environment `production`
 - **Left:** the workflows read them from the merge of `0.1.0` into `main` on (step 10); until then 6.7's live check runs `hold.sh` over the owner's own key
 
-### 2026-12-04 06:40 — step 9's first worker ended: 6.9 and 6.10 done
-- **Status:** done · **Merged:** #101 (6.9); #102 (6.10) passes locally (571 tests with coverage, lint, typecheck, e2e 21 passed), auto-merge on, CI running · **Decisions:** none; 6.10's layout choices (a topic's note in `topics.json`, the header's `upperCase`, `footer` as a list of lines) are in [6.10's log](../phases/phase-6-deployment/6.10.log.md) · **Deviations:** the runtime refused the CI monitor on both pull requests; they rely on the host's auto-merge
+### 2026-12-04 06:40 — step 9 ended: partial
+- **Status:** the first worker done (6.9, 6.10); 6.11 and 6.4 remain · **Merged:** #101 (6.9); #102 (6.10) passes locally (571 tests with coverage, lint, typecheck, e2e 21 passed), auto-merge on, CI running · **Decisions:** none; 6.10's layout choices (a topic's note in `topics.json`, the header's `upperCase`, `footer` as a list of lines) are in 6.10's log (`phases/phase-6-deployment/6.10.log.md`, in #102) · **Deviations:** the runtime refused the CI monitor on both pull requests; they rely on the host's auto-merge
 - **Usage after:** 5-hour 27%, weekly 56% (the measured use: 5-hour +16%, weekly +2%, the orchestrator's own included; against 45% and 6.3% for the whole step)
 - **Own pick** (before the recommendations): 6.11 needs 6.10's blocks, so its branch stacks on `feature/6.10-post-layout` while #102 is open (the entry file's stacking rule), rather than waiting for the merge. **Worker's recommendations:** wait for #102's merge before 6.11 (answered: the stacked branch retargets after the merge, as the rule says); per-item emoji and the summary block before the first topic (passed on as 6.11's own design); check #102 once (the orchestrator checks it at the step's end)
 
-### 2026-12-04 06:42 — step 9 continued (6.11)
-- **Executor:** session · **Worker:** local_ed743936 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (6.11 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 27%, weekly 56%)
+### 2026-12-04 06:42 — step 9 started
+- **Tasks:** 6.11 · **Executor:** session · **Worker:** local_ed743936 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (6.11 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 27%, weekly 56%)
+
+### 2026-12-04 06:55 — decision D1: 6.7's live check, run by the orchestrator at the owner's word, closes 6.7
+- **Owner's request:** "You can run 6.7 check by yourself before 6.4?". **Result:** stop, status and start through the gated key, and a deployment while held that left the process stopped ([6.7's log](../phases/phase-7-hosting/6.7.log.md)); the bot runs `develop` again, `ab6e239`. **Choice:** 6.7 ✅, its "Verified by" holds; the workflow's own run waits for `main` and is checked with 6.8's first deployment after the cut. **Decided by:** orchestrator, D1

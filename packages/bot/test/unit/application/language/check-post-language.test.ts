@@ -164,6 +164,39 @@ describe('CheckPostLanguage', () => {
     })
   })
 
+  it('checks the summary of the post after the texts of the items, and passes it corrected (task 6.11)', async () => {
+    const { model, check } = setUp()
+    model.reply(
+      {
+        answer: { texts: [ok('t1'), ok('t2'), { ref: 't3', problems: ['російською'], corrected: 'Ставку збережено' }] }
+      },
+      { answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } }
+    )
+
+    const result = await check.check(post, [rate, metro], template, 'Ставку сохранили')
+
+    expect(JSON.parse(model.requests[0]?.input ?? '').texts[2]).toEqual({ ref: 't3', text: 'Ставку сохранили' })
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate, metro], summary: 'Ставку збережено' })
+  })
+
+  it('passes the summary as it is when it has no problem, and names it in the reason of a rejection', async () => {
+    const passing = setUp()
+    passing.model.reply({ answer: { texts: [ok('t1'), ok('t2')] } })
+    expect(await passing.check.check(post, [rate], template, 'Ставку збережено')).toEqual({
+      verdict: LanguageVerdict.Passed,
+      items: [rate],
+      summary: 'Ставку збережено'
+    })
+
+    const failing = setUp()
+    const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['ы'], corrected: null }] }
+    failing.model.reply({ answer: wrong }, { answer: wrong })
+    await failing.check.check(post, [rate], template, 'Ставкы')
+    expect(failing.posts.saved[0]).toMatchObject({
+      rejectionReason: expect.stringContaining('the summary of the post: letters Ukrainian does not use: ы, ы')
+    })
+  })
+
   it('asks the model nothing when the template shows no text of an item', async () => {
     const { model, check } = setUp()
     const result = await check.check(post, [rate], { ...template, item: { text: '• {source}', style: 'plain' } })

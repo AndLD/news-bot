@@ -102,3 +102,29 @@ export function languageCheckInstruction(rules: LanguageRules): string {
 export function languageCheckInput(texts: ReadonlyMap<string, string>): string {
   return JSON.stringify({ texts: [...texts].map(([ref, text]) => ({ ref, text })) })
 }
+
+/**
+ * What the writing of the post asks (task 6.11): an emoji and the highlights of every item's title, and the summary at the top of the post,
+ * written only from the titles the post lists, so that it brings back no news the selection left out.
+ */
+export function writingInstruction(highlightLimit: number, summaryLength: number): string {
+  return [
+    'You add the finishing touches to a Ukrainian news digest whose news items are already chosen and checked.',
+    'The input is JSON: the news items of the post, each with a reference, its topic and its title.',
+    'For every item, by its reference, give: emoji, one emoji that fits the subject of the item (for example 💵 for an exchange rate,',
+    '🚆 for trains, 🕯 for a day of mourning, 🇪🇺 for the European Union), or null; numbers, the numbers and amounts of its title that a',
+    'reader should notice (a rate, a sum, a count, a duration), and dates, its deadlines and dates; each copied exactly as the title writes',
+    `it, without the words around it. Give at most ${String(highlightLimit)} numbers and dates together for one text, and none when`,
+    'nothing stands out. Never change a title.',
+    'Then give summary: one or two short sentences in Ukrainian, at most',
+    `${String(summaryLength)} characters, on the most important news of the post, with its own numbers and dates as above, copied exactly`,
+    'as the summary writes them. Write the summary only from the titles of the input: add no fact, number, place or event that they do not',
+    'hold. Set summary to null when the items give nothing to sum up.',
+    'Write plain text: no HTML, no Markdown, no quotation marks or brackets around the numbers and dates.'
+  ].join(' ')
+}
+
+/** The input of the writing of the post: the items by their references, with their topics and titles, as JSON. */
+export function writingInput(items: ReadonlyMap<string, { readonly topic: string; readonly title: string }>): string {
+  return JSON.stringify({ items: [...items].map(([ref, { topic, title }]) => ({ ref, topic, title })) })
+}

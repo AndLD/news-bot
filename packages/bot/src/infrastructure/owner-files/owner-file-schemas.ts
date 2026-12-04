@@ -63,6 +63,7 @@ export const postTemplateSchema = z
   .strictObject({
     header: line,
     subheader: line.optional(),
+    summary: line.optional(),
     topic: line,
     topicNote: line.optional(),
     topicPart: line,
@@ -85,7 +86,7 @@ export const postTemplateSchema = z
             context.addIssue({
               code: 'custom',
               path: [...path, 'text'],
-              message: `has the placeholder {${placeholder}}; this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
+              message: `has the placeholder {${placeholder}}; ${allowedText(allowed)}`
             })
           }
         }
@@ -100,6 +101,12 @@ export const postTemplateSchema = z
       })
     }
   })
+
+function allowedText(allowed: readonly TemplatePlaceholder[]): string {
+  return allowed.length === 0
+    ? 'this line allows no placeholder'
+    : `this line allows ${allowed.map((known) => `{${known}}`).join(', ')}`
+}
 
 export const languageRulesSchema = z.strictObject({
   nonUkrainianLetters: z

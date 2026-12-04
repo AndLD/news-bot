@@ -12,6 +12,7 @@ import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
+import { WritePost } from './application/writing/write-post'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
@@ -111,6 +112,7 @@ export async function startApplication(
   const publishRunPost = new PublishRunPost({
     items,
     posts,
+    writePost: new WritePost(model),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
     publisher: new TelegramPublisher({
       token: config.telegram.publisherToken,

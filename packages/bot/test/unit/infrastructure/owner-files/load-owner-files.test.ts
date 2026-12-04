@@ -195,6 +195,12 @@ describe('loadOwnerFiles', () => {
       'this line allows {note}'
     ],
     [
+      'a summary label with a placeholder',
+      { ...template, summary: { text: '{date}:', style: 'bold' } },
+      'summary.text',
+      'has the placeholder {date}; this line allows no placeholder'
+    ],
+    [
       'an empty emoji of the item',
       { ...template, item: { text: '{emoji} {title}', style: 'plain', emoji: ' ' } },
       'item.emoji',

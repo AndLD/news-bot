@@ -751,3 +751,15 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 23:21 — step 9c started
 - **Tasks:** 8.6, then 8.7 (stacked on 8.6) · **Executor:** session · **Worker:** local_368b29a9 · **Account:** 1 · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 21 SP, 5.3% (the whole step) · cold start
 - **Usage before:** 5-hour 23% (resets 2026-12-05T03:49:59Z) · weekly 83% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-04 23:35 — step 9c ended: partial
+- **Status:** the 8.3/8.5 worker (local_15a574fd) done: 8.3 merged (#126), 8.5 merged (#128) after its fix of an import cycle that `check:boundaries` found; every check green; its report forwarded by the previous orchestrator (the shared notes, `step-9c-8.3-8.5-report.md`). 8.6 and 8.7 run on local_368b29a9 · **Not verified:** the VM checks of 8.3 (`/source on rss`, `/run`, `/breakdown`) and 8.5 (`/outlets` after a few runs), the owner's
+- **Decisions:** the two below · **Deviations:** none; `NewsSearcher.search` takes the query's terms as a third argument; the found outlets need `RECORD_CANDIDATES` on
+- **Usage after:** not read for that worker (it ended under the previous orchestrator)
+
+### 2026-12-04 23:36 — decision D1: Tavily prefers the owner's `domains` and the found outlets
+- **Question:** 8.5 sends `include_domains_mode: prefer` whenever it sends domains, so the owner's `domains` (I-9) are now preferred, no longer the only ones searched. **Options:** keep; or keep the owner's list exclusive and prefer only the found outlets. **Own pick** (the recommendations already read, said so): keep: the task 8.5 says so in its own words and record 0001 follows it; an exclusive list would shut out the outlets the runs find. **Worker's pick:** the same, D1. **Decided by:** orchestrator, D1 (the plan's text, not a new meaning)
+
+### 2026-12-04 23:36 — decision D1: 8.3's source ships switched off
+- **Own pick** (the recommendations already read, said so): accept, as 8.2's (22:50): `rss` ships off with pravda.com.ua and ukrinform.ua, the owner switches it on with `/source on rss` after the VM check; the e2e suite reads the shipped file. **Worker's pick:** the same, D1. **Decided by:** orchestrator, D1
+- **For later (the worker's recommendation):** the pre-push gate does not run `check:boundaries`, which let #128's cycle reach CI; a candidate for the issue queue, the owner's to file (the gate is the vendored harness's)

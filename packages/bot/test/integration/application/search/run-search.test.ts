@@ -3,13 +3,16 @@ import { DropKnownLinks } from '../../../../src/application/deduplication/drop-k
 import { SearchFailed } from '../../../../src/application/errors/search-failed'
 import type { Clock } from '../../../../src/application/ports/clock'
 import type { NewsSearcher } from '../../../../src/application/ports/news-searcher'
+import { RecordCandidates } from '../../../../src/application/search/record-candidates'
 import { RunSearch } from '../../../../src/application/search/run-search'
+import { CandidateFate } from '../../../../src/domain/candidate-fate'
 import { SelectNews } from '../../../../src/application/selection/select-news'
 import type { NewsCandidate } from '../../../../src/domain/news-candidate'
 import { RunOutcome } from '../../../../src/domain/run-outcome'
 import { RunTrigger } from '../../../../src/domain/run-trigger'
 import type { SearchCriteria } from '../../../../src/domain/search-criteria'
 import type { TimeWindow } from '../../../../src/domain/time-window'
+import { MongoCandidateRepository } from '../../../../src/infrastructure/mongodb/mongo-candidate-repository'
 import { MongoNewsItemRepository } from '../../../../src/infrastructure/mongodb/mongo-news-item-repository'
 import { MongoSearchRunRepository } from '../../../../src/infrastructure/mongodb/mongo-search-run-repository'
 import { aCandidate } from '../../../support/builders/selected-candidate'
@@ -46,6 +49,7 @@ describe('a search run', () => {
   const db = useTestDatabase()
   let runs: MongoSearchRunRepository
   let items: MongoNewsItemRepository
+  let candidates: MongoCandidateRepository
   let model: FakeLanguageModel
   let clock: ControlledClock
   let counter: number
@@ -54,7 +58,9 @@ describe('a search run', () => {
     runs = new MongoSearchRunRepository(db())
     items = new MongoNewsItemRepository(db())
     await runs.ensureIndexes()
+    candidates = new MongoCandidateRepository(db())
     await items.ensureIndexes()
+    await candidates.ensureIndexes()
   })
 
   beforeEach(() => {
@@ -74,7 +80,14 @@ describe('a search run', () => {
       clock,
       ids: { next: () => `id-${String(++counter)}` },
       criteria,
-      lookBackHours: 24
+      lookBackHours: 24,
+      recordCandidates: new RecordCandidates({
+        store: candidates,
+        clock,
+        log: { info: () => undefined, warn: () => undefined },
+        recording: true,
+        cleanupDays: undefined
+      })
     })
 
   const keepAll = (refs: readonly string[]): { answer: unknown } => ({
@@ -153,6 +166,83 @@ describe('a search run', () => {
     const other = new FakeSearcher(() => [aCandidate('other')])
     const broken = await runSearchOf(other, placementsOf(1)).run(RunTrigger.Scheduled)
     expect(broken).toMatchObject({ outcome: RunOutcome.Failed, counts: { found: 1, taken: 0 } })
+  })
+
+  describe('the candidates it records', () => {
+    const fatesOf = async (runId: string): Promise<unknown[]> =>
+      (await candidates.ofRun(runId)).map(({ link, searchTopic, fate }) => ({
+        name: link.split('/').pop(),
+        topic: searchTopic.topicId,
+        fate
+      }))
+
+    it('records every candidate with the search topic that found it and what became of it', async () => {
+      const searcher = new FakeSearcher((query) =>
+        query.includes('слово0')
+          ? [aCandidate('a'), aCandidate('b')]
+          : [aCandidate('b'), aCandidate('c'), aCandidate('d'), aCandidate('e')]
+      )
+      const criteria = { ...placementsOf(2), exclude: [{ group: 'crime', words: ['злочин'] }] }
+      const verdict = (ref: string, importance: number | null, rest: object = {}): object => ({
+        ref,
+        verdict: 'keep',
+        topicId: 'topic1',
+        partId: null,
+        importance,
+        excludedGroup: null,
+        ...rest
+      })
+      model.reply(
+        {
+          answer: {
+            items: [
+              verdict('c1', 4),
+              verdict('c2', 3),
+              verdict('c3', null, { verdict: 'excluded', topicId: null, excludedGroup: 'crime' }),
+              verdict('c4', null, { verdict: 'out_of_scope', topicId: null }),
+              verdict('c5', 2)
+            ]
+          }
+        },
+        {
+          answer: {
+            events: [
+              { refs: ['n1', 'n2'], storedId: null },
+              { refs: ['n3'], storedId: null }
+            ]
+          }
+        }
+      )
+
+      const run = await runSearchOf(searcher, criteria).run(RunTrigger.Manual)
+
+      expect(run.counts).toEqual({ found: 6, taken: 2 })
+      expect(await fatesOf(run.id)).toEqual([
+        { name: 'a', topic: 'topic0', fate: CandidateFate.Taken },
+        { name: 'b', topic: 'topic0', fate: CandidateFate.SameEvent },
+        { name: 'b', topic: 'topic1', fate: CandidateFate.SameLink },
+        { name: 'c', topic: 'topic1', fate: CandidateFate.Excluded },
+        { name: 'd', topic: 'topic1', fate: CandidateFate.OutOfScope },
+        { name: 'e', topic: 'topic1', fate: CandidateFate.Taken }
+      ])
+      expect((await candidates.ofRun(run.id))[0]).toMatchObject({
+        placement: { topicId: 'topic1' },
+        importance: 4,
+        recordedAt: clock.now()
+      })
+      expect(await db().collection('news_items').countDocuments()).toBe(2)
+    })
+
+    it('records the fate each candidate reached when the run fails', async () => {
+      model.reply(keepAll(['c1']), { failure: new Error('the model is down') })
+
+      const run = await runSearchOf(new FakeSearcher(() => [aCandidate('kept')]), placementsOf(1)).run(
+        RunTrigger.Scheduled
+      )
+
+      expect(run.outcome).toBe(RunOutcome.Failed)
+      expect(await fatesOf(run.id)).toEqual([{ name: 'kept', topic: 'topic0', fate: CandidateFate.Kept }])
+    })
   })
 
   it('records a failure that is no Error by its text', async () => {

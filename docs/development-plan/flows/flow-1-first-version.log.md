@@ -644,3 +644,50 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 21:09 — decision D2: add 8.7, a fixed item filled from a search, to step 9c
 - **Owner's request:** both ways of filling a fixed item in `0.1.0`, the API (8.6) and a search; then "Yes, add 8.7".
 - **Pick:** [8.7](../phases/phase-8-news-sources/8.7.md) (C2, 3 SP): the item's own query through 8.1's sources, one request to the model that reads the item's fields from the best result, the fields' checks, the item left out when none passes; in step 9c (now 24 SP) and `0.1.0-dev.6`; phase 8 is 29 SP. The backlog's agent writes a search configuration of 8.7 when no API fits; the agent's dependence on the storage per user, which other work provides, was corrected the same day (#114).
+
+### 2026-12-04 21:30 — running
+- **Session:** a new orchestrator session started by the owner's "Continue flow 1" · **Mode:** seamless · **Steps:** 9a (I-11, 8.1, I-9, I-10), then 9b to 9d while the usage allows · **Usage:** 5-hour 27% (resets 22:49 UTC), weekly 71% (resets 2026-12-08 06:59 UTC) · **Gate:** GO (5-hour 27% + 34.6%, weekly 71% + 4.8%) · **Orchestrator context:** 25%
+
+### 2026-12-04 21:31 — decision D0: step 9a runs on workers by model, in the scope's order
+- **Choice:** a Sonnet worker for I-11 (C2), then an Opus worker for 8.1 (C3, it needs I-11), then I-9 and I-10 (C2) on a worker that `dispatch` picks after 8.1; the scope's order holds, because 8.1 needs I-11 and I-9 changes the search that 8.1 makes one source among several. **Decided by:** orchestrator, D0
+
+### 2026-12-04 21:33 — step 9a started
+- **Tasks:** I-11 · **Executor:** session · **Worker:** local_c2789c88 · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 16 SP, 4% weekly (the whole step) · cold start
+- **Usage before:** 5-hour 27% (resets 2026-12-04T22:49:59Z) · weekly 71% (resets 2026-12-08T06:59:59Z)
+- **Note:** the app cut the worker's worktree from `main`; its brief tells it to cut each task branch from `origin/develop`
+
+### 2026-12-04 21:45 — step 9a ended: partial
+- **Status:** I-11's worker done; 8.1, I-9 and I-10 remain · **Merged:** none yet; #118 (I-11) under auto-merge, bound to this orchestrator with the app's Auto-fix on (the worker's request for it was refused) · **Verified by the worker:** unit, integration and e2e tests, the documentation and boundary checks; not verified: `/run` then `/breakdown` on the VM (the owner's, after the next deployment)
+- **Decisions:** none · **Deviations:** `deploy.yml` passes I-11's three new variables (`RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED`, `CANDIDATES_CLEANUP_DAYS`), because the deployment fails on a name of `.env.example` that the environment `production` lacks; the owner adds them to `.env.production` and syncs it before the merge into `main` (step 10)
+- **Usage after:** 5-hour 39%, weekly 72% (I-11 used 5-hour +12%, weekly +1%)
+- **Own pick** (before the recommendations): 8.1 stacks on `bugfix/I-11-candidates-breakdown` while #118 is open. **Worker's recommendations:** check #118's merge before 8.1 (agrees: Auto-fix on, and 8.1 stacks); the owner's VM check (passed on to the owner); I-9's check reads the candidates by fate (passed on to I-9's worker)
+
+### 2026-12-04 21:46 — step 9a started
+- **Tasks:** 8.1 · **Executor:** session · **Worker:** local_09d12c32 · **Account:** account 1 (the desktop app 1) · **Model:** Opus 5.5 (8.1 is C3) · **Permissions:** auto · cold start (another model) · **Gate:** GO (5-hour 39%, weekly 72%)
+
+### 2026-12-04 22:00 — decision D0: I-11's variables synced to the environment `production`, at the owner's word
+- **Owner's request:** the three variables added to `.env.production` by the owner, then "Do not ask me about syncing env vars, you can do it yourself". **Done:** `node deploy/sync-github-env.mjs production` after a dry run (24 of 24 set, no prune); `RECORD_CANDIDATES`, `CANDIDATES_CLEANUP_ENABLED` and `CANDIDATES_CLEANUP_DAYS` are in `production`, so step 10's deployment no longer waits for them
+
+### 2026-12-04 22:01 — step 9a ended: partial
+- **Status:** 8.1's worker done; I-9 and I-10 remain · **Merged:** #118 (I-11); #119 (8.1) retargeted to `develop`, under auto-merge, bound to this orchestrator with Auto-fix on (the worker's request was refused again) · **Verified by the worker:** unit, integration, e2e (`admin-sources.test.ts`), `docs:check`, the pre-push gate; not verified: the line of the sources in `/run` on the VM
+- **Decisions:** none · **Deviations:** `SOURCES_FILE` added to `.env.example` and `deploy.yml`; it needs the value in `.env.production` and the environment `production` (the orchestrator syncs it after #119's merge, at the owner's standing word), and `config/sources.json` on the VM, which a deployment does not copy until I-10
+- **Usage after:** 5-hour 61%, weekly 75% (8.1 used 5-hour +22%, weekly +3%); the whole step so far 5-hour +34%, weekly +4%, against 28.8% and 4%, so not yet twice its estimate
+- **Own pick** (before the recommendations): I-9 then I-10, in the scope's order, on one Sonnet worker. **Worker's recommendations:** check #119's merge (agrees: Auto-fix on); I-10 before the next deployment (agrees: it is in step 9a, before the cut 9b and step 10); the owner's VM check (passed on)
+
+### 2026-12-04 22:02 — stop: usage
+- **Gate:** WAIT until 22:50 UTC: the 5-hour window at 61% with the step's 34.6% to come passes 85%. **Digest:** done: I-11 (#118), 8.1 (#119, under auto-merge), I-11's variables synced to `production`; decided alone: the workers by model (D0, 21:31), the stacked 8.1 (21:45), the sync (D0, 22:00); usage: 5-hour 61%, weekly 75%; next: I-9 and I-10 on one Sonnet worker after the reset, by a one-time wake-up of this orchestrator
+
+### 2026-12-04 22:08 — decision D0: the usage wait lifted at the owner's word
+- **Owner's request:** "Do not wait for reset, continue". **Choice:** the one-time wake-up cancelled, I-9 and I-10 start now at 5-hour 61%; the 85% threshold may be crossed before 22:50 UTC, and a worker that hits the limit stops until the reset. **Decided by:** the owner
+
+### 2026-12-04 22:09 — step 9a started
+- **Tasks:** I-9, I-10 · **Executor:** session · **Worker:** local_bf67198f · **Account:** account 1 (the desktop app 1) · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start · **Usage before:** 5-hour 61%, weekly 75%
+
+### 2026-12-04 22:11 — decision D0: 8.1's `SOURCES_FILE` synced to the environment `production`
+- **Done:** `SOURCES_FILE=config/sources.json` (the path of `.env.example`) added to the owner's `.env.production` and synced (25 of 25 set, no prune), at the owner's standing word (22:00). **Left:** `config/sources.json` on the VM, which I-10 makes a deployment copy
+
+### 2026-12-04 22:20 — step 9a ended: done
+- **Status:** I-9 and I-10's worker done · **Merged:** #121 (I-10); #120 (I-9) under auto-merge, its CI running again after a merge of `develop`, bound to this orchestrator with Auto-fix on (the worker's request was refused) · **Verified by the worker:** unit, integration and e2e locally; #120's first CI run failed on e2e specs that counted one search per placement, fixed · not verified: `/run` and `/breakdown` on the VM (the owner's, on `0.1.0-dev.5`)
+- **Decisions:** none · **Deviations:** none; the shipped `sources.json` asks Tavily for Ukrainian results with no outlet list (the owner's measured setting), its 12 queries a first set for the owner to tune
+- **Usage after:** 5-hour 73%, weekly 77%; the whole step 5-hour +46%, weekly +6%, against 28.8% and 4%: over its estimate, under twice it on the weekly window, which the gate's coefficients should learn from (`flow calibrate` at the flow's end)
+- **Own pick** (before the recommendations): 9b cuts `0.1.0-dev.5` once #120 merges; its deployment check reads I-10's output. **Worker's recommendations:** check #120's merge (agrees: Auto-fix on); read I-10's `config:` lines at the next deployment (passed on to the cut and the owner); the owner's VM check of I-9 (passed on); stack two tasks of one step that both regenerate the plan summary (agrees: the next steps' workers are told so)

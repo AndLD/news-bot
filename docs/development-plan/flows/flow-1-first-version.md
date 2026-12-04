@@ -47,7 +47,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9 | tasks | `6.1`, `6.3`, `6.5`, `6.6`, `6.2a`, `6.9`, `6.10`, `6.11` | 8 | — | 22 | 5.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 9a | tasks | `I-11`, `8.1`, `I-9`, `I-10` | 9 | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 9b | cut | `0.1.0-dev.5` | 9a | — | 1 | 0.7% | — | ⬜ |
-| 9c | tasks | `8.2`, `8.3`, `8.4`, `8.5` | 9b | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 9c | tasks | `8.2`, `8.3`, `8.4`, `8.5`, `8.6` | 9b | — | 21 | 5.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 9d | cut | `0.1.0-dev.6` | 9c | — | 1 | 0.7% | — | ⬜ |
 | 9e | tasks | `6.4` | 9d | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | ⬜ |
 | 10 | cut | `0.1.0` | 9e | — | 1 | 0.7% | — | ⬜ |
@@ -72,6 +72,6 @@ Steps 9a to 9e were inserted on 2026-12-04 (the owner's decisions, D2): the firs
 that is not about Ukraine ([I-9](../issues/I-9.md)), that a deployment never updates the owner-edited files on the VM ([I-10](../issues/I-10.md)), and
 that a run keeps no record of what it dropped ([I-11](../issues/I-11.md)); the owner then added [phase 8](../phases/phase-8-news-sources/README.md),
 several news sources, all before `0.1.0`. Step 9a builds I-11 first (its breakdown shows the effect of what follows), the sources (8.1), Tavily's
-fix (I-9) and I-10, and step 9b cuts `0.1.0-dev.5`; step 9c builds the new sources (8.2 to 8.5) and step 9d cuts `0.1.0-dev.6`. The acceptance run
+fix (I-9) and I-10, and step 9b cuts `0.1.0-dev.5`; step 9c builds the new sources (8.2 to 8.5) and the fixed items filled by an API (8.6), and step 9d cuts `0.1.0-dev.6`. The acceptance run
 6.4 moved from step 9 to step 9e, so the owner accepts the version that ships; what 6.4 checked before (the commands, the take-down, the first two
 runs) stays in its log. The VM takes `develop` with I-10 before 9e.

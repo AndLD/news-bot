@@ -2,11 +2,14 @@ import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { type PostBlock, PostBlockKind } from '../../../src/domain/render-post'
 import {
   blockText,
+  ENTITY_FORMATTING_BYTES,
   entityCount,
+  formattingSize,
   QUOTE_CLOSE,
   QUOTE_OPEN,
   splitPost,
   TELEGRAM_ENTITY_LIMIT,
+  TELEGRAM_FORMATTING_LIMIT,
   TELEGRAM_MESSAGE_LIMIT,
   visibleLength
 } from '../../../src/domain/split-post'
@@ -39,6 +42,28 @@ describe('entityCount', () => {
     expect(entityCount('<span class="tg-spoiler">a <i>b</i></span>')).toBe(4)
     // A link and a quote are not cut
     expect(entityCount('<a href="https://example.com"><code>1</code> <u>2</u></a>')).toBe(3)
+  })
+})
+
+describe('formattingSize (I-13)', () => {
+  it('counts nothing for a text without tags', () => {
+    expect(formattingSize('plain text &amp; more')).toBe(0)
+  })
+
+  it('counts each entity and the address of a link in bytes, its HTML entities decoded', () => {
+    // https://example.com/?a=1&b=2: 28 bytes
+    expect(formattingSize('<a href="https://example.com/?a=1&amp;b=2">x</a>')).toBe(28 + ENTITY_FORMATTING_BYTES)
+    expect(formattingSize('<b>A</b> <code>1</code>')).toBe(2 * ENTITY_FORMATTING_BYTES)
+  })
+
+  it('counts a non-ASCII character of an address in its UTF-8 bytes', () => {
+    // https://приклад.укр/новини: 8 + 14 + 1 + 6 + 1 + 12 bytes
+    expect(formattingSize('<a href="https://приклад.укр/новини">Джерело</a>')).toBe(42 + ENTITY_FORMATTING_BYTES)
+  })
+
+  it('counts the entities of a quote and of the pieces Telegram cuts a bold into, as entityCount does', () => {
+    const html = `${QUOTE_OPEN}<b>a <a href="https://e.com">b</a></b>${QUOTE_CLOSE}`
+    expect(formattingSize(html)).toBe(13 + ENTITY_FORMATTING_BYTES * entityCount(html))
   })
 })
 
@@ -182,6 +207,74 @@ describe('splitPost', () => {
       expect(() => splitPost([quote('<b>H</b>', '<code>1</code>')], TELEGRAM_MESSAGE_LIMIT, 2)).toThrow(
         DomainRuleViolation
       )
+    })
+  })
+
+  describe('by the formatting size of a message (I-13)', () => {
+    const address = (index: number, length = 470): string => {
+      const head = `https://news.google.com/rss/articles/${String(index)}-`
+      return head + 'x'.repeat(length - head.length)
+    }
+    const item = (index: number): string => `▪️ Новина ${String(index)} · <a href="${address(index)}">Джерело</a>`
+
+    it('ends a message after a whole topic when the next would take it over the formatting size, though the other limits fit', () => {
+      const link = (index: number): string => `<a href="${address(index, 100)}">x</a>`
+      const first = quote('<b>A</b>', link(1), '', link(2))
+      const second = quote('<b>B</b>', link(3))
+      // first: 2 addresses of 100 bytes and 4 entities; second: 1 address and 3 entities; together 300 bytes and 7 entities
+      expect(formattingSize(blockText(first))).toBe(200 + 4 * ENTITY_FORMATTING_BYTES)
+      expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, TELEGRAM_ENTITY_LIMIT, 439)).toEqual([
+        blockText(first),
+        blockText(second)
+      ])
+      expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, TELEGRAM_ENTITY_LIMIT, 440)).toEqual([
+        `${blockText(first)}\n\n${blockText(second)}`
+      ])
+    })
+
+    it('splits a topic over the formatting size between its items, the heading and the quote counted in each message', () => {
+      const link = (index: number): string => `<a href="${address(index, 100)}">x</a>`
+      const big = quote('<b>Big</b>', link(1), '', link(2), '', link(3))
+      // The first message: heading 20, quote 20, two links 240; the next: quote 20 and the third link 120
+      expect(splitPost([big], TELEGRAM_MESSAGE_LIMIT, TELEGRAM_ENTITY_LIMIT, 280)).toEqual([
+        `<b>Big</b>\n${quoted(`${link(1)}\n\n${link(2)}`)}`,
+        quoted(link(3))
+      ])
+    })
+
+    it('splits a post of 30 links of 470 characters, under the other limits, so that no message passes the formatting size (the post ZK26BW)', () => {
+      const items = Array.from({ length: 30 }, (_value, index) => item(index + 1))
+      const blocks = [
+        lines('<b>🇺🇦 ГОЛОВНЕ ЗА 5 ГРУДНЯ</b>'),
+        quote('<b>🔹 Тема</b>', ...items.flatMap((text) => ['', text]).slice(1)),
+        lines('#дайджест')
+      ]
+      const whole = blocks.map(blockText).join('\n\n')
+      expect(visibleLength(whole)).toBeLessThan(TELEGRAM_MESSAGE_LIMIT)
+      expect(entityCount(whole)).toBeLessThan(TELEGRAM_ENTITY_LIMIT)
+      expect(formattingSize(whole)).toBeGreaterThan(TELEGRAM_FORMATTING_LIMIT)
+
+      const messages = splitPost(blocks)
+      expect(messages.length).toBeGreaterThan(1)
+      for (const message of messages) {
+        expect(formattingSize(message)).toBeLessThanOrEqual(TELEGRAM_FORMATTING_LIMIT)
+        expect(entityCount(message)).toBeLessThanOrEqual(TELEGRAM_ENTITY_LIMIT)
+        expect(visibleLength(message)).toBeLessThanOrEqual(TELEGRAM_MESSAGE_LIMIT)
+        expect(message.split('<blockquote').length).toBe(message.split(QUOTE_CLOSE).length)
+      }
+      const shown = messages
+        .join('\n')
+        .split('\n')
+        .map((text) => text.replaceAll(QUOTE_OPEN, '').replaceAll(QUOTE_CLOSE, ''))
+      expect(shown.filter((text) => text.startsWith('▪️'))).toEqual(items)
+    })
+
+    it('refuses one line over the formatting size rather than cutting it', () => {
+      const long = `<a href="${address(1, TELEGRAM_FORMATTING_LIMIT)}">x</a>`
+      expect(() => splitPost([lines('ok', long)])).toThrow(DomainRuleViolation)
+      expect(() =>
+        splitPost([quote('<b>H</b>', `<a href="${address(1, 100)}">x</a>`)], TELEGRAM_MESSAGE_LIMIT, 100, 159)
+      ).toThrow(DomainRuleViolation)
     })
   })
 })

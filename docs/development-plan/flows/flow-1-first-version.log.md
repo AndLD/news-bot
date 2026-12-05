@@ -847,10 +847,43 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Usage:** 5-hour 13% (resets 2026-12-05 13:50 UTC), weekly 95% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
 - **Next step:** the owner's acceptance 6.4 on the VM (step 9g): `/resend ZK26BW` (optional, if its news are still worth a post), then `/run`; then step 10, the cut of `0.1.0`
 
-### 2026-12-05 11:40 — decision D0: the owner's acceptance run 6.4 on `0.1.0-dev.7` found I-13
+### 2026-12-05 11:30 — decision D0: the owner's acceptance run 6.4 on `0.1.0-dev.7` found I-13
 - **Found:** `/resend ZK26BW` answered "знову не опубліковано": Telegram refused the first message with `ENTITIES_TOO_LONG` (`sent: 0`), although I-12 split it under 100 entities. 29 of its 30 links are Google News addresses of about 470 characters
 - **Measured,** at the owner's word ("Yes, send them", then "make more tests"), by probes of the admin bot to the admin chat: a message is refused once its formatting data passes about 10,000 bytes, each link counting its address and about 16 to 20 bytes; the visible text does not count, up to its 4096. Fifteen probes, nine of them delivered to the admin chat as test messages. **Decided by:** orchestrator, D0, the probes at the owner's word
 
-### 2026-12-05 12:10 — decision D3: record I-13 and insert steps 9g and 9h before the acceptance (decided by the owner)
+### 2026-12-05 11:43 — decision D3: record I-13 and insert steps 9g and 9h before the acceptance (decided by the owner)
 - **Options:** a cap of visible characters and link addresses together (the owner's first proposal); all characters against 4096; the link addresses plus 20 a formatting entity, at most 8,000 (the measured rule, 20% under its threshold)
 - **Owner's word:** "Yes, record I-13", then "Yes, add and fix". **Choice:** I-13 with the measured rule; step 9g fixes I-13, step 9h cuts `0.1.0-dev.8`, the acceptance 6.4 moves to step 9i. **Decided by:** the owner, D3
+
+### 2026-12-05 11:44 — step 9g started
+- **Scope:** `I-13` · **Executor:** session · **Worker:** local_91bab34e · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 SP, 0.5% · cold start
+
+### 2026-12-05 11:51 — step 9g ended: done
+- **Status:** I-13 merged (#140, 6607913): a message also ends before 8,000 bytes of formatting data (link addresses in UTF-8 bytes, 20 a formatting entity) · **Not verified:** on the VM (the acceptance, step 9i) · **Decisions:** none · **Deviations:** the app's CI monitor was refused by the permission check, so the worker watched the checks once with `gh pr checks --watch`
+- **Log:** [I-13.log.md](../issues/archived/I-13.log.md)
+
+### 2026-12-05 11:52 — decision D0: step 9h waits for the owner's click to start
+- **Choice:** the app refused a session start on a turn a background event began, and the command line of account 1 is signed out, so 9h waited as a proposed session (Sonnet 5.5, the prompt of `flow prompt 1 9h` with the orchestrator's note) for the owner to start it. **Decided by:** orchestrator, D0
+
+### 2026-12-05 11:55 — step 9h started
+- **Scope:** `0.1.0-dev.8` · **Executor:** session, started from its proposal card by the owner · **Worker:** local_a21a7baa · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+
+### 2026-12-05 12:00 — step 9h ended: done
+- **Report:** `develop` merged into `release/0.1.0` (5f4bd81), the note written (f7b0388), the version `0.1.0-dev.8` at 53a5d34; #25 stays open, its 7 checks green on 53a5d34 · **Decisions:** none · **Deviations:** none
+- **Usage after:** 5-hour 28% (resets 2026-12-05T13:50:00Z) · weekly 97% (resets 2026-12-08T07:00:00Z), for steps 9g and 9h together, with the orchestrator's probes and reading in the same account
+
+### 2026-12-05 12:02 — decision D1: cut `0.1.0-dev.8`
+- **Options:** tag 53a5d34 on `release/0.1.0`; send the note back
+- **Own analysis** (written in 9h's prompt at 11:52, before the note was read): I-13, the split by the size of the formatting data, at most 8,000; no new variable in `.env.example`, no change to `deploy/`, the owner's files or the stores; the VM's steps the tag, the checkout and `deploy/update.sh`; the optional `/resend ZK26BW`. Each is in the note, with its check; no `TODO`
+- **Choice:** the annotated tag `0.1.0-dev.8` on 53a5d34, pushed; #25 stays open; the releases file marks `0.1.0-dev.8` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-05 12:03 — decision D0: `0.1.0-dev.8` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (00:50). **Done:** the clone at the tag, `deploy/update.sh 0.1.0-dev.8` (exit 0, `config: nothing to replace`)
+- **Checked:** `systemctl --user is-active news-bot` active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.8`. **Not checked:** `/resend ZK26BW` and a `/run` (the owner's acceptance, step 9i). **Decided by:** orchestrator, D0
+
+### 2026-12-05 12:05 — handoff: the orchestrator's context at 50%, its limit
+- **State:** steps 9e to 9h done: I-12 #135, 6.12 #137, `0.1.0-dev.7` on 82c8678, I-13 #140, `0.1.0-dev.8` on 53a5d34 and on the VM; #25 open
+- **Decisions:** D1 the cuts of `0.1.0-dev.7` (11:03) and `0.1.0-dev.8` (12:02); D0 both deployments (11:06, 12:03), the probes (11:30), 9h's start by card (11:52); the owner's D3 I-13 and steps 9g to 9i (11:43). No D2 to D4 by the orchestrator
+- **Usage:** 5-hour 28% (resets 2026-12-05 13:50 UTC), weekly 97% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
+- **Next step:** 9i, the owner's acceptance 6.4 on `0.1.0-dev.8`: `/resend ZK26BW` (optional), then `/run`; then step 10, the cut of `0.1.0`, by a new orchestrator session
+- **Waiting for:** the owner's acceptance run on the VM

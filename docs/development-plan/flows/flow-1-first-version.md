@@ -51,8 +51,8 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9d | cut | `0.1.0-dev.6` | 9c | — | 1 | 0.7% | — | ✅ |
 | 9e | tasks | `I-12`, `6.12` | 9d | — | 5 | 1.3% | Sonnet 5.5 | ✅ |
 | 9f | cut | `0.1.0-dev.7` | 9e | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
-| 9g | tasks | `I-13` | 9f | — | 2 | 0.5% | Sonnet 5.5 | ⬜ |
-| 9h | cut | `0.1.0-dev.8` | 9g | — | 1 | 0.7% | — | ⬜ |
+| 9g | tasks | `I-13` | 9f | — | 2 | 0.5% | Sonnet 5.5 | ✅ |
+| 9h | cut | `0.1.0-dev.8` | 9g | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
 | 9i | tasks | `6.4` | 9h | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
 | 10 | cut | `0.1.0` | 9i | — | 1 | 0.7% | — | ⬜ |
 | 11 | tasks | `7.1`, `7.2`, `6.2`, `6.7`, `6.8` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |

@@ -9,3 +9,4 @@ versions before `0.1.0-dev.5` have none: the project ran only on the owner's mac
 
 - [0.1.0-dev.5](./0.1.0-dev.5.md): the environment files per environment and four new variables, `sources.json` and the `queries` of the search criteria, the first deployment to the VM by hand
 - [0.1.0-dev.6](./0.1.0-dev.6.md): Google News and the outlets' feeds as sources (shipped off), the outlets the runs find, the fixed items of a topic with the NBU's rates (copied into an edited `topics.json`)
+- [0.1.0-dev.7](./0.1.0-dev.7.md): a long post split by Telegram's limit of 100 formatting entities too, and `/resend <post id>` for a post that reached no channel; no settings, owner files or data change

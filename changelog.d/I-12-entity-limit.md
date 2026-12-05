@@ -1,0 +1,1 @@
+Fixed: a long post is split into messages by Telegram's limit of 100 formatting entities a message as well as by its 4096 characters, so a digest of about 30 items with their links and highlights is no longer refused whole with `ENTITIES_TOO_LONG`.

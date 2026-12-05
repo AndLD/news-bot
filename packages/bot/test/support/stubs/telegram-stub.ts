@@ -41,6 +41,24 @@ const MESSAGE_METHODS: readonly string[] = [
 
 const ok = (result: unknown): StubReply => ({ status: 200, body: { ok: true, result } })
 
+/** The most formatting entities of a message, as Telegram refuses more (I-12): TDLib's `MAX_USER_ENTITY_COUNT`. */
+const MAX_ENTITIES = 100
+
+/**
+ * The refusal of a message in Telegram's HTML that carries more formatting entities than Telegram takes, counting one for each opening tag:
+ * the fewest a text makes, so a refusal here is one Telegram would give.
+ */
+function tooManyEntities(call: TelegramCall): StubReply | undefined {
+  const text = call.params['text']
+  if (call.params['parse_mode'] !== 'HTML' || typeof text !== 'string') {
+    return undefined
+  }
+  const entities = text.match(/<[a-z][^>]*>/gi)?.length ?? 0
+  return entities > MAX_ENTITIES
+    ? { status: 400, body: { ok: false, error_code: 400, description: 'Bad Request: ENTITIES_TOO_LONG' } }
+    : undefined
+}
+
 function callOf(request: RecordedRequest): TelegramCall | undefined {
   const match = BOT_PATH.exec(request.path)
   if (!match?.[1] || !match[2]) {
@@ -53,7 +71,8 @@ function callOf(request: RecordedRequest): TelegramCall | undefined {
 
 /**
  * A stub of the Telegram Bot API (stack §4). It records every call of every bot, serves the updates a test queues to the bot's long polling
- * (`getUpdates` waits until one is queued or its `timeout` ends), answers the methods that send with a message of increasing id, and any other
+ * (`getUpdates` waits until one is queued or its `timeout` ends), answers the methods that send with a message of increasing id (refusing an HTML text of more than 100 formatting entities with
+ * `ENTITIES_TOO_LONG`, as Telegram does), and any other
  * method with `true`. The bots reach it by its `url` as their API root: `<url>/bot<token>/<method>`.
  */
 export class TelegramStub extends StubServer {
@@ -120,7 +139,7 @@ export class TelegramStub extends StubServer {
       return ok(this.botOf(call.token))
     }
     if (MESSAGE_METHODS.includes(call.method)) {
-      return ok(this.messageOf(call))
+      return tooManyEntities(call) ?? ok(this.messageOf(call))
     }
     return ok(true)
   }

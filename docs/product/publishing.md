@@ -96,8 +96,10 @@ How the news items of a search run become one post on the social networks, and h
   [versions](./README.md#versions-of-the-product)).
 - A post with media is published as two messages in a row: the media (a photo or a video) first, then the text of the digest. A post without
   media is the text message alone.
-- A text too long for one message on a network, which a usual digest is not, is published there as several messages in a row, split between
-  news items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
+- A text too long for one message on a network, by its characters or by its formatting (Telegram takes at most 4096 characters and 100
+  formatted pieces, each bold, underline, code, quote or link, in a message, so a digest of about 30 items with their links and highlights
+  passes it), is published there as several messages in a row, split between news items, never inside one; a topic's collapsed quote is then
+  closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
 

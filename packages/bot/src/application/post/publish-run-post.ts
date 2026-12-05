@@ -36,8 +36,10 @@ interface WritingProblem {
   readonly writingProblem?: string
 }
 
-export type PostResult =
-  | { readonly outcome: typeof PublishOutcome.NoPost }
+export type PostResult = { readonly outcome: typeof PublishOutcome.NoPost } | DeliveryResult
+
+/** What became of a composed post once it was delivered: published, rejected, or still composed when no channel took it. */
+export type DeliveryResult =
   | ({
       readonly outcome: typeof PublishOutcome.Published
       readonly post: PublishedPost
@@ -77,7 +79,7 @@ export class PublishRunPost {
   constructor(private readonly deps: PublishRunPostDependencies) {}
 
   async publish(runId: string, fixedItems: readonly FilledFixedItem[] = []): Promise<PostResult> {
-    const { items, posts, clock, topics, template, newsLimit } = this.deps
+    const { items, posts, clock, topics, newsLimit } = this.deps
     const digest = composeDigest(await items.ofRun(runId), topics, newsLimit, fixedItems)
     if (digest === undefined) {
       return { outcome: PublishOutcome.NoPost }
@@ -89,7 +91,16 @@ export class PublishRunPost {
       composedAt: clock.now()
     })
     await items.saveStates([...digest.listed.map(listNewsItem), ...digest.skipped.map(skipNewsItem)])
+    return this.deliver(composed, digest)
+  }
 
+  /**
+   * Delivers a composed post of `digest`: the model writes its emoji, highlights and summary, the language check runs, and the post is
+   * rendered, published to every channel and stored as published, or stored as rejected; when no message of it goes out anywhere, it stays
+   * composed. A run's post goes this way, and so does a post an administrator sends again (task 6.12).
+   */
+  async deliver(composed: ComposedPost, digest: Digest): Promise<DeliveryResult> {
+    const { clock, template } = this.deps
     const { writing, writingProblem } = await this.write(digest)
     const problem = writingProblem === undefined ? {} : { writingProblem }
     const checked = await this.check(composed, digest.listed, writing.summary?.text)
@@ -107,7 +118,7 @@ export class PublishRunPost {
       return { outcome: PublishOutcome.NotDelivered, post: composed, failed, ...problem }
     }
     const published = publishPost(composed, delivered, clock.now(), failed)
-    await posts.save(published)
+    await this.deps.posts.save(published)
     return { outcome: PublishOutcome.Published, post: published, failed, ...problem }
   }
 

@@ -103,6 +103,16 @@ How the news items of a search run become one post on the social networks, and h
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
 
+### A post that reached no channel
+
+- A post that no channel accepted stays stored as composed. Its news items are already listed or skipped, so a later run neither takes them
+  again (their links are stored) nor publishes them. The texts the model wrote for the post are not stored.
+- An administrator can send it again from the admin bot ([administration](./administration.md#what-an-administrator-can-do)): its listed news
+  items are grouped by topic as a run groups them and its skipped items stay skipped, the fixed items of the topics are filled again for the
+  time of the resend, the model writes the emoji, the highlights and the summary again, and the language check runs again. It is published to
+  every channel and stored as published with its message ids, or stored as rejected when the check fails; when it again reaches no channel, it
+  stays composed and can be sent again.
+
 ## Deletion after the retention period
 
 - Deletion after the **retention period** is optional and off by default (`RETENTION_ENABLED`). The retention period is configurable; by default it is **3 days**, so

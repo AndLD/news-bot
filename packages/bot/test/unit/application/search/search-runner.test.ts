@@ -1,4 +1,5 @@
-import type { PostResult } from '../../../../src/application/post/publish-run-post'
+import { PublishOutcome, type PostResult } from '../../../../src/application/post/publish-run-post'
+import { ResendOutcome, type ResendResult } from '../../../../src/application/post/resend-post'
 import { SearchRunner } from '../../../../src/application/search/search-runner'
 import { RunTrigger } from '../../../../src/domain/run-trigger'
 import type { FinishedSearchRun } from '../../../../src/domain/search-run'
@@ -20,11 +21,18 @@ class RecordingLog {
 
 function runnerOf(
   run: (trigger: RunTrigger) => Promise<FinishedSearchRun>,
-  post: () => Promise<PostResult> = () => Promise.resolve(PostResultOf.published())
-): { runner: SearchRunner; log: RecordingLog; publish: jest.Mock } {
+  post: () => Promise<PostResult> = () => Promise.resolve(PostResultOf.published()),
+  resent: () => Promise<ResendResult> = () => Promise.resolve({ outcome: ResendOutcome.NotFound })
+): { runner: SearchRunner; log: RecordingLog; publish: jest.Mock; resend: jest.Mock } {
   const log = new RecordingLog()
   const publish = jest.fn(post)
-  return { runner: new SearchRunner({ runSearch: { run }, publishRunPost: { publish }, log }), log, publish }
+  const resend = jest.fn(resent)
+  return {
+    runner: new SearchRunner({ runSearch: { run }, publishRunPost: { publish }, resendPost: { resend }, log }),
+    log,
+    publish,
+    resend
+  }
 }
 
 describe('the search runner', () => {
@@ -112,6 +120,55 @@ describe('the search runner', () => {
     await expect(failing).rejects.toThrow('the store is down')
 
     expect(await runner.start(RunTrigger.Scheduled)).toEqual({ run: aSucceededRun(0, 0), post: PostResultOf.noPost() })
+  })
+
+  describe('a resend (task 6.12)', () => {
+    const neverRuns = (): Promise<FinishedSearchRun> => Promise.reject(new Error('no run here'))
+
+    it('sends the post again and logs what became of it', async () => {
+      const published = { ...PostResultOf.published(), failedFixedItems: [] } as ResendResult
+      const { runner, resend, log } = runnerOf(neverRuns, undefined, () => Promise.resolve(published))
+
+      expect(await runner.resend('POST01')).toEqual(published)
+      expect(resend).toHaveBeenCalledWith('POST01')
+      expect(log.lines).toEqual([{ level: 'info', message: 'a post was published' }])
+    })
+
+    it('logs a post that again reached no channel as an error, and logs nothing for a post it refused', async () => {
+      const notDelivered = { ...PostResultOf.notDelivered(), failedFixedItems: [] } as ResendResult
+      const { runner, log, resend } = runnerOf(neverRuns, undefined, () => Promise.resolve(notDelivered))
+
+      expect(await runner.resend('POST01')).toMatchObject({ outcome: PublishOutcome.NotDelivered })
+      resend.mockResolvedValueOnce({ outcome: ResendOutcome.NotFound })
+      expect(await runner.resend('NOPE01')).toEqual({ outcome: ResendOutcome.NotFound })
+      expect(log.lines).toEqual([{ level: 'error', message: 'a post reached no channel' }])
+    })
+
+    it('starts no resend while a run works, and no run while a resend works', async () => {
+      let finishRun: (run: FinishedSearchRun) => void = () => undefined
+      let finishResend: (result: ResendResult) => void = () => undefined
+      const { runner, resend } = runnerOf(
+        () => new Promise<FinishedSearchRun>((resolve) => (finishRun = resolve)),
+        undefined,
+        () => new Promise<ResendResult>((resolve) => (finishResend = resolve))
+      )
+
+      const running = runner.start(RunTrigger.Scheduled)
+      expect(runner.resend('POST01')).toBeUndefined()
+      finishRun(aSucceededRun(1, 0))
+      await running
+      await runner.idle()
+
+      const resending = runner.resend('POST01')
+      expect(runner.start(RunTrigger.Manual)).toBeUndefined()
+      expect(runner.resend('POST01')).toBeUndefined()
+      finishResend({ outcome: ResendOutcome.NotFound })
+      await resending
+      await runner.idle()
+
+      expect(resend).toHaveBeenCalledTimes(1)
+      expect(runner.resend('POST01')).toBeDefined()
+    })
   })
 
   it('idles at once when no run works', async () => {

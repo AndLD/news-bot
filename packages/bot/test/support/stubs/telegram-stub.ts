@@ -78,7 +78,7 @@ function callOf(request: RecordedRequest): TelegramCall | undefined {
 export class TelegramStub extends StubServer {
   private readonly queued = new Map<string, Required<Pick<TelegramUpdate, 'update_id'>>[]>()
   private readonly arrived = new EventTarget()
-  private readonly failures = new Map<string, TelegramFailure[]>()
+  private readonly failures = new Map<string, { readonly failure: TelegramFailure; readonly token?: string }[]>()
   private readonly members = new Map<string, string>()
   private nextUpdateId = 1
   private nextMessageId = 1
@@ -115,9 +115,12 @@ export class TelegramStub extends StubServer {
     this.members.set(`${String(chatId)}:${String(userId)}`, status)
   }
 
-  /** Makes the next call of `method`, by any bot, fail as the Bot API reports a failure. */
-  failNext(method: string, failure: TelegramFailure): void {
-    this.failures.set(method, [...(this.failures.get(method) ?? []), failure])
+  /** Makes the next call of `method` by any bot, or by the bot of `token` when given, fail as the Bot API reports a failure. */
+  failNext(method: string, failure: TelegramFailure, token?: string): void {
+    this.failures.set(method, [
+      ...(this.failures.get(method) ?? []),
+      { failure, ...(token === undefined ? {} : { token }) }
+    ])
   }
 
   protected override handle(request: RecordedRequest, closing: AbortSignal): StubReply | Promise<StubReply> {
@@ -125,7 +128,7 @@ export class TelegramStub extends StubServer {
     if (!call) {
       return { status: 404, body: { ok: false, error_code: 404, description: 'Not Found' } }
     }
-    const failure = this.failures.get(call.method)?.shift()
+    const failure = this.takeFailure(call)
     if (failure) {
       return { status: failure.error_code, body: { ok: false, ...failure } }
     }
@@ -142,6 +145,12 @@ export class TelegramStub extends StubServer {
       return tooManyEntities(call) ?? ok(this.messageOf(call))
     }
     return ok(true)
+  }
+
+  private takeFailure(call: TelegramCall): TelegramFailure | undefined {
+    const queued = this.failures.get(call.method) ?? []
+    const index = queued.findIndex((entry) => entry.token === undefined || entry.token === call.token)
+    return index === -1 ? undefined : queued.splice(index, 1)[0]?.failure
   }
 
   private async updates(call: TelegramCall, closing: AbortSignal): Promise<StubReply> {

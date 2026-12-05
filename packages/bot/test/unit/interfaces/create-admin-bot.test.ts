@@ -3,6 +3,8 @@ import { SwitchOutcome } from '../../../src/application/schedule/schedule-switch
 import { ScheduleTimes } from '../../../src/application/schedule/schedule-times'
 import { BreakdownOutcome, type BreakdownResult } from '../../../src/application/search/run-breakdowns'
 import type { RunResult } from '../../../src/application/search/search-runner'
+import { ResendOutcome, type ResendResult } from '../../../src/application/post/resend-post'
+import { PostState } from '../../../src/domain/post-state'
 import { Network } from '../../../src/domain/network'
 import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
 import { createAdminBot, type AdminBotOptions } from '../../../src/interfaces/admin-bot/create-admin-bot'
@@ -24,6 +26,8 @@ let switching: () => Promise<SwitchOutcome> = () => Promise.resolve(SwitchOutcom
 const switched: string[] = []
 let starting: () => Promise<RunResult> | undefined = () => undefined
 const triggers: RunTrigger[] = []
+let resending: () => Promise<ResendResult> | undefined = () => undefined
+const resent: string[] = []
 let paused = false
 let storedTimes = new MemoryScheduleTimes()
 let armedTimes = new RecordingScheduleTarget()
@@ -68,6 +72,10 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
       start: (trigger) => {
         triggers.push(trigger)
         return starting()
+      },
+      resend: (postId) => {
+        resent.push(postId)
+        return resending()
       }
     },
     breakdowns: {
@@ -115,6 +123,8 @@ describe('the admin bot commands', () => {
     switched.length = 0
     starting = () => undefined
     triggers.length = 0
+    resending = () => undefined
+    resent.length = 0
     paused = false
     storedTimes = new MemoryScheduleTimes()
     armedTimes = new RecordingScheduleTarget()
@@ -288,6 +298,90 @@ describe('the admin bot commands', () => {
       const bot = await botWith({})
       await bot.handleUpdate(command(99, '/run'))
       expect(triggers).toEqual([])
+    })
+  })
+
+  describe('/resend (task 6.12)', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+    const published = { ...PostResultOf.published(), failedFixedItems: [] } as ResendResult
+
+    it('sends the post again and answers when it is published, with the count of its items', async () => {
+      resending = () => Promise.resolve(published)
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/resend post01'))
+      await settle()
+      expect(resent).toEqual(['POST01'])
+      expect(replies()).toEqual([AdminBotText.ResendPublished('POST01', 2)])
+    })
+
+    it('answers each other end of a resend', async () => {
+      const bot = await botWith({})
+      const ends: [ResendResult, string][] = [
+        [
+          { ...PostResultOf.rejected('російські літери'), failedFixedItems: [] } as ResendResult,
+          AdminBotText.RunRejected('POST01', 'російські літери')
+        ],
+        [
+          {
+            ...PostResultOf.notDelivered(),
+            failedFixedItems: [{ itemId: 'rate', reason: 'NBU: 503' }]
+          } as ResendResult,
+          [AdminBotText.ResendNotDelivered('POST01'), AdminBotText.FailedFixedItems('rate (NBU: 503)')].join('\n')
+        ],
+        [{ outcome: ResendOutcome.NotFound }, AdminBotText.PostNotFound('POST01')],
+        [
+          { outcome: ResendOutcome.NotComposed, state: PostState.Published },
+          AdminBotText.ResendNotComposed('POST01', 'опубліковано')
+        ]
+      ]
+      for (const [result] of ends) {
+        resending = () => Promise.resolve(result)
+        await bot.handleUpdate(command(ADMIN, '/resend POST01'))
+        await settle()
+      }
+      expect(replies()).toEqual(ends.map(([, text]) => text))
+    })
+
+    it('asks for one post id', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/resend'))
+      await bot.handleUpdate(command(ADMIN, '/resend A B'))
+      expect(replies()).toEqual([AdminBotText.ResendUsage, AdminBotText.ResendUsage])
+      expect(resent).toEqual([])
+    })
+
+    it('says a run or a resend is working and sends nothing', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/resend POST01'))
+      expect(replies()).toEqual([AdminBotText.ResendBusy])
+    })
+
+    it('says and logs a resend that failed', async () => {
+      resending = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/resend POST01'))
+      await settle()
+      expect(replies()).toEqual([AdminBotText.ResendFailed('POST01')])
+      expect(errors).toEqual([expect.objectContaining({ command: 'resend', postId: 'POST01' })])
+    })
+
+    it('logs an end it cannot report', async () => {
+      resending = () => Promise.resolve(published)
+      const bot = await botWith({})
+      bot.api.config.use((previous, method, payload, signal) =>
+        method === 'sendMessage' ? Promise.reject(new Error('Telegram is down')) : previous(method, payload, signal)
+      )
+      await bot.handleUpdate(command(ADMIN, '/resend POST01'))
+      await settle()
+      expect(errors).toEqual([expect.objectContaining({ command: 'resend' })])
+    })
+
+    it('does nothing for a stranger', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(99, '/resend POST01'))
+      expect(resent).toEqual([])
     })
   })
 

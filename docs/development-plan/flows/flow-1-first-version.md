@@ -49,7 +49,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9b | cut | `0.1.0-dev.5` | 9a | — | 1 | 0.7% | — | ✅ |
 | 9c | tasks | `8.2`, `8.3`, `8.5`, `8.6`, `8.7` | 9b | — | 21 | 5.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 9d | cut | `0.1.0-dev.6` | 9c | — | 1 | 0.7% | — | ✅ |
-| 9e | tasks | `I-12` | 9d | — | 2 | 0.5% | Sonnet 5.5 | ⬜ |
+| 9e | tasks | `I-12`, `6.12` | 9d | — | 5 | 1.3% | Sonnet 5.5 | 🟡 |
 | 9f | cut | `0.1.0-dev.7` | 9e | — | 1 | 0.7% | — | ⬜ |
 | 9g | tasks | `6.4` | 9f | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
 | 10 | cut | `0.1.0` | 9g | — | 1 | 0.7% | — | ⬜ |
@@ -79,4 +79,4 @@ fix (I-9) and I-10, and step 9b cuts `0.1.0-dev.5`; step 9c builds the new sourc
 6.4 moved from step 9 to step 9e, so the owner accepts the version that ships; what 6.4 checked before (the commands, the take-down, the first two
 runs) stays in its log. The VM takes `develop` with I-10 before 9e.
 
-Steps 9e and 9f were inserted on 2026-12-05, at the owner's "Yes, fix it now": the acceptance run on `0.1.0-dev.6` found that a post of 30 items reached no channel, Telegram refusing a message of more than 100 formatting entities ([I-12](../issues/archived/I-12.md)). Step 9e fixes I-12 and step 9f cuts `0.1.0-dev.7`; the acceptance run 6.4 moved from step 9e, which had not started, to step 9g, since the check of a flow takes one letter after a step's number and the letters rise, so no step fits between 9d and 9e. What 6.4 checked on `0.1.0-dev.6` stays in its log.
+Steps 9e and 9f were inserted on 2026-12-05, at the owner's "Yes, fix it now": the acceptance run on `0.1.0-dev.6` found that a post of 30 items reached no channel, Telegram refusing a message of more than 100 formatting entities ([I-12](../issues/archived/I-12.md)). Step 9e fixes I-12 and builds 6.12, the resend of a post that reached no channel from the admin bot (added the same day at the owner's request, in `0.1.0`, so that the refused post can be sent again), and step 9f cuts `0.1.0-dev.7`; the acceptance run 6.4 moved from step 9e, which had not started, to step 9g, since the check of a flow takes one letter after a step's number and the letters rise, so no step fits between 9d and 9e. What 6.4 checked on `0.1.0-dev.6` stays in its log.

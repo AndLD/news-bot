@@ -45,8 +45,15 @@ const ok = (result: unknown): StubReply => ({ status: 200, body: { ok: true, res
 const MAX_ENTITIES = 100
 
 /**
- * The refusal of a message in Telegram's HTML that carries more formatting entities than Telegram takes, counting one for each opening tag:
- * the fewest a text makes, so a refusal here is one Telegram would give.
+ * The most bytes of a message's formatting data, as Telegram refused more when measured (I-13): the addresses of its links plus at least
+ * `MIN_ENTITY_BYTES` for each entity.
+ */
+const MAX_FORMATTING_BYTES = 10_000
+const MIN_ENTITY_BYTES = 16
+
+/**
+ * The refusal of a message in Telegram's HTML that carries more formatting entities than Telegram takes, or more formatting data, counting one
+ * entity for each opening tag and the fewest bytes measured for each: the fewest a text makes, so a refusal here is one Telegram would give.
  */
 function tooManyEntities(call: TelegramCall): StubReply | undefined {
   const text = call.params['text']
@@ -54,7 +61,11 @@ function tooManyEntities(call: TelegramCall): StubReply | undefined {
     return undefined
   }
   const entities = text.match(/<[a-z][^>]*>/gi)?.length ?? 0
-  return entities > MAX_ENTITIES
+  const addresses = [...text.matchAll(/<a\s[^>]*?href="([^"]*)"/gi)].reduce(
+    (bytes, [, href = '']) => bytes + Buffer.byteLength(href.replaceAll('&amp;', '&'), 'utf8'),
+    0
+  )
+  return entities > MAX_ENTITIES || addresses + MIN_ENTITY_BYTES * entities > MAX_FORMATTING_BYTES
     ? { status: 400, body: { ok: false, error_code: 400, description: 'Bad Request: ENTITIES_TOO_LONG' } }
     : undefined
 }
@@ -71,8 +82,8 @@ function callOf(request: RecordedRequest): TelegramCall | undefined {
 
 /**
  * A stub of the Telegram Bot API (stack §4). It records every call of every bot, serves the updates a test queues to the bot's long polling
- * (`getUpdates` waits until one is queued or its `timeout` ends), answers the methods that send with a message of increasing id (refusing an HTML text of more than 100 formatting entities with
- * `ENTITIES_TOO_LONG`, as Telegram does), and any other
+ * (`getUpdates` waits until one is queued or its `timeout` ends), answers the methods that send with a message of increasing id (refusing an HTML text of more than 100 formatting entities, or of more
+ * formatting data than Telegram took when measured, with `ENTITIES_TOO_LONG`, as Telegram does), and any other
  * method with `true`. The bots reach it by its `url` as their API root: `<url>/bot<token>/<method>`.
  */
 export class TelegramStub extends StubServer {

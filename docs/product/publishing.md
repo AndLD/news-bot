@@ -98,8 +98,9 @@ How the news items of a search run become one post on the social networks, and h
   media is the text message alone.
 - A text too long for one message on a network, by its characters or by its formatting (Telegram takes at most 4096 characters and 100
   formatted pieces, each bold, underline, code, quote or link, in a message, so a digest of about 30 items with their links and highlights
-  passes it), is published there as several messages in a row, split between news items, never inside one; a topic's collapsed quote is then
-  closed at the end of a message and opened again in the next.
+  passes it; and it refuses a message whose formatting data, mostly the addresses of its links, passes about 10,000 bytes, so a digest of 30
+  Google News links, each about 470 characters long, passes that too), is published there as several messages in a row, split between news
+  items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
 

@@ -86,13 +86,11 @@ describe('the resend of a post in the admin bot', () => {
       `Допис ${postId} надіслано ще раз і опубліковано, новин у ньому: 2.`
     ])
     const published = await world.db().collection('posts').findOne({ id: postId })
-    expect(published).toMatchObject({ state: 'published', listedItemIds: composed?.['listedItemIds'] })
-    expect(published?.['messages']).toEqual([
-      { channel: { network: 'telegram', address: '@example_news_channel' }, messageIds: expect.any(Array) }
-    ])
-    expect(channelMessages()).toBe(
-      1 + Number((published?.['messages'] as { messageIds: string[] }[])[0]?.messageIds.length)
-    )
+    expect(published).toMatchObject({ state: 'published', listedItemIds: composed?.['listedItemIds'] as unknown })
+    const messages = published?.['messages'] as { channel: unknown; messageIds: string[] }[]
+    expect(messages.map((entry) => entry.channel)).toEqual([{ network: 'telegram', address: '@example_news_channel' }])
+    expect(messages[0]?.messageIds.length).toBeGreaterThan(0)
+    expect(channelMessages()).toBe(1 + Number(messages[0]?.messageIds.length))
 
     expect(await ask(`/resend ${postId}`, 5)).toEqual([
       `Допис ${postId} не надіслано: його стан — «опубліковано». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу.`

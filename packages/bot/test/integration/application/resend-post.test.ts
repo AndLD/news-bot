@@ -70,7 +70,9 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
       fixedItems: { fill: () => Promise.resolve({ filled: [], failed: [] }), searches: 0 }
     })
   })
-  afterEach(() => stub.clearRequests())
+  afterEach(() => {
+    stub.clearRequests()
+  })
   afterAll(() => stub.stop())
 
   /** A run's post that Telegram refused: it stays composed, its items listed or skipped. */

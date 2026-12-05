@@ -324,7 +324,10 @@ describe('the admin bot commands', () => {
           AdminBotText.RunRejected('POST01', 'російські літери')
         ],
         [
-          { ...PostResultOf.notDelivered(), failedFixedItems: [{ itemId: 'rate', reason: 'NBU: 503' }] } as ResendResult,
+          {
+            ...PostResultOf.notDelivered(),
+            failedFixedItems: [{ itemId: 'rate', reason: 'NBU: 503' }]
+          } as ResendResult,
           [AdminBotText.ResendNotDelivered('POST01'), AdminBotText.FailedFixedItems('rate (NBU: 503)')].join('\n')
         ],
         [{ outcome: ResendOutcome.NotFound }, AdminBotText.PostNotFound('POST01')],

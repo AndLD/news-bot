@@ -4,7 +4,12 @@ import type { AddressInfo } from 'node:net'
 import { MediaKind } from '../../../../src/domain/media-kind'
 import { Network } from '../../../../src/domain/network'
 import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
-import { TELEGRAM_ENTITY_LIMIT, TELEGRAM_MESSAGE_LIMIT } from '../../../../src/domain/split-post'
+import {
+  formattingSize,
+  TELEGRAM_ENTITY_LIMIT,
+  TELEGRAM_FORMATTING_LIMIT,
+  TELEGRAM_MESSAGE_LIMIT
+} from '../../../../src/domain/split-post'
 import { TelegramPublisher } from '../../../../src/infrastructure/telegram/telegram-publisher'
 import { TelegramMethod, TelegramStub } from '../../../support/stubs/telegram-stub'
 
@@ -161,6 +166,49 @@ describe('TelegramPublisher', () => {
     expect(publication.delivered[0]?.messageIds).toHaveLength(texts.length)
     for (const text of texts) {
       expect(tagsOf(text)).toBeLessThanOrEqual(TELEGRAM_ENTITY_LIMIT)
+    }
+    expect(
+      texts
+        .join('\n')
+        .split('\n')
+        .filter((line) => line.includes('▪️'))
+    ).toHaveLength(items.length)
+  })
+
+  it('splits a post of 30 links of 470 characters by the formatting size, which Telegram refuses whole (I-13)', async () => {
+    const items = Array.from({ length: 30 }, (_value, index) => {
+      const head = `https://news.google.com/rss/articles/${String(index)}-`
+      return `▪️ Новина ${String(index)} · <a href="${head}${'x'.repeat(470 - head.length)}">Джерело</a>`
+    })
+    const long: RenderedPost = {
+      blocks: [
+        { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
+        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items.flatMap((item) => ['', item]).slice(1) }
+      ]
+    }
+    // The post as one message, as the split sent it before I-13, is refused as Telegram refused it
+    const whole = await fetch(`${stub.url}/bot${TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: CHANNELS[1],
+        parse_mode: 'HTML',
+        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n\n')}`
+      })
+    })
+    expect(await whole.json()).toMatchObject({ ok: false, description: 'Bad Request: ENTITIES_TOO_LONG' })
+
+    const publication = await publisherFor([CHANNELS[1] ?? '']).publish(long)
+
+    expect(publication.failed).toEqual([])
+    const texts = stub
+      .calls(TelegramMethod.SendMessage)
+      .slice(1)
+      .map((call) => String(call.params['text']))
+    expect(texts.length).toBeGreaterThan(1)
+    expect(publication.delivered[0]?.messageIds).toHaveLength(texts.length)
+    for (const text of texts) {
+      expect(formattingSize(text)).toBeLessThanOrEqual(TELEGRAM_FORMATTING_LIMIT)
     }
     expect(
       texts

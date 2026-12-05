@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { MediaKind } from '../../../../src/domain/media-kind'
 import { Network } from '../../../../src/domain/network'
 import { PostBlockKind, type RenderedPost } from '../../../../src/domain/render-post'
-import { TELEGRAM_MESSAGE_LIMIT } from '../../../../src/domain/split-post'
+import { TELEGRAM_ENTITY_LIMIT, TELEGRAM_MESSAGE_LIMIT } from '../../../../src/domain/split-post'
 import { TelegramPublisher } from '../../../../src/infrastructure/telegram/telegram-publisher'
 import { TelegramMethod, TelegramStub } from '../../../support/stubs/telegram-stub'
 
@@ -123,6 +123,51 @@ describe('TelegramPublisher', () => {
 
     expect(publication.delivered[0]?.messageIds).toEqual(['1', '2', '3'])
     expect(stub.calls(TelegramMethod.SendMessage).map((call) => call.params['text'])).toEqual(lines)
+  })
+
+  it('splits a post of 30 items with links and highlights by the entity limit, which Telegram refuses whole (I-12)', async () => {
+    const items = Array.from(
+      { length: 30 },
+      (_value, index) =>
+        `▪️ Новина <code>${String(index)}</code> до <u>5 грудня</u>, <code>7</code> · <a href="https://example.com/${String(index)}">Джерело</a>`
+    )
+    const tagsOf = (text: unknown): number => String(text).match(/<[a-z][^>]*>/gi)?.length ?? 0
+    const long: RenderedPost = {
+      blocks: [
+        { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
+        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items.flatMap((item) => ['', item]).slice(1) }
+      ]
+    }
+    // The post as one message, as the split sent it before I-12, is refused as Telegram refused it
+    const whole = await fetch(`${stub.url}/bot${TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: CHANNELS[1],
+        parse_mode: 'HTML',
+        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n\n')}`
+      })
+    })
+    expect(await whole.json()).toMatchObject({ ok: false, description: 'Bad Request: ENTITIES_TOO_LONG' })
+
+    const publication = await publisherFor([CHANNELS[1] ?? '']).publish(long)
+
+    expect(publication.failed).toEqual([])
+    const texts = stub
+      .calls(TelegramMethod.SendMessage)
+      .slice(1)
+      .map((call) => call.params['text'])
+    expect(texts.length).toBeGreaterThan(1)
+    expect(publication.delivered[0]?.messageIds).toHaveLength(texts.length)
+    for (const text of texts) {
+      expect(tagsOf(text)).toBeLessThanOrEqual(TELEGRAM_ENTITY_LIMIT)
+    }
+    expect(
+      texts
+        .join('\n')
+        .split('\n')
+        .filter((line) => line.includes('▪️'))
+    ).toHaveLength(items.length)
   })
 
   it('records a channel that fails and still publishes to the others', async () => {

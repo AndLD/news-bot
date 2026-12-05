@@ -846,3 +846,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decided alone:** D1 the cut (11:03); D0 the deployment (11:06). No D2 to D4 in this session
 - **Usage:** 5-hour 13% (resets 2026-12-05 13:50 UTC), weekly 95% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
 - **Next step:** the owner's acceptance 6.4 on the VM (step 9g): `/resend ZK26BW` (optional, if its news are still worth a post), then `/run`; then step 10, the cut of `0.1.0`
+
+### 2026-12-05 11:40 — decision D0: the owner's acceptance run 6.4 on `0.1.0-dev.7` found I-13
+- **Found:** `/resend ZK26BW` answered "знову не опубліковано": Telegram refused the first message with `ENTITIES_TOO_LONG` (`sent: 0`), although I-12 split it under 100 entities. 29 of its 30 links are Google News addresses of about 470 characters
+- **Measured,** at the owner's word ("Yes, send them", then "make more tests"), by probes of the admin bot to the admin chat: a message is refused once its formatting data passes about 10,000 bytes, each link counting its address and about 16 to 20 bytes; the visible text does not count, up to its 4096. Fifteen probes, nine of them delivered to the admin chat as test messages. **Decided by:** orchestrator, D0, the probes at the owner's word
+
+### 2026-12-05 12:10 — decision D3: record I-13 and insert steps 9g and 9h before the acceptance (decided by the owner)
+- **Options:** a cap of visible characters and link addresses together (the owner's first proposal); all characters against 4096; the link addresses plus 20 a formatting entity, at most 8,000 (the measured rule, 20% under its threshold)
+- **Owner's word:** "Yes, record I-13", then "Yes, add and fix". **Choice:** I-13 with the measured rule; step 9g fixes I-13, step 9h cuts `0.1.0-dev.8`, the acceptance 6.4 moves to step 9i. **Decided by:** the owner, D3

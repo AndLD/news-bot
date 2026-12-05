@@ -801,3 +801,48 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-05 00:50 — decision D0: `0.1.0-dev.6` deployed on the VM by the orchestrator, at the owner's word
 - **Owner's request:** "Update VM yourself" (and #25 renamed to `chore(release): 0.1.0`). **Done:** the VM ran `develop` at 7e3f617, before `0.1.0-dev.5`, so the required actions of both notes: `.env.production` copied to `/opt/news-bot/news-bot.env` (it differed only by the four new names; the old file kept as `news-bot.env.before-dev6`), the clone checked out at the tag, `deploy/update.sh 0.1.0-dev.6` (exit 0): `config: copied sources.json`, `config: replaced search-criteria.json` and `config: replaced topics.json` (unedited copies of an earlier version, so no hand copy of `fixedItems` or the sources was needed)
 - **Checked:** `systemctl --user is-active news-bot` active, the log shows `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.6`, `topics.json` holds `nbu-rates`, `sources.json` lists `tavily`, `google-news`, `rss`. **Not checked:** a `/run` and the post (the owner's acceptance run 6.4, step 9e)
+
+### 2026-12-05 02:34 — decision D3: insert I-12 into the flow before the acceptance (decided by the owner)
+- **Found:** the owner's `/run` on `0.1.0-dev.6` took 66 items, but its post (ZK26BW, 30 items) reached no channel: `ENTITIES_TOO_LONG`, Telegram's limit of 100 formatting entities a message, which the split did not count
+- **Owner's word:** "Yes, fix it now". **Choice:** I-12 recorded (#134), and the steps 9e (tasks `I-12`), 9f (cut `0.1.0-dev.7`) and 9g (the acceptance 6.4) inserted before step 10. **Decided by:** the owner, D3
+
+### 2026-12-05 02:35 — step 9e started
+- **Scope:** `I-12`, then `6.12` · **Executor:** session · **Workers:** local_200453d2 (I-12), local_ee8885c8 (6.12) · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start
+
+### 2026-12-05 02:46 — decision D3: add 6.12, `/resend <post id>`, to step 9e (decided by the owner)
+- **Owner's word:** "6.12 task added to 9e step" (#136): a post that reached no channel is sent again from the admin bot, so the acceptance can deliver ZK26BW without a new run. **Decided by:** the owner, D3
+
+### 2026-12-05 03:00 — step 9e ended: done
+- **Status:** I-12 merged (#135): a post is split by 4096 characters and by 100 entities, between news items; 6.12 merged (#137), all seven checks green · **Not verified:** either on the VM (the acceptance, step 9g); 6.12's own local full run was cut off by the usage limit, its CI passed
+- **Decisions:** none beyond the tasks' own · **Deviations:** none · **Usage after:** 5-hour 100% (resets 2026-12-05T03:50Z) · weekly 93% (resets 2026-12-08T07:00Z)
+
+### 2026-12-05 03:01 — stop: usage, the 5-hour window at 100%
+- **Done:** step 9e (I-12 #135, 6.12 #137); #25 renamed `chore(release): 0.1.0`; the VM on `0.1.0-dev.6` with its news, posts, runs and candidates cleared before the owner's `/run`
+- **Next step:** 9f, the cut of `0.1.0-dev.7`, after the reset and the owner's word
+
+### 2026-12-05 10:57 — running
+- **Owner's word:** "Continue flow 1". The orchestrator's context is 23% after its compaction, under the limit of 50%, so it goes on itself, with no handoff
+- **Usage:** 5-hour 7% (resets 2026-12-05T13:49:59Z) · weekly 94% (resets 2026-12-08T06:59:59Z), over the flow's 90%: the flow goes on at the owner's word, as at 9c to 9e
+
+### 2026-12-05 10:58 — step 9f started
+- **Scope:** `0.1.0-dev.7` · **Executor:** session · **Worker:** local_f7feb4de · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Usage before:** 5-hour 7% (resets 2026-12-05T13:49:59Z) · weekly 94% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-05 11:01 — step 9f ended: done
+- **Report:** `develop` merged into `release/0.1.0` (f978867), the note written (ff8e64f), the version `0.1.0-dev.7` at 82c8678; #25 stays open, its checks green on 82c8678 · **Decisions:** none · **Deviations:** none
+- **Usage after:** 5-hour 13% (resets 2026-12-05T13:50:00Z) · weekly 95% (resets 2026-12-08T07:00:00Z) · measured 5-hour +6%, weekly +1%, with the orchestrator's own reading of the note in the same account
+
+### 2026-12-05 11:03 — decision D1: cut `0.1.0-dev.7`
+- **Options:** tag 82c8678 on `release/0.1.0`; send the note back
+- **Own analysis** (written at 10:58, before the note was read): I-12, the split by entities; 6.12, `/resend`; no new variable in `.env.example`, no change to `deploy/`, the owner's files or the stores; the VM's steps the tag, the checkout and `deploy/update.sh`. Each is in the note, with its check; no `TODO`; it adds the optional `/resend ZK26BW`
+- **Choice:** the annotated tag `0.1.0-dev.7` on 82c8678, pushed; #25 stays open; the releases file marks `0.1.0-dev.7` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-05 11:06 — decision D0: `0.1.0-dev.7` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (00:50). **Done:** the note's required action on the VM: the clone at the tag, `deploy/update.sh 0.1.0-dev.7` (exit 0)
+- **Checked:** `systemctl --user is-active news-bot` active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.7`. **Not checked:** `/resend` and a `/run` (the owner's acceptance, step 9g). **Decided by:** orchestrator, D0
+
+### 2026-12-05 11:08 — stop: step 9g waits for the owner's acceptance run 6.4
+- **Done:** step 9e (I-12 #135, 6.12 #137), step 9f (`0.1.0-dev.7` tagged on 82c8678, #25 open), and its deployment on the VM
+- **Decided alone:** D1 the cut (11:03); D0 the deployment (11:06). No D2 to D4 in this session
+- **Usage:** 5-hour 13% (resets 2026-12-05 13:50 UTC), weekly 95% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
+- **Next step:** the owner's acceptance 6.4 on the VM (step 9g): `/resend ZK26BW` (optional, if its news are still worth a post), then `/run`; then step 10, the cut of `0.1.0`

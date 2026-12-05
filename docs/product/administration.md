@@ -17,9 +17,14 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
     [records of the run](./news-search.md#the-search-run), with the sources that failed in the run;
   - for each channel, the posts published to it and deleted from it;
   - the recent posts, each with its post id, time, number of news items and state, so that an administrator can find the id of a post to
-    take down.
+    take down, or of a post that reached no channel (shown as not delivered) to send again.
 - **Take a post down:** given a **post id**, the admin bot deletes the post from every network it was published to. The post stays in
   news-bot's store, marked as deleted, as after the [retention period](./publishing.md#deletion-after-the-retention-period).
+- **Send again a post that reached no channel:** given the **post id** of a post that no channel accepted (it stays composed, and the
+  answer of `/run` names `/resend <post id>`), the admin bot builds it again from its stored listed and skipped items as a run builds it
+  ([publishing: no channel](./publishing.md#a-post-that-reached-no-channel)) and publishes it to every channel. It answers whether the post
+  was published (with its number of news items), rejected by the language check (with the reason) or again not delivered. A post that is
+  published, rejected or deleted is refused, and so is a resend while a run or another resend is working.
 - **Pause and resume the schedule:** the scheduled search runs stop until an administrator resumes them; a restart of news-bot keeps the
   pause. A run that is already working finishes, and the deletion after the retention period goes on.
 - **Change the times of the schedule:** the admin bot shows the times of the search runs in force (Kyiv time), whether an administrator

@@ -16,4 +16,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-9](./I-9.md) | The news search returns mostly news that is not about Ukraine, so the selection keeps a few items of a run | Unclassified | 5 | — |
 | [I-10](./I-10.md) | A deployment never updates the owner-edited files on the VM, so a version that changes them runs with the old ones | Unclassified | 3 | — |
 | [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | 3 | — |
+| [I-12](./I-12.md) | A long post fails whole with `ENTITIES_TOO_LONG`: the split of a post counts characters, never formatting entities | Unclassified | 2 | — |
 <!-- issue-queue:end -->

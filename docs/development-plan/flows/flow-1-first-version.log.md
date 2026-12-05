@@ -763,3 +763,41 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-04 23:36 — decision D1: 8.3's source ships switched off
 - **Own pick** (the recommendations already read, said so): accept, as 8.2's (22:50): `rss` ships off with pravda.com.ua and ukrinform.ua, the owner switches it on with `/source on rss` after the VM check; the e2e suite reads the shipped file. **Worker's pick:** the same, D1. **Decided by:** orchestrator, D1
 - **For later (the worker's recommendation):** the pre-push gate does not run `check:boundaries`, which let #128's cycle reach CI; a candidate for the issue queue, the owner's to file (the gate is the vendored harness's)
+
+### 2026-12-04 23:55 — step 9c ended: done
+- **Status:** the 8.6/8.7 worker (local_368b29a9) done: 8.6 merged (#129), 8.7's #130 under auto-merge, merged before this record (checked by the orchestrator) · **Not verified:** the `/run` on the VM for both (the NBU line needs the economy topic's `fixedItems` copied into the VM's edited `topics.json`, the deployment guide, section 3); the live NBU was checked by the manual test
+- **Decisions:** the worker's own, inside its tasks (D1): fixed items live on their topic (`fixedItems`, kinds `api` and `search`); only filled items exclude their subject from the selection; a search item's model request gets no links; no search item is shipped (the VM's, the General Staff's losses, is the owner's to set up) · **Deviations:** HTTP allowed to a loopback host for the test stubs; each search item counts one more search in each source's budget, so adding one needs Tavily's `searchesPerRun` raised to 13 (the deployment guide says so); `.env.example` unchanged
+- **Usage after:** 5-hour 69% (resets 2026-12-05T03:49:59Z) · weekly 89% (resets 2026-12-08T06:59:59Z) · the step measured 5-hour +46%, weekly +6% against 37.8% and 5.3% (under twice the estimate) · the worker's context 40%
+
+### 2026-12-05 00:02 — decision D0: step 9d waits for the owner's click to start
+- **Choice:** the app refused the session start of 9d (a turn that a background event began, not the owner's words); the cli fallback fails (the command line of account 1 is signed out); so 9d waits as a proposed session (card "flow-1-step-9d: cut 0.1.0-dev.6", Sonnet 5.5, the prompt of `flow prompt 1 9d` with the orchestrator's note) for the owner to start it, the manual executor's role. The gate said GO (5-hour 69% + 4.1%, weekly 89% + 0.8%). **Decided by:** orchestrator, D0
+
+### 2026-12-05 00:03 — stop: waits for the owner to start step 9d
+- **Done:** step 9c (8.2 #123, 8.3 #126, 8.5 #128, 8.6 #129, 8.7 #130; 8.4 to the backlog, #127)
+- **Decided alone:** D0 8.6 beside 8.5's fix (23:20); D1 Tavily prefers the owner's `domains` (23:36); D1 `rss` ships off (23:36); D0 9d's start (00:02). No D2 to D4 in this session
+- **Usage:** 5-hour 69% (resets 2026-12-05 03:49 UTC), weekly 89% (resets 2026-12-08 06:59 UTC): 9d fits, then the week is at the flow's 90%
+- **Next step:** 9d, the cut of `0.1.0-dev.6`, once the owner starts its proposed session (or says "start 9d" to the orchestrator); then 9e, the owner's acceptance run 6.4
+
+### 2026-12-05 00:06 — step 9d started
+- **Scope:** `0.1.0-dev.6` · **Executor:** session, started from its proposal card on the owner's "Start 9d" · **Worker:** local_18ca6ee3 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Usage before:** 5-hour 69% (resets 2026-12-05T03:49:59Z) · weekly 89% (resets 2026-12-08T06:59:59Z)
+
+### 2026-12-05 00:40 — step 9d ended: done
+- **Report:** `develop` merged into `release/0.1.0` (ba26566), the version `0.1.0-dev.6` at 98f4eaa, its migration note complete (docs/migrations/0.1.0-dev.6.md, on the release branch); #25 stays open, its 7 checks green on 98f4eaa · **Decisions:** none · **Deviations:** `harness release --dev` ran in a scratch clone, since a stale worktree holds `release/0.1.0`; its diff committed unchanged
+- **Usage after:** 5-hour 76% (resets 2026-12-05T03:49:59Z) · weekly 90% (resets 2026-12-08T06:59:59Z) · measured 5-hour +7%, weekly +1% against 3.4% and 0.7%: over twice on the 5-hour window, which counts the orchestrator's own reading of the note in the same account; logged, and the flow stops at 9e anyway
+
+### 2026-12-05 00:41 — decision D1: cut `0.1.0-dev.6`
+- **Options:** tag 98f4eaa on `release/0.1.0`; send the note back
+- **Own analysis** (the list written in 9d's prompt at 00:02, before the note was read): Google News and `rss` ship off and are switched on after their VM checks, the economy topic's `fixedItems` copied into the VM's edited `topics.json`, `RECORD_CANDIDATES` on, `searchesPerRun` raised before a search item: each is in the note, a required or optional action with its check; no `TODO`; `.env.example` and `deploy/` unchanged; checks green on 98f4eaa
+- **Choice:** the annotated tag `0.1.0-dev.6` on 98f4eaa, pushed; #25 stays open; the releases file marks `0.1.0-dev.6` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-05 00:43 — stop: step 9e waits for the owner's acceptance run 6.4
+- **Done:** step 9c (8.2 #123, 8.3 #126, 8.5 #128, 8.6 #129, 8.7 #130; 8.4 to the backlog, #127) and step 9d, `0.1.0-dev.6` tagged on 98f4eaa of `release/0.1.0` (#25 open)
+- **Decided alone:** D0 8.6 beside 8.5's fix (23:20); D1 Tavily prefers the owner's `domains` (23:36); D1 `rss` ships off (23:36); D0 9d waits for the owner's click (00:02); D1 the cut (00:41). No D2 to D4 in this session; the off-plan record of #131 added, its squash having dropped the `Plan:` line
+- **Usage:** 5-hour 76% (resets 2026-12-05 03:49 UTC), weekly 90% (resets 2026-12-08 06:59 UTC), at the flow's weekly threshold: a step after 9e waits for the weekly reset unless the owner says otherwise
+- **Next step:** the owner deploys `0.1.0-dev.6` on the VM by its migration note's required actions (docs/migrations/0.1.0-dev.6.md, on the release branch), then runs the acceptance 6.4 (step 9e); then step 10, the cut of `0.1.0`
+- **For the owner, later:** the pre-push gate does not run `check:boundaries` (8.5's worker); a stale worktree, `distracted-nightingale-cffaa6`, holds `release/0.1.0` with staged changes (9d's worker); #25's title still names `0.1.0-dev.1`
+
+### 2026-12-05 00:50 — decision D0: `0.1.0-dev.6` deployed on the VM by the orchestrator, at the owner's word
+- **Owner's request:** "Update VM yourself" (and #25 renamed to `chore(release): 0.1.0`). **Done:** the VM ran `develop` at 7e3f617, before `0.1.0-dev.5`, so the required actions of both notes: `.env.production` copied to `/opt/news-bot/news-bot.env` (it differed only by the four new names; the old file kept as `news-bot.env.before-dev6`), the clone checked out at the tag, `deploy/update.sh 0.1.0-dev.6` (exit 0): `config: copied sources.json`, `config: replaced search-criteria.json` and `config: replaced topics.json` (unedited copies of an earlier version, so no hand copy of `fixedItems` or the sources was needed)
+- **Checked:** `systemctl --user is-active news-bot` active, the log shows `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.6`, `topics.json` holds `nbu-rates`, `sources.json` lists `tavily`, `google-news`, `rss`. **Not checked:** a `/run` and the post (the owner's acceptance run 6.4, step 9e)

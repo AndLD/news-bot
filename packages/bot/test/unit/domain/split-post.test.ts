@@ -2,9 +2,11 @@ import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { type PostBlock, PostBlockKind } from '../../../src/domain/render-post'
 import {
   blockText,
+  entityCount,
   QUOTE_CLOSE,
   QUOTE_OPEN,
   splitPost,
+  TELEGRAM_ENTITY_LIMIT,
   TELEGRAM_MESSAGE_LIMIT,
   visibleLength
 } from '../../../src/domain/split-post'
@@ -20,6 +22,23 @@ describe('visibleLength', () => {
 
   it('keeps an unknown entity as its own text', () => {
     expect(visibleLength('&nbsp;')).toBe(6)
+  })
+})
+
+describe('entityCount', () => {
+  it('counts a pair of tags as one entity, a link, a code and a quote included', () => {
+    expect(entityCount('plain text &amp; more')).toBe(0)
+    expect(entityCount('<b>A</b> <a href="https://example.com/?a=1&amp;b=2">B</a> <code>3</code>')).toBe(3)
+    expect(entityCount(`${QUOTE_OPEN}<a href="https://example.com">x</a>${QUOTE_CLOSE}`)).toBe(2)
+  })
+
+  it('counts the pieces Telegram cuts a bold, italic, underline, strikethrough or spoiler into where another entity starts or ends in it', () => {
+    // The bold is cut where the underline starts and where it ends: three pieces of bold and the underline
+    expect(entityCount('<b>a <u>b</u> c</b>')).toBe(4)
+    expect(entityCount('<tg-spoiler>a <a href="https://example.com">b</a></tg-spoiler>')).toBe(4)
+    expect(entityCount('<span class="tg-spoiler">a <i>b</i></span>')).toBe(4)
+    // A link and a quote are not cut
+    expect(entityCount('<a href="https://example.com"><code>1</code> <u>2</u></a>')).toBe(3)
   })
 })
 
@@ -89,5 +108,80 @@ describe('splitPost', () => {
   it('refuses one line over the limit rather than cutting it', () => {
     expect(() => splitPost([lines('ok', line(TELEGRAM_MESSAGE_LIMIT + 1))])).toThrow(DomainRuleViolation)
     expect(() => splitPost([quote('<b>Heading</b>', line(TELEGRAM_MESSAGE_LIMIT - 3))])).toThrow(DomainRuleViolation)
+  })
+
+  describe('by the formatting entities of a message (I-12)', () => {
+    const item = (index: number): string =>
+      `▪️ Новина ${String(index)}: <code>${String(index * 10)}</code> тисяч до <u>${String(index)} грудня</u>, ще <code>5</code> · <a href="https://example.com/news/${String(index)}">Джерело</a>`
+
+    it('ends a message after a whole topic when the next would take it over the entity limit, though the characters fit', () => {
+      const first = quote('<b>A</b>', 'a <code>1</code>', '', 'b <code>2</code>')
+      const second = quote('<b>B</b>', 'c <code>3</code>')
+      expect(entityCount(blockText(first))).toBe(4)
+      expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, 6)).toEqual([blockText(first), blockText(second)])
+      expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, 7)).toEqual([
+        `${blockText(first)}\n\n${blockText(second)}`
+      ])
+    })
+
+    it('splits a topic over the entity limit between its items, the heading and the quote counted in each message', () => {
+      const big = quote('<b>Big</b>', 'a <code>1</code>', '', 'b <code>2</code>', '', 'c <code>3</code>')
+      expect(splitPost([big], TELEGRAM_MESSAGE_LIMIT, 4)).toEqual([
+        `<b>Big</b>\n${quoted('a <code>1</code>\n\nb <code>2</code>')}`,
+        quoted('c <code>3</code>')
+      ])
+    })
+
+    it('splits a post of 30 items with links and highlights so that no message passes the entity limit or the length limit, every item in order', () => {
+      const items = Array.from({ length: 30 }, (_value, index) => item(index + 1))
+      const topics = Array.from({ length: 6 }, (_value, topic) =>
+        quote(
+          `<b>🔹 Тема ${String(topic)}</b> <i>· примітка</i>`,
+          ...items.slice(topic * 5, topic * 5 + 5).flatMap((text, index) => (index === 0 ? [text] : ['', text]))
+        )
+      )
+      const blocks = [
+        lines('<b>🇺🇦 ГОЛОВНЕ ЗА 5 ГРУДНЯ</b>', '<i>Субота · дайджест новин</i>'),
+        lines('<blockquote><b>⚠️ Коротко:</b> <code>30</code> новин за <u>5 грудня</u></blockquote>'),
+        ...topics,
+        lines('<tg-spoiler>💬 Бережіть себе</tg-spoiler>', '#дайджест #Україна')
+      ]
+      const whole = blocks.map(blockText).join('\n\n')
+      expect(visibleLength(whole)).toBeLessThan(TELEGRAM_MESSAGE_LIMIT)
+      expect(entityCount(whole)).toBeGreaterThan(TELEGRAM_ENTITY_LIMIT)
+
+      const messages = splitPost(blocks)
+      expect(messages.length).toBeGreaterThan(1)
+      for (const message of messages) {
+        expect(entityCount(message)).toBeLessThanOrEqual(TELEGRAM_ENTITY_LIMIT)
+        expect(visibleLength(message)).toBeLessThanOrEqual(TELEGRAM_MESSAGE_LIMIT)
+        expect(message.split('<blockquote').length).toBe(message.split(QUOTE_CLOSE).length)
+      }
+      const shown = messages
+        .join('\n')
+        .split('\n')
+        .map((text) => text.replaceAll(QUOTE_OPEN, '').replaceAll(QUOTE_CLOSE, ''))
+      expect(shown.filter((text) => text.startsWith('▪️'))).toEqual(items)
+    })
+
+    it('splits a topic of 30 items alone over the entity limit, never inside an item', () => {
+      const items = Array.from({ length: 30 }, (_value, index) => item(index + 1))
+      const messages = splitPost([quote('<b>Одна тема</b>', ...items)])
+      expect(messages.length).toBeGreaterThan(1)
+      for (const message of messages) {
+        expect(entityCount(message)).toBeLessThanOrEqual(TELEGRAM_ENTITY_LIMIT)
+      }
+      expect(messages.join('\n').replaceAll(QUOTE_OPEN, '').replaceAll(QUOTE_CLOSE, '').split('\n').slice(1)).toEqual(
+        items
+      )
+    })
+
+    it('refuses one line over the entity limit rather than cutting it', () => {
+      const crowded = Array.from({ length: 4 }, (_value, index) => `<code>${String(index)}</code>`).join(' ')
+      expect(() => splitPost([lines('ok', crowded)], TELEGRAM_MESSAGE_LIMIT, 3)).toThrow(DomainRuleViolation)
+      expect(() => splitPost([quote('<b>H</b>', '<code>1</code>')], TELEGRAM_MESSAGE_LIMIT, 2)).toThrow(
+        DomainRuleViolation
+      )
+    })
   })
 })

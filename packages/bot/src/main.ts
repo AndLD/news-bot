@@ -15,6 +15,7 @@ import { CheckPostLanguage } from './application/language/check-post-language'
 import { WritePost } from './application/writing/write-post'
 import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
+import { ResendPost } from './application/post/resend-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
@@ -126,6 +127,7 @@ export async function startApplication(
     switches: new MongoSourceSwitchRepository(db),
     log: logger
   })
+  const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
   const runSearch = new RunSearch({
     sources,
     selectNews: new SelectNews(model),
@@ -137,7 +139,7 @@ export async function startApplication(
     ids: new RandomIdGenerator(),
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours,
-    fixedItems: new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger }),
+    fixedItems,
     recordCandidates: new RecordCandidates({
       store: candidates,
       clock,
@@ -177,7 +179,16 @@ export async function startApplication(
     newsLimit: config.post.newsLimit
   })
   // The schedule and the admin bot's /run share the runner, so one run works at a time
-  const runner = new SearchRunner({ runSearch, publishRunPost, log: logger })
+  const resendPost = new ResendPost({
+    posts,
+    items,
+    deliver: publishRunPost,
+    clock,
+    topics: ownerFiles.topics,
+    sources,
+    fixedItems
+  })
+  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, log: logger })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,

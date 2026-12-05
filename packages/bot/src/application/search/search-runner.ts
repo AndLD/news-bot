@@ -2,6 +2,7 @@ import { RunOutcome } from '../../domain/run-outcome'
 import type { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { PublishOutcome, type PostResult, type PublishRunPost } from '../post/publish-run-post'
+import type { ResendPost, ResendResult } from '../post/resend-post'
 import type { RunSearch } from './run-search'
 
 /** A finished run and what became of its post; a failed run has no post. */
@@ -20,36 +21,53 @@ export interface RunnerLog {
 export interface SearchRunnerDependencies {
   readonly runSearch: Pick<RunSearch, 'run'>
   readonly publishRunPost: Pick<PublishRunPost, 'publish'>
+  readonly resendPost: Pick<ResendPost, 'resend'>
   readonly log: RunnerLog
 }
 
 /**
  * A search run with its post, one at a time (task 6.5): the schedule and an administrator's `/run` start runs here, and a start while a run is
- * working starts nothing. A failed run is logged, and so is what became of the post: an error for a post no channel took, a warning for a
- * rejected one.
+ * working starts nothing. An administrator's resend of a post that reached no channel (task 6.12) works here too, so that it never meets a
+ * run that is publishing: a resend while a run or another resend works starts nothing, and so does a run while a resend works. A failed run
+ * is logged, and so is what became of the post: an error for a post no channel took, a warning for a rejected one.
  */
 export class SearchRunner {
-  private working: Promise<RunResult> | undefined
+  private working: Promise<unknown> | undefined
 
   constructor(private readonly deps: SearchRunnerDependencies) {}
 
-  /** Starts a run, or returns undefined when a run is already working. The promise rejects when the store cannot record the run or its post. */
+  /** Starts a run, or returns undefined when a run or a resend is already working. The promise rejects when the store cannot record the run or its post. */
   start(trigger: RunTrigger): Promise<RunResult> | undefined {
+    return this.exclusive(() => this.runOnce(trigger))
+  }
+
+  /** Sends a post again, or returns undefined when a run or a resend is already working. The promise rejects when the store fails. */
+  resend(postId: string): Promise<ResendResult> | undefined {
+    return this.exclusive(async () => {
+      const result = await this.deps.resendPost.resend(postId)
+      if ('post' in result) {
+        logPost(this.deps.log, result.post.runId, result)
+      }
+      return result
+    })
+  }
+
+  /** Waits for the run that is working, if any, whatever its end. */
+  async idle(): Promise<void> {
+    await this.working?.catch(() => undefined)
+  }
+
+  private exclusive<T>(work: () => Promise<T>): Promise<T> | undefined {
     if (this.working !== undefined) {
       return undefined
     }
-    const working = this.runOnce(trigger)
+    const working = work()
     this.working = working
     const release = (): void => {
       this.working = undefined
     }
     working.then(release, release)
     return working
-  }
-
-  /** Waits for the run that is working, if any, whatever its end. */
-  async idle(): Promise<void> {
-    await this.working?.catch(() => undefined)
   }
 
   private async runOnce(trigger: RunTrigger): Promise<RunResult> {

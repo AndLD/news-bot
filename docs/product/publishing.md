@@ -96,10 +96,22 @@ How the news items of a search run become one post on the social networks, and h
   [versions](./README.md#versions-of-the-product)).
 - A post with media is published as two messages in a row: the media (a photo or a video) first, then the text of the digest. A post without
   media is the text message alone.
-- A text too long for one message on a network, which a usual digest is not, is published there as several messages in a row, split between
-  news items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
+- A text too long for one message on a network, by its characters or by its formatting (Telegram takes at most 4096 characters and 100
+  formatted pieces, each bold, underline, code, quote or link, in a message, so a digest of about 30 items with their links and highlights
+  passes it), is published there as several messages in a row, split between news items, never inside one; a topic's collapsed quote is then
+  closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
+
+### A post that reached no channel
+
+- A post that no channel accepted stays stored as composed. Its news items are already listed or skipped, so a later run neither takes them
+  again (their links are stored) nor publishes them. The texts the model wrote for the post are not stored.
+- An administrator can send it again from the admin bot ([administration](./administration.md#what-an-administrator-can-do)): its listed news
+  items are grouped by topic as a run groups them and its skipped items stay skipped, the fixed items of the topics are filled again for the
+  time of the resend, the model writes the emoji, the highlights and the summary again, and the language check runs again. It is published to
+  every channel and stored as published with its message ids, or stored as rejected when the check fails; when it again reaches no channel, it
+  stays composed and can be sent again.
 
 ## Deletion after the retention period
 

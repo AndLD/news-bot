@@ -1,0 +1,49 @@
+{
+  "query": "Україна: новини",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "title": "Уряд ухвалив зміни до податкового кодексу",
+      "url": "https://news1.example.ua/2026/12/01/story-1",
+      "content": "Приклад новини з фікстури: Уряд ухвалив зміни до податкового кодексу.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 10:00:00 GMT"
+    },
+    {
+      "title": "Податковий кодекс змінено: що вирішив уряд",
+      "url": "https://news2.example.ua/2026/12/01/story-2",
+      "content": "Приклад новини з фікстури: Податковий кодекс змінено: що вирішив уряд.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 10:20:00 GMT"
+    },
+    {
+      "title": "Нічний обстріл: тривога в кількох областях",
+      "url": "https://news3.example.ua/2026/12/01/story-3",
+      "content": "Приклад новини з фікстури: Нічний обстріл: тривога в кількох областях.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 11:00:00 GMT"
+    },
+    {
+      "title": "Приклад: новина не про Україну",
+      "url": "https://news4.example.ua/2026/12/01/story-4",
+      "content": "Приклад новини з фікстури: Приклад: новина не про Україну.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 12:00:00 GMT"
+    },
+    {
+      "title": "Новий порядок військового обліку",
+      "url": "https://news5.example.ua/2026/12/01/story-5",
+      "content": "Приклад новини з фікстури: Новий порядок військового обліку.",
+      "score": 0.9,
+      "raw_content": null,
+      "published_date": "Tue, 01 Dec 2026 13:00:00 GMT"
+    }
+  ],
+  "response_time": 1.0
+}

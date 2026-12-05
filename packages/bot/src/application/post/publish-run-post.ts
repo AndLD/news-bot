@@ -1,0 +1,151 @@
+import { composeDigest, withItems } from '../../domain/digest'
+import type { Digest } from '../../domain/digest'
+import { LanguageVerdict } from '../../domain/language-verdict'
+import type { FilledFixedItem } from '../../domain/fixed-item'
+import type { NewsItem } from '../../domain/news-item'
+import { listNewsItem, skipNewsItem } from '../../domain/news-item'
+import { publishPost, rejectPost } from '../../domain/post'
+import type { ComposedPost, PublishedPost, RejectedPost } from '../../domain/post'
+import type { PostTemplate } from '../../domain/post-template'
+import { NO_WRITING, type PostWriting } from '../../domain/post-writing'
+import { renderPost } from '../../domain/render-post'
+import type { Topic } from '../../domain/topic'
+import { LanguageModelFailed } from '../errors/language-model-failed'
+import type { CheckPostLanguage, LanguageCheck } from '../language/check-post-language'
+import type { Clock } from '../ports/clock'
+import type { NewsItemRepository } from '../ports/news-item-repository'
+import type { PostRepository } from '../ports/post-repository'
+import type { ChannelFailure, Publisher } from '../ports/publisher'
+import type { WritePost } from '../writing/write-post'
+
+/** What became of the post of a run. */
+export const PublishOutcome = {
+  /** The run took no news item, so there is no post. */
+  NoPost: 'no-post',
+  /** The post is on at least one channel. */
+  Published: 'published',
+  /** The post failed the language check, or the check could not be made; it is stored as rejected. */
+  Rejected: 'rejected',
+  /** The post is composed and checked, and no message of it went out anywhere; it stays composed. */
+  NotDelivered: 'not-delivered'
+} as const
+export type PublishOutcome = (typeof PublishOutcome)[keyof typeof PublishOutcome]
+
+/** Why the post went without the parts the model writes (task 6.11), when the model gave no usable answer for them. */
+interface WritingProblem {
+  readonly writingProblem?: string
+}
+
+export type PostResult = { readonly outcome: typeof PublishOutcome.NoPost } | DeliveryResult
+
+/** What became of a composed post once it was delivered: published, rejected, or still composed when no channel took it. */
+export type DeliveryResult =
+  | ({
+      readonly outcome: typeof PublishOutcome.Published
+      readonly post: PublishedPost
+      readonly failed: readonly ChannelFailure[]
+    } & WritingProblem)
+  | ({ readonly outcome: typeof PublishOutcome.Rejected; readonly post: RejectedPost } & WritingProblem)
+  | ({
+      readonly outcome: typeof PublishOutcome.NotDelivered
+      readonly post: ComposedPost
+      readonly failed: readonly ChannelFailure[]
+    } & WritingProblem)
+
+/** The most characters of a rejection reason. */
+const REASON_LENGTH = 1000
+
+export interface PublishRunPostDependencies {
+  readonly items: Pick<NewsItemRepository, 'ofRun' | 'saveStates'>
+  readonly posts: Pick<PostRepository, 'add' | 'save'>
+  readonly writePost: Pick<WritePost, 'write'>
+  readonly checkLanguage: Pick<CheckPostLanguage, 'check'>
+  readonly publisher: Publisher
+  readonly clock: Clock
+  readonly topics: readonly Topic[]
+  readonly template: PostTemplate
+  readonly newsLimit: number
+}
+
+/**
+ * The post of a search run ([publishing: the post](../../../../../docs/product/publishing.md#the-post), task 4.6): the run's news items are
+ * composed into a digest within the news limit, stored as a post whose items are listed or skipped, given the emoji, highlights and summary
+ * the model writes (task 6.11), checked for language, rendered by the template from the checked texts, published to every channel and stored
+ * as published with the ids of its messages. The run's filled fixed items (task 8.6) join their topics; the model neither writes nor checks
+ * them, as the template's own text, and the post stores only its news items. A failure of the store is a `StoreFailed`, left to the caller; a failure of the language model
+ * in the language check rejects the post with that reason, and in the writing leaves the post without what it writes.
+ */
+export class PublishRunPost {
+  constructor(private readonly deps: PublishRunPostDependencies) {}
+
+  async publish(runId: string, fixedItems: readonly FilledFixedItem[] = []): Promise<PostResult> {
+    const { items, posts, clock, topics, newsLimit } = this.deps
+    const digest = composeDigest(await items.ofRun(runId), topics, newsLimit, fixedItems)
+    if (digest === undefined) {
+      return { outcome: PublishOutcome.NoPost }
+    }
+    const composed = await posts.add({
+      runId,
+      listedItemIds: digest.listed.map((item) => item.id),
+      skippedItemIds: digest.skipped.map((item) => item.id),
+      composedAt: clock.now()
+    })
+    await items.saveStates([...digest.listed.map(listNewsItem), ...digest.skipped.map(skipNewsItem)])
+    return this.deliver(composed, digest)
+  }
+
+  /**
+   * Delivers a composed post of `digest`: the model writes its emoji, highlights and summary, the language check runs, and the post is
+   * rendered, published to every channel and stored as published, or stored as rejected; when no message of it goes out anywhere, it stays
+   * composed. A run's post goes this way, and so does a post an administrator sends again (task 6.12).
+   */
+  async deliver(composed: ComposedPost, digest: Digest): Promise<DeliveryResult> {
+    const { clock, template } = this.deps
+    const { writing, writingProblem } = await this.write(digest)
+    const problem = writingProblem === undefined ? {} : { writingProblem }
+    const checked = await this.check(composed, digest.listed, writing.summary?.text)
+    if (checked.verdict === LanguageVerdict.Rejected) {
+      return { outcome: PublishOutcome.Rejected, post: checked.post, ...problem }
+    }
+    const rendered = renderPost(withItems(digest, checked.items), template, clock.now(), {
+      items: writing.items,
+      ...(writing.summary !== undefined && checked.summary !== undefined
+        ? { summary: { ...writing.summary, text: checked.summary } }
+        : {})
+    })
+    const { delivered, failed } = await this.deps.publisher.publish(rendered)
+    if (delivered.length === 0 && !failed.some((miss) => miss.messageIds.length > 0)) {
+      return { outcome: PublishOutcome.NotDelivered, post: composed, failed, ...problem }
+    }
+    const published = publishPost(composed, delivered, clock.now(), failed)
+    await this.deps.posts.save(published)
+    return { outcome: PublishOutcome.Published, post: published, failed, ...problem }
+  }
+
+  /** What the model writes for the post; a model that gives no usable answer leaves the post without it, with that as the problem. */
+  private async write(digest: Digest): Promise<{ readonly writing: PostWriting; readonly writingProblem?: string }> {
+    try {
+      return { writing: await this.deps.writePost.write(digest, this.deps.template) }
+    } catch (error) {
+      if (!(error instanceof LanguageModelFailed)) {
+        throw error
+      }
+      return { writing: NO_WRITING, writingProblem: error.message.slice(0, REASON_LENGTH) }
+    }
+  }
+
+  /** The language check of the post's items; a model that gives no usable answer rejects the post with that as the reason. */
+  private async check(composed: ComposedPost, listed: readonly NewsItem[], summary?: string): Promise<LanguageCheck> {
+    try {
+      return await this.deps.checkLanguage.check(composed, listed, this.deps.template, summary)
+    } catch (error) {
+      if (!(error instanceof LanguageModelFailed)) {
+        throw error
+      }
+      const reason = `the language check could not be made: ${error.message}`.slice(0, REASON_LENGTH)
+      const rejected = rejectPost(composed, reason, this.deps.clock.now())
+      await this.deps.posts.save(rejected)
+      return { verdict: LanguageVerdict.Rejected, post: rejected }
+    }
+  }
+}

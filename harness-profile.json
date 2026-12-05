@@ -1,0 +1,129 @@
+{
+  "project": {
+    "name": "news-bot",
+    "title": "news-bot"
+  },
+  "repository": {
+    "slug": "AndLD/news-bot",
+    "url": "https://github.com/AndLD/news-bot"
+  },
+  "adapters": {
+    "stacks": [
+      "node-ts"
+    ],
+    "runtimes": [
+      "claude-code"
+    ],
+    "host": "github"
+  },
+  "coverageGate": {
+    "statements": 90,
+    "branches": 90,
+    "functions": 90,
+    "lines": 90
+  },
+  "coveragePackages": [
+    "packages/bot"
+  ],
+  "requiredChecks": [
+    "verify",
+    "pr-title"
+  ],
+  "branches": {
+    "production": "main",
+    "integration": "develop"
+  },
+  "paths": {
+    "plan": "docs/development-plan",
+    "phases": "docs/development-plan/phases",
+    "planIndex": "docs/development-plan/README.md",
+    "issues": "docs/development-plan/issues",
+    "offPlan": "docs/development-plan/off-plan",
+    "changelog": "CHANGELOG.md",
+    "changelogFragments": "changelog.d",
+    "releases": "docs/development-plan/releases.md",
+    "flows": "docs/development-plan/flows"
+  },
+  "plan": {
+    "taskId": "`<phase>.<number>`, with an optional letter suffix (`2.1`, `2.1a`)",
+    "phasesWithFragments": "every phase: each task writes its own log `<task id>.log.md` beside its task file in the phase folder (template: `harness/core/plan/task-log-template.md`); a phase of the older layout keeps its fragments in `work-logs/phase-<n>/`",
+    "logCommand": "`node harness/tools/harness.mjs plan log <n>`",
+    "estimationScale": "story points (SP), Fibonacci; 1 SP is about half a developer-day or one focused agent session; estimates include the tests the definition of done requires",
+    "resumePhrases": "\"Start Phase N\", \"Continue Phase N\", \"Work the issue queue\", \"Fix I-<n>\"; the phrase approves the pull requests of the named phases and issues",
+    "complexity": {
+      "scale": {
+        "C1": "routine: mechanical, fully specified, obvious to verify",
+        "C2": "standard engineering: a component to a clear specification with tests, tools to work out",
+        "C3": "judgment: research, correctness-critical design, synthesis"
+      }
+    }
+  },
+  "versions": {
+    "runtime": "Node.js 22 LTS"
+  },
+  "commands": {
+    "lint": "npm run lint",
+    "test": "npm test",
+    "testCoverage": "npm run test:coverage",
+    "e2e": "npm run e2e",
+    "lintQuiet": "npm run --silent lint",
+    "typecheckQuiet": "npm run --silent typecheck",
+    "formatQuiet": "npm run --silent format -- --log-level warn",
+    "testQuiet": "npm run --silent test --workspaces --if-present -- --reporters=summary --silent",
+    "testCoverageQuiet": "npm run --silent test:coverage --workspaces --if-present -- --reporters=summary --silent --coverageReporters=json-summary --coverageReporters=text-summary",
+    "audit": "npm audit --audit-level=high",
+    "docsCheck": "npm run docs:check",
+    "harnessSync": "npm run harness -- sync",
+    "harnessSyncLocal": "npm run harness -- sync --local",
+    "harnessDiff": "npm run harness -- diff"
+  },
+  "terms": {
+    "stack": "\\bjest\\b|\\bnpm\\b|\\btypescript\\b|\\beslint\\b|\\bprettier\\b|istanbul|node_modules|package\\.json",
+    "product": "\\bnews-bot\\b",
+    "productGeneric": "(?!)",
+    "projectValues": "`main`|`develop`|AndLD/news-bot"
+  },
+  "documents": {
+    "rules": "AGENTS.md",
+    "stack": "docs/engineering/stack.md",
+    "ruleChecks": "docs/engineering/rule-checks.md",
+    "readme": "README.md",
+    "specification": "docs/product/README.md",
+    "glossary": "docs/product/glossary.md",
+    "changelog": "CHANGELOG.md",
+    "changelogFragments": "harness/core/templates/changelog-fragments.md",
+    "planMethod": "harness/core/plan/README.md",
+    "releasing": "docs/operations/releasing.md",
+    "codeReviews": "harness/core/reviews/code/README.md",
+    "harnessReviews": "harness/core/reviews/harness/README.md",
+    "harnessBindings": "docs/quality-reviews/harness/bindings.md",
+    "securityReviews": "harness/core/reviews/security/README.md",
+    "securityBindings": "docs/quality-reviews/security/bindings.md",
+    "riskRegister": "docs/development-plan/cross-cutting/risk-register.md",
+    "rfcs": "docs/development-plan/cross-cutting/decisions/README.md",
+    "e2eMatrix": "docs/engineering/e2e-matrix.md"
+  },
+  "productKnowledge": {
+    "root": "docs/product",
+    "specification": "docs/product",
+    "glossary": "glossary.md",
+    "register": "open-questions.md",
+    "backlog": "backlog.md",
+    "excluded": [
+      "open-questions.md",
+      "backlog.md"
+    ]
+  },
+  "release": {
+    "versionFiles": [
+      "package.json"
+    ],
+    "migrations": "docs/migrations"
+  },
+  "checks": {
+    "documentationPaths": [
+      "**/*.md",
+      "docs/product/archived/**"
+    ]
+  }
+}

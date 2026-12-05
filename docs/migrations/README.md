@@ -1,0 +1,13 @@
+# Migration notes of news-bot
+
+Every version of news-bot, a development version included, has a note here (`<version>.md`, the procedure `release`): what changed for a place that runs
+the process (the owner's machine, the VM of the [deployment guide](../operations/deployment.md)) when it takes the version from the previous one, the
+required actions with the check of each, the optional ones, and how to verify. `harness release` refuses a version without its note. The development
+versions before `0.1.0-dev.5` have none: the project ran only on the owner's machine then.
+
+## The notes
+
+- [0.1.0-dev.5](./0.1.0-dev.5.md): the environment files per environment and four new variables, `sources.json` and the `queries` of the search criteria, the first deployment to the VM by hand
+- [0.1.0-dev.6](./0.1.0-dev.6.md): Google News and the outlets' feeds as sources (shipped off), the outlets the runs find, the fixed items of a topic with the NBU's rates (copied into an edited `topics.json`)
+- [0.1.0-dev.7](./0.1.0-dev.7.md): a long post split by Telegram's limit of 100 formatting entities too, and `/resend <post id>` for a post that reached no channel; no settings, owner files or data change
+- [0.1.0-dev.8](./0.1.0-dev.8.md): a long post split by the size of its formatting data too (link addresses in bytes plus 20 an entity, at most 8,000 a message); no settings, owner files or data change

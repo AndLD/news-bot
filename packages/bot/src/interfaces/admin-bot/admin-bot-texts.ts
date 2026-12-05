@@ -1,0 +1,162 @@
+/** Every string the admin bot says (stack §3): Ukrainian, in one module. */
+export const AdminBotText = {
+  Start: 'Вітаю! Я адмін-бот news-bot. Відповідаю лише учасникам адмін-чату. Команди — у /help.',
+  Help: [
+    'Доступні команди:',
+    '/start — привітання',
+    '/help — цей список',
+    '/stats — кількість новин і дописів за сьогодні, 7 і 30 днів',
+    '/runs — останні запуски пошуку з їхніми кодами',
+    '/breakdown — що сталося з кандидатами останнього запуску, за темами',
+    '/breakdown <код> — те саме для запуску з цим кодом',
+    '/channels — дописи кожного каналу',
+    '/posts — останні дописи з їхніми кодами',
+    '/delete <код> — зняти допис з усіх каналів',
+    '/resend <код> — надіслати ще раз допис, що не дійшов до жодного каналу',
+    '/pause — призупинити пошук за розкладом',
+    '/resume — відновити пошук за розкладом',
+    '/run — запустити пошук і допис зараз',
+    '/schedule — час пошуку за розкладом',
+    '/schedule 07:00,16:00 — змінити час пошуку (київський час)',
+    '/schedule reset — повернути час із файлу середовища',
+    '/sources — джерела пошуку та їхній стан',
+    '/source off <код> — вимкнути джерело',
+    '/source on <код> — увімкнути джерело',
+    '/source reset <код> — повернути стан джерела з файлу джерел',
+    '/outlets — видання, знайдені запусками',
+    '/outlet off <домен> — не використовувати видання',
+    '/outlet on <домен> — знову використовувати видання'
+  ].join('\n'),
+  Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
+  StatsTitle: 'Статистика',
+  RunsTitle: 'Останні запуски пошуку:',
+  NoRuns: 'Запусків пошуку ще не було.',
+  ChannelsTitle: 'Дописи за каналами:',
+  NoChannels: 'Жоден допис ще не опубліковано.',
+  PostsTitle: 'Останні дописи:',
+  NoPosts: 'Дописів ще немає.',
+  DeleteUsage: 'Вкажіть код допису: /delete <код>. Коди — у /posts.',
+  PostDeleted: (postId: string): string => `Допис ${postId} видалено з усіх каналів.`,
+  PostNotFound: (postId: string): string => `Допису з кодом ${postId} немає.`,
+  PostAlreadyDeleted: (postId: string): string => `Допис ${postId} уже видалено.`,
+  PostNotPublished: (postId: string): string => `Допис ${postId} не було опубліковано, видаляти нічого.`,
+  PostDeleteFailed: (postId: string, messages: number): string =>
+    `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`,
+  Paused:
+    'Пошук за розкладом призупинено. Запуск, що вже триває, завершиться. Відновити — /resume, запустити зараз — /run.',
+  AlreadyPaused: 'Пошук за розкладом уже призупинено. Відновити — /resume.',
+  Resumed: 'Пошук за розкладом відновлено.',
+  AlreadyRunning: 'Пошук за розкладом уже працює.',
+  RunStarted: 'Пошук запущено. Напишу, коли він завершиться.',
+  RunAlreadyWorking: 'Пошук уже триває, новий не запущено. Спробуйте, коли він завершиться.',
+  RunNotRecorded: 'Пошук не вдалося завершити: сховище недоступне. Подробиці — у журналі.',
+  RunFinished: (found: number, taken: number): string =>
+    `Пошук завершено. Знайдено новин: ${String(found)}, взято: ${String(taken)}.`,
+  RunFailed: (error: string): string => `Пошук не вдався, допис не опубліковано: ${error}`,
+  RunNoNews: 'Нових новин немає, тож допис не опубліковано.',
+  RunPublished: (postId: string, listed: number): string =>
+    `Опубліковано допис ${postId}, новин у ньому: ${String(listed)}.`,
+  RunRejected: (postId: string, reason: string): string =>
+    `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
+  RunNotDelivered: (postId: string): string =>
+    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Надіслати ще раз — /resend ${postId}.`,
+  ResendUsage: 'Вкажіть код допису: /resend <код>. Коди — у /posts.',
+  ResendBusy: 'Зараз триває пошук або інше надсилання, допис не надіслано. Спробуйте, коли воно завершиться.',
+  ResendFailed: (postId: string): string => `Допис ${postId} не вдалося надіслати ще раз. Подробиці — у журналі.`,
+  ResendPublished: (postId: string, listed: number): string =>
+    `Допис ${postId} надіслано ще раз і опубліковано, новин у ньому: ${String(listed)}.`,
+  ResendNotDelivered: (postId: string): string =>
+    `Допис ${postId} знову не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Спробувати ще раз — /resend ${postId}.`,
+  ResendNotComposed: (postId: string, state: string): string =>
+    `Допис ${postId} не надіслано: його стан — «${state}». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу.`,
+  BreakdownNoRun: 'Запусків пошуку ще не було.',
+  BreakdownRunNotFound: (runId: string): string => `Запуску з кодом ${runId} немає. Коди — у /runs.`,
+  BreakdownTitle: (runId: string, startedAt: string): string => `Розбір запуску ${runId} (${startedAt}):`,
+  BreakdownNoRecords:
+    'Кандидатів цього запуску не записано: запис вимкнено (RECORD_CANDIDATES), записи видалено або пошук нічого не знайшов.',
+  BreakdownTopic: (topic: string): string => `Тема «${topic}»`,
+  BreakdownSources: (counts: string): string => `Знайшли джерела: ${counts}`,
+  FailedSources: (failures: string): string => `Не відповіли джерела: ${failures}`,
+  FailedFixedItems: (failures: string): string => `Без фіксованих рядків: ${failures}`,
+  BreakdownTotal: 'Разом',
+  BreakdownCounts: (counts: {
+    found: number
+    sameLinks: number
+    kept: number
+    excluded: number
+    outOfScope: number
+    sameEvents: number
+    taken: number
+  }): string =>
+    [
+      `Знайдено: ${String(counts.found)}`,
+      `Ті самі посилання: ${String(counts.sameLinks)}`,
+      `Залишено відбором: ${String(counts.kept)}`,
+      `Виключено: ${String(counts.excluded)}`,
+      `Поза межами: ${String(counts.outOfScope)}`,
+      `Ті самі події: ${String(counts.sameEvents)}`,
+      `Взято: ${String(counts.taken)}`
+    ].join(', '),
+  ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
+  ScheduleFromAdminBot: 'Час задано в адмін-боті.',
+  ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',
+  ScheduleRunning: 'Пошук за розкладом працює.',
+  SchedulePaused: 'Пошук за розкладом призупинено. Відновити — /resume.',
+  ScheduleUsage: 'Змінити — /schedule 07:00,16:00, повернути з файлу середовища — /schedule reset.',
+  ScheduleSet: (times: string): string =>
+    `Новий час пошуку (київський час): ${times}. Діє одразу; запуск, що вже триває, завершиться.`,
+  ScheduleNoTimes: 'Час не змінено: не вказано жодного часу. Приклад: /schedule 07:00,16:00.',
+  ScheduleWrongTime: (wrong: string): string =>
+    `Час не змінено: «${wrong}» — не час доби у форматі ГГ:ХХ. Приклад: /schedule 07:00,16:00.`,
+  ScheduleReset: (times: string): string => `Час пошуку знову з файлу середовища: ${times}.`,
+  ScheduleAlreadyFromEnvironment: (times: string): string => `Час пошуку й так із файлу середовища: ${times}.`,
+  SourcesTitle: 'Джерела пошуку:',
+  NoSources: 'У файлі джерел немає жодного джерела.',
+  SourceEnabled: 'увімкнено',
+  SourceDisabled: 'вимкнено',
+  SourceFromFile: 'з файлу джерел',
+  SourceFromAdminBot: 'в адмін-боті',
+  SourceLine: (id: string, kind: string, state: string, from: string): string => `${id} (${kind}) — ${state} ${from}`,
+  SourcesUsage: 'Змінити — /source off <код>, /source on <код>, повернути з файлу джерел — /source reset <код>.',
+  SourceUsage:
+    'Вкажіть дію і код джерела: /source off <код>, /source on <код> або /source reset <код>. Коди — у /sources.',
+  SourceUnknown: (id: string, known: string): string => `Джерела з кодом ${id} немає. Є: ${known}.`,
+  SourceSwitched: (id: string, state: string): string =>
+    `Джерело ${id} тепер ${state}. Діє з наступного запуску; запуск, що вже триває, завершиться як почав.`,
+  SourceAlreadySwitched: (id: string, state: string): string => `Джерело ${id} й так ${state} в адмін-боті.`,
+  SourceReset: (id: string, state: string): string => `Стан джерела ${id} знову з файлу джерел: ${state}.`,
+  SourceAlreadyFromFile: (id: string, state: string): string => `Стан джерела ${id} й так із файлу джерел: ${state}.`,
+  OutletsTitle: 'Видання, знайдені запусками:',
+  NoOutlets: 'Запуски ще не знайшли жодного видання.',
+  OutletOn: 'використовується',
+  OutletOff: 'вимкнено',
+  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: boolean): string =>
+    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed ? 'є стрічка RSS' : 'стрічки RSS немає'}`,
+  OutletsUsage: 'Змінити — /outlet off <домен>, /outlet on <домен>.',
+  OutletUsage: 'Вкажіть дію і домен видання: /outlet off <домен> або /outlet on <домен>. Домени — у /outlets.',
+  OutletUnknown: (domain: string): string => `Видання ${domain} немає серед знайдених. Список — у /outlets.`,
+  OutletSwitched: (domain: string, state: string): string =>
+    `Видання ${domain} тепер ${state}. Діє з наступного запуску.`,
+  OutletAlreadySwitched: (domain: string, state: string): string => `Видання ${domain} й так ${state}.`,
+  OutletsAdded: (count: number, domains: string): string =>
+    `Запуски знайшли нові видання (${String(count)}): ${domains}. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.`
+} as const
+
+/** The periods of the counts, as the administrator reads them. */
+export const PeriodLabel = {
+  today: 'Сьогодні',
+  last7Days: 'За 7 днів',
+  last30Days: 'За 30 днів'
+} as const
+
+/** The states of a post and the outcomes of a run, in words. */
+export const StateLabel = {
+  composed: 'не доставлено',
+  published: 'опубліковано',
+  rejected: 'відхилено',
+  deleted: 'видалено',
+  succeeded: 'успішно',
+  failed: 'помилка',
+  working: 'триває',
+  manual: 'вручну'
+} as const

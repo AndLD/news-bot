@@ -1,0 +1,106 @@
+{
+  "description": "The core files the bootstrap writes once into a new project: each template of this folder, rendered with the profile file, and the path it is written to (a template of the roles it names).",
+  "files": [
+    {
+      "template": "entry-file.md",
+      "path": "{{paths.entryFile}}"
+    },
+    {
+      "template": "readme.md",
+      "path": "{{documents.readme}}"
+    },
+    {
+      "template": "stack.md",
+      "path": "{{documents.stack}}"
+    },
+    {
+      "template": "rule-checks.md",
+      "path": "{{documents.ruleChecks}}"
+    },
+    {
+      "template": "plan-index.md",
+      "path": "{{paths.planIndex}}"
+    },
+    {
+      "template": "issue-queue.md",
+      "path": "{{paths.issues}}/README.md"
+    },
+    {
+      "template": "issue-archive.md",
+      "path": "{{paths.issues}}/archived/README.md"
+    },
+    {
+      "template": "backlog-queue.md",
+      "path": "{{paths.backlog}}/README.md"
+    },
+    {
+      "template": "backlog-archive.md",
+      "path": "{{paths.backlog}}/archived/README.md"
+    },
+    {
+      "template": "off-plan-readme.md",
+      "path": "{{paths.offPlan}}/README.md"
+    },
+    {
+      "template": "releases.md",
+      "path": "{{paths.releases}}"
+    },
+    {
+      "template": "flows-index.md",
+      "path": "{{paths.flows}}/README.md"
+    },
+    {
+      "template": "changelog.md",
+      "path": "{{paths.changelog}}"
+    },
+    {
+      "template": "releasing.md",
+      "path": "{{documents.releasing}}"
+    },
+    {
+      "template": "harness-bindings.md",
+      "path": "{{documents.harnessBindings}}"
+    },
+    {
+      "template": "security-bindings.md",
+      "path": "{{documents.securityBindings}}"
+    },
+    {
+      "template": "changelog-fragments-index.md",
+      "path": "{{paths.changelogFragments}}/README.md"
+    },
+    {
+      "template": "product-index.md",
+      "path": "{{documents.specification}}"
+    },
+    {
+      "template": "product-glossary.md",
+      "path": "{{documents.glossary}}"
+    },
+    {
+      "template": "product-register.md",
+      "path": "{{productKnowledge.specification}}/{{productKnowledge.register}}"
+    },
+    {
+      "template": "product-backlog.md",
+      "path": "{{productKnowledge.specification}}/{{productKnowledge.backlog}}"
+    },
+    {
+      "template": "risk-register.md",
+      "path": "{{documents.riskRegister}}"
+    },
+    {
+      "template": "rfc-index.md",
+      "path": "{{documents.rfcs}}"
+    },
+    {
+      "template": "gitignore",
+      "path": ".gitignore",
+      "lines": true
+    },
+    {
+      "template": "env.example",
+      "path": ".env.example"
+    }
+  ]
+}

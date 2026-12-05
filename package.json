@@ -1,0 +1,34 @@
+{
+  "name": "news-bot",
+  "version": "0.1.0-dev.8",
+  "private": true,
+  "scripts": {
+    "prepare": "git config core.hooksPath harness/tools/git-hooks",
+    "harness": "node harness/tools/harness.mjs",
+    "docs:check": "node harness/tools/harness.mjs check all",
+    "build": "npm run build --workspaces --if-present",
+    "start:development": "node --env-file=.env.development packages/bot/dist/main.js",
+    "typecheck": "npm run --silent typecheck --workspaces --if-present",
+    "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present",
+    "lint": "eslint . && prettier --check . --log-level warn",
+    "format": "prettier --write . --log-level warn",
+    "test": "npm run test --workspaces --if-present && npm run test:deploy",
+    "test:deploy": "node --test \"deploy/*.test.mjs\"",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "e2e": "npm run e2e --workspaces --if-present"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
+  }
+}

@@ -1,0 +1,351 @@
+// The composition root of the process (stack §2): it reads the configuration, builds the adapters and starts the jobs; it is the only file that
+// knows every layer. The later tasks add the adapters, the use cases, the scheduled jobs and the admin bot here.
+import { resolve } from 'node:path'
+
+import { MongoClient } from 'mongodb'
+import type { DestinationStream } from 'pino'
+
+import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
+import { DropKnownLinks } from './application/deduplication/drop-known-links'
+import { AdminAccess } from './application/admin/admin-access'
+import { QueryStatistics } from './application/statistics/query-statistics'
+import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
+import { DeletePost } from './application/post/delete-post'
+import { CheckPostLanguage } from './application/language/check-post-language'
+import { WritePost } from './application/writing/write-post'
+import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
+import { PublishRunPost } from './application/post/publish-run-post'
+import { ResendPost } from './application/post/resend-post'
+import { ScheduleSwitch } from './application/schedule/schedule-switch'
+import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
+import { ActiveOutlets } from './application/outlets/active-outlets'
+import { FindOutlets } from './application/outlets/find-outlets'
+import { OutletSwitch } from './application/outlets/outlet-switch'
+import { RecordCandidates } from './application/search/record-candidates'
+import { RunBreakdowns } from './application/search/run-breakdowns'
+import { RunSearch } from './application/search/run-search'
+import { SearchRunner } from './application/search/search-runner'
+import { SearchSources, type Source } from './application/search/search-sources'
+import { SelectNews } from './application/selection/select-news'
+import { SourceKind, type SourceSettings } from './domain/news-source'
+import { RunTrigger } from './domain/run-trigger'
+import type { Config } from './infrastructure/config/config'
+import { loadConfig } from './infrastructure/config/load-config'
+import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
+import { HomepageFeedFinder } from './infrastructure/rss/homepage-feed-finder'
+import { RssFeedsSearcher } from './infrastructure/rss/rss-feeds-searcher'
+import { HttpJsonApi } from './infrastructure/http/http-json-api'
+import { createLogger, type Logger } from './infrastructure/logger/create-logger'
+import { LogLevel } from './infrastructure/logger/log-level'
+import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
+import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
+import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
+import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
+import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
+import { MongoScheduleTimesRepository } from './infrastructure/mongodb/mongo-schedule-times-repository'
+import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
+import { MongoSourceSwitchRepository } from './infrastructure/mongodb/mongo-source-switch-repository'
+import { MongoStatisticsReader } from './infrastructure/mongodb/mongo-statistics-reader'
+import { loadOwnerFiles, readTextFrom } from './infrastructure/owner-files/load-owner-files'
+import { RandomIdGenerator } from './infrastructure/random-id-generator'
+import { SystemClock } from './infrastructure/system-clock'
+import { TelegramAdminChatMembership } from './infrastructure/telegram/telegram-admin-chat-membership'
+import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-message-deleter'
+import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
+import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
+import { AdminChatOutletsNotice } from './interfaces/admin-bot/admin-chat-outlets-notice'
+import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
+import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
+import { SearchSchedule } from './interfaces/scheduling/search-schedule'
+
+/** The running process: `stop` ends what it started and may be called more than once. */
+export interface Application {
+  readonly logger: Logger
+  stop(): Promise<void>
+}
+
+/** The part of the Node process the root uses, so a test can drive it. */
+export interface HostProcess {
+  readonly env: Readonly<Record<string, string | undefined>>
+  exitCode?: number | string | null | undefined
+  once(signal: NodeJS.Signals, listener: () => void): unknown
+}
+
+const STOP_SIGNALS: readonly NodeJS.Signals[] = ['SIGTERM', 'SIGINT']
+
+// The relative paths of the owner-edited files are read from the package folder, from the sources and from dist/ alike
+const PACKAGE_ROOT = resolve(__dirname, '..')
+
+/**
+ * Reads the configuration and the files the owner edits, connects the store and starts the process; throws a `ConfigError` when the
+ * environment is invalid, an `OwnerFileError` when a file is, and the error of the MongoDB driver when the store cannot be reached or prepared.
+ */
+export async function startApplication(
+  environment: Readonly<Record<string, string | undefined>>,
+  destination?: DestinationStream
+): Promise<Application> {
+  const config = loadConfig(environment)
+  const ownerFiles = loadOwnerFiles(config.files, readTextFrom(PACKAGE_ROOT))
+  const logger = createLogger(config.logLevel, destination)
+
+  const client = await MongoClient.connect(config.mongodb.uri)
+  const db = client.db()
+  const items = new MongoNewsItemRepository(db)
+  const runs = new MongoSearchRunRepository(db)
+  const posts = new MongoPostRepository(db, Math.random)
+  const statistics = new MongoStatisticsReader(db)
+  const scheduleState = new MongoScheduleStateRepository(db)
+  const candidates = new MongoCandidateRepository(db)
+  const outletStore = new MongoOutletRepository(db)
+  try {
+    await Promise.all([
+      items.ensureIndexes(),
+      candidates.ensureIndexes(),
+      outletStore.ensureIndexes(),
+      runs.ensureIndexes(),
+      posts.ensureIndexes(),
+      statistics.ensureIndexes(),
+      scheduleState.ensureIndexes()
+    ])
+  } catch (error) {
+    await client.close()
+    throw error
+  }
+
+  const model = new GeminiLanguageModel({
+    apiKey: config.gemini.apiKey,
+    apiUrl: config.gemini.apiUrl,
+    model: config.gemini.model
+  })
+  const clock = new SystemClock()
+  const { blocked, outlets: outletSettings } = ownerFiles.sources
+  const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
+  const sources = new SearchSources({
+    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config, logger, activeOutlets)),
+    blocked: ownerFiles.sources.blocked,
+    switches: new MongoSourceSwitchRepository(db),
+    log: logger
+  })
+  const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
+  const runSearch = new RunSearch({
+    sources,
+    selectNews: new SelectNews(model),
+    dropKnownLinks: new DropKnownLinks(items),
+    deduplicateEvents: new DeduplicateEvents(model, items),
+    items,
+    runs,
+    clock,
+    ids: new RandomIdGenerator(),
+    criteria: ownerFiles.criteria,
+    lookBackHours: config.search.lookBackHours,
+    fixedItems,
+    recordCandidates: new RecordCandidates({
+      store: candidates,
+      clock,
+      log: logger,
+      recording: config.candidates.recording,
+      cleanupDays: config.candidates.cleanupEnabled ? config.candidates.cleanupDays : undefined
+    }),
+    findOutlets: new FindOutlets({
+      candidates,
+      outlets: outletStore,
+      feeds: new HomepageFeedFinder(),
+      notice: new AdminChatOutletsNotice({
+        token: config.telegram.adminToken,
+        apiUrl: config.telegram.apiUrl,
+        chatId: config.telegram.adminChatId
+      }),
+      clock,
+      log: logger,
+      settings: outletSettings,
+      blocked
+    })
+  })
+  const publishRunPost = new PublishRunPost({
+    items,
+    posts,
+    writePost: new WritePost(model),
+    checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
+    publisher: new TelegramPublisher({
+      token: config.telegram.publisherToken,
+      apiUrl: config.telegram.apiUrl,
+      channels: config.telegram.channels,
+      logger
+    }),
+    clock,
+    topics: ownerFiles.topics,
+    template: ownerFiles.template,
+    newsLimit: config.post.newsLimit
+  })
+  // The schedule and the admin bot's /run share the runner, so one run works at a time
+  const resendPost = new ResendPost({
+    posts,
+    items,
+    deliver: publishRunPost,
+    clock,
+    topics: ownerFiles.topics,
+    sources,
+    fixedItems
+  })
+  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, log: logger })
+  const scheduleSwitch = new ScheduleSwitch(scheduleState)
+  const schedule = new SearchSchedule({
+    times: config.search.schedule,
+    log: logger,
+    pause: scheduleSwitch,
+    job: { start: () => runner.start(RunTrigger.Scheduled)?.then((result) => result.run) }
+  })
+  // The times an administrator stored take precedence over SEARCH_SCHEDULE; they are read before the schedule is armed
+  const scheduleTimes = new ScheduleTimes({
+    store: new MongoScheduleTimesRepository(db),
+    defaults: config.search.schedule,
+    schedule
+  })
+  let timesInForce: TimesInForce
+  try {
+    timesInForce = await scheduleTimes.load()
+  } catch (error) {
+    await client.close()
+    throw error
+  }
+  schedule.start()
+  const deletePost = new DeletePost({
+    posts,
+    deleter: new TelegramMessageDeleter({ token: config.telegram.publisherToken, apiUrl: config.telegram.apiUrl }),
+    clock,
+    log: logger
+  })
+  const retention = new RetentionSchedule({
+    enabled: config.retention.enabled,
+    log: logger,
+    job: new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
+  })
+  retention.start()
+
+  // The admin bot reads its updates by long polling (stack §1) and answers the members of the admin chat only
+  const adminBot = createAdminBot({
+    token: config.telegram.adminToken,
+    apiUrl: config.telegram.apiUrl,
+    access: new AdminAccess({
+      membership: new TelegramAdminChatMembership({
+        token: config.telegram.adminToken,
+        apiUrl: config.telegram.apiUrl,
+        chatId: config.telegram.adminChatId
+      }),
+      clock,
+      log: logger
+    }),
+    statistics: new QueryStatistics({ reader: statistics, clock }),
+    deletePost,
+    scheduleSwitch,
+    scheduleTimes,
+    runner,
+    breakdowns: new RunBreakdowns({ runs, candidates }),
+    sources,
+    outlets: new OutletSwitch(outletStore),
+    log: logger
+  })
+  let stopped: Promise<void> | undefined
+  const polling = adminBot
+    .start({
+      onStart: () => {
+        logger.info('admin bot polling')
+      }
+    })
+    .catch((error: unknown) => {
+      if (!stopped) {
+        logger.error({ err: error }, 'the admin bot stopped polling')
+      }
+    })
+
+  const stop = async (): Promise<void> => {
+    await schedule.stop()
+    await runner.idle()
+    await retention.stop()
+    await adminBot.stop().catch((error: unknown) => {
+      logger.warn({ err: error }, 'the admin bot could not confirm its last update')
+    })
+    await polling
+    await client.close()
+    logger.info('stopped')
+  }
+  logger.info(
+    {
+      channels: config.telegram.channels.length,
+      schedule: timesInForce.times,
+      scheduleFrom: timesInForce.source,
+      sources: ownerFiles.sources.sources.length,
+      topics: ownerFiles.topics.length
+    },
+    'started'
+  )
+  return {
+    logger,
+    stop: (): Promise<void> => (stopped ??= stop())
+  }
+}
+
+/** A source of the sources file with the search of its kind. */
+function sourceOf(settings: SourceSettings, config: Config, logger: Logger, outlets: ActiveOutlets): Source {
+  switch (settings.kind) {
+    case SourceKind.Tavily: {
+      const { domains, language } = settings
+      return {
+        settings,
+        searcher: new TavilyNewsSearcher({
+          apiKey: config.tavily.apiKey,
+          apiUrl: config.tavily.apiUrl,
+          domains,
+          outlets,
+          ...(language !== undefined && { language })
+        })
+      }
+    }
+    case SourceKind.Rss:
+      return {
+        settings,
+        searcher: new RssFeedsSearcher({
+          feeds: settings.feeds,
+          outlets,
+          onFeedFailed: (feed, reason, error) => {
+            logger.warn({ source: settings.id, feed: feed.domain, err: error, reason }, 'an outlet feed failed')
+          }
+        })
+      }
+    case SourceKind.GoogleNewsRss:
+      return {
+        settings,
+        searcher: new GoogleNewsSearcher({
+          url: settings.url,
+          edition: settings.edition,
+          requestSpacingMs: settings.requestSpacingMs
+        })
+      }
+  }
+}
+
+/** Starts the process and stops it on SIGTERM or SIGINT; an invalid configuration is logged and ends the process with exit code 1. */
+export async function run(host: HostProcess, destination?: DestinationStream): Promise<Application | undefined> {
+  let application: Application
+  try {
+    application = await startApplication(host.env, destination)
+  } catch (error) {
+    createLogger(LogLevel.Info, destination).fatal({ err: error }, 'the process could not start')
+    host.exitCode = 1
+    return undefined
+  }
+  for (const signal of STOP_SIGNALS) {
+    host.once(signal, () => {
+      application.logger.info({ signal }, 'stop signal received')
+      void application.stop().then(() => {
+        host.exitCode = 0
+      })
+    })
+  }
+  return application
+}
+
+if (require.main === module) {
+  void run(process)
+}

@@ -1,0 +1,49 @@
+name: Hosted process
+
+# Stops, starts or reports news-bot on the VM, with the hold of deploy/hold.sh (guide: docs/operations/deployment.md, section 9).
+# Started by hand only. GitHub lists it from the default branch main, and the environment production lets only main read its secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'stop (puts the hold), start (removes it) or status'
+        type: choice
+        options: [status, stop, start]
+        default: status
+
+permissions:
+  contents: read
+
+# A group of its own, so a deployment never drops a queued stop or start; on the VM, hold.sh waits for a running deployment (the lock)
+concurrency:
+  group: vm-hold
+  cancel-in-progress: false
+
+jobs:
+  hosted-process:
+    runs-on: ubuntu-latest
+    environment: production
+    # Long enough to wait on the VM for a deployment that runs
+    timeout-minutes: 30
+    steps:
+      - name: deploy/hold.sh ${{ inputs.action }} on the VM
+        env:
+          ACTION: ${{ inputs.action }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST_KEY: ${{ secrets.VM_HOST_KEY }}
+        run: |
+          for name in VM_SSH_KEY VM_HOST VM_USER VM_HOST_KEY; do
+            [ -n "${!name}" ] || { echo "::error::the environment production lacks the secret $name (deployment guide, section 9)"; exit 1; }
+          done
+          dir="$RUNNER_TEMP/ssh"
+          install -m 700 -d "$dir"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$VM_SSH_KEY" > "$dir/key"
+          chmod 600 "$dir/key"
+          # The host is checked against its public key: a connection to any other host fails
+          printf '%s\n' "$VM_HOST_KEY" > "$dir/known_hosts"
+          # The key's forced command on the VM (deploy/ssh-gate.sh) runs deploy/hold.sh of the clone with the action, and nothing else
+          ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+            "$VM_USER@$VM_HOST" hold.sh "$ACTION"

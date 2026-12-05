@@ -12,6 +12,7 @@ export const AdminBotText = {
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
+    '/resend <код> — надіслати ще раз допис, що не дійшов до жодного каналу',
     '/pause — призупинити пошук за розкладом',
     '/resume — відновити пошук за розкладом',
     '/run — запустити пошук і допис зараз',
@@ -58,7 +59,16 @@ export const AdminBotText = {
   RunRejected: (postId: string, reason: string): string =>
     `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
   RunNotDelivered: (postId: string): string =>
-    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі.`,
+    `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Надіслати ще раз — /resend ${postId}.`,
+  ResendUsage: 'Вкажіть код допису: /resend <код>. Коди — у /posts.',
+  ResendBusy: 'Зараз триває пошук або інше надсилання, допис не надіслано. Спробуйте, коли воно завершиться.',
+  ResendFailed: (postId: string): string => `Допис ${postId} не вдалося надіслати ще раз. Подробиці — у журналі.`,
+  ResendPublished: (postId: string, listed: number): string =>
+    `Допис ${postId} надіслано ще раз і опубліковано, новин у ньому: ${String(listed)}.`,
+  ResendNotDelivered: (postId: string): string =>
+    `Допис ${postId} знову не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Спробувати ще раз — /resend ${postId}.`,
+  ResendNotComposed: (postId: string, state: string): string =>
+    `Допис ${postId} не надіслано: його стан — «${state}». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу.`,
   BreakdownNoRun: 'Запусків пошуку ще не було.',
   BreakdownRunNotFound: (runId: string): string => `Запуску з кодом ${runId} немає. Коди — у /runs.`,
   BreakdownTitle: (runId: string, startedAt: string): string => `Розбір запуску ${runId} (${startedAt}):`,
@@ -141,7 +151,7 @@ export const PeriodLabel = {
 
 /** The states of a post and the outcomes of a run, in words. */
 export const StateLabel = {
-  composed: 'складено',
+  composed: 'не доставлено',
   published: 'опубліковано',
   rejected: 'відхилено',
   deleted: 'видалено',

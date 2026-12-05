@@ -14,6 +14,7 @@ import type { QueryStatistics } from '../../application/statistics/query-statist
 import { RunTrigger } from '../../domain/run-trigger'
 import { AdminBotText } from './admin-bot-texts'
 import { formatBreakdown } from './format-breakdown'
+import { formatResendResult } from './format-resend-result'
 import { formatRunResult } from './format-run-result'
 import { formatSchedule, formatTimesChange, formatTimesReset } from './format-schedule'
 import { formatOutlets, formatOutletSwitch } from './format-outlets'
@@ -40,7 +41,7 @@ export interface AdminBotOptions {
   readonly deletePost: Pick<DeletePost, 'delete'>
   readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume' | 'isPaused'>
   readonly scheduleTimes: Pick<ScheduleTimes, 'current' | 'set' | 'reset'>
-  readonly runner: Pick<SearchRunner, 'start'>
+  readonly runner: Pick<SearchRunner, 'start' | 'resend'>
   readonly breakdowns: Pick<RunBreakdowns, 'of'>
   readonly sources: Pick<SearchSources, 'states' | 'switchTo' | 'reset'>
   readonly outlets: Pick<OutletSwitch, 'list' | 'switchTo'>
@@ -50,7 +51,7 @@ export interface AdminBotOptions {
 /**
  * The admin bot (tasks 5.3, 5.5): it answers its commands in Ukrainian, and only to a member of the admin chat; an update with no sender, or from
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
- * channel (task 5.6); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
+ * channel (task 5.6), and `/resend <post id>` sends again a post that reached no channel, answering when it is done (task 6.12); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
  * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9);
  * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11); `/sources` lists the
  * sources of the search, `/source on|off <id>` switches one over the sources file and `/source reset <id>` brings the file's state back
@@ -127,6 +128,31 @@ export function createAdminBot(options: AdminBotOptions): Bot {
       }
     })
   )
+  // The resend is not awaited, like a run, so the bot keeps answering while the model writes and checks the post
+  bot.command('resend', async (context) => {
+    const postId = context.match.trim().toUpperCase()
+    if (postId === '' || /\s/.test(postId)) {
+      await context.reply(AdminBotText.ResendUsage)
+      return
+    }
+    const working = runner.resend(postId)
+    if (working === undefined) {
+      await context.reply(AdminBotText.ResendBusy)
+      return
+    }
+    void working
+      .then(
+        (result) => formatResendResult(postId, result),
+        (error: unknown) => {
+          log.error({ err: error, command: 'resend', postId }, 'a post could not be sent again')
+          return AdminBotText.ResendFailed(postId)
+        }
+      )
+      .then((text) => context.reply(text))
+      .catch((error: unknown) => {
+        log.error({ err: error, command: 'resend' }, 'the admin bot could not report the end of a resend')
+      })
+  })
   bot.command(
     'pause',
     answer('pause', async () =>

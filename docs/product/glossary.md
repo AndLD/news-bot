@@ -23,5 +23,6 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 | **search criteria** | `SearchCriteria` | criteria | the topics to include, the words that exclude an item, and the geographic scope, read from a file the owner edits |
 | **search run** | `SearchRun` | run | one search for news inside one time window |
 | **template** | `PostTemplate` | – | the owner-edited description of a post's header, topics, news item lines, formatting and media |
+| **generated line** | `GeneratedLine`, `generatedText` | – | the one line of the template's footer whose text the language model writes anew for every post by the owner's prompt, with a fixed fallback |
 | **topic** | `Topic` | – | one group of the owner-edited topic list; each news item belongs to one, and the post lists the items by topic |
 | **time window** | `timeWindow` | window | the span of publication times that a search run looks at |

@@ -15,6 +15,25 @@ export interface ItemLine extends TemplateLine {
   readonly emoji?: string
 }
 
+/**
+ * A line of the footer. With a `prompt` (task 6.14) its text holds `{generated}`, which shows what the language model wrote by the prompt for
+ * the post, of at most `maxLength` characters, or the `fallback` when there is no usable text.
+ */
+export interface FooterLine extends TemplateLine {
+  readonly prompt?: string
+  readonly fallback?: string
+  readonly maxLength?: number
+}
+
+/** What the generated line of a template asks of the language model. */
+export interface GeneratedLine {
+  readonly prompt: string
+  readonly maxLength: number
+}
+
+/** The most characters of a generated text when its line sets no `maxLength`. */
+export const DEFAULT_GENERATED_LENGTH = 150
+
 /** The media sent before the text of every post. */
 export interface PostMedia {
   readonly kind: MediaKind
@@ -34,15 +53,23 @@ export interface PostTemplate {
   readonly topicNote?: TemplateLine
   readonly topicPart: TemplateLine
   readonly item: ItemLine
-  readonly footer?: readonly TemplateLine[]
+  readonly footer?: readonly FooterLine[]
   readonly media?: PostMedia
 }
+
+/** What the header, the line under it and the footer may show: the day of the post and where its news start. */
+const POST_MOMENTS = [
+  TemplatePlaceholder.Date,
+  TemplatePlaceholder.Weekday,
+  TemplatePlaceholder.FromTime,
+  TemplatePlaceholder.FromDate
+] as const
 
 /** The placeholders each line of the template allows. */
 export const ALLOWED_PLACEHOLDERS: Readonly<Record<keyof Omit<PostTemplate, 'media'>, readonly TemplatePlaceholder[]>> =
   {
-    header: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday],
-    subheader: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday],
+    header: POST_MOMENTS,
+    subheader: POST_MOMENTS,
     summary: [],
     topic: [TemplatePlaceholder.Icon, TemplatePlaceholder.Name],
     topicNote: [TemplatePlaceholder.Note],
@@ -51,7 +78,18 @@ export const ALLOWED_PLACEHOLDERS: Readonly<Record<keyof Omit<PostTemplate, 'med
       TemplatePlaceholder.Emoji,
       TemplatePlaceholder.Title,
       TemplatePlaceholder.Source,
-      TemplatePlaceholder.Summary
+      TemplatePlaceholder.Summary,
+      TemplatePlaceholder.Time
     ],
-    footer: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday]
+    footer: [...POST_MOMENTS, TemplatePlaceholder.Generated]
   }
+
+/** The one line of the footer that the language model writes, if the template has it. */
+export function generatedLineOf(template: PostTemplate): GeneratedLine | undefined {
+  for (const { prompt, maxLength } of template.footer ?? []) {
+    if (prompt !== undefined) {
+      return { prompt, maxLength: maxLength ?? DEFAULT_GENERATED_LENGTH }
+    }
+  }
+  return undefined
+}

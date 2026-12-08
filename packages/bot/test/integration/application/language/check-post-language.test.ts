@@ -43,7 +43,7 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
       apiUrl: stub.url,
       model: 'gemini-flash-lite-latest'
     })
-    check = new CheckPostLanguage(model, posts, { now: () => now }, rules)
+    check = new CheckPostLanguage(model, posts, { now: () => now }, rules, { info: () => undefined })
   })
 
   async function composed(): Promise<Awaited<ReturnType<MongoPostRepository['add']>>> {
@@ -62,7 +62,11 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
 
     const result = await check.check(post, [russian], template)
 
-    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [{ ...russian, title: 'Оголошено евакуацію' }] })
+    expect(result).toEqual({
+      verdict: LanguageVerdict.Passed,
+      items: [{ ...russian, title: 'Оголошено евакуацію' }],
+      leftOut: []
+    })
     const requests = stub.requestsOf(GeminiRoute.GenerateContent)
     expect(requests).toHaveLength(2)
     const body = requests[0]?.body as { contents: unknown; generationConfig: unknown }
@@ -71,9 +75,20 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
     expect(await posts.findById(post.id)).toEqual(post)
   })
 
-  it('stores a post that fails twice as rejected, with the reason', async () => {
+  it('passes a post whose second check still remarks on a word, and stores nothing', async () => {
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-problem.json' })
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-still-wrong.json' })
+    const post = await composed()
+
+    const result = await check.check(post, [russian], template)
+
+    expect(result).toMatchObject({ verdict: LanguageVerdict.Passed, leftOut: [] })
+    expect(await posts.findById(post.id)).toEqual(post)
+  })
+
+  it('stores a post with no item left in Ukrainian as rejected, with the reason', async () => {
+    stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-problem.json' })
+    stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-foreign.json' })
     const post = await composed()
 
     await check.check(post, [russian], template)
@@ -83,7 +98,8 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
       state: PostState.Rejected,
       rejectedAt: now,
       rejectionReason:
-        'the language check failed after the correction: the title of item 1: помилка в слові «евакуацію»'
+        'no news item of the post is in Ukrainian after the corrections; ' +
+        'the title of item 1: letters Ukrainian does not use: ъ, э, речення російською; the title of item 1: не українською'
     })
   })
 })

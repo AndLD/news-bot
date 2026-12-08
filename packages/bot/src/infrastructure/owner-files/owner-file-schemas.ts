@@ -15,6 +15,7 @@ const text = z.string().trim().min(1, 'must not be empty')
 const id = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, 'must be lower-case letters, digits and hyphens, starting with a letter')
+const positiveWhole = z.number().int('must be a whole number').positive('must be more than 0')
 const words = z.array(text).min(1, 'must hold at least one word')
 const queries = z
   .array(text.max(MAX_SEARCH_QUERY_LENGTH, `must be at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters`))
@@ -78,6 +79,38 @@ export const searchCriteriaSchema = z.strictObject({
 
 const line = z.strictObject({ text, style: z.enum(Object.values(TextStyle)), upperCase: z.boolean().optional() })
 
+/** The most `maxLength` of a generated text: a line of the footer must fit in a message with room to spare. */
+const MAX_GENERATED_LENGTH = 1000
+
+/** A line of the footer; with a `prompt`, the language model writes its `{generated}` (task 6.14). */
+const footerLine = line
+  .extend({
+    prompt: text.optional(),
+    fallback: text.optional(),
+    maxLength: positiveWhole.max(MAX_GENERATED_LENGTH, `must be at most ${String(MAX_GENERATED_LENGTH)}`).optional()
+  })
+  .superRefine((entry, context) => {
+    const shown = placeholdersOf(entry.text).includes(TemplatePlaceholder.Generated)
+    const placeholder = `{${TemplatePlaceholder.Generated}}`
+    if (shown && entry.prompt === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['prompt'],
+        message: `is needed by the ${placeholder} of the line's text`
+      })
+    }
+    if (!shown && entry.prompt !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['text'],
+        message: `must hold ${placeholder}, as the line has a prompt`
+      })
+    }
+    if (entry.prompt !== undefined && entry.fallback === undefined) {
+      context.addIssue({ code: 'custom', path: ['fallback'], message: 'is needed by a line that has a prompt' })
+    }
+  })
+
 export const postTemplateSchema = z
   .strictObject({
     header: line,
@@ -90,7 +123,7 @@ export const postTemplateSchema = z
       linked: z.enum([TemplatePlaceholder.Title, TemplatePlaceholder.Source]).optional(),
       emoji: text.optional()
     }),
-    footer: z.array(line).default([]),
+    footer: z.array(footerLine).default([]),
     media: z.strictObject({ kind: z.enum(Object.values(MediaKind)), url: z.url({ protocol: /^https$/ }) }).optional()
   })
   .superRefine((template, context) => {
@@ -111,6 +144,14 @@ export const postTemplateSchema = z
         }
       }
     }
+    const prompted = template.footer.flatMap((entry, index) => (entry.prompt === undefined ? [] : [index]))
+    prompted.slice(1).forEach((index) => {
+      context.addIssue({
+        code: 'custom',
+        path: ['footer', index, 'prompt'],
+        message: 'a template has at most one line with a prompt'
+      })
+    })
     const { linked } = template.item
     if (linked !== undefined && !placeholdersOf(template.item.text).includes(linked)) {
       context.addIssue({
@@ -133,8 +174,6 @@ export const languageRulesSchema = z.strictObject({
     .min(1, 'must hold at least one letter'),
   notes: z.array(text).default([])
 })
-
-const positiveWhole = z.number().int('must be a whole number').positive('must be more than 0')
 
 const domain = z
   .string()

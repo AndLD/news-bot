@@ -29,6 +29,36 @@ export interface WritingAnswer {
   readonly summary: (AnswerHighlights & { readonly text: string }) | null
 }
 
+/** Why an item has no emoji of its own after a request (I-17). */
+export const EmojiGap = {
+  /** The answer left the item out. */
+  LeftOut: 'leftOut',
+  /** The answer gave the item no emoji. */
+  NoEmoji: 'noEmoji',
+  /** The answer gave something that is not exactly one emoji. */
+  NotOneEmoji: 'notOneEmoji',
+  /** The request for the item gave no usable answer. */
+  RequestFailed: 'requestFailed'
+} as const
+export type EmojiGap = (typeof EmojiGap)[keyof typeof EmojiGap]
+
+/** The items of `refs` that the answer gives no emoji, each with why; an item answered twice is judged by its first answer. */
+export function emojiGaps(answer: WritingAnswer, refs: readonly string[]): Map<string, EmojiGap> {
+  const gaps = new Map<string, EmojiGap>()
+  for (const ref of refs) {
+    const answered = answer.items.find((item) => item.ref === ref)
+    const emoji = answered?.emoji?.trim() ?? ''
+    if (answered === undefined) {
+      gaps.set(ref, EmojiGap.LeftOut)
+    } else if (emoji === '') {
+      gaps.set(ref, EmojiGap.NoEmoji)
+    } else if (!isEmoji(emoji)) {
+      gaps.set(ref, EmojiGap.NotOneEmoji)
+    }
+  }
+  return gaps
+}
+
 /** The most characters of a summary; a longer one is left out. */
 export const SUMMARY_LENGTH = 300
 

@@ -3,7 +3,7 @@ import { MongoClient } from 'mongodb'
 import { StoreFailed } from '../../../../src/application/errors/store-failed'
 import type { ChannelMessages } from '../../../../src/domain/channel'
 import { Network } from '../../../../src/domain/network'
-import { deletePost, publishPost, rejectPost } from '../../../../src/domain/post'
+import { type ComposedPost, deletePost, publishPost, rejectPost } from '../../../../src/domain/post'
 import { PostState } from '../../../../src/domain/post-state'
 import { MongoPostRepository } from '../../../../src/infrastructure/mongodb/mongo-post-repository'
 import { connectionString, useTestDatabase, workerDatabaseName } from '../../support/test-database'
@@ -39,6 +39,18 @@ describe('MongoPostRepository', () => {
     const post = await repository.add(fields)
     expect(post).toEqual({ ...fields, id: expect.stringMatching(/^[2-9A-Z]{6}$/) as string, state: PostState.Composed })
     expect(await repository.findById(post.id)).toEqual(post)
+  })
+
+  it('stores the reason of a rejection without the secrets in it', async () => {
+    const post = await repository.add(fields)
+
+    await repository.save(
+      rejectPost(post, 'mongodb://bot:made-up-password@host/db refused', at('2026-11-20T05:02:00Z'))
+    )
+
+    expect(await repository.findById(post.id)).toMatchObject({
+      rejectionReason: 'mongodb://bot:[redacted]@host/db refused'
+    })
   })
 
   it('draws another post id when the first is taken', async () => {
@@ -118,6 +130,21 @@ describe('MongoPostRepository', () => {
     expect(due[0]?.messages).toEqual(messages)
   })
 
+  it('gives the generated texts of the last posts that have one, newest first, whatever their state (task 6.14)', async () => {
+    const add = (iso: string, text?: string): Promise<ComposedPost> =>
+      repository.add({ ...fields, composedAt: at(iso), ...(text === undefined ? {} : { generatedText: text }) })
+    const second = await add('2026-12-02T05:00:00Z', 'Друге')
+    await add('2026-12-04T05:00:00Z')
+    await add('2026-12-03T05:00:00Z', 'Третє')
+    await add('2026-12-01T05:00:00Z', 'Перше')
+    await repository.save(
+      deletePost(publishPost(second, messages, at('2026-12-02T05:01:00Z')), at('2026-12-05T05:00:00Z'))
+    )
+
+    expect(await repository.lastGeneratedTexts(30)).toEqual(['Третє', 'Друге', 'Перше'])
+    expect(await repository.lastGeneratedTexts(2)).toEqual(['Третє', 'Друге'])
+  })
+
   it('names the operation when the store fails', async () => {
     const client = await MongoClient.connect(connectionString(), { directConnection: true })
     const closed = new MongoPostRepository(client.db(workerDatabaseName()), Math.random)
@@ -126,5 +153,6 @@ describe('MongoPostRepository', () => {
     await expect(closed.publishedBefore(at('2026-12-01T00:00:00Z'))).rejects.toThrow(
       'the store failed to read the posts due for deletion'
     )
+    await expect(closed.lastGeneratedTexts(30)).rejects.toBeInstanceOf(StoreFailed)
   })
 })

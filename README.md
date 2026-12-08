@@ -74,7 +74,9 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
   the `name` a post shows, its optional `icon` and `note` (shown after the topic's heading) and, for a topic a post shows in parts, its
-  `parts` (each an `id` and a `name`).
+  `parts` (each an `id` and a `name`). A topic without parts may have `fixedItems`, lines filled by an API or a search
+  ([fixed items](./docs/product/publishing.md#fixed-items)); a fixed item's optional `weekdays` (`mon`, `tue`, `wed`, `thu`, `fri`, `sat`,
+  `sun`, each once) are the days it is filled on, by the post's date in Kyiv time; without it, every day.
 - **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
   `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
   item about them, judged by meaning.
@@ -82,11 +84,22 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   placeholder, before the short summary the language model writes at the top of the post; no summary without it), `topic`, the optional `topicNote`,
   `topicPart` and `item`, and `footer`, a list of lines (none by default). Each line is a `text`, a `style` (`plain`, `bold`, `italic`,
   `underline` or `spoiler`) and, optionally, `upperCase: true` to write it in capitals. A text may hold placeholders: `{date}` and
-  `{weekday}` in the header, the line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
-  `{emoji}`, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
+  `{weekday}` of the post, and `{fromTime}` and `{fromDate}`, where the time window of its run starts (all in Kyiv time), in the header, the
+  line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
+  `{emoji}`, `{title}`, `{source}`, `{summary}` and `{time}` (when the news was published, in Kyiv time; a fixed item's line leaves it out,
+  with the parentheses around it) in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
   to the news, and its `emoji` is the emoji an item shows when the language model writes none for it. A post shows each topic's heading, then its items in one collapsed quote,
-  with an empty line between two items, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
+  a line each with no empty line between two items or two topics, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
   or `video`, and an `https` `url`) is sent before the text of every post.
+  One line of the footer may hold `{generated}`, a text the language model writes anew for every post. Such a line needs a `prompt`, what
+  to write, in your own words (in Ukrainian: the text, its tone, what to leave out), and a `fallback`, the fixed words shown when there is no
+  usable text; its optional `maxLength` is the most characters of the text (150 by default, at most 1000). To change the words at the end of
+  the posts, edit the `prompt` and restart; the model is also given the date, the weekday and the texts of the last 30 posts, so the prompt need
+  not ask for a new text each time. To have fixed words instead, write them in the `text` and remove `prompt`, `fallback` and `maxLength`:
+
+  ```json
+  { "text": "💬 {generated}", "style": "spoiler", "prompt": "Напиши читачам одне коротке речення добрих слів, без новин і без емодзі.", "fallback": "Бережіть себе", "maxLength": 150 }
+  ```
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
 - **Sources** (`sources.json`): `sources`, the sources of the search, each with an `id` (lower-case letters, digits and hyphens), its `kind`

@@ -10,6 +10,7 @@ import {
 } from '../../src/application/prompts'
 import type { LanguageModel } from '../../src/application/ports/language-model'
 import { SelectNews } from '../../src/application/selection/select-news'
+import { WRITING_PART_SIZE } from '../../src/application/writing/write-post'
 import { readWriting, SUMMARY_LENGTH, writingAnswerSchema } from '../../src/application/writing/writing-answer'
 import { HIGHLIGHT_LIMIT } from '../../src/domain/post-writing'
 import type { SelectedCandidate } from '../../src/domain/selected-candidate'
@@ -168,15 +169,18 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
       answer: languageCheckAnswerSchema([...texts.keys()])
     })
 
-    expect(readLanguageCheck(answer, texts)).toHaveLength(texts.size)
+    expect(readLanguageCheck(answer, texts, () => false)).toHaveLength(texts.size)
   })
 
-  it('writes the emoji and the highlights of 400 items', async () => {
-    const titles = new Map(listed.map((item, index) => [`i${String(index + 1)}`, item]))
+  it('writes the first part of a post of 400 items, the other titles with it for the summary (I-17)', async () => {
+    const titles = new Map(listed.slice(0, WRITING_PART_SIZE).map((item, index) => [`i${String(index + 1)}`, item]))
+    const otherItems = listed.slice(WRITING_PART_SIZE).map(({ title }) => ({ topic: 'Міста', title }))
 
     const answer = await model.generateStructured({
       instruction: writingInstruction(HIGHLIGHT_LIMIT, SUMMARY_LENGTH),
-      input: writingInput(new Map([...titles].map(([ref, { title }]) => [ref, { topic: 'Міста', title }]))),
+      input: writingInput(new Map([...titles].map(([ref, { title }]) => [ref, { topic: 'Міста', title }])), {
+        otherItems
+      }),
       answer: writingAnswerSchema([...titles.keys()])
     })
 

@@ -2,12 +2,13 @@
   "topics": [
     {
       "id": "economy",
-      "name": "Економіка, фінанси та світ",
+      "name": "Економіка, фінанси, ІТ та світ",
       "icon": "💰",
       "fixedItems": [
         {
           "kind": "api",
           "id": "nbu-rates",
+          "weekdays": ["mon", "tue", "wed", "thu", "fri"],
           "position": 1,
           "emoji": "💵",
           "text": "НБУ: долар — {USD} грн, євро — {EUR} грн",
@@ -58,7 +59,7 @@
     { "id": "public-services", "name": "Держпослуги та закони", "icon": "⚖️" },
     { "id": "infrastructure", "name": "Інфраструктура та транспорт", "icon": "🚆" },
     { "id": "energy", "name": "Енергетика та побут", "icon": "⚡" },
-    { "id": "culture-sport-it", "name": "Культура, спорт, IT", "icon": "🎭" },
+    { "id": "culture-sport-it", "name": "Культура, спорт", "icon": "🎭" },
     {
       "id": "local",
       "name": "Локальні",

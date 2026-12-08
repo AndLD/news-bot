@@ -7,6 +7,7 @@ import {
   FixedItemKind,
   type FixedItemSettings,
   type FixedItemsOfRun,
+  isFilledOn,
   type SearchFixedItemSettings
 } from '../../domain/fixed-item'
 import { checkedValue, type FieldValue, filledText, valueAtPath, withVariables } from '../../domain/fixed-item-values'
@@ -59,15 +60,16 @@ class FieldFailed extends Error {}
  * JSON path, checked and formatted, and the item's text is filled. An item filled from a search (task 8.7) asks the run's search its own
  * query, and one request to the model names the result that gives it and reads its fields, from the results' titles, outlets and texts,
  * never their links; the item links to that result's article under its outlet's name. An item whose request, search or model fails, that no
- * result answers, or one of whose fields is missing or fails its check, is left out with the reason, and logged; the others are filled. No
- * configuration needs code of its own.
+ * result answers, or one of whose fields is missing or fails its check, is left out with the reason, and logged; the others are filled. On a
+ * day its `weekdays` does not name (task 8.9) an item is not asked at all, and is neither filled nor failed. No configuration needs code of
+ * its own.
  */
 export class FillFixedItems {
   constructor(private readonly deps: FillFixedItemsDependencies) {}
 
-  /** How many searches the items filled from a search add to a run. */
-  get searches(): number {
-    return this.deps.items.filter((item) => item.kind === FixedItemKind.Search).length
+  /** How many searches the items filled from a search add to a run of the date of `at` in Kyiv time. */
+  searchesOn(at: Date): number {
+    return this.itemsOn(at).filter((item) => item.kind === FixedItemKind.Search).length
   }
 
   /**
@@ -75,11 +77,15 @@ export class FillFixedItems {
    * ones filled from a search ask `search`.
    */
   async fill(at: Date, search: FixedItemSearch): Promise<FixedItemsOfRun> {
-    const outcomes = await Promise.all(this.deps.items.map((item) => this.fillOne(item, at, search)))
+    const outcomes = await Promise.all(this.itemsOn(at).map((item) => this.fillOne(item, at, search)))
     return {
       filled: outcomes.flatMap((outcome) => ('filled' in outcome ? [outcome.filled] : [])),
       failed: outcomes.flatMap((outcome) => ('failed' in outcome ? [outcome.failed] : []))
     }
+  }
+
+  private itemsOn(at: Date): FixedItemSettings[] {
+    return this.deps.items.filter((item) => isFilledOn(item, at))
   }
 
   private async fillOne(

@@ -11,11 +11,9 @@ import {
   segmentsOf,
   type TextSegment
 } from './post-writing'
+import { POST_TIME_ZONE } from './post-time-zone'
 import { TemplatePlaceholder } from './template-placeholder'
 import { TextStyle } from './text-style'
-
-/** The time zone of the date a post shows. */
-export const POST_TIME_ZONE = 'Europe/Kyiv'
 
 /** The kinds of the blocks of a post. */
 export const PostBlockKind = {
@@ -31,35 +29,50 @@ export type PostBlock =
   | { readonly kind: typeof PostBlockKind.Lines; readonly lines: readonly string[] }
   | { readonly kind: typeof PostBlockKind.Quote; readonly heading: string; readonly lines: readonly string[] }
 
-/** A post written by the template: its blocks, shown with an empty line between two of them, and the media sent before them. */
+/** A post written by the template: its blocks, an empty line between two of them that are not both topics, and the media sent before them. */
 export interface RenderedPost {
   readonly blocks: readonly PostBlock[]
   readonly media?: PostMedia
+}
+
+/** The moments a post shows: when it is written, and where the window of its search run starts (task 6.13). */
+export interface PostTimes {
+  readonly at: Date
+  readonly from: Date
 }
 
 type Values = Partial<Record<TemplatePlaceholder, string | MarkedText | readonly TextSegment[]>>
 
 const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: POST_TIME_ZONE })
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: POST_TIME_ZONE })
+const TIME_FORMAT = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: POST_TIME_ZONE })
+
+/** The time in an item line, with the parentheses around it and the space before: what a line with no time leaves out. */
+const TIME_IN_LINE = new RegExp(
+  String.raw`\s*(\(\{${TemplatePlaceholder.Time}\}\)|\{${TemplatePlaceholder.Time}\})`,
+  'g'
+)
 
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
- * header and the line under it, with the date and the weekday in Kyiv time; the summary the language model wrote, in a quote after the
- * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, an empty
- * line between two items, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
- * wrote for it, else the template's. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
- * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link. The text of the template, of the topics, of the items and of the model is escaped, and only the
+ * header and the line under it, with the date and the weekday of the post and the time and date where its run's window starts, in Kyiv time; the summary the language model wrote, in a quote after the
+ * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
+ * each, and for a topic in parts each part's name before its items; then the footer, whose generated line (task 6.14) shows the text the model wrote, else its fallback. An item shows the emoji the model
+ * wrote for it, else the template's, and the time it was published. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
+ * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link, and no time. The text of the template, of the topics, of the items and of the model is escaped, and only the
  * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
  */
 export function renderPost(
   digest: Digest,
   template: PostTemplate,
-  at: Date,
+  { at, from }: PostTimes,
   writing: PostWriting = NO_WRITING
 ): RenderedPost {
   const dates: Values = {
-    [TemplatePlaceholder.Date]: DATE_FORMAT.format(at),
-    [TemplatePlaceholder.Weekday]: weekdayOf(at)
+    [TemplatePlaceholder.Date]: dateTextOf(at),
+    [TemplatePlaceholder.Weekday]: weekdayNameOf(at),
+    [TemplatePlaceholder.FromTime]: TIME_FORMAT.format(from),
+    [TemplatePlaceholder.FromDate]: dateTextOf(from)
   }
   const header = [line(template.header, dates)]
   if (template.subheader !== undefined) {
@@ -81,7 +94,15 @@ export function renderPost(
     })
   }
   if (template.footer !== undefined && template.footer.length > 0) {
-    blocks.push({ kind: PostBlockKind.Lines, lines: template.footer.map((footer) => line(footer, dates)) })
+    blocks.push({
+      kind: PostBlockKind.Lines,
+      lines: template.footer.map((footer) =>
+        line(footer, {
+          ...dates,
+          [TemplatePlaceholder.Generated]: writing.generatedText ?? footer.fallback ?? ''
+        })
+      )
+    })
   }
   return template.media === undefined ? { blocks } : { blocks, media: template.media }
 }
@@ -91,7 +112,13 @@ export function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-function weekdayOf(at: Date): string {
+/** The date of a moment as a post writes it, in Kyiv time. */
+export function dateTextOf(at: Date): string {
+  return DATE_FORMAT.format(at)
+}
+
+/** The weekday of a moment as a post writes it, in Kyiv time, with a capital letter. */
+export function weekdayNameOf(at: Date): string {
   const weekday = WEEKDAY_FORMAT.format(at)
   return weekday.charAt(0).toLocaleUpperCase('uk-UA') + weekday.slice(1)
 }
@@ -107,22 +134,16 @@ function headingOf(section: DigestSection, template: PostTemplate): string {
     : `${heading} ${line(template.topicNote, { [TemplatePlaceholder.Note]: topic.note })}`
 }
 
-/**
- * The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items, with an empty line
- * between two items and before a part.
- */
+/** The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items. */
 function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting): string[] {
   const items = (list: readonly NewsItem[]): string[] =>
     list.map((item) => itemLine(template.item, item, writing.items.get(item.id)))
-  const entries =
-    section.parts.length === 0
-      ? withFixedItems(items(section.items), section.fixed, template.item).map((item) => [item])
-      : section.parts.flatMap((entry) => {
-          const [first, ...rest] = items(entry.items)
-          const name = line(template.topicPart, { [TemplatePlaceholder.Name]: entry.part.name })
-          return [first === undefined ? [name] : [name, first], ...rest.map((item) => [item])]
-        })
-  return entries.flatMap((entry, index) => (index === 0 ? entry : ['', ...entry]))
+  return section.parts.length === 0
+    ? withFixedItems(items(section.items), section.fixed, template.item)
+    : section.parts.flatMap((entry) => [
+        line(template.topicPart, { [TemplatePlaceholder.Name]: entry.part.name }),
+        ...items(entry.items)
+      ])
 }
 
 function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | undefined): string {
@@ -130,7 +151,8 @@ function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | und
     [TemplatePlaceholder.Emoji]: writing?.emoji ?? template.emoji ?? '',
     [TemplatePlaceholder.Title]: { text: item.title, highlights: writing?.highlights ?? [] },
     [TemplatePlaceholder.Source]: item.source,
-    [TemplatePlaceholder.Summary]: item.summary
+    [TemplatePlaceholder.Summary]: item.summary,
+    [TemplatePlaceholder.Time]: TIME_FORMAT.format(item.publishedAt)
   }
   return line(
     template,
@@ -156,7 +178,7 @@ function fixedItemLine(template: ItemLine, item: FilledFixedItem): string {
     [TemplatePlaceholder.Summary]: ''
   }
   return line(
-    template,
+    { ...template, text: template.text.replaceAll(TIME_IN_LINE, '') },
     values,
     template.linked === undefined ? undefined : { placeholder: template.linked, href: item.link }
   )

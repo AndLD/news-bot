@@ -47,23 +47,28 @@ describe('a scheduled digest', () => {
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
     // The layout of the owner's draft (task 6.10): the header and the weekday, the model's summary in a quote and each item's emoji (task
-    // 6.11), a collapsed quote per topic, the source as the link, a footer
+    // 6.11), a collapsed quote per topic, the source as the link, a footer; where the run's window starts, and each item's time (task 6.13)
     expect(
       text.startsWith(
-        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
+        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · з 07:00 1 грудня</i>\n\n' +
           '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
-          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>🧾 '
+          '<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>🧾 '
       )
     ).toBe(true)
-    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('🪖 Мобілізація та військовий облік'))
+    expect(text.indexOf('Економіка, фінанси, ІТ та світ')).toBeLessThan(
+      text.indexOf('🪖 Мобілізація та військовий облік')
+    )
     expect(text).toMatch(
-      /\n<blockquote expandable>🪖 Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
+      /\n<blockquote expandable>🪖 Новий порядок військового обліку \(15:00\) · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
     )
     expect(
       text.endsWith(
         '\n\n<tg-spoiler>💬 Бережіть себе і перевіряйте графіки свого обленерго</tg-spoiler>\n#дайджест #Україна'
       )
     ).toBe(true)
+    // No empty line between two topics or two items (I-18): the only ones set the header, the summary and the footer apart
+    expect(text).toContain('</blockquote>\n<b>🪖 Мобілізація та військовий облік')
+    expect(text.split('\n\n')).toHaveLength(4)
     expect(sent[1]?.params['text']).toBe(text)
     expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 
@@ -143,16 +148,36 @@ describe('a scheduled digest', () => {
     await bot.stop('SIGTERM')
   })
 
-  it('does not publish a post that fails the language check twice, and stores it as rejected with the reason', async () => {
-    queueRun('gemini/generate-content-run-language-wrong.json', 2)
+  it('publishes with the title corrected a post whose second check still names it (I-16)', async () => {
+    queueRun('gemini/generate-content-run-language-wrong.json')
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-language-still-named.json'
+    })
+
+    const bot = startAtTick()
+    await bot.waitForLog('a post was published', 30000)
+
+    const [sent] = world.telegram.calls(TelegramMethod.SendMessage)
+    expect(String(sent?.params['text'])).toContain('Новий порядок (')
+    expect(String(sent?.params['text'])).not.toContain('Новыи')
+    const post = await world.db().collection('posts').findOne({})
+    expect(post).toMatchObject({ state: 'published', skippedItemIds: [] })
+    expect(post?.['listedItemIds']).toHaveLength(2)
+    await bot.stop('SIGTERM')
+  })
+
+  it('does not publish a post no title of which is in Ukrainian after the corrections, and stores it as rejected', async () => {
+    queueRun('gemini/generate-content-run-language-foreign.json', 2)
 
     const bot = startAtTick()
     await bot.waitForLog('a post was rejected', 30000)
 
-    expect(world.telegram.calls(TelegramMethod.SendMessage)).toHaveLength(0)
+    expect(
+      world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
+    ).toEqual([])
     const post = await world.db().collection('posts').findOne({})
     expect(post).toMatchObject({ state: 'rejected' })
-    expect(String(post?.['rejectionReason'])).toContain('the language check failed after the correction')
+    expect(String(post?.['rejectionReason'])).toContain('no news item of the post is in Ukrainian')
     await bot.stop('SIGTERM')
   })
 })

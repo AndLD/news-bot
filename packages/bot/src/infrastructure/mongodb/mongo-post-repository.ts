@@ -6,6 +6,7 @@ import { composePost } from '../../domain/post'
 import type { RandomSource } from '../../domain/post-id'
 import { newPostId } from '../../domain/post-id'
 import { PostState } from '../../domain/post-state'
+import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 
@@ -19,7 +20,8 @@ export class MongoPostRepository implements PostRepository {
 
   constructor(
     db: Db,
-    private readonly random: RandomSource
+    private readonly random: RandomSource,
+    private readonly clean: CleanSecrets = secretCleaner()
   ) {
     this.posts = db.collection<Post>(CollectionName.Posts)
   }
@@ -29,7 +31,8 @@ export class MongoPostRepository implements PostRepository {
     await storeCall('create the indexes of the posts', () =>
       this.posts.createIndexes([
         { key: { id: 1 }, name: 'unique_id', unique: true },
-        { key: { state: 1, publishedAt: 1 }, name: 'state_published_at' }
+        { key: { state: 1, publishedAt: 1 }, name: 'state_published_at' },
+        { key: { composedAt: -1 }, name: 'composed_at' }
       ])
     )
   }
@@ -50,9 +53,12 @@ export class MongoPostRepository implements PostRepository {
     })
   }
 
+  /** The reason of a rejection is stored cleaned of secrets (I-25). */
   async save(post: Post): Promise<void> {
+    const stored =
+      post.state === PostState.Rejected ? { ...post, rejectionReason: this.clean(post.rejectionReason) } : post
     await storeCall(`save the post ${post.id}`, async () => {
-      const result = await this.posts.replaceOne({ id: post.id }, post, WRITE_OPTIONS)
+      const result = await this.posts.replaceOne({ id: post.id }, stored, WRITE_OPTIONS)
       if (result.matchedCount === 0) {
         throw new Error(`no post ${post.id} is stored`)
       }
@@ -64,6 +70,18 @@ export class MongoPostRepository implements PostRepository {
       this.posts.findOne({ id }, { projection: DOMAIN_PROJECTION })
     )
     return post ?? undefined
+  }
+
+  async lastGeneratedTexts(limit: number): Promise<readonly string[]> {
+    const posts = await storeCall('read the generated texts of the last posts', () =>
+      this.posts
+        .find<{ generatedText: string }>(
+          { generatedText: { $exists: true } },
+          { sort: { composedAt: -1, _id: -1 }, limit, projection: { _id: 0, generatedText: 1 } }
+        )
+        .toArray()
+    )
+    return posts.map((post) => post.generatedText)
   }
 
   async publishedBefore(cutoff: Date): Promise<readonly PublishedPost[]> {

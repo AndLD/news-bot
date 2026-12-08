@@ -55,4 +55,13 @@ describe('formatRunResult', () => {
     const text = formatRunResult(aRunResult(aFailedRun(`Tavily: ${'x'.repeat(300)}`)))
     expect(text).toBe([AdminBotText.RunFinished(0, 0), AdminBotText.RunFailed(`Tavily: ${'x'.repeat(192)}`)].join('\n'))
   })
+
+  it('says why the footer of the post shows the fallback (task 6.14)', () => {
+    const post = { ...PostResultOf.published(), generatedTextProblem: 'the text is empty' }
+    expect(
+      formatRunResult(aRunResult(aSucceededRun(7, 2), post))
+        .split('\n')
+        .at(-1)
+    ).toBe('Унизу допису запасні слова замість написаних моделлю: the text is empty')
+  })
 })

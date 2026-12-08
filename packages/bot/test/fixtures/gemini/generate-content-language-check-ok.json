@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[],\"corrected\":null}]}"
+            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[],\"corrected\":null,\"ukrainian\":true}]}"
           }
         ],
         "role": "model"

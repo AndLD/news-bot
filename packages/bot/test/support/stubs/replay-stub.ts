@@ -118,3 +118,10 @@ export function createGeminiStub(): ReplayStub<GeminiRoute> {
     }
   })
 }
+
+/** The reply of the Gemini API whose model answers with this JSON value, in the shape of the committed answer. */
+export function geminiAnswer(answer: unknown): StubReply {
+  const recorded = readFixture('gemini/generate-content.json') as { candidates: object[] }
+  const content = { role: 'model', parts: [{ text: JSON.stringify(answer) }] }
+  return { status: 200, body: { ...recorded, candidates: [{ ...recorded.candidates[0], content }] } }
+}

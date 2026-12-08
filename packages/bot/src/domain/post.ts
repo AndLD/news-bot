@@ -14,6 +14,8 @@ export interface PostFields {
   /** The news items of the run that the post leaves out, over the news limit. */
   readonly skippedItemIds: readonly string[]
   readonly composedAt: Date
+  /** The text the model wrote for the footer's generated line (task 6.14); absent when the post shows the fallback, and in an older post. */
+  readonly generatedText?: string
 }
 
 /** A post composed from a run's news items and not yet published or rejected. */
@@ -97,6 +99,20 @@ export function publishPost(
   return { ...base(composed), state: PostState.Published, publishedAt: at, messages, missed }
 }
 
+/** The composed post without the listed items of `ids`, which it skips instead (I-16); it must keep at least one listed item. */
+export function leaveOutOfPost(post: ComposedPost, ids: ReadonlySet<string>): ComposedPost {
+  return composePost({
+    ...base(post),
+    listedItemIds: post.listedItemIds.filter((id) => !ids.has(id)),
+    skippedItemIds: [...post.skippedItemIds, ...post.listedItemIds.filter((id) => ids.has(id))]
+  })
+}
+
+/** The composed post with the text the model wrote for its footer (task 6.14). */
+export function withGeneratedText(post: ComposedPost, generatedText: string): ComposedPost {
+  return { ...post, generatedText }
+}
+
 /** The post as the language check left it, unpublished, with the reason. */
 export function rejectPost(post: Post, reason: string, at: Date): RejectedPost {
   const composed = expectState(post, PostState.Composed)
@@ -135,6 +151,7 @@ function base(post: ComposedPost): PostFields {
     runId: post.runId,
     listedItemIds: post.listedItemIds,
     skippedItemIds: post.skippedItemIds,
-    composedAt: post.composedAt
+    composedAt: post.composedAt,
+    ...(post.generatedText === undefined ? {} : { generatedText: post.generatedText })
   }
 }

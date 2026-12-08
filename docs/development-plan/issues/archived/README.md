@@ -20,5 +20,10 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-13](./I-13.md) | A post with long links still fails whole with `ENTITIES_TOO_LONG`: the split does not count the size of a message's formatting data | Unclassified | 2 | — |
 | [I-14](./I-14.md) | Every run fails with Gemini's status 400 once about 200 news items are stored: the grouping by event lists every stored id in its answer schema | Unclassified | 3 | — |
 | [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | 3 | — |
+| [I-16](./I-16.md) | The language check rejects a whole post for a few titles instead of correcting them | Unclassified | 3 | — |
+| [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | 2 | — |
+| [I-18](./I-18.md) | Remove the empty lines between the topics and between the news items of a post | Unclassified | 1 | — |
+| [I-19](./I-19.md) | Move IT from the culture and sport topic to the economy topic | Unclassified | 1 | — |
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
+| [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
 <!-- issue-queue:end -->

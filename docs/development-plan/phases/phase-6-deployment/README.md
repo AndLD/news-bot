@@ -21,8 +21,8 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.10](./6.10.md) | Lay the Telegram post out as the owner's draft: header with the weekday, a collapsed quote per topic, the source as the link, a blank line between items, a footer | C2 | 3 | ✅ |
 | [6.11](./6.11.md) | Let the language model write each item's emoji, a short summary at the top and the highlights of numbers and dates, as in the owner's draft | C3 | 5 | ✅ |
 | [6.12](./6.12.md) | Resend from the admin bot a post that reached no channel: `/resend <post id>` | C2 | 3 | ✅ |
-| [6.13](./6.13.md) | Show in the post the start of the span its news come from, and the time of publication of each news item | C2 | 3 | ⬜ |
-| [6.14](./6.14.md) | A short text in the post that the language model writes by the owner's prompt, set in the template | C3 | 5 | ⬜ |
+| [6.13](./6.13.md) | Show in the post the start of the span its news come from, and the time of publication of each news item | C2 | 3 | ✅ |
+| [6.14](./6.14.md) | The footer's spoiler: kind words that the language model writes anew for every post, by the owner's prompt in the template | C3 | 5 | ✅ |
 | [6.15](./6.15.md) | Explain the counts of `/breakdown` by a command of the admin bot, and name them so that an administrator understands them | C2 | 2 | ⬜ |
 | [6.16](./6.16.md) | Tell the admin chat when a scheduled run fails or its post is not published | C2 | 2 | ✅ |
 <!-- phase-tasks:end -->

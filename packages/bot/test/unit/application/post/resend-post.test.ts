@@ -3,6 +3,7 @@ import type { PostRepository } from '../../../../src/application/ports/post-repo
 import type { Publication, Publisher } from '../../../../src/application/ports/publisher'
 import { PublishOutcome, PublishRunPost } from '../../../../src/application/post/publish-run-post'
 import { ResendOutcome, ResendPost } from '../../../../src/application/post/resend-post'
+import { WriteGeneratedText } from '../../../../src/application/writing/write-generated-text'
 import type { Channel } from '../../../../src/domain/channel'
 import type { FixedItemsOfRun } from '../../../../src/domain/fixed-item'
 import { Network } from '../../../../src/domain/network'
@@ -17,6 +18,7 @@ import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { aSource, sourcesOf } from '../../../support/builders/source'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
+import { runsFrom } from '../../../support/fakes/run-windows'
 
 const composedAt = new Date('2026-12-05T05:03:00Z')
 const now = new Date('2026-12-05T09:00:00Z')
@@ -31,7 +33,7 @@ const template: PostTemplate = {
   item: { text: '• {title}', style: 'plain' }
 }
 const telegram = (address: string): Channel => ({ network: Network.Telegram, address })
-const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
+const ok = (ref: string): object => ({ ref, problems: [], corrected: null, ukrainian: true })
 
 const rate = aNewsItem({ id: 'rate', title: 'НБУ зберіг ставку', importance: 3, placement: { topicId: 'economy' } })
 const drones = aNewsItem({ id: 'drones', title: 'Нові дрони для ЗСУ', importance: 5, placement: { topicId: 'army' } })
@@ -60,6 +62,9 @@ class MemoryPosts implements PostRepository {
   findById(id: string): Promise<Post | undefined> {
     return Promise.resolve(this.stored.get(id))
   }
+  lastGeneratedTexts(): never {
+    throw new Error('not used')
+  }
   publishedBefore(): never {
     throw new Error('not used')
   }
@@ -86,6 +91,7 @@ function setUp(
     items?: readonly NewsItem[]
     publication?: Publication
     fixed?: FixedItemsOfRun
+    template?: PostTemplate
   } = {}
 ): {
   posts: MemoryPosts
@@ -100,14 +106,22 @@ function setUp(
   const publisher = new FakePublisher(options.publication ?? delivered)
   const clock = { now: () => now }
   const deliver = new PublishRunPost({
+    runs: runsFrom(now),
     items: { ofRun: () => Promise.reject(new Error('not used')), saveStates: () => Promise.resolve() },
     posts: { add: () => Promise.reject(new Error('not used')), save: (post) => posts.save(post) },
     writePost: { write: () => Promise.resolve(NO_WRITING) },
-    checkLanguage: new CheckPostLanguage(model, posts, clock, { nonUkrainianLetters: ['ы'], notes: [] }),
+    writeGeneratedText: new WriteGeneratedText(model, posts),
+    checkLanguage: new CheckPostLanguage(
+      model,
+      posts,
+      clock,
+      { nonUkrainianLetters: ['ы'], notes: [] },
+      { info: () => undefined }
+    ),
     publisher,
     clock,
     topics,
-    template,
+    template: options.template ?? template,
     newsLimit: 30
   })
   const fill = jest.fn(() => Promise.resolve(options.fixed ?? { filled: [], failed: [] }))
@@ -118,7 +132,7 @@ function setUp(
     clock,
     topics,
     sources: sourcesOf([aSource({ search: () => Promise.resolve([]) })]),
-    fixedItems: { fill, searches: 1 }
+    fixedItems: { fill, searchesOn: () => 1 }
   })
   return { posts, model, publisher, fill, useCase }
 }
@@ -136,6 +150,22 @@ describe('ResendPost', () => {
       { kind: PostBlockKind.Quote, heading: '<b>Економіка</b>', lines: ['• НБУ зберіг ставку'] },
       { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])
+  })
+
+  it.each([
+    ['the text stored with the post', { ...composed, generatedText: 'Ви сильні' }, 'Ви сильні'],
+    ['the fallback for a post stored without one', composed, 'Бережіть себе']
+  ])('shows %s in the generated line, and asks for no new one (task 6.14)', async (_case, post, shown) => {
+    const footer = [{ text: '{generated}', style: 'plain', prompt: 'Добрі слова', fallback: 'Бережіть себе' }] as const
+    const { useCase, model, publisher, posts } = setUp({ posts: [post], template: { ...template, footer } })
+    model.reply({ answer: { texts: [ok('t1'), ok('t2')] } })
+
+    const result = await useCase.resend('ZK26BW')
+
+    expect(result).not.toHaveProperty('generatedTextProblem')
+    expect(publisher.published[0]?.blocks.at(-1)).toEqual({ kind: PostBlockKind.Lines, lines: [shown] })
+    expect(model.requests).toHaveLength(1)
+    expect(posts.stored.get('ZK26BW')).toEqual(publishPost(post, delivered.delivered, now, []))
   })
 
   it('fills the fixed items again for the time of the resend and names the ones left out', async () => {
@@ -158,10 +188,10 @@ describe('ResendPost', () => {
     })
   })
 
-  it('stores a post that fails the language check again as rejected, and publishes nothing', async () => {
-    const russian = aNewsItem({ id: 'drones', title: 'Новыны дня', placement: { topicId: 'army' } })
-    const { useCase, posts, model, publisher } = setUp({ items: [rate, russian, budget] })
-    const wrong = { answer: { texts: [ok('t1'), { ref: 't2', problems: ['a letter ы'], corrected: 'Новыны' }] } }
+  it('stores a post with no item left in Ukrainian as rejected, and publishes nothing', async () => {
+    const { useCase, posts, model, publisher } = setUp()
+    const foreign = (ref: string): object => ({ ref, problems: ['російською'], corrected: null, ukrainian: false })
+    const wrong = { answer: { texts: [foreign('t1'), foreign('t2')] } }
     model.reply(wrong, wrong)
 
     const result = await useCase.resend('ZK26BW')

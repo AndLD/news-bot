@@ -931,7 +931,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:16 — decision D2: I-25, the bot's token kept out of the log, joins step 9k
 - **Question:** 6.16's worker found that a network error of Telegram can write the bot's token into the log. **Options:** before `0.1.0-dev.9`; first in step 9k, `0.1.0-dev.10`; after `0.1.0`
 - **Own pick, with the worker's recommendation to file an issue already read:** first in 9k. The logs of the VM hold no token (counted by its form: none in the container's log, none in the journal), and only the owner reads them, so it does not hold back the version that makes the bot publish again; a secret in a log does not wait for after `0.1.0`
-- **Choice:** [I-25](../issues/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
+- **Choice:** [I-25](../issues/archived/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
 
 ### 2026-12-08 17:18 — decision D0: the second model set in the environment `production`
 - **Done:** the variable `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` of the GitHub environment `production`, set by name, at the owner's standing word on the sync. **Not done:** `.env.production` on the owner's machine, whose reading the app's permission check refused, so the owner adds the line; the VM's file, with the deployment of `0.1.0-dev.9`. **Decided by:** orchestrator, D0
@@ -939,3 +939,60 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:19 — decision D0: step 9j waits for the owner's click to start
 - **Choice:** the app starts no session on a turn that a worker's end began, so 9j waits as a proposed session (Sonnet 5.5) for the owner to start it
 - **Own analysis of what the note must say,** before it is written: I-14, the runs work with many stored items and Gemini's message is in the run's error; I-15, the new variable `GEMINI_FALLBACK_MODEL`, to add to the VM's file before the update; 6.16, new messages in the admin chat; I-22, the field `scheduledAt` in the log; no change to the owner's files or to the stored data. The check is a run that publishes. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:45 — running
+- **Owner's word:** "Continue flow 1", and the owner added `GEMINI_FALLBACK_MODEL` to `.env.production` on their machine. The same session, its context compacted to 25%. #146 is merged
+- **Usage:** 5-hour 2% (resets 2026-12-08T20:40:00Z) · weekly 6% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 17:45 — step 9j started
+- **Executor:** session · **Worker:** local_f602b3c4 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Note:** started by the orchestrator from the proposed session, on a turn the owner began
+
+### 2026-12-08 17:51 — step 9j ended: done
+- **Report:** `develop` merged into `release/0.1.0` (066a1bc), the note written (67e54f3), the version `0.1.0-dev.9` at d0b99cb; #25 stays open, its 7 checks green on d0b99cb · **Decisions:** none · **Deviations:** `harness release --dev` ran in a scratch clone, since another worktree holds `release/0.1.0`
+- **Usage after:** 5-hour 8% (resets 2026-12-08T20:40:00Z) · weekly 6% (resets 2026-12-15T07:00:00Z) · measured 5-hour +6%, weekly +0%, with the orchestrator's own use in the same account
+
+### 2026-12-08 17:52 — decision D1: cut `0.1.0-dev.9`
+- **Options:** tag d0b99cb on `release/0.1.0`; send the note back
+- **Own analysis** (the entry of 17:19, before the note was written): each point is in the note, with its check; no `TODO`. The note adds that the failures from before this version count in the messages of 6.16, and that a successful `/run` ends their row without the message "works again"
+- **Choice:** the annotated tag `0.1.0-dev.9` on d0b99cb, pushed; #25 stays open; the releases file marks `0.1.0-dev.9` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-08 17:55 — decision D0: `0.1.0-dev.9` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done:** the line `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` added to the VM's environment file, the clone at the tag, `deploy/update.sh 0.1.0-dev.9`; no run was in progress
+- **Checked:** the service is active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.9`, the container has both models, and the VM's key gets the status 200 for the description of `gemini-3.6-flash`. **Not checked yet:** a run; the next one is scheduled for 19:00, and the orchestrator watches its log. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:59 — decision D0: step 9k runs in two sessions, one after the other
+- **Why:** most of its tasks change the rendering, the checks or the configuration of a post, so two sessions at once would edit the same files; 6.14 is C3, needs 6.13 and waits for the owner's prompt
+- **Choice:** worker 1, Sonnet 5.5: I-25, I-18, I-19, 6.13, I-17, I-16, 8.9; then worker 2, Opus 5.5: 6.14. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:59 — step 9k started
+- **Owner's word:** "you can continue orchestrate". #149 is merged
+- **Tasks:** I-25, I-18, I-19, 6.13, I-17, I-16, 8.9 · **Executor:** session · **Worker:** local_c893651b · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 19 SP, 4.8% (the whole step) · cold start
+- **Usage before:** 5-hour 10% (resets 2026-12-08T20:40:00Z) · weekly 7% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 18:35 — decision D3: the owner's answers on 6.14 and 6.13 (decided by the owner)
+- **6.14:** the generated text is the footer's spoiler, instead of "Бережіть себе і перевіряйте графіки свого обленерго"; the prompt asks for kind words of encouragement in general, like that phrase; the text is new in every next post. [6.14](../phases/phase-6-deployment/6.14.md) is rewritten, its size stays 5 SP
+- **6.13:** the owner agrees that the start of the span replaces "дайджест новин, що стосуються кожного". The task stays as it is
+- **Decided by:** the owner, D3. By the orchestrator, D2: the old phrase is shown only when there is no usable text; the model gets the texts of the last 30 posts so as not to repeat them; the options of the first draft that the owner's answer does not need (the label, the place, the news titles) are left out
+
+### 2026-12-08 18:38 — step 9k started
+- **Task:** 6.14, the second worker · **Executor:** session · **Worker:** local_1c2a43a2 · **Account:** 1 · **Model:** Opus 5.5 (6.14 is C3) · **Permissions:** auto · cold start. Started while worker 1 is at 8.9: 6.13 is merged, and 8.9 changes the fixed items, not the footer. It cuts its branch once I-16 (#155) and #157 are in `develop`
+- **Usage:** 5-hour 34% (resets 2026-12-08T20:40:00Z) · weekly 10% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 18:49 — decision D0: a commit to #157, whose checks waited for an approval
+- **Why:** the update of the branch by `github-actions[bot]` (e7f7b0b) started a `pull_request` run that waits for an approval (`action_required`), so auto-merge did not fire although the `workflow_dispatch` run was green; 6.14's worker waits for #157
+- **Choice:** this entry, pushed by the orchestrator, starts the checks; no approval and no bypass. **Decided by:** orchestrator, D0
+
+### 2026-12-08 18:58 — step 9k ended: done
+- **Report, worker 1:** merged I-25 #150, I-18 #151, I-19 #152, 6.13 #153, I-17 #154, I-16 #155, 8.9 #156 · **Decisions:** D1 I-16 judges the text the check leaves, with no third request; D1 an item's time shows no date; D0 a failed later writing request costs only its own items · **Deviations:** the test of I-16 on the real API had the three titles of the post and 27 others
+- **Report, worker 2:** merged 6.14 #158 · **Decisions:** D1 the 30 earlier texts come from the last 30 posts that have one; D1 `maxLength` at most 1000; D1 `/resend` of a post without a stored text shows the fallback · **Deviations:** the code was written before the claim, while #157 was blocked
+- **Not verified:** anything on the VM; the real model with 30 earlier texts; a long post's emoji and the 400-title case on the real API
+- **Usage after:** 5-hour 53% (resets 2026-12-08T20:40:00Z) · weekly 12% (resets 2026-12-15T07:00:00Z) · measured 5-hour +43%, weekly +5%, estimated 4.8% of the week, with the orchestrator's own use in the same account
+
+### 2026-12-08 18:58 — decision D0: the workers' recommendations
+- **Taken:** the VM's `post-template.json`, `topics.json` and `search-criteria.json` are compared with the shipped ones at the deployment, since an edited copy keeps its old lines; the owner is shown the examples of 6.14, all three about a cosy rest at home
+- **Not now:** I-8 stays open until someone checks it by its own test. The waiting `pull_request` run of #157 is not filed as an issue: it was seen once, its cause is not known, and `update-branches.yml` says the checks it starts are enough; it is filed if it comes again. **Decided by:** orchestrator, D0
+
+### 2026-12-08 18:58 — decision D0: step 9l goes to a fresh session that the owner starts
+- **Why:** worker 1's context is 45%, over the limit of 40% for a reuse; the app starts no session on a turn that a worker's end began, and the command line is signed out
+- **Own analysis of what the note must say,** before it is written: no new variable in `.env.example`, no change to `deploy/` and the workflows; three of the owner's files change, `post-template.json` (the span, the time, the generated line with its prompt), `topics.json` (two names, `weekdays` of the NBU's rates) and `search-criteria.json` (the words and the query of IT), and an edited copy on the VM keeps the old ones; an old template still loads; posts get a new stored text and need no migration; one more request to Gemini a post for the text, and more for a long post's emoji; secrets are removed from the log. The check is a post that shows all of it. **Decided by:** orchestrator, D0

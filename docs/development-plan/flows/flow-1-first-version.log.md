@@ -982,3 +982,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 18:49 — decision D0: a commit to #157, whose checks waited for an approval
 - **Why:** the update of the branch by `github-actions[bot]` (e7f7b0b) started a `pull_request` run that waits for an approval (`action_required`), so auto-merge did not fire although the `workflow_dispatch` run was green; 6.14's worker waits for #157
 - **Choice:** this entry, pushed by the orchestrator, starts the checks; no approval and no bypass. **Decided by:** orchestrator, D0
+
+### 2026-12-08 18:58 — step 9k ended: done
+- **Report, worker 1:** merged I-25 #150, I-18 #151, I-19 #152, 6.13 #153, I-17 #154, I-16 #155, 8.9 #156 · **Decisions:** D1 I-16 judges the text the check leaves, with no third request; D1 an item's time shows no date; D0 a failed later writing request costs only its own items · **Deviations:** the test of I-16 on the real API had the three titles of the post and 27 others
+- **Report, worker 2:** merged 6.14 #158 · **Decisions:** D1 the 30 earlier texts come from the last 30 posts that have one; D1 `maxLength` at most 1000; D1 `/resend` of a post without a stored text shows the fallback · **Deviations:** the code was written before the claim, while #157 was blocked
+- **Not verified:** anything on the VM; the real model with 30 earlier texts; a long post's emoji and the 400-title case on the real API
+- **Usage after:** 5-hour 53% (resets 2026-12-08T20:40:00Z) · weekly 12% (resets 2026-12-15T07:00:00Z) · measured 5-hour +43%, weekly +5%, estimated 4.8% of the week, with the orchestrator's own use in the same account
+
+### 2026-12-08 18:58 — decision D0: the workers' recommendations
+- **Taken:** the VM's `post-template.json`, `topics.json` and `search-criteria.json` are compared with the shipped ones at the deployment, since an edited copy keeps its old lines; the owner is shown the examples of 6.14, all three about a cosy rest at home
+- **Not now:** I-8 stays open until someone checks it by its own test. The waiting `pull_request` run of #157 is not filed as an issue: it was seen once, its cause is not known, and `update-branches.yml` says the checks it starts are enough; it is filed if it comes again. **Decided by:** orchestrator, D0
+
+### 2026-12-08 18:58 — decision D0: step 9l goes to a fresh session that the owner starts
+- **Why:** worker 1's context is 45%, over the limit of 40% for a reuse; the app starts no session on a turn that a worker's end began, and the command line is signed out
+- **Own analysis of what the note must say,** before it is written: no new variable in `.env.example`, no change to `deploy/` and the workflows; three of the owner's files change, `post-template.json` (the span, the time, the generated line with its prompt), `topics.json` (two names, `weekdays` of the NBU's rates) and `search-criteria.json` (the words and the query of IT), and an edited copy on the VM keeps the old ones; an old template still loads; posts get a new stored text and need no migration; one more request to Gemini a post for the text, and more for a long post's emoji; secrets are removed from the log. The check is a post that shows all of it. **Decided by:** orchestrator, D0

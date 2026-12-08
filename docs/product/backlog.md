@@ -58,3 +58,15 @@ D3): Google's links stay as 8.2 publishes them. Not planned in any release.
 **Options named for later:** calling that endpoint, with the owner's explicit permission (stated in design record 0001 with the feed's terms);
 or matching a Google item to the same article found by another source (Tavily, an outlet's RSS feed) by its title, and taking that source's
 address and text.
+
+## A daily limit of Tavily's searches
+
+Formerly issue I-24 of the plan (the id is not reused). A run sends Tavily 12 searches, so the six runs a day that the owner set on 2026-12-06 need about
+2,160 a month, and the free plan has 1,000; two runs a day need about 740. When the searches are spent, Tavily fails and the runs go on with the other
+sources.
+
+**Why it waits:** six runs a day are only for the tests of the first version (the owner's decision of 2026-12-08). It matters if more than two runs a day
+stay.
+
+**The option named for later:** a setting `searchesPerDay` of Tavily in the sources file, counted from the stored runs; a run whose searches would pass it
+leaves Tavily out and says so in `/breakdown`.

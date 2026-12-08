@@ -897,3 +897,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Owner's word:** "all this should be implemented / covered before 0.1.0 release in flow 1", with ten findings (1 and 3 to 11; 2 is not approved)
 - **Choice:** by finding: 1 is 6.13, 3 is 6.14, 4 is 8.8, 5 is 6.15, 6 is I-19, 7 is I-14, I-15, I-16, 6.16, I-21, I-22, I-23 and I-24, 8 is I-17, 9 is I-18, 10 is 8.9, 11 is I-20. Steps 9i to 9n with three development versions; the acceptance 6.4 moves to step 9o. **Decided by:** the owner, D3; the split into tasks, their sizes and their order by the orchestrator
 - **Open for the owner:** the first prompt of 6.14 and its place in the post
+
+### 2026-12-08 16:23 — decision D3: the owner's comments on the new tasks (decided by the owner)
+- **I-16:** the owner asked to correct the titles instead of skipping them. The three titles of post `6ZPARW` are in Ukrainian and needed at most a word or a quotation mark, so the corrections of the second check are used and the post is published; only a title still not in Ukrainian is left out
+- **6.15:** a command of the admin bot explains every count of `/breakdown`, at the owner's request; 2 SP instead of 1
+- **I-24** leaves step 9m and `0.1.0` for the [product backlog](../../product/backlog.md): six runs a day are only for the tests. **Decided by:** the owner, D3

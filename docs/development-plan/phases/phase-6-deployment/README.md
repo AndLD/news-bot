@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 6 — Run the first version and accept it (39 SP)
+# Phase 6 — Run the first version and accept it (40 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -23,7 +23,7 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.12](./6.12.md) | Resend from the admin bot a post that reached no channel: `/resend <post id>` | C2 | 3 | ✅ |
 | [6.13](./6.13.md) | Show in the post the start of the span its news come from, and the time of publication of each news item | C2 | 3 | ⬜ |
 | [6.14](./6.14.md) | A short text in the post that the language model writes by the owner's prompt, set in the template | C3 | 5 | ⬜ |
-| [6.15](./6.15.md) | Explain the counts of `/breakdown` in its answer, in words an administrator understands | C1 | 1 | ⬜ |
+| [6.15](./6.15.md) | Explain the counts of `/breakdown` by a command of the admin bot, and name them so that an administrator understands them | C2 | 2 | ⬜ |
 | [6.16](./6.16.md) | Tell the admin chat when a scheduled run fails or its post is not published | C2 | 2 | ⬜ |
 <!-- phase-tasks:end -->
 

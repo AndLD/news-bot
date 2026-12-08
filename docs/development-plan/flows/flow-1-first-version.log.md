@@ -978,3 +978,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 18:38 — step 9k started
 - **Task:** 6.14, the second worker · **Executor:** session · **Worker:** local_1c2a43a2 · **Account:** 1 · **Model:** Opus 5.5 (6.14 is C3) · **Permissions:** auto · cold start. Started while worker 1 is at 8.9: 6.13 is merged, and 8.9 changes the fixed items, not the footer. It cuts its branch once I-16 (#155) and #157 are in `develop`
 - **Usage:** 5-hour 34% (resets 2026-12-08T20:40:00Z) · weekly 10% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 18:49 — decision D0: a commit to #157, whose checks waited for an approval
+- **Why:** the update of the branch by `github-actions[bot]` (e7f7b0b) started a `pull_request` run that waits for an approval (`action_required`), so auto-merge did not fire although the `workflow_dispatch` run was green; 6.14's worker waits for #157
+- **Choice:** this entry, pushed by the orchestrator, starts the checks; no approval and no bypass. **Decided by:** orchestrator, D0

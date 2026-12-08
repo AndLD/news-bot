@@ -23,11 +23,12 @@ describe('finding the outlets of the news the runs keep', () => {
       candidates: { keptHosts: () => Promise.resolve(kept) },
       outlets: store,
       feeds: {
-        find: (domain) => {
+        search: (domain) => {
           asked.push(domain)
-          return Promise.resolve(
-            domain === 'nv.ua' ? { feedUrl: 'https://nv.ua/rss' } : { feedMissing: 'refused' as const }
-          )
+          return Promise.resolve({
+            ...(domain === 'nv.ua' ? { feedUrl: 'https://nv.ua/rss' } : { feedMissing: 'refused' as const }),
+            feedSearchedAt: NOW
+          })
         }
       },
       notice: {
@@ -41,7 +42,7 @@ describe('finding the outlets of the news the runs keep', () => {
         info: (fields, message) => logged.push({ level: 'info', fields, message }),
         warn: (fields, message) => logged.push({ level: 'warn', fields, message })
       },
-      settings: { minKeptRuns: 3, maxAdded: 30, findFeeds },
+      settings: { minKeptRuns: 3, maxAdded: 30, findFeeds, neverAdd: ['ukr.net'] },
       blocked: ['rt.com']
     })
 
@@ -55,7 +56,13 @@ describe('finding the outlets of the news the runs keep', () => {
   })
 
   it('adds the outlets kept in enough runs, active with their feed when one is found, and tells the administrators', async () => {
-    kept = [host('www.nv.ua', 3, ['armed-forces']), host('unian.ua', 4), host('tsn.ua', 2), host('rt.com', 9)]
+    kept = [
+      host('www.nv.ua', 3, ['armed-forces']),
+      host('unian.ua', 4),
+      host('tsn.ua', 2),
+      host('rt.com', 9),
+      host('www.ukr.net', 9)
+    ]
 
     await findOutlets().update('run-9')
 
@@ -66,6 +73,7 @@ describe('finding the outlets of the news the runs keep', () => {
         topics: ['economy'],
         keptRuns: 4,
         feedMissing: 'refused',
+        feedSearchedAt: NOW,
         addedAt: NOW
       },
       {
@@ -74,6 +82,7 @@ describe('finding the outlets of the news the runs keep', () => {
         topics: ['armed-forces'],
         keptRuns: 3,
         feedUrl: 'https://nv.ua/rss',
+        feedSearchedAt: NOW,
         addedAt: NOW
       }
     ]

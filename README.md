@@ -113,8 +113,12 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   `/source off <id>` and `/source on <id>` switch one over the file without a restart (kept in the store), and `/source reset <id>` brings
   the file's value back. A source that fails is named in the answer to `/run` and in `/breakdown`, and the run goes on with the others.
   The optional `outlets` set the outlets the runs find from the news they keep: `minKeptRuns` (3), in how many runs one must be kept,
-  `maxAdded` (30), the most added, and `findFeeds` (true), whether a new one's feed is looked for. Tavily prefers the owner's `domains` and
+  `maxAdded` (30), the most added, `findFeeds` (true), whether a new one's feed is looked for, and `neverAdd` (shipped with `ukr.net`),
+  domains never made an outlet. An outlet is a registrable domain: its subdomains count for it. Tavily prefers the owner's `domains` and
   the active outlets, and the `rss` source reads their feeds; `/outlets` lists them and `/outlet off <domain>` switches one off.
+  **How the feeds are found:** the bot reads the outlet's homepage for links to a feed and tries the usual addresses, takes a Ukrainian one,
+  and asks again once a week while an outlet has none or its feed fails. `/feeds` shows them all, `/feeds find` searches now, and
+  `/feeds add <address>` or `/feeds remove <domain>` change one with no release.
 
 ## Working on this repository
 

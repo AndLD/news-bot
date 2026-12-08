@@ -26,7 +26,11 @@ export const AdminBotText = {
     '/source reset <код> — повернути стан джерела з файлу джерел',
     '/outlets — видання, знайдені запусками',
     '/outlet off <домен> — не використовувати видання',
-    '/outlet on <домен> — знову використовувати видання'
+    '/outlet on <домен> — знову використовувати видання',
+    '/feeds — стрічки RSS і видання без них',
+    '/feeds find — пошукати стрічки зараз',
+    '/feeds add <адреса> — додати стрічку',
+    '/feeds remove <домен> — прибрати стрічку видання'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -174,6 +178,33 @@ export const AdminBotText = {
   OutletSwitched: (domain: string, state: string): string =>
     `Видання ${domain} тепер ${state}. Діє з наступного запуску.`,
   OutletAlreadySwitched: (domain: string, state: string): string => `Видання ${domain} й так ${state}.`,
+  FeedsTitle: 'Стрічки RSS, які читає джерело rss:',
+  NoFeeds: 'Джерело rss не має жодної стрічки.',
+  FeedsMissingTitle: 'Видання без стрічки:',
+  FeedsUsage: 'Шукати — /feeds find; додати — /feeds add <адреса>; прибрати — /feeds remove <домен>.',
+  FeedOrigins: { file: 'з файлу джерел', found: 'знайдена', hand: 'додана вручну' },
+  FeedMissingReasons: {
+    none: 'не знайдено',
+    refused: 'сайт відмовляє в запиті',
+    removed: 'прибрана вручну'
+  },
+  FeedNotSearched: 'ще не шукали',
+  FeedNotRead: 'ще не читали',
+  FeedAnswered: (moment: string, items: number): string => `відповіла ${moment}, новин: ${String(items)}`,
+  FeedFailed: (moment: string, reason: string): string => `не відповіла ${moment}: ${reason}`,
+  FeedAdded: (domain: string, items: number): string =>
+    `Стрічку видання ${domain} додано, новин у ній: ${String(items)}. Її читатимуть з наступного запуску.`,
+  FeedAddedOff: (domain: string, items: number): string =>
+    `Стрічку видання ${domain} додано, новин у ній: ${String(items)}. Видання вимкнено: /outlet on ${domain}.`,
+  FeedRemoved: (domain: string): string => `Стрічку видання ${domain} прибрано; пошук її не поверне.`,
+  FeedRefused: (domain: string): string => `Домен ${domain} заблоковано або він не стає виданням (файл джерел).`,
+  FeedInFile: (domain: string): string => `Стрічка видання ${domain} — з файлу джерел; змінити її можна лише там.`,
+  FeedNotAFeed: (reason: string): string => `За цією адресою стрічки немає: ${reason}`,
+  FeedUnknown: (domain: string): string => `У видання ${domain} немає стрічки. Список — у /feeds.`,
+  FeedSearchStarted: 'Шукаю стрічки. Це може тривати кілька хвилин.',
+  FeedSearchBusy: 'Пошук стрічок уже триває.',
+  FeedSearchDone: (searched: number, found: string): string =>
+    `Перевірено видань: ${String(searched)}. ${found === '' ? 'Нових стрічок не знайдено.' : `Знайдено стрічки: ${found}.`}`,
   OutletsAdded: (count: number, domains: string): string =>
     `Запуски знайшли нові видання (${String(count)}): ${domains}. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.`
 } as const

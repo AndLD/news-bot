@@ -31,6 +31,14 @@ describe('the active outlets as the sources use them', () => {
     expect(await active().feeds(owner)).toEqual([...owner, { domain: 'nv.ua', url: 'https://nv.ua/rss' }])
   })
 
+  it('count a feed of the owner’s on a subdomain as the outlet’s (I-21)', async () => {
+    const owner = [{ domain: 'sport.nv.ua', url: 'https://sport.nv.ua/rss' }]
+    expect(await active().feeds(owner)).toEqual([
+      ...owner,
+      { domain: 'pravda.com.ua', url: 'https://pravda.com.ua/rss/found' }
+    ])
+  })
+
   it('give the owner’s alone, logged, when the store cannot be read', async () => {
     store.down = true
     expect(await active().domains(['pravda.com.ua'])).toEqual(['pravda.com.ua'])

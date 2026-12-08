@@ -89,7 +89,7 @@ describe('loadOwnerFiles', () => {
     expect(loaded.sources).toEqual({
       sources: [{ id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12, domains: [] }],
       blocked: ['example.org'],
-      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true, neverAdd: [] }
     })
   })
 
@@ -165,16 +165,16 @@ describe('loadOwnerFiles', () => {
     expect(loaded.sources).toEqual({
       sources: [],
       blocked: [],
-      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true, neverAdd: [] }
     })
   })
 
   it('loads the settings of the outlets the runs find, each defaulting when left out (task 8.5)', () => {
     const loaded = loadOwnerFiles(
       files,
-      reader({ 'sources.json': { sources: [], outlets: { minKeptRuns: 2, findFeeds: false } } })
+      reader({ 'sources.json': { sources: [], outlets: { minKeptRuns: 2, findFeeds: false, neverAdd: ['ukr.net'] } } })
     )
-    expect(loaded.sources.outlets).toEqual({ minKeptRuns: 2, maxAdded: 30, findFeeds: false })
+    expect(loaded.sources.outlets).toEqual({ minKeptRuns: 2, maxAdded: 30, findFeeds: false, neverAdd: ['ukr.net'] })
   })
 
   const tavily = { id: 'tavily', kind: 'tavily', enabled: true, maxCandidates: 240, searchesPerRun: 12 }

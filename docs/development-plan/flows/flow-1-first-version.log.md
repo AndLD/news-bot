@@ -1019,7 +1019,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-08 19:17 — decision D2: I-26 and I-27 join step 9m
 - **Question:** what to do with the two gaps of the run of 19:00. **Options:** in `0.1.0-dev.11`; after `0.1.0`
-- **Choice:** [I-26](../issues/archived/I-26.md), 1 SP, a message to the admin chat tried again; [I-27](../issues/I-27.md), 2 SP, a shorter run in an overload. Both in step 9m, 18 SP instead of 15: the owner relies on these messages, and a post of `0.1.0-dev.10` makes more requests, so an overload costs more. **Decided by:** orchestrator, D2
+- **Choice:** [I-26](../issues/archived/I-26.md), 1 SP, a message to the admin chat tried again; [I-27](../issues/archived/I-27.md), 2 SP, a shorter run in an overload. Both in step 9m, 18 SP instead of 15: the owner relies on these messages, and a post of `0.1.0-dev.10` makes more requests, so an overload costs more. **Decided by:** orchestrator, D2
 
 ### 2026-12-08 19:17 — decision D0: step 9m in two parts, around the usage reset
 - **Why:** step 9k's 19 SP used 43% of the 5-hour window, which is at 61% with a threshold of 85%

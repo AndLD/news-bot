@@ -252,7 +252,8 @@ export const sourcesFileSchema = z
       .strictObject({
         minKeptRuns: positiveWhole.default(3),
         maxAdded: z.number().int('must be a whole number').nonnegative('must not be below 0').default(30),
-        findFeeds: z.boolean().default(true)
+        findFeeds: z.boolean().default(true),
+        neverAdd: z.array(domain).default([])
       })
       .prefault({})
   })

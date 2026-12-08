@@ -124,6 +124,8 @@ prefer`, so **the owner's domains are preferred, no longer the only ones searche
   | `gemini-2.5-flash-lite` | 404, not available to this key | not tried |
 
   At about 20 requests a day the second model covers a few runs of a day, not a day without the first.
+  (Added by I-27, 2026-12-08) For 10 minutes after the first has spent its tries it gets one try a request, then the second is asked at once;
+  an answer of the first ends this. The first is still tried, to spare the second's few requests.
 - Requests use the structured output of the Gen AI SDK (`responseMimeType: "application/json"` with a `responseSchema`), temperature 0;
   every answer is still parsed by a zod schema. A malformed answer is retried once (3.3); a second malformed answer fails the run.
 - **Requests a day:** 2 runs × (2 search requests + up to 4 for the post) = 12, at most 20 with every retry; within the Flash-Lite quota by

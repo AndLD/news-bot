@@ -97,6 +97,15 @@ describe('RssFeedsSearcher', () => {
     ])
   })
 
+  it('reads a feed that several outlets name once a run (I-21)', async () => {
+    const shared = searcherOf([...feeds, { domain: 'second.example.ua', url: `${stub.url}/rss/` }])
+
+    const news = await shared.search('курс гривні НБУ', day, ECONOMY)
+
+    expect(stub.requestsOf(OutletFeedRoute.Rss)).toHaveLength(1)
+    expect(news.map(({ finder }) => finder)).not.toContain('rss:second.example.ua')
+  })
+
   it('finds nothing with no feed, and asks nothing', async () => {
     expect(await searcherOf([]).search('НБУ', day, ECONOMY)).toEqual([])
     expect(stub.requests).toHaveLength(0)

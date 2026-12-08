@@ -960,3 +960,12 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:55 — decision D0: `0.1.0-dev.9` deployed on the VM by the orchestrator
 - **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done:** the line `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` added to the VM's environment file, the clone at the tag, `deploy/update.sh 0.1.0-dev.9`; no run was in progress
 - **Checked:** the service is active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.9`, the container has both models, and the VM's key gets the status 200 for the description of `gemini-3.6-flash`. **Not checked yet:** a run; the next one is scheduled for 19:00, and the orchestrator watches its log. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:59 — decision D0: step 9k runs in two sessions, one after the other
+- **Why:** most of its tasks change the rendering, the checks or the configuration of a post, so two sessions at once would edit the same files; 6.14 is C3, needs 6.13 and waits for the owner's prompt
+- **Choice:** worker 1, Sonnet 5.5: I-25, I-18, I-19, 6.13, I-17, I-16, 8.9; then worker 2, Opus 5.5: 6.14. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:59 — step 9k started
+- **Owner's word:** "you can continue orchestrate". #149 is merged
+- **Tasks:** I-25, I-18, I-19, 6.13, I-17, I-16, 8.9 · **Executor:** session · **Worker:** local_c893651b · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 19 SP, 4.8% (the whole step) · cold start
+- **Usage before:** 5-hour 10% (resets 2026-12-08T20:40:00Z) · weekly 7% (resets 2026-12-15T07:00:00Z) · **Gate:** GO

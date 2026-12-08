@@ -118,6 +118,8 @@ An item that is about any of these is never taken, even when it matches a topic.
 - **The front and combat:** фронт, наступ, оборона, штурм, позиції, бої, втрати, зведення, Генштаб, окупація.
 - **Local noise and trifles:** афіша, виставка, концерт, фестиваль, відкриття кафе, ДТП, погода, гороскоп, аварія на мережі, прорив труби,
   тимчасово призупинено.
+- **Reference and advertising:** schedules, tables and broadcasts of matches (the result of a match of a Ukrainian team stays), rankings and
+  reviews of goods, advertising articles, and advice with no new fact, decision or date.
 
 The excluding words are judged by the meaning of the item, not by the words it contains: an item is excluded when it is about one of these
 topics, and kept when it only mentions one in passing. A report of a shelling is excluded; news of an aid package that mentions a past attack

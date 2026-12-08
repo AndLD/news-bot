@@ -252,7 +252,7 @@ describe('the fixed items filled from a search (task 8.7)', () => {
       ]
     })
     expect(String(model.requests[0]?.input)).not.toContain('https://')
-    expect(fill.searches).toBe(1)
+    expect(fill.searchesOn(new Date())).toBe(1)
   })
 
   it.each([
@@ -308,5 +308,49 @@ describe('the fixed items filled from a search (task 8.7)', () => {
     const input = JSON.parse(String(model.requests[0]?.input)) as { results: { text: string }[] }
     expect(input.results).toHaveLength(20)
     expect(input.results[0]?.text).toHaveLength(600)
+  })
+})
+
+describe('the days a fixed item is filled on (task 8.9)', () => {
+  const workdays = ['mon', 'tue', 'wed', 'thu', 'fri'] as const
+  const items = [anApiFixedItem(undefined, { weekdays: workdays })]
+
+  it.each([
+    ['a Friday', '2026-12-04T10:00:00Z', 1],
+    ['a Saturday', '2026-12-05T10:00:00Z', 0],
+    ['a Sunday', '2026-12-06T10:00:00Z', 0],
+    ['23:30 UTC on a Sunday, which is Monday in Kyiv', '2026-12-06T23:30:00Z', 1]
+  ])('fills the item of Monday to Friday on %s', async (_day, at, filled) => {
+    const asked: string[] = []
+    const api = {
+      fetchJson: (request: JsonApiRequest): Promise<unknown> => {
+        asked.push(request.url)
+        return Promise.resolve(RATES[request.url.includes('USD') ? 'valcode=USD' : 'valcode=EUR'])
+      }
+    }
+    const { fill, warnings } = fillerOf(api, items)
+
+    const outcome = await fill.fill(new Date(at), NO_SEARCH)
+
+    expect(outcome.filled).toHaveLength(filled)
+    expect(outcome.failed).toEqual([])
+    expect(asked.length > 0).toBe(filled === 1)
+    expect(warnings).toEqual([])
+  })
+
+  it('searches and counts a search item only on its days, and one with no days every day', async () => {
+    const saturday = new Date('2026-12-05T10:00:00Z')
+    const friday = new Date('2026-12-04T10:00:00Z')
+    const fill = new FillFixedItems({
+      items: [aSearchFixedItem({ weekdays: ['fri'] })],
+      api: { fetchJson: () => Promise.reject(new Error('not asked')) },
+      model: new FakeLanguageModel(),
+      log: { warn: () => undefined }
+    })
+
+    expect(await fill.fill(saturday, NO_SEARCH)).toEqual({ filled: [], failed: [] })
+    expect([fill.searchesOn(saturday), fill.searchesOn(friday)]).toEqual([0, 1])
+    const everyDay = fillerOf({ fetchJson: () => Promise.resolve([]) }, [anApiFixedItem()])
+    expect((await everyDay.fill.fill(saturday, NO_SEARCH)).failed).toHaveLength(1)
   })
 })

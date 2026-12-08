@@ -107,4 +107,30 @@ describe('the fixed items of a topic', () => {
     expect(run?.['failedFixedItems']).toEqual([{ itemId: 'nbu-rates', reason: 'the API answered with status 500' }])
     expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
   })
+
+  it('makes no request and shows no rates in a post of a Saturday (task 8.9)', async () => {
+    queueRun()
+
+    // The fixtures' news are of Tuesday, so the first run looks back far enough to take them
+    const bot = world.startBot({
+      clockStart: new Date('2026-12-05T04:59:55Z'),
+      changes: {
+        SEARCH_SCHEDULE: '07:00',
+        LOOK_BACK_HOURS: '120',
+        TELEGRAM_CHANNELS: CHANNEL,
+        TOPICS_FILE: topicsFile
+      }
+    })
+    await bot.waitForLog('a post was published', 30000)
+
+    expect(postText()).toContain('<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>')
+    expect(postText()).not.toContain('НБУ: долар')
+    expect(nbu.requests).toEqual([])
+    const [selection] = world.gemini.requestsOf(GeminiRoute.GenerateContent)
+    expect(JSON.stringify(selection?.body)).not.toContain('fixed:nbu-rates')
+    const [run] = await world.db().collection('search_runs').find({}).toArray()
+    expect(run?.['fixedItems']).toBeUndefined()
+    expect(run?.['failedFixedItems']).toBeUndefined()
+    expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
+  })
 })

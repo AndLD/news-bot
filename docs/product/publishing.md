@@ -38,7 +38,10 @@ How the news items of a search run become one post on the social networks, and h
   date).
 - A fixed item is set on its topic in the topics file (`fixedItems`), by hand, and no code is written for a new one: its id, its place in
   the topic (`position`, 1 is first and the default), its emoji, its text with its fields (`{USD}`), the link and the label of its source,
-  the words of its **subject**, and how it is filled. One kind is filled by a **third-party API**: its requests (HTTPS only, `GET` or `POST`,
+  the words of its **subject**, the **days of the week** it is filled on (`weekdays`, of the post's date in Kyiv time; every day when unset),
+  and how it is filled. On another day the item makes no request and no search, is not in the post, is neither counted nor named as a
+  failure and excludes no news, and a topic whose only item it is, is not shown. The NBU's rates are shipped from Monday to Friday, since
+  the official rates do not change at the weekend. One kind is filled by a **third-party API**: its requests (HTTPS only, `GET` or `POST`,
   the address, the query and the body with the variable `{date:<format>}` of the post's date in Kyiv time, of the tokens `yyyy`, `yy`, `MM`
   and `dd`; a timeout and a number of retries), and each field's JSON path in its request's answer (`$[0].rate`), its type and checks (a
   number in a range, a text of at most so many characters, a date), its format (the decimals, a decimal comma; a date's format) and its

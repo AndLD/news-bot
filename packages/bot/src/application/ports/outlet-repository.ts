@@ -17,6 +17,6 @@ export interface OutletRepository {
    * removed is left as it is.
    */
   setFeed(domain: string, change: FeedSearch | undefined, searchedAt: Date): Promise<void>
-  /** Sets the state of a stored outlet; whether it is stored. */
+  /** Sets the state of a stored outlet, as an administrator's switch of it; whether it is stored. */
   setState(domain: string, state: OutletState): Promise<boolean>
 }

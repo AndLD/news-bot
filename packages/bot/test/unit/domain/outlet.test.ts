@@ -1,4 +1,13 @@
-import { mergedOutlets, mergeKeptOutlets, outletDomainOf, outletsToAdd } from '../../../src/domain/outlet'
+import {
+  type KeptHost,
+  mergedOutlets,
+  mergeKeptOutlets,
+  type Outlet,
+  outletDomainOf,
+  outletsToAdd,
+  type OutletsWithoutRun,
+  outletsWithoutRun
+} from '../../../src/domain/outlet'
 import { anOutlet } from '../../support/fakes/memory-outlets'
 
 const SETTINGS = { minKeptRuns: 3, maxAdded: 30, neverAdd: [] }
@@ -101,5 +110,117 @@ describe('the outlets the runs find', () => {
     const settings = { minKeptRuns: 1, maxAdded: 3, neverAdd: [] }
     expect(outletsToAdd([kept('c.ua', 2), kept('d.ua', 1)], stored, [], settings)).toEqual([kept('c.ua', 2)])
     expect(outletsToAdd([kept('c.ua', 2)], [...stored, anOutlet('e.ua'), anOutlet('f.ua')], [], settings)).toEqual([])
+  })
+})
+
+describe('the outlets without a run that is cleared (task 6.17)', () => {
+  const SETTINGS_OF_TWO = { minKeptRuns: 2, maxAdded: 30, neverAdd: [] }
+  type Kept = Readonly<Record<string, readonly string[]>>
+  /** The hosts of `kept` (a domain and the runs that kept it, in the topic of the run) with and without the run `r9`. */
+  const without = (
+    stored: readonly Outlet[],
+    kept: Kept,
+    settings: Parameters<typeof outletsWithoutRun>[3] = SETTINGS_OF_TWO,
+    blocked: readonly string[] = []
+  ): OutletsWithoutRun => {
+    const hosts = (runsOf: (runIds: readonly string[]) => readonly string[]): KeptHost[] =>
+      Object.entries(kept)
+        .map(([domain, runIds]) => ({
+          domain,
+          runIds: runsOf(runIds),
+          topics: runsOf(runIds).map((runId) => `topic-${runId}`)
+        }))
+        .filter(({ runIds }) => runIds.length > 0)
+    return outletsWithoutRun(
+      'r9',
+      {
+        stored,
+        kept: hosts((runIds) => runIds),
+        keptByOthers: hosts((runIds) => runIds.filter((runId) => runId !== 'r9'))
+      },
+      blocked,
+      settings
+    )
+  }
+  const ofRun = (domain: string, changes: Partial<Outlet> = {}): Outlet =>
+    anOutlet(domain, { addedByRun: 'r9', keptRuns: 2, topics: ['topic-r1', 'topic-r9'], ...changes })
+
+  it('lose those the run added, and none another run added, or that has no run', () => {
+    const stored = [
+      ofRun('a.ua'),
+      ofRun('b.ua', { addedByRun: 'r8' }),
+      anOutlet('c.ua', { keptRuns: 2, topics: ['topic-r1', 'topic-r9'] })
+    ]
+    const result = without(stored, { 'www.a.ua': ['r1', 'r9'], 'b.ua': ['r1', 'r9'], 'c.ua': ['r1', 'r9'] })
+
+    expect(result).toEqual({
+      removed: ['a.ua'],
+      staying: [],
+      counted: [
+        { domain: 'b.ua', runs: 1, topics: ['topic-r1'] },
+        { domain: 'c.ua', runs: 1, topics: ['topic-r1'] }
+      ]
+    })
+  })
+
+  it.each<[string, Partial<Outlet>]>([
+    ['switched off', { state: 'off', switchedByHand: true }],
+    ['switched off and on again', { switchedByHand: true }],
+    ['given a feed by hand', { feedUrl: 'https://a.ua/rss', feedByHand: true }],
+    ['with its feed removed by hand', { feedMissing: 'removed' }]
+  ])('keep one that an administrator has changed: %s', (_name, changes) => {
+    expect(without([ofRun('a.ua', changes)], { 'a.ua': ['r1', 'r9'] })).toEqual({
+      removed: [],
+      staying: ['a.ua'],
+      counted: [{ domain: 'a.ua', runs: 1, topics: ['topic-r1'] }]
+    })
+  })
+
+  it.each<[string, Partial<Outlet>]>([
+    ['a feed a search found', { feedUrl: 'https://a.ua/rss', feedSearchedAt: new Date() }],
+    ['a feed a search did not find', { feedMissing: 'none' }],
+    ['a site that refused the search', { feedMissing: 'refused' }]
+  ])('lose one with %s: no administrator changed it', (_name, changes) => {
+    expect(without([ofRun('a.ua', changes)], { 'a.ua': ['r1', 'r9'] }).removed).toEqual(['a.ua'])
+  })
+
+  it('keep one that the other runs alone would have added', () => {
+    const stored = [ofRun('a.ua', { keptRuns: 3, topics: ['topic-r1', 'topic-r10', 'topic-r9'] })]
+    expect(without(stored, { 'a.ua': ['r1', 'r9', 'r10'] })).toEqual({
+      removed: [],
+      staying: ['a.ua'],
+      counted: [{ domain: 'a.ua', runs: 2, topics: ['topic-r1', 'topic-r10'] }]
+    })
+  })
+
+  it('lose one that the other runs would not have added: blocked since, or with no room left for it', () => {
+    const kept = { 'a.ua': ['r1', 'r2', 'r9'] }
+    expect(without([ofRun('a.ua')], kept, SETTINGS_OF_TWO, ['a.ua']).removed).toEqual(['a.ua'])
+    const full = { ...SETTINGS_OF_TWO, maxAdded: 1 }
+    expect(without([ofRun('a.ua'), anOutlet('b.ua')], kept, full).removed).toEqual(['a.ua'])
+    expect(without([ofRun('a.ua')], kept, full).removed).toEqual([])
+  })
+
+  it('count none for an outlet only the cleared run kept, and leave one no record speaks of and one already right', () => {
+    const stored = [
+      anOutlet('hand.ua', { addedByHand: true, keptRuns: 1, topics: ['topic-r9'] }),
+      anOutlet('old.ua', { keptRuns: 7 }),
+      anOutlet('same.ua', { keptRuns: 1, topics: ['topic-r1'] })
+    ]
+    expect(without(stored, { 'hand.ua': ['r9'], 'same.ua': ['r1'] })).toEqual({
+      removed: [],
+      staying: [],
+      counted: [{ domain: 'hand.ua', runs: 0, topics: [] }]
+    })
+  })
+
+  it('count again when only the topics change', () => {
+    const stored = [anOutlet('a.ua', { keptRuns: 1, topics: ['topic-r2'] })]
+    expect(without(stored, { 'a.ua': ['r1'] }).counted).toEqual([{ domain: 'a.ua', runs: 1, topics: ['topic-r1'] }])
+  })
+
+  it('are no longer those of a run once merged', () => {
+    const [merge] = mergedOutlets([ofRun('a.ua'), ofRun('news.a.ua')])
+    expect(merge?.merged).not.toHaveProperty('addedByRun')
   })
 })

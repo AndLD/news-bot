@@ -74,4 +74,17 @@ describe('the feeds an administrator sees and changes (task 8.8)', () => {
     expect(store.outlets.get('a.ua')).toEqual(anOutlet('a.ua', { feedMissing: 'removed' }))
     expect(await feeds.add('https://off.ua/rss')).toMatchObject({ outcome: 'added', off: true })
   })
+
+  it('keeps which run added an outlet, and that it was switched, when its feed is changed (task 6.17)', async () => {
+    const ofRun = { addedByRun: 'run-1', switchedByHand: true } as const
+    store.outlets.set('a.ua', anOutlet('a.ua', { feedUrl: 'https://a.ua/rss', ...ofRun }))
+    const feeds = manage()
+
+    await feeds.remove('a.ua')
+    expect(store.outlets.get('a.ua')).toEqual(anOutlet('a.ua', { feedMissing: 'removed', ...ofRun }))
+    await feeds.add('https://a.ua/feed')
+    expect(store.outlets.get('a.ua')).toEqual(
+      anOutlet('a.ua', { feedUrl: 'https://a.ua/feed', feedByHand: true, ...ofRun })
+    )
+  })
 })

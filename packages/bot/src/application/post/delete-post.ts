@@ -1,10 +1,9 @@
-import type { Channel } from '../../domain/channel'
 import { deletePost } from '../../domain/post'
 import { PostState } from '../../domain/post-state'
-import { MessageDeleteFailed } from '../errors/message-delete-failed'
 import type { Clock } from '../ports/clock'
 import type { MessageDeleter } from '../ports/message-deleter'
 import type { PostRepository } from '../ports/post-repository'
+import { deleteMessages, type MessageFailure } from './delete-messages'
 
 /** What became of a request to delete a post. */
 export const DeleteOutcome = {
@@ -20,13 +19,6 @@ export const DeleteOutcome = {
   Failed: 'failed'
 } as const
 export type DeleteOutcome = (typeof DeleteOutcome)[keyof typeof DeleteOutcome]
-
-/** A message that could not be deleted, and why. */
-export interface MessageFailure {
-  readonly channel: Channel
-  readonly messageId: string
-  readonly reason: string
-}
 
 export type DeleteResult =
   | { readonly outcome: typeof DeleteOutcome.Deleted | typeof DeleteOutcome.AlreadyDeleted }
@@ -67,20 +59,7 @@ export class DeletePost {
       return { outcome: DeleteOutcome.NotPublished }
     }
 
-    const failures: MessageFailure[] = []
-    // The messages of a channel that missed the post whole (the media sent before its text failed) are in the channel too
-    for (const { channel, messageIds } of [...post.messages, ...(post.missed ?? [])]) {
-      for (const messageId of messageIds) {
-        try {
-          await deleter.deleteMessage(channel, messageId)
-        } catch (error) {
-          if (!(error instanceof MessageDeleteFailed)) {
-            throw error
-          }
-          failures.push({ channel, messageId, reason: error.message })
-        }
-      }
-    }
+    const failures = await deleteMessages(post, deleter)
     if (failures.length > 0) {
       log.warn({ postId, failures }, 'a post could not be deleted from every channel, it will be tried again')
       return { outcome: DeleteOutcome.Failed, failures }

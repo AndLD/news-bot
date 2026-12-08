@@ -46,7 +46,7 @@ describe('MongoOutletRepository', () => {
 
     expect(await repository.setState('nv.ua', 'off')).toBe(true)
     expect(await repository.setState('bbc.com', 'off')).toBe(false)
-    expect((await repository.all())[0]?.state).toBe('off')
+    expect(await repository.all()).toEqual([anOutlet('nv.ua', { state: 'off', switchedByHand: true })])
   })
 
   it('throws StoreFailed when the store cannot be reached', async () => {

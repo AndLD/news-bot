@@ -10,6 +10,8 @@ export const AdminBotText = {
     '/breakdown — що сталося з кандидатами останнього запуску, за темами',
     '/breakdown <код> — те саме для запуску з цим кодом',
     '/breakdown help — що означає кожне число в /breakdown',
+    '/clear <код> — показати, що лишив по собі запуск із цим кодом',
+    '/clear <код> confirm — видалити цей запуск і все, що він лишив',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
@@ -47,6 +49,56 @@ export const AdminBotText = {
   PostNotPublished: (postId: string): string => `Допис ${postId} не було опубліковано, видаляти нічого.`,
   PostDeleteFailed: (postId: string, messages: number): string =>
     `Не вдалося видалити допис ${postId} з усіх каналів: не видалено повідомлень — ${String(messages)}. Спробуйте ще раз.`,
+  DeleteBusy: 'Зараз очищується запуск, допис не видалено. Спробуйте, коли це завершиться.',
+  ClearUsage:
+    'Вкажіть код запуску: /clear <код>. Коди — у /runs. Ця команда лише покаже, що лишив запуск; видалити — /clear <код> confirm.',
+  ClearBusy: 'Зараз триває пошук, надсилання або видалення дописів, запуск не очищено. Спробуйте, коли це завершиться.',
+  ClearNotFound: (runId: string): string =>
+    `Запуску з кодом ${runId} немає, і в базі нічого з цим кодом не лишилося. Коди — у /runs.`,
+  ClearFailed: (runId: string): string =>
+    `Запуск ${runId} не вдалося очистити, подробиці — у журналі. Дописи могли вже зникнути з каналів; дані в базі видаляються лише всі разом. Перевірити і спробувати ще раз — /clear ${runId}.`,
+  ClearMessagesLeft: (runId: string, messages: number, channels: string): string =>
+    `Запуск ${runId} не очищено, базу не змінено: не вдалося видалити повідомлень — ${String(messages)} (${channels}). Решту повідомлень допису вже видалено. Подробиці — у журналі. Спробувати ще раз — /clear ${runId} confirm.`,
+  ClearTitle: (runId: string): string => `Запуск ${runId}`,
+  ClearRunTime: (moment: string, state: string): string => `Час: ${moment} — ${state}`,
+  ClearRunNotStored: 'Самого запуску в базі немає, лишилися тільки дані з його кодом.',
+  ClearNoPost: 'Допису немає.',
+  ClearPost: (postId: string, state: string): string => `Допис: ${postId} — ${state}`,
+  ClearPostOnChannels: (postId: string, state: string, channels: string): string =>
+    `Допис: ${postId} — ${state}; канали: ${channels}`,
+  ClearCounts: (candidates: number, newsItems: number): string =>
+    `Кандидатів: ${String(candidates)}, новин: ${String(newsItems)}`,
+  ClearOutletsGo: (domains: string): string => `Видання, які він додав і які буде видалено: ${domains}`,
+  ClearOutletsStay: (domains: string): string =>
+    `Видання, які він додав і які залишаться (їх змінив адміністратор, або їх додали б і без цього запуску): ${domains}`,
+  ClearNoOutlets:
+    'Видань, доданих цим запуском, не записано, тож жодне не видаляється. Запуски, зроблені до появи команди /clear, не записували, які видання додали.',
+  ClearNotNewest: [
+    'Це не останній запуск, тож буде видалено лише його власні дані, а наслідки в пізніших запусках залишаться:',
+    '— пізніші запуски могли відкинути новини як повтори новин цього запуску, і ці новини не повернуться;',
+    '— наступний запуск може знову взяти ту саму подію;',
+    '— наступний пошук почнеться від останнього успішного запуску, а не від часу цього.'
+  ].join('\n'),
+  ClearConfirm: (runId: string): string =>
+    `Поки нічого не змінено. Видалити все це назавжди, разом із дописом у каналах, — протягом 10 хвилин: /clear ${runId} confirm`,
+  Cleared: (runId: string): string => `Запуск ${runId} очищено.`,
+  ClearedCounts: (counts: {
+    messages: number
+    posts: number
+    newsItems: number
+    candidates: number
+    outlets: number
+  }): string =>
+    `Видалено: повідомлень у каналах — ${String(counts.messages)}, дописів — ${String(counts.posts)}, новин — ${String(counts.newsItems)}, кандидатів — ${String(counts.candidates)}, видань — ${String(counts.outlets)}.`,
+  ClearedOutlets: (domains: string): string => `Видалені видання: ${domains}`,
+  ClearedOutletsStay: (domains: string): string => `Видання, які він додав і які залишилися: ${domains}`,
+  ClearNothingLeft: 'Перевірка: у базі не лишилося нічого з кодом цього запуску.',
+  ClearLeft: (runId: string, places: string): string =>
+    `Перевірка: у базі ще є дані з кодом цього запуску: ${places}. Видалити їх — /clear ${runId}.`,
+  ClearNotChecked: (runId: string): string =>
+    `Перевірити базу після видалення не вдалося. Чи щось лишилося, покаже /clear ${runId}.`,
+  ClearedNewest:
+    'Наступний запуск знову шукатиме за той самий час (у межах LOOK_BACK_HOURS) і може взяти ті самі новини.',
   Paused:
     'Пошук за розкладом призупинено. Запуск, що вже триває, завершиться. Відновити — /resume, запустити зараз — /run.',
   AlreadyPaused: 'Пошук за розкладом уже призупинено. Відновити — /resume.',

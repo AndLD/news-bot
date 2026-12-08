@@ -27,7 +27,7 @@ export interface FindOutletsDependencies {
 /**
  * Finds the outlets of the news the runs keep (task 8.5), after each run: from the records of the candidates (I-11), with no search of its
  * own. The stored outlets get how often they were kept; an outlet kept in enough runs that is not stored yet is added, active, up to the cap,
- * with its feed when one is found; the administrators are told of those added. It only adds to the sources, so a failure is logged and never
+ * with its feed when one is found and the id of the run (task 6.17); the administrators are told of those added. It only adds to the sources, so a failure is logged and never
  * fails the run.
  */
 export class FindOutlets {
@@ -37,7 +37,7 @@ export class FindOutlets {
     const { log } = this.deps
     let added: Outlet[]
     try {
-      added = await this.addNew()
+      added = await this.addNew(runId)
     } catch (error) {
       log.warn({ err: error, runId }, 'the outlets of the runs could not be updated')
       return
@@ -53,7 +53,7 @@ export class FindOutlets {
     }
   }
 
-  private async addNew(): Promise<Outlet[]> {
+  private async addNew(runId: string): Promise<Outlet[]> {
     const { candidates, outlets, feeds, clock, settings, blocked } = this.deps
     const kept = mergeKeptOutlets(await candidates.keptHosts())
     const stored = await outlets.all()
@@ -68,6 +68,7 @@ export class FindOutlets {
         topics,
         keptRuns: runs,
         ...search,
+        addedByRun: runId,
         addedAt: clock.now()
       })
     }

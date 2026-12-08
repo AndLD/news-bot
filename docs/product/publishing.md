@@ -70,21 +70,24 @@ How the news items of a search run become one post on the social networks, and h
   (a photo or a video). The template, like the language rules, is configurable without a change of the product.
 - The first version's post follows the owner's draft ([the archive](./archived/README.md#the-draft-of-a-post)), with **no empty line** between
   two topics, between two news items or before a part of a topic; one sets the header, the summary and the footer apart from the topics:
-  - a **header** in bold with the date in capitals (`🇺🇦 ГОЛОВНЕ ЗА 3 ГРУДНЯ`), and under it in italics the weekday and a line of the
-    template (`Четвер · дайджест новин, що стосуються кожного`);
+  - a **header** in bold with the date in capitals (`🇺🇦 ГОЛОВНЕ ЗА 6 ГРУДНЯ`), and under it in italics the weekday and **where the span of
+    the news starts**: the start of the search run's time window in Kyiv time (`Неділя · з 19:54 5 грудня`); a post sent again shows the
+    window of its own run;
   - each **topic**: its icon and name in bold, with its note in italics when it has one, then its news items in one **collapsed quote**
     that a reader expands; a topic in parts shows each part's name underlined before its items;
   - after the header, a **short summary** in a quote, behind the template's label (`⚠️ Коротко:`): one or two sentences on the most
     important news of the post;
-  - each **news item**: its emoji, its title, and its source as the link to the news (`💵 Курс НБУ · Мінфін`);
+  - each **news item**: its emoji, its title, the **time it was published** in Kyiv time in parentheses, and its source as the link to the
+    news (`💵 Курс НБУ (14:05) · Мінфін`); a fixed item has no time of publication, so it shows neither the time nor the parentheses;
   - in the titles and the summary, **numbers and amounts** shown as code and **deadlines and dates** underlined, a few at most per line;
   - a **footer**: a line hidden as a spoiler and a line of hashtags.
-- The **language model writes** what no template can, in one request per post, from the titles of the news items the post lists and
+- The **language model writes** what no template can, from the titles of the news items the post lists and
   nothing else, so that the summary never brings back news the search criteria leave out: each item's emoji, the summary, and which
   numbers and dates of a title or of the summary to highlight. It marks them by naming them, and never writes the formatting itself. What
-  it does not give, or gives wrong, is left out: an item without a valid emoji shows the template's, a post without a summary has none,
+  it does not give, or gives wrong, is left out: an item without a valid emoji, asked for once more, shows the template's, a post without a summary has none,
   and a highlight its text does not hold is not shown; when the model gives no answer at all, the post is published without them. The
-  summary goes through the language check like the titles: corrected, or the post rejected.
+  summary goes through the language check like the titles: corrected, or the post rejected. A long post is written in **parts of at most 30
+  items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
 
 ## Channels and networks
 

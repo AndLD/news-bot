@@ -1,5 +1,6 @@
 import { composeDigest, withItems } from '../../domain/digest'
 import type { Digest } from '../../domain/digest'
+import { DomainRuleViolation } from '../../domain/domain-rule-violation'
 import { LanguageVerdict } from '../../domain/language-verdict'
 import type { FilledFixedItem } from '../../domain/fixed-item'
 import type { NewsItem } from '../../domain/news-item'
@@ -16,6 +17,7 @@ import type { Clock } from '../ports/clock'
 import type { NewsItemRepository } from '../ports/news-item-repository'
 import type { PostRepository } from '../ports/post-repository'
 import type { ChannelFailure, Publisher } from '../ports/publisher'
+import type { SearchRunRepository } from '../ports/search-run-repository'
 import type { WritePost } from '../writing/write-post'
 
 /** What became of the post of a run. */
@@ -58,6 +60,8 @@ const REASON_LENGTH = 1000
 export interface PublishRunPostDependencies {
   readonly items: Pick<NewsItemRepository, 'ofRun' | 'saveStates'>
   readonly posts: Pick<PostRepository, 'add' | 'save'>
+  /** The run of a post, whose window the post shows the start of (task 6.13). */
+  readonly runs: Pick<SearchRunRepository, 'findById'>
   readonly writePost: Pick<WritePost, 'write'>
   readonly checkLanguage: Pick<CheckPostLanguage, 'check'>
   readonly publisher: Publisher
@@ -101,18 +105,24 @@ export class PublishRunPost {
    */
   async deliver(composed: ComposedPost, digest: Digest): Promise<DeliveryResult> {
     const { clock, template } = this.deps
+    const from = await this.windowStartOf(composed)
     const { writing, writingProblem } = await this.write(digest)
     const problem = writingProblem === undefined ? {} : { writingProblem }
     const checked = await this.check(composed, digest.listed, writing.summary?.text)
     if (checked.verdict === LanguageVerdict.Rejected) {
       return { outcome: PublishOutcome.Rejected, post: checked.post, ...problem }
     }
-    const rendered = renderPost(withItems(digest, checked.items), template, clock.now(), {
-      items: writing.items,
-      ...(writing.summary !== undefined && checked.summary !== undefined
-        ? { summary: { ...writing.summary, text: checked.summary } }
-        : {})
-    })
+    const rendered = renderPost(
+      withItems(digest, checked.items),
+      template,
+      { at: clock.now(), from },
+      {
+        items: writing.items,
+        ...(writing.summary !== undefined && checked.summary !== undefined
+          ? { summary: { ...writing.summary, text: checked.summary } }
+          : {})
+      }
+    )
     const { delivered, failed } = await this.deps.publisher.publish(rendered)
     if (delivered.length === 0 && !failed.some((miss) => miss.messageIds.length > 0)) {
       return { outcome: PublishOutcome.NotDelivered, post: composed, failed, ...problem }
@@ -120,6 +130,15 @@ export class PublishRunPost {
     const published = publishPost(composed, delivered, clock.now(), failed)
     await this.deps.posts.save(published)
     return { outcome: PublishOutcome.Published, post: published, failed, ...problem }
+  }
+
+  /** Where the window of the post's own run starts, also for a post sent again later. */
+  private async windowStartOf(post: ComposedPost): Promise<Date> {
+    const run = await this.deps.runs.findById(post.runId)
+    if (run === undefined) {
+      throw new DomainRuleViolation(`the search run ${post.runId} of the post ${post.id} is not stored`)
+    }
+    return run.timeWindow.from
   }
 
   /** What the model writes for the post; a model that gives no usable answer leaves the post without it, with that as the problem. */

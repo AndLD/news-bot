@@ -185,6 +185,7 @@ export async function startApplication(
   const publishRunPost = new PublishRunPost({
     items,
     posts,
+    runs,
     writePost: new WritePost(model, logger),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
     publisher: new TelegramPublisher({

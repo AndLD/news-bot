@@ -37,7 +37,7 @@ const template: PostTemplate = {
 }
 
 // 22:30 UTC on Tuesday the 1st is already Wednesday the 2nd in Kyiv
-const at = new Date('2026-12-01T22:30:00Z')
+const times = { at: new Date('2026-12-01T22:30:00Z'), from: new Date('2026-12-01T17:54:00Z') }
 
 function digestOf(...items: Parameters<typeof aNewsItem>[0][]): Digest {
   const digest = composeDigest(
@@ -82,7 +82,7 @@ const fixtureDigest = (): Digest =>
 
 describe('renderPost', () => {
   it('lays the post out as the owner draft: header, a collapsed quote per topic, the source as the link, no empty line between items, a footer', () => {
-    expect(renderPost(fixtureDigest(), template, at)).toEqual({
+    expect(renderPost(fixtureDigest(), template, times)).toEqual({
       blocks: [
         {
           kind: PostBlockKind.Lines,
@@ -124,7 +124,7 @@ describe('renderPost', () => {
         topicPart: { text: '{name}', style: 'italic' },
         item: { text: '{emoji} {title} ({source})', style: 'plain', linked: 'title' }
       },
-      at
+      times
     )
     expect(rendered).toEqual({
       blocks: [
@@ -142,8 +142,8 @@ describe('renderPost', () => {
     const bare: Topic[] = [{ id: 'economy', name: 'Економіка', note: 'світ', parts: [] }]
     const digest = composeDigest([aNewsItem({ title: 'Т' })], bare, 30) as Digest
     const withoutNote: PostTemplate = { ...template, topicNote: undefined }
-    expect(renderPost(digest, template, at).blocks[1]).toMatchObject({ heading: '<b>Економіка</b> <i>· світ</i>' })
-    expect(renderPost(digest, withoutNote, at).blocks[1]).toMatchObject({ heading: '<b>Економіка</b>' })
+    expect(renderPost(digest, template, times).blocks[1]).toMatchObject({ heading: '<b>Економіка</b> <i>· світ</i>' })
+    expect(renderPost(digest, withoutNote, times).blocks[1]).toMatchObject({ heading: '<b>Економіка</b>' })
   })
 
   it('shows the summary, styles an item, and keeps the media', () => {
@@ -157,7 +157,7 @@ describe('renderPost', () => {
         footer: [{ text: 'Станом на {date}', style: 'underline' }],
         media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' }
       },
-      at
+      times
     )
     expect(rendered).toEqual({
       blocks: [
@@ -177,7 +177,7 @@ describe('renderPost', () => {
     const rendered = renderPost(
       digestOf({ title: 'Без посилання' }),
       { ...template, header: { text: 'Огляд {name}', style: 'plain' }, subheader: undefined },
-      at
+      times
     )
     expect(rendered.blocks[0]).toEqual({ kind: PostBlockKind.Lines, lines: ['Огляд'] })
   })
@@ -189,7 +189,7 @@ describe('renderPost with what the model writes (task 6.11)', () => {
     digestOf({ id: 'rate', title: 'Долар — 45,21 грн до 31 грудня', source: 'НБУ', link: 'https://bank.gov.ua/r' })
 
   it('puts the summary in a quote after the header, behind the label, escaped and with its highlights', () => {
-    const post = renderPost(digest(), withSummary, at, {
+    const post = renderPost(digest(), withSummary, times, {
       items: new Map(),
       summary: {
         text: 'Курс <долара> — 45,21 & більше, до 31 грудня',
@@ -211,8 +211,8 @@ describe('renderPost with what the model writes (task 6.11)', () => {
 
   it('leaves the summary out when the template has no label for it, or the model wrote none', () => {
     const summary = { text: 'Підсумок', highlights: [] }
-    expect(renderPost(digest(), template, at, { items: new Map(), summary }).blocks).toHaveLength(3)
-    expect(renderPost(digest(), withSummary, at).blocks).toHaveLength(3)
+    expect(renderPost(digest(), template, times, { items: new Map(), summary }).blocks).toHaveLength(3)
+    expect(renderPost(digest(), withSummary, times).blocks).toHaveLength(3)
   })
 
   it("shows the item's emoji and the highlights of its title, inside the link when the title is linked", () => {
@@ -230,12 +230,12 @@ describe('renderPost with what the model writes (task 6.11)', () => {
         ]
       ])
     }
-    const shown = renderPost(digest(), template, at, writing)
+    const shown = renderPost(digest(), template, times, writing)
     expect(shown.blocks[1]).toMatchObject({
       lines: ['💵 Долар — <code>45,21</code> грн до <u>31 грудня</u> · <a href="https://bank.gov.ua/r">НБУ</a>']
     })
 
-    const linked = renderPost(digest(), { ...template, item: { ...template.item, linked: 'title' } }, at, writing)
+    const linked = renderPost(digest(), { ...template, item: { ...template.item, linked: 'title' } }, times, writing)
     expect(linked.blocks[1]).toMatchObject({
       lines: ['💵 <a href="https://bank.gov.ua/r">Долар — <code>45,21</code> грн до <u>31 грудня</u></a> · НБУ']
     })
@@ -243,7 +243,7 @@ describe('renderPost with what the model writes (task 6.11)', () => {
 
   it("keeps the template's emoji for an item the model wrote none for, and highlights a title in capitals", () => {
     const capitals: PostTemplate = { ...template, item: { ...template.item, upperCase: true } }
-    const post = renderPost(digest(), capitals, at, {
+    const post = renderPost(digest(), capitals, times, {
       items: new Map([['rate', { highlights: [{ kind: HighlightKind.Date, text: 'до 31 грудня' }] }]])
     })
 
@@ -255,7 +255,7 @@ describe('renderPost with what the model writes (task 6.11)', () => {
 
 describe('renderPost with fixed items (task 8.6)', () => {
   const quoteOf = (digest: Digest, model: PostTemplate = template): string[] => {
-    const block = renderPost(digest, model, at).blocks.find((entry) => entry.kind === PostBlockKind.Quote)
+    const block = renderPost(digest, model, times).blocks.find((entry) => entry.kind === PostBlockKind.Quote)
     return block?.kind === PostBlockKind.Quote ? [...block.lines] : []
   }
   const digestWith = (...fixed: ReturnType<typeof aFilledFixedItem>[]): Digest => {
@@ -310,5 +310,59 @@ describe('renderPost with fixed items (task 8.6)', () => {
 describe('escapeHtml', () => {
   it('escapes the characters Telegram reads as HTML', () => {
     expect(escapeHtml('a < b & c > "d"')).toBe('a &lt; b &amp; c &gt; &quot;d&quot;')
+  })
+})
+
+describe('renderPost: the span of the news and the time of each item (task 6.13)', () => {
+  const dated: PostTemplate = {
+    header: { text: 'Головне за {date}', style: 'bold', upperCase: true },
+    subheader: { text: '{weekday} · з {fromTime} {fromDate}', style: 'italic' },
+    topic: { text: '{name}', style: 'bold' },
+    topicPart: { text: '{name}', style: 'italic' },
+    item: { text: '{emoji} {title} ({time}) · {source}', style: 'plain', emoji: '▪️' },
+    footer: [{ text: 'з {fromTime} {fromDate}', style: 'plain' }]
+  }
+  const economy = { id: 'one', title: 'Новина', source: 'А', link: 'https://a.ua/1' }
+  const linesOf = (at: string, from: string, template = dated, publishedAt = '2026-12-06T12:05:00Z'): string[] =>
+    renderPost(digestOf({ ...economy, publishedAt: new Date(publishedAt) }), template, {
+      at: new Date(at),
+      from: new Date(from)
+    }).blocks.flatMap((block) => block.lines)
+
+  it('shows the day of the post and, under it, where its window starts on the day before, in Kyiv time', () => {
+    expect(linesOf('2026-12-06T15:00:00Z', '2026-12-05T17:54:00Z')).toEqual([
+      '<b>ГОЛОВНЕ ЗА 6 ГРУДНЯ</b>',
+      '<i>Неділя · з 19:54 5 грудня</i>',
+      '▪️ Новина (14:05) · А',
+      'з 19:54 5 грудня'
+    ])
+  })
+
+  it('shows the same day for a window that starts on it', () => {
+    expect(linesOf('2026-12-06T15:00:00Z', '2026-12-06T05:00:00Z')[1]).toBe('<i>Неділя · з 07:00 6 грудня</i>')
+  })
+
+  it('keeps Kyiv time over the change to summer time', () => {
+    const lines = linesOf('2027-03-28T06:00:00Z', '2027-03-28T00:30:00Z', dated, '2027-03-28T01:30:00Z')
+
+    expect(lines[1]).toBe('<i>Неділя · з 02:30 28 березня</i>')
+    expect(lines[2]).toBe('▪️ Новина (04:30) · А')
+  })
+
+  it.each([
+    ['in parentheses', '{emoji} {title} ({time}) · {source}', '💵 45 · НБУ'],
+    ['on its own', '{time} {title} · {source}', '45 · НБУ'],
+    ['nowhere', '{title} · {source}', '45 · НБУ']
+  ])('shows a fixed item with no time and no parentheses, the time %s', (_where, text, expected) => {
+    const digest = composeDigest([aNewsItem(economy)], topics, 30, [
+      aFilledFixedItem({ text: [{ text: '45' }], label: 'НБУ', link: 'https://bank.gov.ua' })
+    ])
+    if (digest === undefined) {
+      throw new Error('the fixture makes a digest')
+    }
+    const rendered = renderPost(digest, { ...dated, item: { ...dated.item, text } }, times)
+    const [first] = rendered.blocks.flatMap((block) => (block.kind === PostBlockKind.Quote ? block.lines : []))
+
+    expect(first).toBe(expected)
   })
 })

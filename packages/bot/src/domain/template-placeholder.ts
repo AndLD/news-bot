@@ -4,6 +4,11 @@ export const TemplatePlaceholder = {
   Date: 'date',
   /** The weekday of the post in Kyiv time, with a capital letter. */
   Weekday: 'weekday',
+  /** The time and the date where the window of the post's search run starts, in Kyiv time (task 6.13). */
+  FromTime: 'fromTime',
+  FromDate: 'fromDate',
+  /** The time of publication of a news item, in Kyiv time (task 6.13). */
+  Time: 'time',
   /** The name of a topic or of a part. */
   Name: 'name',
   /** The icon of a topic. */

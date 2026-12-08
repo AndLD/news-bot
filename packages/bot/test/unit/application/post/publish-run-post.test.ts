@@ -3,7 +3,11 @@ import { CheckPostLanguage } from '../../../../src/application/language/check-po
 import type { NewsItemRepository } from '../../../../src/application/ports/news-item-repository'
 import type { PostRepository } from '../../../../src/application/ports/post-repository'
 import type { Publication, Publisher } from '../../../../src/application/ports/publisher'
-import { PublishOutcome, PublishRunPost } from '../../../../src/application/post/publish-run-post'
+import {
+  PublishOutcome,
+  PublishRunPost,
+  type PublishRunPostDependencies
+} from '../../../../src/application/post/publish-run-post'
 import { WritePost } from '../../../../src/application/writing/write-post'
 import type { Channel } from '../../../../src/domain/channel'
 import type { NewsItem } from '../../../../src/domain/news-item'
@@ -19,6 +23,7 @@ import type { Topic } from '../../../../src/domain/topic'
 import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
+import { runsFrom } from '../../../support/fakes/run-windows'
 
 const now = new Date('2026-12-02T07:05:00Z')
 const topics: Topic[] = [
@@ -97,6 +102,7 @@ function setUp(
     newsLimit?: number
     template?: PostTemplate
     writes?: boolean
+    runs?: PublishRunPostDependencies['runs']
   } = {}
 ): {
   items: MemoryItems
@@ -110,8 +116,10 @@ function setUp(
   const model = new FakeLanguageModel()
   const publisher = new FakePublisher(options.publication ?? delivered)
   const clock = { now: () => now }
+  const runs = options.runs ?? runsFrom(now)
   const useCase = new PublishRunPost({
     items,
+    runs,
     posts,
     writePost: options.writes === true ? new WritePost(model) : writesNothing,
     checkLanguage: new CheckPostLanguage(model, posts, clock, rules),
@@ -178,6 +186,15 @@ describe('PublishRunPost', () => {
     expect(posts.stored.get('POST01')).toMatchObject({ listedItemIds: ['drones'] })
     expect(model.requests).toHaveLength(1)
     expect(String(model.requests[0]?.input)).not.toContain('НБУ')
+  })
+
+  it('refuses a post whose search run is not stored, before the model is asked (task 6.13)', async () => {
+    const { useCase, publisher, model } = setUp({ runs: { findById: () => Promise.resolve(undefined) } })
+
+    await expect(useCase.publish('run-1')).rejects.toThrow('the search run run-1 of the post POST01 is not stored')
+
+    expect(model.requests).toEqual([])
+    expect(publisher.published).toEqual([])
   })
 
   it('lists the most important within the news limit and stores the others as skipped', async () => {

@@ -395,7 +395,19 @@ describe('loadOwnerFiles', () => {
       'a placeholder the line does not allow',
       { ...template, header: { text: '{title}', style: 'bold' } },
       'header.text',
-      'has the placeholder {title}; this line allows {date}, {weekday}'
+      'has the placeholder {title}; this line allows {date}, {weekday}, {fromTime}, {fromDate}'
+    ],
+    [
+      'the time of a news item in the header',
+      { ...template, header: { text: '{time}', style: 'bold' } },
+      'header.text',
+      'has the placeholder {time}'
+    ],
+    [
+      'the start of the window in the item line',
+      { ...template, item: { text: '{title} {fromTime}', style: 'plain' } },
+      'item.text',
+      'has the placeholder {fromTime}'
     ],
     [
       'a footer with an unknown placeholder',
@@ -453,11 +465,11 @@ describe('loadOwnerFiles', () => {
     const draft = {
       ...template,
       header: { text: 'Головне за {date}', style: 'bold', upperCase: true },
-      subheader: { text: '{weekday} · дайджест', style: 'italic' },
+      subheader: { text: '{weekday} · з {fromTime} {fromDate}', style: 'italic' },
       topic: { text: '{icon} {name}', style: 'bold' },
       topicNote: { text: '· {note}', style: 'italic' },
       topicPart: { text: '{name}', style: 'underline' },
-      item: { text: '{emoji} {title} · {source}', style: 'plain', linked: 'source', emoji: '▪️' },
+      item: { text: '{emoji} {title} ({time}) · {source}', style: 'plain', linked: 'source', emoji: '▪️' },
       footer: [
         { text: '💬 Бережіть себе', style: 'spoiler' },
         { text: '#дайджест', style: 'plain' }

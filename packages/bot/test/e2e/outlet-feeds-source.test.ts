@@ -66,7 +66,7 @@ describe('the outlets’ own feeds as a source of the search', () => {
       .calls(TelegramMethod.SendMessage)
       .filter((call) => call.token.startsWith('123456789:'))
     expect(String(post?.params['text'])).toMatch(
-      /\n<blockquote expandable>▪️ Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">news5\.example\.ua<\/a><\/blockquote>\n/
+      /\n<blockquote expandable>▪️ Новий порядок військового обліку \(12:00\) · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">news5\.example\.ua<\/a><\/blockquote>\n/
     )
     const items = await world.db().collection('news_items').find({}).toArray()
     expect(items.map((item) => `${String(item['source'])} ${(item['foundBy'] as string[]).join('+')}`).sort()).toEqual([

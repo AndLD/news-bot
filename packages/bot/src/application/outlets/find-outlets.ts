@@ -61,13 +61,13 @@ export class FindOutlets {
     await outlets.updateKept(kept.filter(({ domain }) => known.has(domain)))
     const added: Outlet[] = []
     for (const { domain, runs, topics } of outletsToAdd(kept, stored, blocked, settings)) {
-      const feedUrl = settings.findFeeds ? await feeds.find(domain) : undefined
+      const search = settings.findFeeds ? await feeds.find(domain) : undefined
       added.push({
         domain,
         state: OutletState.Active,
         topics,
         keptRuns: runs,
-        ...(feedUrl !== undefined && { feedUrl }),
+        ...search,
         addedAt: clock.now()
       })
     }

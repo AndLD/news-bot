@@ -621,6 +621,7 @@ describe('the admin bot commands', () => {
 
     it('lists the outlets the runs found, the most kept first, with their state, topics and feed', async () => {
       outletStore.outlets.set('nv.ua', anOutlet('nv.ua', { keptRuns: 3, state: 'off' }))
+      outletStore.outlets.set('suspilne.media', anOutlet('suspilne.media', { keptRuns: 1, feedMissing: 'refused' }))
       outletStore.outlets.set(
         'pravda.com.ua',
         anOutlet('pravda.com.ua', {
@@ -632,8 +633,15 @@ describe('the admin bot commands', () => {
       expect(await ask('/outlets')).toEqual([
         [
           AdminBotText.OutletsTitle,
-          AdminBotText.OutletLine('pravda.com.ua', 'використовується', 5, 'economy, local/cities', true),
-          AdminBotText.OutletLine('nv.ua', 'вимкнено', 3, 'economy', false),
+          AdminBotText.OutletLine(
+            'pravda.com.ua',
+            'використовується',
+            5,
+            'economy, local/cities',
+            AdminBotText.OutletHasFeed
+          ),
+          AdminBotText.OutletLine('nv.ua', 'вимкнено', 3, 'economy', AdminBotText.OutletNoFeed),
+          AdminBotText.OutletLine('suspilne.media', 'використовується', 1, 'economy', AdminBotText.OutletFeedRefused),
           '',
           AdminBotText.OutletsUsage
         ].join('\n')

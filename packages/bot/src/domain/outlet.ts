@@ -8,6 +8,17 @@ export const OutletState = {
 
 export type OutletState = (typeof OutletState)[keyof typeof OutletState]
 
+/** Why an outlet has no feed (I-20): the site refused the search's request, or no feed was found. */
+export const FeedMissing = {
+  None: 'none',
+  Refused: 'refused'
+} as const
+
+export type FeedMissing = (typeof FeedMissing)[keyof typeof FeedMissing]
+
+/** What the search of an outlet's feed gives: its address, or why there is none. */
+export type FeedSearch = { readonly feedUrl: string } | { readonly feedMissing: FeedMissing }
+
 /** An outlet the runs found by the news they kept (task 8.5), as it is stored. */
 export interface Outlet {
   /** The host of its articles, without `www.`. */
@@ -17,8 +28,10 @@ export interface Outlet {
   readonly topics: readonly string[]
   /** In how many runs the model kept a piece of its news. */
   readonly keptRuns: number
-  /** Its own feed, found once when it was added; none when its homepage named none and `/rss` and `/feed` are not feeds. */
+  /** Its own feed, searched once when it was added; none when the search found none. */
   readonly feedUrl?: string
+  /** Why the search found no feed; absent when it found one, or none was made. */
+  readonly feedMissing?: FeedMissing
   readonly addedAt: Date
 }
 

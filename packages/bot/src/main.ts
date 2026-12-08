@@ -171,7 +171,7 @@ export async function startApplication(
     findOutlets: new FindOutlets({
       candidates,
       outlets: outletStore,
-      feeds: new HomepageFeedFinder(),
+      feeds: new HomepageFeedFinder({ rules: ownerFiles.languageRules }),
       notice: new AdminChatOutletsNotice({
         token: config.telegram.adminToken,
         apiUrl: config.telegram.apiUrl,

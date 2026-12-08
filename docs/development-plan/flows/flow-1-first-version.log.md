@@ -921,3 +921,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** D0 the split of step 9i; D0 to start it before the handoff, since a new orchestrator's first turn is not the owner's and may be refused the start; the owner's D3 on the new tasks (both of 2026-12-08)
 - **Next step:** read both step reports, record step 9i, set the fallback model that I-15 recommends (`.env.production`, the environment `production` and the VM's file), then step 9j, the cut of `0.1.0-dev.9`, and its deployment on the VM at the owner's standing word
 - **Waiting for:** the two workers. The orchestrator goes on in this session once its context is compacted, or in a new one at the owner's "Continue flow 1"
+
+### 2026-12-08 17:15 — step 9i ended: done
+- **Report, I-14 and I-15:** I-14 merged (#145): the 400 was repeated with 216 stored items, Gemini's message "The specified schema produces a constraint that has too many states for serving"; the fixed request was answered with 500 stored and 200 new items. I-15 is #148: `GEMINI_FALLBACK_MODEL`, recommended `gemini-3.6-flash` · **Decisions:** D1 180 s a request for the second model · **Deviations:** the key of `.env.manual` through `test:manual`, as the orchestrator answered (its brief had named the wrong file)
+- **Report, I-22 and 6.16:** I-22 merged (#144), 6.16 merged (#147) · **Decisions:** D1 failures 1, 3, 6, 12, 18 in a row are told; a successful `/run` ends the row · **Deviations:** the branch of 6.16 is `feat/…`, not `feature/…`
+- **Not verified:** a run on the VM, the switch to the second model in a live request, a message in the real admin chat, the free daily limit of the second model (Google publishes none)
+- **Usage after:** 5-hour 34% (resets 2026-12-08T15:40:00Z) · weekly 5% (resets 2026-12-15T07:00:00Z) · measured 5-hour +20%, weekly +3%, estimated 16.2% and 2.3%, with the orchestrator's own use in the same account
+
+### 2026-12-08 17:16 — decision D2: I-25, the bot's token kept out of the log, joins step 9k
+- **Question:** 6.16's worker found that a network error of Telegram can write the bot's token into the log. **Options:** before `0.1.0-dev.9`; first in step 9k, `0.1.0-dev.10`; after `0.1.0`
+- **Own pick, with the worker's recommendation to file an issue already read:** first in 9k. The logs of the VM hold no token (counted by its form: none in the container's log, none in the journal), and only the owner reads them, so it does not hold back the version that makes the bot publish again; a secret in a log does not wait for after `0.1.0`
+- **Choice:** [I-25](../issues/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
+
+### 2026-12-08 17:18 — decision D0: the second model set in the environment `production`
+- **Done:** the variable `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` of the GitHub environment `production`, set by name, at the owner's standing word on the sync. **Not done:** `.env.production` on the owner's machine, whose reading the app's permission check refused, so the owner adds the line; the VM's file, with the deployment of `0.1.0-dev.9`. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:19 — decision D0: step 9j waits for the owner's click to start
+- **Choice:** the app starts no session on a turn that a worker's end began, so 9j waits as a proposed session (Sonnet 5.5) for the owner to start it
+- **Own analysis of what the note must say,** before it is written: I-14, the runs work with many stored items and Gemini's message is in the run's error; I-15, the new variable `GEMINI_FALLBACK_MODEL`, to add to the VM's file before the update; 6.16, new messages in the admin chat; I-22, the field `scheduledAt` in the log; no change to the owner's files or to the stored data. The check is a run that publishes. **Decided by:** orchestrator, D0

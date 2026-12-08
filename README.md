@@ -85,7 +85,7 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   `{weekday}` in the header, the line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
   `{emoji}`, `{title}`, `{source}` and `{summary}` in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
   to the news, and its `emoji` is the emoji an item shows when the language model writes none for it. A post shows each topic's heading, then its items in one collapsed quote,
-  with an empty line between two items, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
+  a line each with no empty line between two items or two topics, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
   or `video`, and an `https` `url`) is sent before the text of every post.
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.

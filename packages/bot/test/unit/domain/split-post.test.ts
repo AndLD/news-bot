@@ -73,9 +73,23 @@ describe('splitPost', () => {
   const quote = (heading: string, ...text: string[]): PostBlock => ({ kind: PostBlockKind.Quote, heading, lines: text })
   const quoted = (text: string): string => `${QUOTE_OPEN}${text}${QUOTE_CLOSE}`
 
-  it('makes one message of a post under the limit: an empty line between blocks, each topic its heading and a collapsed quote', () => {
-    expect(splitPost([lines('header', 'under'), quote('<b>Topic</b>', 'one', '', 'two'), lines('#tag')])).toEqual([
-      `header\nunder\n\n<b>Topic</b>\n${quoted('one\n\ntwo')}\n\n#tag`
+  it('makes one message of a post under the limit: each topic its heading and a collapsed quote, no empty line between two topics', () => {
+    const blocks = [
+      lines('header', 'under'),
+      quote('<b>A</b>', 'one', 'two'),
+      quote('<b>B</b>', 'three'),
+      lines('#tag')
+    ]
+    expect(splitPost(blocks)).toEqual([
+      `header\nunder\n\n<b>A</b>\n${quoted('one\ntwo')}\n<b>B</b>\n${quoted('three')}\n\n#tag`
+    ])
+  })
+
+  it('joins the next topic to the rest of a topic continued in the next message with no empty line', () => {
+    const blocks = [quote('<b>A</b>', 'aaaa', 'bbbb', 'cccc'), quote('B', 'dd'), lines('#t')]
+    expect(splitPost(blocks, 14)).toEqual([
+      `<b>A</b>\n${quoted('aaaa\nbbbb')}`,
+      `${quoted('cccc')}\nB\n${quoted('dd')}\n\n#t`
     ])
   })
 
@@ -92,13 +106,13 @@ describe('splitPost', () => {
   })
 
   it('splits a topic over the limit between its items, closing the quote and opening it again, the heading only once', () => {
-    const big = quote('<b>Big</b>', 'aaaa', '', 'bbbb', '', 'cccc')
-    expect(splitPost([lines('hh'), big], 14)).toEqual(['hh', `<b>Big</b>\n${quoted('aaaa\n\nbbbb')}`, quoted('cccc')])
+    const big = quote('<b>Big</b>', 'aaaa', 'bbbb', 'cccc')
+    expect(splitPost([lines('hh'), big], 14)).toEqual(['hh', `<b>Big</b>\n${quoted('aaaa\nbbbb')}`, quoted('cccc')])
   })
 
-  it('splits a block of lines over the limit between its lines, dropping the empty line at the split', () => {
-    expect(splitPost([lines('aaaa', '', 'bbbb')], 6)).toEqual(['aaaa', 'bbbb'])
-    expect(splitPost([lines('aaaa', 'bb', '', 'cccc')], 7)).toEqual(['aaaa\nbb', 'cccc'])
+  it('splits a block of lines over the limit between its lines', () => {
+    expect(splitPost([lines('aaaa', 'bbbb')], 6)).toEqual(['aaaa', 'bbbb'])
+    expect(splitPost([lines('aaaa', 'bb', 'cccc')], 7)).toEqual(['aaaa\nbb', 'cccc'])
   })
 
   it('counts the visible characters of a line, not its markup', () => {
@@ -111,7 +125,7 @@ describe('splitPost', () => {
     const items = Array.from({ length: 200 }, (_value, index) => `▪️ item ${String(index)} ${line(100)}`)
     const blocks = [
       lines('header'),
-      quote('<b>One</b>', ...items.slice(0, 120).flatMap((item, index) => (index === 0 ? [item] : ['', item]))),
+      quote('<b>One</b>', ...items.slice(0, 120)),
       quote('<b>Two</b>', ...items.slice(120))
     ]
     const messages = splitPost(blocks)
@@ -140,19 +154,19 @@ describe('splitPost', () => {
       `▪️ Новина ${String(index)}: <code>${String(index * 10)}</code> тисяч до <u>${String(index)} грудня</u>, ще <code>5</code> · <a href="https://example.com/news/${String(index)}">Джерело</a>`
 
     it('ends a message after a whole topic when the next would take it over the entity limit, though the characters fit', () => {
-      const first = quote('<b>A</b>', 'a <code>1</code>', '', 'b <code>2</code>')
+      const first = quote('<b>A</b>', 'a <code>1</code>', 'b <code>2</code>')
       const second = quote('<b>B</b>', 'c <code>3</code>')
       expect(entityCount(blockText(first))).toBe(4)
       expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, 6)).toEqual([blockText(first), blockText(second)])
       expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, 7)).toEqual([
-        `${blockText(first)}\n\n${blockText(second)}`
+        `${blockText(first)}\n${blockText(second)}`
       ])
     })
 
     it('splits a topic over the entity limit between its items, the heading and the quote counted in each message', () => {
-      const big = quote('<b>Big</b>', 'a <code>1</code>', '', 'b <code>2</code>', '', 'c <code>3</code>')
+      const big = quote('<b>Big</b>', 'a <code>1</code>', 'b <code>2</code>', 'c <code>3</code>')
       expect(splitPost([big], TELEGRAM_MESSAGE_LIMIT, 4)).toEqual([
-        `<b>Big</b>\n${quoted('a <code>1</code>\n\nb <code>2</code>')}`,
+        `<b>Big</b>\n${quoted('a <code>1</code>\nb <code>2</code>')}`,
         quoted('c <code>3</code>')
       ])
     })
@@ -160,10 +174,7 @@ describe('splitPost', () => {
     it('splits a post of 30 items with links and highlights so that no message passes the entity limit or the length limit, every item in order', () => {
       const items = Array.from({ length: 30 }, (_value, index) => item(index + 1))
       const topics = Array.from({ length: 6 }, (_value, topic) =>
-        quote(
-          `<b>🔹 Тема ${String(topic)}</b> <i>· примітка</i>`,
-          ...items.slice(topic * 5, topic * 5 + 5).flatMap((text, index) => (index === 0 ? [text] : ['', text]))
-        )
+        quote(`<b>🔹 Тема ${String(topic)}</b> <i>· примітка</i>`, ...items.slice(topic * 5, topic * 5 + 5))
       )
       const blocks = [
         lines('<b>🇺🇦 ГОЛОВНЕ ЗА 5 ГРУДНЯ</b>', '<i>Субота · дайджест новин</i>'),
@@ -219,7 +230,7 @@ describe('splitPost', () => {
 
     it('ends a message after a whole topic when the next would take it over the formatting size, though the other limits fit', () => {
       const link = (index: number): string => `<a href="${address(index, 100)}">x</a>`
-      const first = quote('<b>A</b>', link(1), '', link(2))
+      const first = quote('<b>A</b>', link(1), link(2))
       const second = quote('<b>B</b>', link(3))
       // first: 2 addresses of 100 bytes and 4 entities; second: 1 address and 3 entities; together 300 bytes and 7 entities
       expect(formattingSize(blockText(first))).toBe(200 + 4 * ENTITY_FORMATTING_BYTES)
@@ -228,27 +239,23 @@ describe('splitPost', () => {
         blockText(second)
       ])
       expect(splitPost([first, second], TELEGRAM_MESSAGE_LIMIT, TELEGRAM_ENTITY_LIMIT, 440)).toEqual([
-        `${blockText(first)}\n\n${blockText(second)}`
+        `${blockText(first)}\n${blockText(second)}`
       ])
     })
 
     it('splits a topic over the formatting size between its items, the heading and the quote counted in each message', () => {
       const link = (index: number): string => `<a href="${address(index, 100)}">x</a>`
-      const big = quote('<b>Big</b>', link(1), '', link(2), '', link(3))
+      const big = quote('<b>Big</b>', link(1), link(2), link(3))
       // The first message: heading 20, quote 20, two links 240; the next: quote 20 and the third link 120
       expect(splitPost([big], TELEGRAM_MESSAGE_LIMIT, TELEGRAM_ENTITY_LIMIT, 280)).toEqual([
-        `<b>Big</b>\n${quoted(`${link(1)}\n\n${link(2)}`)}`,
+        `<b>Big</b>\n${quoted(`${link(1)}\n${link(2)}`)}`,
         quoted(link(3))
       ])
     })
 
     it('splits a post of 30 links of 470 characters, under the other limits, so that no message passes the formatting size (the post ZK26BW)', () => {
       const items = Array.from({ length: 30 }, (_value, index) => item(index + 1))
-      const blocks = [
-        lines('<b>🇺🇦 ГОЛОВНЕ ЗА 5 ГРУДНЯ</b>'),
-        quote('<b>🔹 Тема</b>', ...items.flatMap((text) => ['', text]).slice(1)),
-        lines('#дайджест')
-      ]
+      const blocks = [lines('<b>🇺🇦 ГОЛОВНЕ ЗА 5 ГРУДНЯ</b>'), quote('<b>🔹 Тема</b>', ...items), lines('#дайджест')]
       const whole = blocks.map(blockText).join('\n\n')
       expect(visibleLength(whole)).toBeLessThan(TELEGRAM_MESSAGE_LIMIT)
       expect(entityCount(whole)).toBeLessThan(TELEGRAM_ENTITY_LIMIT)

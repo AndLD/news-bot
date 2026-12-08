@@ -64,6 +64,9 @@ describe('a scheduled digest', () => {
         '\n\n<tg-spoiler>💬 Бережіть себе і перевіряйте графіки свого обленерго</tg-spoiler>\n#дайджест #Україна'
       )
     ).toBe(true)
+    // No empty line between two topics or two items (I-18): the only ones set the header, the summary and the footer apart
+    expect(text).toContain('</blockquote>\n<b>🪖 Мобілізація та військовий облік')
+    expect(text.split('\n\n')).toHaveLength(4)
     expect(sent[1]?.params['text']).toBe(text)
     expect(world.gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
 

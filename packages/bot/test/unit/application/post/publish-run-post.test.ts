@@ -154,7 +154,7 @@ describe('PublishRunPost', () => {
       {
         kind: PostBlockKind.Quote,
         heading: '<b>Економіка</b>',
-        lines: ['• НБУ зберіг ставку', '', '• Бюджет ухвалено']
+        lines: ['• НБУ зберіг ставку', '• Бюджет ухвалено']
       },
       { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])

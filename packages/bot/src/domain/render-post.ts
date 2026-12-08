@@ -31,7 +31,7 @@ export type PostBlock =
   | { readonly kind: typeof PostBlockKind.Lines; readonly lines: readonly string[] }
   | { readonly kind: typeof PostBlockKind.Quote; readonly heading: string; readonly lines: readonly string[] }
 
-/** A post written by the template: its blocks, shown with an empty line between two of them, and the media sent before them. */
+/** A post written by the template: its blocks, an empty line between two of them that are not both topics, and the media sent before them. */
 export interface RenderedPost {
   readonly blocks: readonly PostBlock[]
   readonly media?: PostMedia
@@ -45,8 +45,8 @@ const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZ
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
  * header and the line under it, with the date and the weekday in Kyiv time; the summary the language model wrote, in a quote after the
- * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, an empty
- * line between two items, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
+ * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
+ * each, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
  * wrote for it, else the template's. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
  * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link. The text of the template, of the topics, of the items and of the model is escaped, and only the
  * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
@@ -107,22 +107,16 @@ function headingOf(section: DigestSection, template: PostTemplate): string {
     : `${heading} ${line(template.topicNote, { [TemplatePlaceholder.Note]: topic.note })}`
 }
 
-/**
- * The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items, with an empty line
- * between two items and before a part.
- */
+/** The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items. */
 function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting): string[] {
   const items = (list: readonly NewsItem[]): string[] =>
     list.map((item) => itemLine(template.item, item, writing.items.get(item.id)))
-  const entries =
-    section.parts.length === 0
-      ? withFixedItems(items(section.items), section.fixed, template.item).map((item) => [item])
-      : section.parts.flatMap((entry) => {
-          const [first, ...rest] = items(entry.items)
-          const name = line(template.topicPart, { [TemplatePlaceholder.Name]: entry.part.name })
-          return [first === undefined ? [name] : [name, first], ...rest.map((item) => [item])]
-        })
-  return entries.flatMap((entry, index) => (index === 0 ? entry : ['', ...entry]))
+  return section.parts.length === 0
+    ? withFixedItems(items(section.items), section.fixed, template.item)
+    : section.parts.flatMap((entry) => [
+        line(template.topicPart, { [TemplatePlaceholder.Name]: entry.part.name }),
+        ...items(entry.items)
+      ])
 }
 
 function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | undefined): string {

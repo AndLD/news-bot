@@ -18,7 +18,7 @@ const CHANNELS = ['@news_test_channel', '-1009876543210']
 const post: RenderedPost = {
   blocks: [
     { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
-    { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: ['• перша', '', '• друга'] }
+    { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: ['• перша', '• друга'] }
   ]
 }
 
@@ -67,7 +67,7 @@ describe('TelegramPublisher', () => {
     expect(calls[0]?.token).toBe(TOKEN)
     expect(calls[0]?.params).toMatchObject({
       chat_id: CHANNELS[0],
-      text: '<b>Новини</b>\n\n<b>Тема</b>\n<blockquote expandable>• перша\n\n• друга</blockquote>',
+      text: '<b>Новини</b>\n\n<b>Тема</b>\n<blockquote expandable>• перша\n• друга</blockquote>',
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true }
     })
@@ -140,7 +140,7 @@ describe('TelegramPublisher', () => {
     const long: RenderedPost = {
       blocks: [
         { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
-        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items.flatMap((item) => ['', item]).slice(1) }
+        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items }
       ]
     }
     // The post as one message, as the split sent it before I-12, is refused as Telegram refused it
@@ -150,7 +150,7 @@ describe('TelegramPublisher', () => {
       body: JSON.stringify({
         chat_id: CHANNELS[1],
         parse_mode: 'HTML',
-        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n\n')}`
+        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n')}`
       })
     })
     expect(await whole.json()).toMatchObject({ ok: false, description: 'Bad Request: ENTITIES_TOO_LONG' })
@@ -183,7 +183,7 @@ describe('TelegramPublisher', () => {
     const long: RenderedPost = {
       blocks: [
         { kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] },
-        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items.flatMap((item) => ['', item]).slice(1) }
+        { kind: PostBlockKind.Quote, heading: '<b>Тема</b>', lines: items }
       ]
     }
     // The post as one message, as the split sent it before I-13, is refused as Telegram refused it
@@ -193,7 +193,7 @@ describe('TelegramPublisher', () => {
       body: JSON.stringify({
         chat_id: CHANNELS[1],
         parse_mode: 'HTML',
-        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n\n')}`
+        text: `<b>Новини</b>\n\n<b>Тема</b>\n${items.join('\n')}`
       })
     })
     expect(await whole.json()).toMatchObject({ ok: false, description: 'Bad Request: ENTITIES_TOO_LONG' })

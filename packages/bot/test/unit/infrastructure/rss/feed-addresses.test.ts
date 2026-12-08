@@ -1,4 +1,9 @@
-import { feedAddressesOf, linkedFeedsOf, ukrainianSectionOf } from '../../../../src/infrastructure/rss/feed-addresses'
+import {
+  alternateFeedsOf,
+  feedAddressesOf,
+  linkedFeedsOf,
+  ukrainianSectionOf
+} from '../../../../src/infrastructure/rss/feed-addresses'
 
 const HOME = 'https://news.example.ua/'
 const anchor = (href: string): string => `<a href="${href}">стрічка</a>`
@@ -24,6 +29,17 @@ describe('the addresses of an outlet’s feed', () => {
       'https://www.news.example.ua/?feed=rss2',
       'https://sport.news.example.ua/atom.xml'
     ])
+  })
+
+  it('takes only the alternate links that are of RSS or Atom and have an address', () => {
+    const html = [
+      '<link type="application/rss+xml" href="/no-rel.xml">',
+      '<link rel="alternate" href="/no-type.xml">',
+      '<link rel="alternate" type="application/rss+xml">',
+      '<link rel="alternate" type="application/atom+xml" href="/atom.xml">'
+    ].join('')
+
+    expect(alternateFeedsOf(html, HOME)).toEqual([`${HOME}atom.xml`])
   })
 
   it('adds the Ukrainian names of an address that holds ru, and leaves out a feed of comments', () => {

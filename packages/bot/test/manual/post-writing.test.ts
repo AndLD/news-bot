@@ -107,7 +107,12 @@ describeWithKey(`the writing of a post by ${model}`, () => {
     expect(checked.verdict).toBe(LanguageVerdict.Passed)
 
     // For the reader: the post as Telegram would receive it
-    const rendered = renderPost(digest ?? { sections: [], listed: [], skipped: [] }, template, new Date(), writing)
+    const rendered = renderPost(
+      digest ?? { sections: [], listed: [], skipped: [] },
+      template,
+      { at: new Date(), from: new Date() },
+      writing
+    )
     process.stdout.write(`${splitPost(rendered.blocks).join('\n\n---\n\n')}\n`)
   })
 })

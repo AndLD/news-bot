@@ -37,29 +37,44 @@ export interface RenderedPost {
   readonly media?: PostMedia
 }
 
+/** The moments a post shows: when it is written, and where the window of its search run starts (task 6.13). */
+export interface PostTimes {
+  readonly at: Date
+  readonly from: Date
+}
+
 type Values = Partial<Record<TemplatePlaceholder, string | MarkedText | readonly TextSegment[]>>
 
 const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: POST_TIME_ZONE })
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: POST_TIME_ZONE })
+const TIME_FORMAT = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: POST_TIME_ZONE })
+
+/** The time in an item line, with the parentheses around it and the space before: what a line with no time leaves out. */
+const TIME_IN_LINE = new RegExp(
+  String.raw`\s*(\(\{${TemplatePlaceholder.Time}\}\)|\{${TemplatePlaceholder.Time}\})`,
+  'g'
+)
 
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
- * header and the line under it, with the date and the weekday in Kyiv time; the summary the language model wrote, in a quote after the
+ * header and the line under it, with the date and the weekday of the post and the time and date where its run's window starts, in Kyiv time; the summary the language model wrote, in a quote after the
  * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
  * each, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
- * wrote for it, else the template's. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
- * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link. The text of the template, of the topics, of the items and of the model is escaped, and only the
+ * wrote for it, else the template's, and the time it was published. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
+ * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link, and no time. The text of the template, of the topics, of the items and of the model is escaped, and only the
  * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
  */
 export function renderPost(
   digest: Digest,
   template: PostTemplate,
-  at: Date,
+  { at, from }: PostTimes,
   writing: PostWriting = NO_WRITING
 ): RenderedPost {
   const dates: Values = {
     [TemplatePlaceholder.Date]: DATE_FORMAT.format(at),
-    [TemplatePlaceholder.Weekday]: weekdayOf(at)
+    [TemplatePlaceholder.Weekday]: weekdayOf(at),
+    [TemplatePlaceholder.FromTime]: TIME_FORMAT.format(from),
+    [TemplatePlaceholder.FromDate]: DATE_FORMAT.format(from)
   }
   const header = [line(template.header, dates)]
   if (template.subheader !== undefined) {
@@ -124,7 +139,8 @@ function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | und
     [TemplatePlaceholder.Emoji]: writing?.emoji ?? template.emoji ?? '',
     [TemplatePlaceholder.Title]: { text: item.title, highlights: writing?.highlights ?? [] },
     [TemplatePlaceholder.Source]: item.source,
-    [TemplatePlaceholder.Summary]: item.summary
+    [TemplatePlaceholder.Summary]: item.summary,
+    [TemplatePlaceholder.Time]: TIME_FORMAT.format(item.publishedAt)
   }
   return line(
     template,
@@ -150,7 +166,7 @@ function fixedItemLine(template: ItemLine, item: FilledFixedItem): string {
     [TemplatePlaceholder.Summary]: ''
   }
   return line(
-    template,
+    { ...template, text: template.text.replaceAll(TIME_IN_LINE, '') },
     values,
     template.linked === undefined ? undefined : { placeholder: template.linked, href: item.link }
   )

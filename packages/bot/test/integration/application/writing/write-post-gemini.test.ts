@@ -86,7 +86,12 @@ describe('WritePost through the Gemini adapter', () => {
     // The model's "<b>" is not an emoji: the item keeps the template's
     expect(writing.items.get('pension')).toEqual({ highlights: [{ kind: HighlightKind.Date, text: 'до 31 грудня' }] })
 
-    const post = renderPost(digest(), template, new Date('2026-12-03T07:00:00Z'), writing)
+    const post = renderPost(
+      digest(),
+      template,
+      { at: new Date('2026-12-03T07:00:00Z'), from: new Date('2026-12-02T15:00:00Z') },
+      writing
+    )
     expect(post.blocks[1]).toEqual({
       kind: 'lines',
       lines: [

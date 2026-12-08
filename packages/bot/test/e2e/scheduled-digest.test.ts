@@ -47,10 +47,10 @@ describe('a scheduled digest', () => {
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
     // The layout of the owner's draft (task 6.10): the header and the weekday, the model's summary in a quote and each item's emoji (task
-    // 6.11), a collapsed quote per topic, the source as the link, a footer
+    // 6.11), a collapsed quote per topic, the source as the link, a footer; where the run's window starts, and each item's time (task 6.13)
     expect(
       text.startsWith(
-        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
+        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · з 07:00 1 грудня</i>\n\n' +
           '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
           '<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>🧾 '
       )
@@ -59,7 +59,7 @@ describe('a scheduled digest', () => {
       text.indexOf('🪖 Мобілізація та військовий облік')
     )
     expect(text).toMatch(
-      /\n<blockquote expandable>🪖 Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
+      /\n<blockquote expandable>🪖 Новий порядок військового обліку \(15:00\) · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
     )
     expect(
       text.endsWith(

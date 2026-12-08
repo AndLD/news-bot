@@ -72,8 +72,8 @@ describe('the owner-edited files of the first version', () => {
   it('lay the post out as the owner draft: the date in capitals and the weekday, the source as the link, a spoiler and hashtags', () => {
     expect(loaded.template.header).toMatchObject({ style: 'bold', upperCase: true })
     expect(loaded.template.header.text).toContain('{date}')
-    expect(loaded.template.subheader?.text).toContain('{weekday}')
-    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} · {source}', linked: 'source' })
+    expect(loaded.template.subheader?.text).toBe('{weekday} · з {fromTime} {fromDate}')
+    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} ({time}) · {source}', linked: 'source' })
     expect(loaded.template.footer?.map((line) => line.style)).toEqual(['spoiler', 'plain'])
   })
 

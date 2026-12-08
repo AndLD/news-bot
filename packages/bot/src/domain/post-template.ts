@@ -38,11 +38,19 @@ export interface PostTemplate {
   readonly media?: PostMedia
 }
 
+/** What the header, the line under it and the footer may show: the day of the post and where its news start. */
+const POST_MOMENTS = [
+  TemplatePlaceholder.Date,
+  TemplatePlaceholder.Weekday,
+  TemplatePlaceholder.FromTime,
+  TemplatePlaceholder.FromDate
+] as const
+
 /** The placeholders each line of the template allows. */
 export const ALLOWED_PLACEHOLDERS: Readonly<Record<keyof Omit<PostTemplate, 'media'>, readonly TemplatePlaceholder[]>> =
   {
-    header: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday],
-    subheader: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday],
+    header: POST_MOMENTS,
+    subheader: POST_MOMENTS,
     summary: [],
     topic: [TemplatePlaceholder.Icon, TemplatePlaceholder.Name],
     topicNote: [TemplatePlaceholder.Note],
@@ -51,7 +59,8 @@ export const ALLOWED_PLACEHOLDERS: Readonly<Record<keyof Omit<PostTemplate, 'med
       TemplatePlaceholder.Emoji,
       TemplatePlaceholder.Title,
       TemplatePlaceholder.Source,
-      TemplatePlaceholder.Summary
+      TemplatePlaceholder.Summary,
+      TemplatePlaceholder.Time
     ],
-    footer: [TemplatePlaceholder.Date, TemplatePlaceholder.Weekday]
+    footer: POST_MOMENTS
   }

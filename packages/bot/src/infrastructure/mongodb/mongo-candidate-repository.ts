@@ -1,8 +1,9 @@
-import type { Collection, Db } from 'mongodb'
+import type { ClientSession, Collection, Db } from 'mongodb'
 
 import type { CandidateRepository } from '../../application/ports/candidate-repository'
 import { CandidateFate } from '../../domain/candidate-fate'
 import type { CandidateRecord } from '../../domain/candidate-record'
+import type { KeptHost } from '../../domain/outlet'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 
@@ -43,31 +44,8 @@ export class MongoCandidateRepository implements CandidateRepository {
     )
   }
 
-  async keptHosts(): Promise<{ domain: string; runIds: string[]; topics: string[] }[]> {
-    return storeCall('read the hosts of the kept candidates', () =>
-      this.candidates
-        .aggregate<{ domain: string; runIds: string[]; topics: string[] }>([
-          { $match: { fate: { $in: [CandidateFate.Kept, CandidateFate.SameEvent, CandidateFate.Taken] } } },
-          {
-            $group: {
-              _id: '$source',
-              runIds: { $addToSet: '$runId' },
-              topics: {
-                $addToSet: {
-                  $cond: [
-                    { $ifNull: ['$placement.partId', false] },
-                    { $concat: ['$placement.topicId', '/', '$placement.partId'] },
-                    '$placement.topicId'
-                  ]
-                }
-              }
-            }
-          },
-          { $project: { _id: 0, domain: '$_id', runIds: 1, topics: 1 } },
-          { $sort: { domain: 1 } }
-        ])
-        .toArray()
-    )
+  async keptHosts(): Promise<readonly KeptHost[]> {
+    return storeCall('read the hosts of the kept candidates', () => keptHostsOf(this.candidates))
   }
 
   async deleteRecordedBefore(cutoff: Date): Promise<number> {
@@ -76,4 +54,42 @@ export class MongoCandidateRepository implements CandidateRepository {
     )
     return result.deletedCount
   }
+}
+
+/** The hosts of the candidates the selection kept, in every recorded run or in every one but `exceptRunId` (task 6.17). */
+export function keptHostsOf(
+  candidates: Collection<CandidateRecord>,
+  exceptRunId?: string,
+  session?: ClientSession
+): Promise<KeptHost[]> {
+  return candidates
+    .aggregate<KeptHost>(
+      [
+        {
+          $match: {
+            fate: { $in: [CandidateFate.Kept, CandidateFate.SameEvent, CandidateFate.Taken] },
+            ...(exceptRunId !== undefined && { runId: { $ne: exceptRunId } })
+          }
+        },
+        {
+          $group: {
+            _id: '$source',
+            runIds: { $addToSet: '$runId' },
+            topics: {
+              $addToSet: {
+                $cond: [
+                  { $ifNull: ['$placement.partId', false] },
+                  { $concat: ['$placement.topicId', '/', '$placement.partId'] },
+                  '$placement.topicId'
+                ]
+              }
+            }
+          }
+        },
+        { $project: { _id: 0, domain: '$_id', runIds: 1, topics: 1 } },
+        { $sort: { domain: 1 } }
+      ],
+      { session }
+    )
+    .toArray()
 }

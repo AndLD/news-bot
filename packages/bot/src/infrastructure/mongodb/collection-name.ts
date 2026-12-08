@@ -13,3 +13,17 @@ export const CollectionName = {
 } as const
 
 export type CollectionName = (typeof CollectionName)[keyof typeof CollectionName]
+
+/**
+ * The field in which a document of each collection holds the id of a search run, or undefined where none does (task 6.17). Clearing a run
+ * goes by it, so every collection must say; `outlets` keep the outlets of a run that stay, and lose the field.
+ */
+export const RUN_ID_FIELD: Readonly<Record<CollectionName, string | undefined>> = {
+  [CollectionName.SearchRuns]: 'id',
+  [CollectionName.NewsItems]: 'runId',
+  [CollectionName.Posts]: 'runId',
+  [CollectionName.Candidates]: 'runId',
+  [CollectionName.Outlets]: 'addedByRun',
+  [CollectionName.Settings]: undefined,
+  [CollectionName.FeedStates]: undefined
+}

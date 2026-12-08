@@ -1,3 +1,4 @@
+import { ClearOutcome, type ClearResult, type ShowResult } from '../../../src/application/clearing/clear-run'
 import { DeleteOutcome, type DeleteResult } from '../../../src/application/post/delete-post'
 import { SwitchOutcome } from '../../../src/application/schedule/schedule-switch'
 import { ScheduleTimes } from '../../../src/application/schedule/schedule-times'
@@ -23,13 +24,16 @@ const ADMIN = 7
 const sent: { method: string; payload: Record<string, unknown> }[] = []
 const errors: object[] = []
 const deleted: string[] = []
-let deletion: () => Promise<DeleteResult> = () => Promise.resolve({ outcome: DeleteOutcome.Deleted })
+let deletion: () => Promise<DeleteResult> | undefined = () => Promise.resolve({ outcome: DeleteOutcome.Deleted })
 let switching: () => Promise<SwitchOutcome> = () => Promise.resolve(SwitchOutcome.Changed)
 const switched: string[] = []
 let starting: () => Promise<RunResult> | undefined = () => undefined
 const triggers: RunTrigger[] = []
 let resending: () => Promise<ResendResult> | undefined = () => undefined
 const resent: string[] = []
+let clearing: () => Promise<ClearResult> | undefined = () => undefined
+let showing: () => Promise<ShowResult> = () => Promise.reject(new Error('the store is down'))
+const clearAsked: string[] = []
 let paused = false
 let storedTimes = new MemoryScheduleTimes()
 let armedTimes = new RecordingScheduleTarget()
@@ -79,6 +83,16 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
       resend: (postId) => {
         resent.push(postId)
         return resending()
+      },
+      clear: (administratorId, runId) => {
+        clearAsked.push(`clear ${String(administratorId)} ${runId}`)
+        return clearing()
+      }
+    },
+    clearRun: {
+      show: (administratorId, runId) => {
+        clearAsked.push(`show ${String(administratorId)} ${runId}`)
+        return showing()
       }
     },
     excludedGroups: ['Фронт і бойові дії'],
@@ -138,6 +152,9 @@ describe('the admin bot commands', () => {
     triggers.length = 0
     resending = () => undefined
     resent.length = 0
+    clearing = () => undefined
+    showing = () => Promise.reject(new Error('the store is down'))
+    clearAsked.length = 0
     paused = false
     storedTimes = new MemoryScheduleTimes()
     armedTimes = new RecordingScheduleTarget()
@@ -311,6 +328,70 @@ describe('the admin bot commands', () => {
       const bot = await botWith({})
       await bot.handleUpdate(command(99, '/run'))
       expect(triggers).toEqual([])
+    })
+  })
+
+  it('says that a run is being cleared when /delete could not start', async () => {
+    deletion = () => undefined
+    const bot = await botWith({})
+    await bot.handleUpdate(command(ADMIN, '/delete ABC234'))
+    expect(sent.find((call) => call.method === 'sendMessage')?.payload['text']).toBe(AdminBotText.DeleteBusy)
+  })
+
+  describe('/clear (task 6.17)', () => {
+    const notFound = { outcome: ClearOutcome.NotFound, runId: 'run-1' } as const
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+
+    it('shows the run to the administrator who asks, and clears nothing', async () => {
+      showing = () => Promise.resolve(notFound)
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/clear run-1'))
+      expect(clearAsked).toEqual([`show ${String(ADMIN)} run-1`])
+      expect(replies()).toEqual([AdminBotText.ClearNotFound('run-1')])
+    })
+
+    it('clears the run with confirm, in any case of letters', async () => {
+      clearing = () => Promise.resolve(notFound)
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/clear run-1  Confirm'))
+      expect(clearAsked).toEqual([`clear ${String(ADMIN)} run-1`])
+      expect(replies()).toEqual([AdminBotText.ClearNotFound('run-1')])
+    })
+
+    it.each(['/clear', '/clear run-1 yes', '/clear run-1 confirm now'])(
+      'asks for the code and does nothing for %s',
+      async (text) => {
+        const bot = await botWith({})
+        await bot.handleUpdate(command(ADMIN, text))
+        expect(clearAsked).toEqual([])
+        expect(replies()).toEqual([AdminBotText.ClearUsage])
+      }
+    )
+
+    it('says that other work goes on when the clearing could not start', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/clear run-1 confirm'))
+      expect(replies()).toEqual([AdminBotText.ClearBusy])
+    })
+
+    it('says how to try again and logs when the store fails', async () => {
+      clearing = () => Promise.reject(new Error('the store is down'))
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/clear run-1 confirm'))
+      await bot.handleUpdate(command(ADMIN, '/clear run-1'))
+      expect(replies()).toEqual([AdminBotText.ClearFailed('run-1'), AdminBotText.Failed])
+      expect(errors).toEqual([
+        expect.objectContaining({ command: 'clear', administratorId: ADMIN, runId: 'run-1' }),
+        expect.objectContaining({ command: 'clear' })
+      ])
+    })
+
+    it('answers a stranger nothing and clears nothing', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(99, '/clear run-1 confirm'))
+      expect(clearAsked).toEqual([])
+      expect(replies()).toEqual([])
     })
   })
 

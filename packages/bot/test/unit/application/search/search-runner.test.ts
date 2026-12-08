@@ -1,3 +1,4 @@
+import { ClearOutcome, type ClearResult } from '../../../../src/application/clearing/clear-run'
 import { PublishOutcome, type PostResult } from '../../../../src/application/post/publish-run-post'
 import { ResendOutcome, type ResendResult } from '../../../../src/application/post/resend-post'
 import { SearchRunner } from '../../../../src/application/search/search-runner'
@@ -22,12 +23,14 @@ class RecordingLog {
 function runnerOf(
   run: (trigger: RunTrigger) => Promise<FinishedSearchRun>,
   post: () => Promise<PostResult> = () => Promise.resolve(PostResultOf.published()),
-  resent: () => Promise<ResendResult> = () => Promise.resolve({ outcome: ResendOutcome.NotFound })
+  resent: () => Promise<ResendResult> = () => Promise.resolve({ outcome: ResendOutcome.NotFound }),
+  cleared: () => Promise<ClearResult> = () => Promise.resolve({ outcome: ClearOutcome.NotFound, runId: 'run-1' })
 ): {
   runner: SearchRunner
   log: RecordingLog
   publish: jest.Mock
   resend: jest.Mock
+  clear: jest.Mock
   scheduledRuns: { finished: jest.Mock; interrupted: jest.Mock }
 } {
   const scheduledRuns = {
@@ -37,18 +40,21 @@ function runnerOf(
   const log = new RecordingLog()
   const publish = jest.fn(post)
   const resend = jest.fn(resent)
+  const clear = jest.fn(cleared)
   return {
     runner: new SearchRunner({
       runSearch: { run },
       publishRunPost: { publish },
       resendPost: { resend },
+      clearRun: { clear },
       scheduledRuns,
       log
     }),
     scheduledRuns,
     log,
     publish,
-    resend
+    resend,
+    clear
   }
 }
 
@@ -248,6 +254,91 @@ describe('the search runner', () => {
 
       expect(resend).toHaveBeenCalledTimes(1)
       expect(runner.resend('POST01')).toBeDefined()
+    })
+  })
+
+  describe('the clearing of a run (task 6.17)', () => {
+    const held = <T>(): { promise: Promise<T>; end: (value: T) => void } => {
+      let end: (value: T) => void = () => undefined
+      const promise = new Promise<T>((resolve) => (end = resolve))
+      return { promise, end }
+    }
+    const notFound: ClearResult = { outcome: ClearOutcome.NotFound, runId: 'run-1' }
+
+    it('clears the run for the administrator', async () => {
+      const { runner, clear } = runnerOf(() => Promise.resolve(aSucceededRun(0, 0)))
+
+      expect(await runner.clear(7, 'run-1')).toEqual(notFound)
+      expect(clear).toHaveBeenCalledWith(7, 'run-1')
+    })
+
+    it('starts none while a run, a resend or a deletion works', async () => {
+      const run = held<FinishedSearchRun>()
+      const resent = held<ResendResult>()
+      const deletion = held<string>()
+      const { runner, clear } = runnerOf(
+        () => run.promise,
+        undefined,
+        () => resent.promise
+      )
+
+      void runner.start(RunTrigger.Scheduled)
+      expect(runner.clear(7, 'run-1')).toBeUndefined()
+      run.end(aSucceededRun(1, 0))
+      await runner.idle()
+
+      void runner.resend('POST01')
+      expect(runner.clear(7, 'run-1')).toBeUndefined()
+      resent.end({ outcome: ResendOutcome.NotFound })
+      await runner.idle()
+
+      const deleting = runner.deletePosts(() => deletion.promise)
+      expect(runner.clear(7, 'run-1')).toBeUndefined()
+      deletion.end('deleted')
+      expect(await deleting).toBe('deleted')
+
+      expect(clear).not.toHaveBeenCalled()
+      expect(await runner.clear(7, 'run-1')).toEqual(notFound)
+    })
+
+    it('lets no run, resend, deletion or other clearing start while it works, and each after it', async () => {
+      const cleared = held<ClearResult>()
+      const run = jest.fn(() => Promise.resolve(aSucceededRun(0, 0)))
+      const deletion = jest.fn(() => Promise.resolve('deleted'))
+      const { runner, resend, clear } = runnerOf(run, undefined, undefined, () => cleared.promise)
+
+      const clearing = runner.clear(7, 'run-1')
+      expect(runner.start(RunTrigger.Scheduled)).toBeUndefined()
+      expect(runner.resend('POST01')).toBeUndefined()
+      expect(runner.deletePosts(deletion)).toBeUndefined()
+      expect(runner.clear(8, 'run-2')).toBeUndefined()
+      cleared.end(notFound)
+      await clearing
+      expect([run, resend, deletion].map((started) => started.mock.calls.length)).toEqual([0, 0, 0])
+      expect(clear).toHaveBeenCalledTimes(1)
+
+      expect(await runner.deletePosts(deletion)).toBe('deleted')
+      expect(await runner.start(RunTrigger.Scheduled)).toBeDefined()
+    })
+
+    it('lets everything start again after a clearing or a deletion that failed', async () => {
+      const { runner, clear } = runnerOf(() => Promise.resolve(aSucceededRun(0, 0)))
+      clear.mockRejectedValueOnce(new Error('the store is down'))
+
+      await expect(runner.clear(7, 'run-1')).rejects.toThrow('the store is down')
+      await expect(runner.deletePosts(() => Promise.reject(new Error('down')))).rejects.toThrow('down')
+
+      expect(await runner.clear(7, 'run-1')).toEqual(notFound)
+    })
+
+    it('lets posts be deleted while a run works, as before', async () => {
+      const run = held<FinishedSearchRun>()
+      const { runner } = runnerOf(() => run.promise)
+
+      const running = runner.start(RunTrigger.Scheduled)
+      expect(await runner.deletePosts(() => Promise.resolve('deleted'))).toBe('deleted')
+      run.end(aSucceededRun(1, 0))
+      await running
     })
   })
 

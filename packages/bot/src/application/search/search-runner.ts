@@ -1,6 +1,7 @@
 import { RunOutcome } from '../../domain/run-outcome'
 import { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
+import type { ClearResult, ClearRun } from '../clearing/clear-run'
 import { PublishOutcome, type PostResult, type PublishRunPost } from '../post/publish-run-post'
 import type { ResendPost, ResendResult } from '../post/resend-post'
 import type { RunSearch } from './run-search'
@@ -28,6 +29,7 @@ export interface SearchRunnerDependencies {
   readonly runSearch: Pick<RunSearch, 'run'>
   readonly publishRunPost: Pick<PublishRunPost, 'publish'>
   readonly resendPost: Pick<ResendPost, 'resend'>
+  readonly clearRun: Pick<ClearRun, 'clear'>
   readonly scheduledRuns: ScheduledRunReport
   readonly log: RunnerLog
 }
@@ -35,21 +37,25 @@ export interface SearchRunnerDependencies {
 /**
  * A search run with its post, one at a time (task 6.5): the schedule and an administrator's `/run` start runs here, and a start while a run is
  * working starts nothing. An administrator's resend of a post that reached no channel (task 6.12) works here too, so that it never meets a
- * run that is publishing: a resend while a run or another resend works starts nothing, and so does a run while a resend works. A failed run
+ * run that is publishing: a resend while a run or another resend works starts nothing, and so does a run while a resend works. The clearing of a
+ * run (task 6.17) works alone: it starts nothing while a run, a resend or a deletion of posts works, and none of them starts while it works; a
+ * deletion otherwise goes on beside a run, as before. A failed run
  * is logged, and so is what became of the post: an error for a post no channel took, a warning for a rejected one. What a scheduled run
  * came to is also told to the administrators (task 6.16); a manual run is answered by `/run`.
  */
 export class SearchRunner {
   private working: Promise<unknown> | undefined
+  private clearing = false
+  private deletions = 0
 
   constructor(private readonly deps: SearchRunnerDependencies) {}
 
-  /** Starts a run, or returns undefined when a run or a resend is already working. The promise rejects when the store cannot record the run or its post. */
+  /** Starts a run, or returns undefined when a run, a resend or a clearing is already working. The promise rejects when the store cannot record the run or its post. */
   start(trigger: RunTrigger): Promise<RunResult> | undefined {
     return this.exclusive(() => this.runOnce(trigger))
   }
 
-  /** Sends a post again, or returns undefined when a run or a resend is already working. The promise rejects when the store fails. */
+  /** Sends a post again, or returns undefined when a run, a resend or a clearing is already working. The promise rejects when the store fails. */
   resend(postId: string): Promise<ResendResult> | undefined {
     return this.exclusive(async () => {
       const result = await this.deps.resendPost.resend(postId)
@@ -60,7 +66,36 @@ export class SearchRunner {
     })
   }
 
-  /** Waits for the run that is working, if any, whatever its end. */
+  /**
+   * Clears a run for the administrator, or returns undefined when a run, a resend, a deletion or another clearing is already working. The
+   * promise rejects when the store fails.
+   */
+  clear(administratorId: number, runId: string): Promise<ClearResult> | undefined {
+    if (this.deletions > 0) {
+      return undefined
+    }
+    return this.exclusive(async () => {
+      this.clearing = true
+      try {
+        return await this.deps.clearRun.clear(administratorId, runId)
+      } finally {
+        this.clearing = false
+      }
+    })
+  }
+
+  /** Does `deletion`, which deletes posts from the channels, or returns undefined when a run is being cleared. */
+  deletePosts<T>(deletion: () => Promise<T>): Promise<T> | undefined {
+    if (this.clearing) {
+      return undefined
+    }
+    this.deletions += 1
+    return deletion().finally(() => {
+      this.deletions -= 1
+    })
+  }
+
+  /** Waits for the run, the resend or the clearing that is working, if any, whatever its end. */
   async idle(): Promise<void> {
     await this.working?.catch(() => undefined)
   }

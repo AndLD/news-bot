@@ -80,7 +80,7 @@ export class MongoOutletRepository implements OutletRepository {
 
   async setState(domain: string, state: OutletState): Promise<boolean> {
     const result = await storeCall(`switch the outlet ${domain}`, () =>
-      this.outlets.updateOne({ domain }, { $set: { state } }, WRITE_OPTIONS)
+      this.outlets.updateOne({ domain }, { $set: { state, switchedByHand: true } }, WRITE_OPTIONS)
     )
     return result.matchedCount > 0
   }

@@ -16,7 +16,7 @@ The project adds these services, chosen so that the first version costs nothing 
 | ---- | ------- | ----- |
 | Web search for news | Tavily Search API | free tier; the search run's time window maps to its date filters |
 | Language model (selection, writing the post in Ukrainian, spelling) | Google Gemini API | a model of the free tier; the model name is configuration, not code |
-| Store (news items, posts, their ids on each network, runs) | MongoDB, hosted remotely | the connection string comes from the environment |
+| Store (news items, posts, their ids on each network, runs) | MongoDB, hosted remotely | the connection string comes from the environment; a replica set, as Atlas is, because clearing a run is a transaction |
 | Publishing and the admin bot | Telegram Bot API | two bots: the publisher and the admin bot. The media of a post is its own message (a photo or a video with no caption) sent before the digest text, because Telegram caps a caption at 1024 characters; the text message holds up to 4096, enough for a usual digest of 30 short lines, and a longer one is split between items. Every message id is stored. To delete a channel post older than 48 hours, the publisher must be a channel admin with the right to delete messages |
 | Hosting | Oracle Cloud Always Free VM | one always-on process in a container run by rootless Podman, Docker the alternative ([deployment guide](../operations/deployment.md)) (the schedule, the retention job and the admin bot); the bots use long polling, so no public address is needed |
 
@@ -79,7 +79,7 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
 | Kind | Runner | Where | What it uses |
 | ---- | ------ | ----- | ------------ |
 | Unit | Jest (ts-jest), with Istanbul coverage | `packages/bot/test/unit/` | hand-written fakes of the ports and a fixed `Clock`; no I/O |
-| Integration | Jest | `packages/bot/test/integration/` | MongoDB of the production version in a container (Testcontainers), one database per test worker, emptied between tests; the adapters of Tavily, Gemini and Telegram against local stub HTTP servers that replay recorded answers |
+| Integration | Jest | `packages/bot/test/integration/` | MongoDB of the production version in a container (Testcontainers), a replica set of one member, one database per test worker, emptied between tests; the adapters of Tavily, Gemini and Telegram against local stub HTTP servers that replay recorded answers |
 | End-to-end | Jest, the project's `e2e` command | packages/bot/test/e2e/ | the built process started as in production, against the MongoDB container and stub servers of the Telegram Bot API, Tavily and Gemini, with a seeded clock; a spec drives the admin bot by sending updates and reads what the stub Telegram received |
 
 The node-ts adapter's end-to-end runner is Cypress, which drives a browser; news-bot has no web page, so its end-to-end specs run in Jest
@@ -103,6 +103,7 @@ configuration. The fixtures of the external services are recorded answers, commi
 - A change of a user flow updates its end-to-end spec and the end-to-end coverage matrix, and `npm run e2e` passes.
 - A new environment value is in `.env.example` with an example value and in the configuration schema; a new owner-edited setting is
   described in the [README](../../README.md).
+- A new collection says in `RUN_ID_FIELD` (`src/infrastructure/mongodb/collection-name.ts`) where its documents hold the id of a search run, if they do: `/clear` deletes by it.
 - A change of the store's shape that existing data must follow comes with an idempotent migration script run at start-up.
 
 ## 6. Agent runtime

@@ -104,4 +104,22 @@ describe('the retention schedule', () => {
     expect(run).toHaveBeenCalledTimes(2)
     await schedule.stop()
   })
+
+  it('skips and logs a pass while a run is being cleared, and makes the next one (task 6.17)', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-05T08:20:00Z') })
+    const run = jest
+      .fn<Promise<RetentionPass> | undefined, []>(() => Promise.resolve(pass))
+      .mockReturnValueOnce(undefined)
+    const log = new RecordingLog()
+    const schedule = new RetentionSchedule({ enabled: true, job: { run }, log })
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(2 * HOUR)
+    await schedule.stop()
+
+    expect(log.lines).toEqual([
+      { level: 'warn', message: 'a search run is being cleared, so this retention pass is skipped' },
+      { level: 'info', message: 'a retention pass finished' }
+    ])
+  })
 })

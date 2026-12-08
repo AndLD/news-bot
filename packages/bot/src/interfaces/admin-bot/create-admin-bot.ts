@@ -1,8 +1,8 @@
 import { Bot, type CommandContext, type Context } from 'grammy'
 
 import type { AdminAccess } from '../../application/admin/admin-access'
-import type { DeletePost } from '../../application/post/delete-post'
-import { DeleteOutcome } from '../../application/post/delete-post'
+import type { ClearRun } from '../../application/clearing/clear-run'
+import { DeleteOutcome, type DeleteResult } from '../../application/post/delete-post'
 import type { ScheduleSwitch } from '../../application/schedule/schedule-switch'
 import { SwitchOutcome } from '../../application/schedule/schedule-switch'
 import type { ScheduleTimes } from '../../application/schedule/schedule-times'
@@ -18,6 +18,7 @@ import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { AdminBotText } from './admin-bot-texts'
 import { cleanSentText } from './clean-sent-text'
 import { formatBreakdown, formatBreakdownHelp } from './format-breakdown'
+import { formatClearResult } from './format-clear-result'
 import { formatFeedChange, formatFeeds, formatFeedSearch } from './format-feeds'
 import { formatResendResult } from './format-resend-result'
 import { formatRunResult } from './format-run-result'
@@ -36,6 +37,9 @@ const FIND_ARGUMENT = 'find'
 /** The argument of `/breakdown` that explains its counts. */
 const HELP_ARGUMENT = 'help'
 
+/** The argument of `/clear <run id>` that clears the run it showed before. */
+const CONFIRM_ARGUMENT = 'confirm'
+
 /** The actions of `/source <action> <id>` that switch a source. */
 const SOURCE_SWITCHES: Readonly<Record<string, boolean>> = { on: true, off: false }
 
@@ -50,10 +54,12 @@ export interface AdminBotOptions {
   readonly apiUrl: string
   readonly access: Pick<AdminAccess, 'isAdministrator'>
   readonly statistics: Pick<QueryStatistics, 'counts' | 'lastRuns' | 'channelPosts' | 'recentPosts'>
-  readonly deletePost: Pick<DeletePost, 'delete'>
+  /** Deletes a post; undefined when nothing started, because a run is being cleared. */
+  readonly deletePost: { delete(postId: string): Promise<DeleteResult> | undefined }
   readonly scheduleSwitch: Pick<ScheduleSwitch, 'pause' | 'resume' | 'isPaused'>
   readonly scheduleTimes: Pick<ScheduleTimes, 'current' | 'set' | 'reset'>
-  readonly runner: Pick<SearchRunner, 'start' | 'resend'>
+  readonly runner: Pick<SearchRunner, 'start' | 'resend' | 'clear'>
+  readonly clearRun: Pick<ClearRun, 'show'>
   readonly breakdowns: Pick<RunBreakdowns, 'of'>
   /** The names of the excluding groups of the search criteria, which `/breakdown help` names. */
   readonly excludedGroups: readonly string[]
@@ -75,8 +81,8 @@ export interface AdminBotOptions {
  * `/breakdown help` what each of its counts means (task 6.15); `/sources` lists the
  * sources of the search, `/source on|off <id>` switches one over the sources file and `/source reset <id>` brings the file's state back
  * (task 8.1); `/outlets` lists the outlets the runs found and `/outlet on|off <domain>` switches one (task 8.5); `/feeds` lists the feeds,
- * `/feeds add <address>` and `/feeds remove <domain>` change them and `/feeds find` searches them, answering again when it ends (task 8.8); a store that fails is
- * answered with an apology and logged.
+ * `/feeds add <address>` and `/feeds remove <domain>` change them and `/feeds find` searches them, answering again when it ends (task 8.8);
+ * `/clear <run id>` shows what a run left and `/clear <run id> confirm` deletes it (task 6.17); a store that fails is answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
   const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner, breakdowns, sources, outlets } = options
@@ -140,6 +146,9 @@ export function createAdminBot(options: AdminBotOptions): Bot {
         return AdminBotText.DeleteUsage
       }
       const result = await deletePost.delete(postId)
+      if (result === undefined) {
+        return AdminBotText.DeleteBusy
+      }
       switch (result.outcome) {
         case DeleteOutcome.Deleted:
           return AdminBotText.PostDeleted(postId)
@@ -151,6 +160,28 @@ export function createAdminBot(options: AdminBotOptions): Bot {
           return AdminBotText.PostNotPublished(postId)
         case DeleteOutcome.Failed:
           return AdminBotText.PostDeleteFailed(postId, result.failures.length)
+      }
+    })
+  )
+  // Awaited, unlike a run: no other command changes the store meanwhile
+  bot.command(
+    'clear',
+    answer('clear', async (context) => {
+      const [runId = '', action, ...rest] = context.match.trim().split(/\s+/)
+      const administratorId = context.from?.id
+      const isConfirmed = action?.toLowerCase() === CONFIRM_ARGUMENT
+      if (runId === '' || administratorId === undefined || rest.length > 0 || (action !== undefined && !isConfirmed)) {
+        return AdminBotText.ClearUsage
+      }
+      if (!isConfirmed) {
+        return formatClearResult(await options.clearRun.show(administratorId, runId))
+      }
+      try {
+        const result = await runner.clear(administratorId, runId)
+        return result === undefined ? AdminBotText.ClearBusy : formatClearResult(result)
+      } catch (error) {
+        log.error({ err: error, command: 'clear', administratorId, runId }, 'a search run could not be cleared')
+        return AdminBotText.ClearFailed(runId)
       }
     })
   )

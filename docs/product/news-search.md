@@ -39,7 +39,7 @@ How news-bot finds the news it publishes.
   is refused.
 - **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
-  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,
+  kept, and with the id of the run that added it, by which it goes when that run is [cleared](./administration.md#clearing-a-run), up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,
   shipped with `ukr.net`, whose news still comes with the search). It comes from the records of the
   candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. An outlet is known by its registrable domain, by the public suffix list
   (`odesa.novyny.live` is `novyny.live`, `expert.in.ua` is itself): its subdomains count for it, and switching it off covers them. At every

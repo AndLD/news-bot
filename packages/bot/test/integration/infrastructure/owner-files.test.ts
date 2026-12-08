@@ -40,6 +40,7 @@ describe('the owner-edited files of the first version', () => {
     ])
     const [nbu] = loaded.fixedItems.filter((item) => item.kind === FixedItemKind.Api)
     expect(nbu?.label).toBe('НБУ')
+    expect(nbu?.weekdays).toEqual(['mon', 'tue', 'wed', 'thu', 'fri'])
     expect(nbu?.requests.map((request) => request.url)).toEqual([
       'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json',
       'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json'

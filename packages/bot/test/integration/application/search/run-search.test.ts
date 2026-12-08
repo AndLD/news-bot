@@ -89,7 +89,9 @@ describe('a search run', () => {
     searches = 0
   ): RunSearch =>
     new RunSearch({
-      ...(fixed === undefined ? {} : { fixedItems: { searches, fill: () => Promise.resolve(fixed) } }),
+      ...(fixed === undefined
+        ? {}
+        : { fixedItems: { searchesOn: () => searches, fill: () => Promise.resolve(fixed) } }),
       sources,
       selectNews: new SelectNews(model),
       dropKnownLinks: new DropKnownLinks(items),

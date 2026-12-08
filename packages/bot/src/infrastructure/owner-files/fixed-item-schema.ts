@@ -4,6 +4,7 @@ import { ApiMethod, FieldType, FixedItemKind } from '../../domain/fixed-item'
 import { badVariablesOf, fieldNamesOf, isDateFormat, pathStepsOf, withVariables } from '../../domain/fixed-item-values'
 import { HighlightKind } from '../../domain/post-writing'
 import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
+import { Weekday } from '../../domain/weekday'
 import { isAllowedApiAddress } from '../http/http-json-api'
 
 // The schema of a fixed item of a topic (task 8.6), in the topics file. Objects are strict, so a misspelt field is named rather than ignored.
@@ -33,6 +34,13 @@ const address = withDates.superRefine((value, context) => {
     context.addIssue({ code: 'custom', message: 'must be an HTTPS address' })
   }
 })
+
+/** The days a fixed item is filled on (task 8.9). */
+const weekdays = z
+  .array(z.enum(Object.values(Weekday), `must be one of ${Object.values(Weekday).join(', ')}`))
+  .min(1, 'must hold at least one day')
+  .refine((days) => new Set(days).size === days.length, 'repeats a day')
+  .optional()
 
 const fieldBase = { name: fieldName, highlight: z.enum(Object.values(HighlightKind)).optional() }
 
@@ -77,6 +85,7 @@ export const apiFixedItemSchema = z
   .strictObject({
     kind: z.literal(FixedItemKind.Api),
     id,
+    weekdays,
     position: whole.positive('must be 1 or more').default(1),
     emoji: text.optional(),
     text,
@@ -168,6 +177,7 @@ export const searchFixedItemSchema = z
   .strictObject({
     kind: z.literal(FixedItemKind.Search),
     id,
+    weekdays,
     position: whole.positive('must be 1 or more').default(1),
     emoji: text.optional(),
     text,

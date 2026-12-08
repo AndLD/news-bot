@@ -75,7 +75,7 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
       clock,
       topics,
       sources: sourcesOf([aSource({ search: () => Promise.resolve([]) })]),
-      fixedItems: { fill: () => Promise.resolve({ filled: [], failed: [] }), searches: 0 }
+      fixedItems: { fill: () => Promise.resolve({ filled: [], failed: [] }), searchesOn: () => 0 }
     })
   })
   afterEach(() => {

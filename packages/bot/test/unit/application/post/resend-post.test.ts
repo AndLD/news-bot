@@ -120,7 +120,7 @@ function setUp(
     clock,
     topics,
     sources: sourcesOf([aSource({ search: () => Promise.resolve([]) })]),
-    fixedItems: { fill, searches: 1 }
+    fixedItems: { fill, searchesOn: () => 1 }
   })
   return { posts, model, publisher, fill, useCase }
 }

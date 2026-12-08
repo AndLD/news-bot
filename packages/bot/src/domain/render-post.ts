@@ -11,11 +11,9 @@ import {
   segmentsOf,
   type TextSegment
 } from './post-writing'
+import { POST_TIME_ZONE } from './post-time-zone'
 import { TemplatePlaceholder } from './template-placeholder'
 import { TextStyle } from './text-style'
-
-/** The time zone of the date a post shows. */
-export const POST_TIME_ZONE = 'Europe/Kyiv'
 
 /** The kinds of the blocks of a post. */
 export const PostBlockKind = {

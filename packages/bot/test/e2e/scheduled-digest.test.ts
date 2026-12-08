@@ -52,10 +52,12 @@ describe('a scheduled digest', () => {
       text.startsWith(
         '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · дайджест новин, що стосуються кожного</i>\n\n' +
           '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
-          '<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>🧾 '
+          '<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>🧾 '
       )
     ).toBe(true)
-    expect(text.indexOf('Економіка, фінанси та світ')).toBeLessThan(text.indexOf('🪖 Мобілізація та військовий облік'))
+    expect(text.indexOf('Економіка, фінанси, ІТ та світ')).toBeLessThan(
+      text.indexOf('🪖 Мобілізація та військовий облік')
+    )
     expect(text).toMatch(
       /\n<blockquote expandable>🪖 Новий порядок військового обліку · <a href="https:\/\/news5\.example\.ua\/2026\/12\/01\/story-5">[^<]+<\/a><\/blockquote>\n/
     )

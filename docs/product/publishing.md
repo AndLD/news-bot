@@ -16,13 +16,13 @@ How the news items of a search run become one post on the social networks, and h
 - The **topics** come from a list the owner edits, without a change of the product. They are the same groups as the
   [topics to include](./news-search.md#topics-to-include) of the search criteria. The first version's topics, in order, with the icons and
   the names a post shows:
-  1. 💰 Економіка, фінанси та світ
+  1. 💰 Економіка, фінанси, ІТ та світ
   2. 🛡 ЗСУ, озброєння та допомога (the national army, its weapons and the international aid)
   3. 🪖 Мобілізація та військовий облік
   4. ⚖️ Держпослуги та закони
   5. 🚆 Інфраструктура та транспорт (nationwide)
   6. ⚡ Енергетика та побут
-  7. 🎭 Культура, спорт, IT
+  7. 🎭 Культура, спорт
   8. 📍 Локальні, with the note «великі міста, лише масштабні зміни» (Kyiv, Kharkiv, Dnipro, Lviv, Odesa, Kryvyi Rih and the other large
      cities, large changes only), in two parts: Міста та влада; Системні зміни
 - Each news item belongs to exactly one topic. In the post, the topics follow the order of the list, and a topic with no news item in this

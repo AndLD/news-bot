@@ -23,12 +23,29 @@ function runnerOf(
   run: (trigger: RunTrigger) => Promise<FinishedSearchRun>,
   post: () => Promise<PostResult> = () => Promise.resolve(PostResultOf.published()),
   resent: () => Promise<ResendResult> = () => Promise.resolve({ outcome: ResendOutcome.NotFound })
-): { runner: SearchRunner; log: RecordingLog; publish: jest.Mock; resend: jest.Mock } {
+): {
+  runner: SearchRunner
+  log: RecordingLog
+  publish: jest.Mock
+  resend: jest.Mock
+  scheduledRuns: { finished: jest.Mock; interrupted: jest.Mock }
+} {
+  const scheduledRuns = {
+    finished: jest.fn(() => Promise.resolve()),
+    interrupted: jest.fn(() => Promise.resolve())
+  }
   const log = new RecordingLog()
   const publish = jest.fn(post)
   const resend = jest.fn(resent)
   return {
-    runner: new SearchRunner({ runSearch: { run }, publishRunPost: { publish }, resendPost: { resend }, log }),
+    runner: new SearchRunner({
+      runSearch: { run },
+      publishRunPost: { publish },
+      resendPost: { resend },
+      scheduledRuns,
+      log
+    }),
+    scheduledRuns,
     log,
     publish,
     resend
@@ -120,6 +137,57 @@ describe('the search runner', () => {
     await expect(failing).rejects.toThrow('the store is down')
 
     expect(await runner.start(RunTrigger.Scheduled)).toEqual({ run: aSucceededRun(0, 0), post: PostResultOf.noPost() })
+  })
+
+  describe('what the administrators are told (task 6.16)', () => {
+    it('gives the run and its post of a scheduled run, once the post is delivered', async () => {
+      const { runner, scheduledRuns } = runnerOf(
+        () => Promise.resolve(aSucceededRun(3, 3)),
+        () => Promise.resolve(PostResultOf.notDelivered())
+      )
+
+      await runner.start(RunTrigger.Scheduled)
+
+      expect(scheduledRuns.finished).toHaveBeenCalledWith(aSucceededRun(3, 3), PostResultOf.notDelivered())
+      expect(scheduledRuns.interrupted).not.toHaveBeenCalled()
+    })
+
+    it('gives a failed scheduled run', async () => {
+      const { runner, scheduledRuns } = runnerOf(() => Promise.resolve(aFailedRun('Tavily: 503')))
+
+      await runner.start(RunTrigger.Scheduled)
+
+      expect(scheduledRuns.finished).toHaveBeenCalledWith(aFailedRun('Tavily: 503'), PostResultOf.noPost())
+    })
+
+    it('gives the error of a scheduled run whose post could not be stored, and still rejects with it', async () => {
+      const broken = new Error('the store is down')
+      const { runner, scheduledRuns } = runnerOf(
+        () => Promise.resolve(aSucceededRun(3, 3)),
+        () => Promise.reject(broken)
+      )
+
+      await expect(runner.start(RunTrigger.Scheduled)).rejects.toBe(broken)
+
+      expect(scheduledRuns.interrupted).toHaveBeenCalledWith(broken)
+      expect(scheduledRuns.finished).not.toHaveBeenCalled()
+    })
+
+    it('tells nothing of a manual run, which /run answers, nor of a resend', async () => {
+      const run = jest.fn().mockResolvedValueOnce(aFailedRun('Tavily: 503')).mockRejectedValueOnce(new Error('down'))
+      const { runner, scheduledRuns } = runnerOf(run, undefined, () =>
+        Promise.resolve({ ...PostResultOf.notDelivered(), failedFixedItems: [] } as ResendResult)
+      )
+
+      await runner.start(RunTrigger.Manual)
+      await runner.idle()
+      await expect(runner.start(RunTrigger.Manual)).rejects.toThrow('down')
+      await runner.idle()
+      await runner.resend('POST01')
+
+      expect(scheduledRuns.finished).not.toHaveBeenCalled()
+      expect(scheduledRuns.interrupted).not.toHaveBeenCalled()
+    })
   })
 
   describe('a resend (task 6.12)', () => {

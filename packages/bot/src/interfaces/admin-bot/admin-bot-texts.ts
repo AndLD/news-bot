@@ -60,6 +60,13 @@ export const AdminBotText = {
     `Допис ${postId} не опубліковано: його відхилила перевірка мови. ${reason}`,
   RunNotDelivered: (postId: string): string =>
     `Допис ${postId} не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Надіслати ще раз — /resend ${postId}.`,
+  ScheduledRunFailed: (when: string, reason: string, inARow: number): string =>
+    `Пошук за розкладом (${when}) не вдався, допис не опубліковано: ${reason}\nНевдалих запусків за розкладом поспіль: ${String(inARow)}.`,
+  ScheduledRunsRecovered: (when: string, failed: number): string =>
+    `Пошук за розкладом знову працює: запуск ${when} вдався. Невдалих запусків поспіль перед ним: ${String(failed)}.`,
+  ScheduledRunPost: (when: string, line: string): string => `Пошук за розкладом (${when}).\n${line}`,
+  ScheduledRunInterrupted: (when: string, reason: string): string =>
+    `Пошук за розкладом не вдалося завершити (${when}), допис міг не бути опублікований: ${reason}\nПодробиці — у журналі.`,
   ResendUsage: 'Вкажіть код допису: /resend <код>. Коди — у /posts.',
   ResendBusy: 'Зараз триває пошук або інше надсилання, допис не надіслано. Спробуйте, коли воно завершиться.',
   ResendFailed: (postId: string): string => `Допис ${postId} не вдалося надіслати ще раз. Подробиці — у журналі.`,

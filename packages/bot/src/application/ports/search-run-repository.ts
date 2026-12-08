@@ -9,4 +9,9 @@ export interface SearchRunRepository {
   latest(): Promise<SearchRun | undefined>
   /** The successful run whose window ends last: the next window starts where it ends. */
   lastSuccessful(): Promise<SucceededSearchRun | undefined>
+  /**
+   * How many scheduled runs failed one after another before `before`: those that started since the last run that succeeded. A manual run
+   * that failed neither counts nor ends the row; one that succeeded ends it.
+   */
+  failedScheduledInARow(before: Date): Promise<number>
 }

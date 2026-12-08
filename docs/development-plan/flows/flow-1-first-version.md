@@ -53,9 +53,9 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9f | cut | `0.1.0-dev.7` | 9e | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
 | 9g | tasks | `I-13` | 9f | — | 2 | 0.5% | Sonnet 5.5 | ✅ |
 | 9h | cut | `0.1.0-dev.8` | 9g | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
-| 9i | tasks | `I-14`, `I-15`, `6.16`, `I-22` | 9h | — | 9 | 2.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 9i | tasks | `I-14`, `I-15`, `6.16`, `I-22` | 9h | — | 9 | 2.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 9j | cut | `0.1.0-dev.9` | 9i | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 9k | tasks | `I-18`, `I-19`, `6.13`, `I-17`, `I-16`, `8.9`, `6.14` | 9j | — | 17 | 4.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 9k | tasks | `I-25`, `I-18`, `I-19`, `6.13`, `I-17`, `I-16`, `8.9`, `6.14` | 9j | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 9l | cut | `0.1.0-dev.10` | 9k | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 9m | tasks | `I-20`, `I-21`, `8.8`, `6.15`, `I-23` | 9l | — | 15 | 3.8% | Sonnet 5.5 | ⬜ |
 | 9n | cut | `0.1.0-dev.11` | 9m | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |

@@ -1219,3 +1219,18 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 01:43 — step 9u started
 - **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9t
 - **Usage before:** 5-hour 79% (resets 2026-12-09T02:10:00Z) · weekly 29% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 01:54 — step 9u ended: done
+- **Report:** the version `0.1.0-dev.14` with I-32 at feda741, its note written; #25 stays open, its 7 checks green on feda741
+- **Deviations:** links in the notes of `0.1.0-dev.11` and `0.1.0-dev.12` to the logs of I-23, I-29 and I-30, now archived, were repointed on the release branch
+
+### 2026-12-09 01:54 — decision D1: cut `0.1.0-dev.14`
+- **Options:** tag feda741 on `release/0.1.0`; send the note back. The note was read whole: the owner's template and what `update.sh` does with it, the old placeholders, the way back with the old file first, both forms of the line
+- **Choice:** the annotated tag `0.1.0-dev.14` on feda741, pushed; the releases file marks it ✅. **Decided by:** orchestrator, D1
+
+### 2026-12-09 01:54 — decision D0: `0.1.0-dev.14` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the log kept in `~/news-bot-dev13.log`, the files in `/opt/news-bot/config.dev13`, the clone at the tag, `deploy/update.sh 0.1.0-dev.14`, which replaced the unedited `post-template.json`
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.14`, the new line is in the template on the VM and in the container, both models are set. **Not checked yet:** a post. **Decided by:** orchestrator, D0
+
+### 2026-12-09 01:54 — stop: the flow waits for the scheduled runs
+- **Done:** steps 9t and 9u. **Next step:** the post of 2026-12-09 07:00 (one day, from 00:46) and the first post of 2026-12-10 (two days) close I-32 and step 9t; a day of scheduled runs gives 6.4's measurement of Gemini and Tavily; then the owner's acceptance (9s) and the cut of `0.1.0` (10)

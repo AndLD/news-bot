@@ -2,6 +2,12 @@ import { LanguageModelUnavailable } from '../../application/errors/language-mode
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
 import type { Logger } from '../logger/create-logger'
 
+/**
+ * How long a request to the second model may take: it is a larger, slower model than the first, and the selection of 400 candidates, where the
+ * runs met the overload, is not answered by it in the 60 s of the first (measured on the real API, I-15).
+ */
+export const FALLBACK_REQUEST_TIMEOUT_MS = 180_000
+
 /** A language model with the name the log shows. */
 export interface NamedLanguageModel {
   readonly name: string

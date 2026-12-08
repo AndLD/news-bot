@@ -14,7 +14,9 @@ import { readWriting, SUMMARY_LENGTH, writingAnswerSchema } from '../../src/appl
 import { HIGHLIGHT_LIMIT } from '../../src/domain/post-writing'
 import type { SelectedCandidate } from '../../src/domain/selected-candidate'
 import { createTimeWindow } from '../../src/domain/time-window'
+import { DEFAULT_GEMINI_MODEL } from '../../src/infrastructure/config/load-config'
 import { GeminiLanguageModel } from '../../src/infrastructure/gemini/gemini-language-model'
+import { FALLBACK_REQUEST_TIMEOUT_MS } from '../../src/infrastructure/gemini/language-model-with-fallback'
 import { aNewsItem } from '../support/builders/news-item'
 import { aSelected } from '../support/builders/selected-candidate'
 import { ownerCriteria } from '../support/labelled-candidates'
@@ -22,12 +24,14 @@ import { ownerCriteria } from '../support/labelled-candidates'
 // The largest requests of a run against the real model, with made-up news (I-14): Gemini refuses a request whose answer schema is too large.
 // Run by hand with `npm run test:manual -w packages/bot -- large-requests`; without GEMINI_API_KEY the suite is skipped.
 const apiKey = process.env.GEMINI_API_KEY ?? ''
-const modelName = process.env.GEMINI_MODEL ?? 'gemini-flash-lite-latest'
+// GEMINI_MODEL names another model to try as the second one, GEMINI_FALLBACK_MODEL, with its longer timeout (I-15)
+const modelName = process.env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL
+const asSecondModel = modelName !== DEFAULT_GEMINI_MODEL
 const apiUrl = process.env.GEMINI_API_URL ?? 'https://generativelanguage.googleapis.com'
 const describeWithKey = apiKey === '' ? describe.skip : describe
 
-// A request may take its five tries of at most 60 s each, and the 75 s between them
-jest.setTimeout(400_000)
+// A request may take its five tries of at most 60 s each (180 s as the second model), and the 75 s between them
+jest.setTimeout(asSecondModel ? 1_000_000 : 400_000)
 
 const window = createTimeWindow(new Date('2026-12-01T05:00:00Z'), new Date('2026-12-01T14:00:00Z'))
 const CITIES = [
@@ -115,7 +119,12 @@ function causesOf(error: unknown): string[] {
 }
 
 describeWithKey(`the largest requests against ${modelName}`, () => {
-  const gemini = new GeminiLanguageModel({ apiKey, apiUrl, model: modelName })
+  const gemini = new GeminiLanguageModel({
+    apiKey,
+    apiUrl,
+    model: modelName,
+    ...(asSecondModel ? { requestTimeoutMs: FALLBACK_REQUEST_TIMEOUT_MS } : {})
+  })
   // The reason of a failure is in its causes, which Jest does not print
   const model: LanguageModel = {
     generateStructured: (request) =>

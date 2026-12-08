@@ -29,6 +29,7 @@ import { ScheduledRunNotices } from './application/search/scheduled-run-notices'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
+import type { LanguageModel } from './application/ports/language-model'
 import { SourceKind, type SourceSettings } from './domain/news-source'
 import { RunTrigger } from './domain/run-trigger'
 import { secretCleaner } from './domain/secrets'
@@ -43,8 +44,7 @@ import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
 import {
   FALLBACK_REQUEST_TIMEOUT_MS,
-  LanguageModelWithFallback,
-  type NamedLanguageModel
+  LanguageModelWithFallback
 } from './infrastructure/gemini/language-model-with-fallback'
 import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
 import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
@@ -130,16 +130,17 @@ export async function startApplication(
   }
 
   const { apiKey, apiUrl, model: modelName, fallbackModel } = config.gemini
-  const geminiModel = (name: string, requestTimeoutMs?: number): NamedLanguageModel => ({
-    name,
-    model: new GeminiLanguageModel({ apiKey, apiUrl, model: name, requestTimeoutMs })
-  })
-  const model = new LanguageModelWithFallback(
-    geminiModel(modelName),
-    fallbackModel === undefined ? undefined : geminiModel(fallbackModel, FALLBACK_REQUEST_TIMEOUT_MS),
-    logger
-  )
   const clock = new SystemClock()
+  const geminiModel = (name: string, options: { requestTimeoutMs?: number; maxTries?: number } = {}): LanguageModel =>
+    new GeminiLanguageModel({ apiKey, apiUrl, model: name, ...options })
+  const model = new LanguageModelWithFallback(
+    { name: modelName, model: geminiModel(modelName), onceModel: geminiModel(modelName, { maxTries: 1 }) },
+    fallbackModel === undefined
+      ? undefined
+      : { name: fallbackModel, model: geminiModel(fallbackModel, { requestTimeoutMs: FALLBACK_REQUEST_TIMEOUT_MS }) },
+    logger,
+    clock
+  )
   const { blocked, outlets: outletSettings } = ownerFiles.sources
   const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
   const sources = new SearchSources({

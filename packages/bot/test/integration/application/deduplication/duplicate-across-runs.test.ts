@@ -32,7 +32,10 @@ describe('taking each story once across two runs', () => {
       publishedAt: new Date('2026-11-30T16:00:00Z')
     })
     const firstModel = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedRef: null }] } })
-    const [firstStory] = await new DeduplicateEvents(firstModel, items).deduplicate([nbu], firstWindow)
+    const [firstStory] = await new DeduplicateEvents(firstModel, items, { warn: () => undefined }).deduplicate(
+      [nbu],
+      firstWindow
+    )
     expect(firstStory).toBe(nbu)
     await items.addNew([take('run-1', 'item-nbu', nbu)])
 
@@ -57,7 +60,10 @@ describe('taking each story once across two runs', () => {
         ]
       }
     })
-    const stories = await new DeduplicateEvents(secondModel, items).deduplicate([sameEvent, fresh], secondWindow)
+    const stories = await new DeduplicateEvents(secondModel, items, { warn: () => undefined }).deduplicate(
+      [sameEvent, fresh],
+      secondWindow
+    )
     expect(stories).toEqual([fresh])
     const storedInput = JSON.parse(secondModel.requests[0]?.input ?? '') as {
       storedItems: { ref: string; title: string }[]

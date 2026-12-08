@@ -43,7 +43,10 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
       apiUrl: stub.url,
       model: 'gemini-flash-lite-latest'
     })
-    check = new CheckPostLanguage(model, posts, { now: () => now }, rules, { info: () => undefined })
+    check = new CheckPostLanguage(model, posts, { now: () => now }, rules, {
+      info: () => undefined,
+      warn: () => undefined
+    })
   })
 
   async function composed(): Promise<Awaited<ReturnType<MongoPostRepository['add']>>> {

@@ -9,7 +9,6 @@ import {
   type MarkedText,
   type PostWriting
 } from '../../domain/post-writing'
-import { referenceSchema } from '../reference-schema'
 
 /** The highlights of a text as the model answers them: its numbers and its dates, each as the text writes it. */
 interface AnswerHighlights {
@@ -62,11 +61,14 @@ export function emojiGaps(answer: WritingAnswer, refs: readonly string[]): Map<s
 /** The most characters of a summary; a longer one is left out. */
 export const SUMMARY_LENGTH = 300
 
-/** The schema of the answer to the writing of the items of `refs`. The values are checked when read, so that one bad value costs only itself. */
-export function writingAnswerSchema(refs: readonly string[]): z.ZodType<WritingAnswer> {
+/**
+ * The schema of the answer to the writing of a post. The values, the references included, are checked when read, so that one bad value costs
+ * only itself (I-29).
+ */
+export function writingAnswerSchema(): z.ZodType<WritingAnswer> {
   const highlights = { numbers: z.array(z.string()), dates: z.array(z.string()) }
   return z.object({
-    items: z.array(z.object({ ref: referenceSchema(refs), emoji: z.string().nullable(), ...highlights })),
+    items: z.array(z.object({ ref: z.string(), emoji: z.string().nullable(), ...highlights })),
     summary: z.object({ text: z.string(), ...highlights }).nullable()
   })
 }

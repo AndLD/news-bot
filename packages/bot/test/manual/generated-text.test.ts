@@ -63,7 +63,8 @@ describeWithKey(`the generated text of the footer by ${model}`, () => {
       publishedBefore: () => Promise.reject(new Error('not used'))
     }
     const checked = await new CheckPostLanguage(language, posts, { now: () => new Date() }, languageRules, {
-      info: () => undefined
+      info: () => undefined,
+      warn: () => undefined
     }).check(post, [item], template, { generatedText: earlier[0] })
     process.stdout.write(`${JSON.stringify(checked)}\n`)
     expect(checked).toMatchObject({ verdict: LanguageVerdict.Passed, generatedText: expect.any(String) as string })

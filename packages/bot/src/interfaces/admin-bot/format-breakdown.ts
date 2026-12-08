@@ -101,6 +101,7 @@ function totalOf(topics: readonly TopicBreakdown[]): BreakdownCounts {
     sameLinks: sum('sameLinks'),
     outOfScope: sum('outOfScope'),
     excluded: sum('excluded'),
+    unjudged: sum('unjudged'),
     kept: sum('kept'),
     sameEvents: sum('sameEvents'),
     taken: sum('taken')

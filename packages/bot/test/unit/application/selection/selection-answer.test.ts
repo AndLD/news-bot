@@ -66,7 +66,8 @@ describe('readSelectionAnswer', () => {
           importance: 5
         }
       ],
-      problems: []
+      unjudged: [],
+      corrections: []
     })
   })
 
@@ -78,47 +79,57 @@ describe('readSelectionAnswer', () => {
       candidate: 'second'
     })
   })
+})
+
+/** Ten candidates, so that two of them with no judgement are a fifth. */
+const ten = new Map(Array.from({ length: 10 }, (_none, index) => [`c${String(index + 1)}`, index + 1]))
+const judged = (...left: number[]): SelectionAnswerItem[] =>
+  [...ten].filter(([, number]) => !left.includes(number)).map(([ref]) => outOfScope(ref))
+
+describe('readSelectionAnswer, an answer with mistakes (I-29)', () => {
+  it('leaves out a judgement of a reference that names no candidate', () => {
+    const read = readSelectionAnswer({ items: [...judged(), keep('c99')] }, ten, criteria)
+
+    expect(read.judgements).toHaveLength(10)
+    expect(read.corrections).toEqual([{ kind: 'unknownRef', ref: 'c99' }])
+  })
+
+  it('counts the first judgement of a candidate judged twice', () => {
+    const read = readSelectionAnswer({ items: [...judged(), keep('c2')] }, ten, criteria)
+
+    expect(read.judgements).toContainEqual({ verdict: SelectionVerdict.OutOfScope, candidate: 2 })
+    expect(read.judgements).toHaveLength(10)
+    expect(read.corrections).toEqual([{ kind: 'repeatedRef', ref: 'c2' }])
+  })
+
+  it('leaves a candidate the answer does not judge without a judgement', () => {
+    const read = readSelectionAnswer({ items: judged(9, 10) }, ten, criteria)
+
+    expect(read.unjudged).toEqual([9, 10])
+    expect(read.refusal).toBeUndefined()
+  })
 
   it.each([
-    ['an unknown reference', [keep('c1'), keep('c2'), keep('c3'), keep('c9')], 'the reference "c9" is not a candidate'],
-    [
-      'a repeated reference',
-      [keep('c1'), keep('c2'), keep('c3'), excluded('c2')],
-      'the candidate c2 is judged more than once'
-    ],
-    ['a missing reference', [keep('c1'), keep('c3')], 'the candidate c2 is not judged'],
-    [
-      'a kept candidate with a topic not in the criteria',
-      [keep('c1', { topicId: 'weather' }), keep('c2'), keep('c3')],
-      'the candidate c1 is kept with no topic of the criteria'
-    ],
-    [
-      'a kept candidate with no part of a topic shown in parts',
-      [keep('c1', { topicId: 'local' }), keep('c2'), keep('c3')],
-      'the candidate c1 is kept with no topic of the criteria'
-    ],
-    [
-      'a kept candidate with a part of a topic with no parts',
-      [keep('c1', { partId: 'cities' }), keep('c2'), keep('c3')],
-      'the candidate c1 is kept with no topic of the criteria'
-    ],
-    [
-      'a kept candidate with no importance',
-      [keep('c1', { importance: null }), keep('c2'), keep('c3')],
-      'the candidate c1 is kept with no importance'
-    ],
-    [
-      'an excluded candidate with no group',
-      [keep('c1'), excluded('c2', null), keep('c3')],
-      'the candidate c2 is excluded with no group of the criteria'
-    ],
-    [
-      'an excluded candidate with a group not in the criteria',
-      [keep('c1'), excluded('c2', 'Погода'), keep('c3')],
-      'the candidate c2 is excluded with no group of the criteria'
-    ]
-  ])('finds %s malformed', (_case, items, problem) => {
-    expect(readSelectionAnswer({ items }, candidates, criteria).problems).toEqual([problem])
+    ['a kept candidate with a topic not in the criteria', keep('c1', { topicId: 'weather' })],
+    ['a kept candidate with no part of a topic shown in parts', keep('c1', { topicId: 'local' })],
+    ['a kept candidate with a part of a topic with no parts', keep('c1', { partId: 'cities' })],
+    ['a kept candidate with no importance', keep('c1', { importance: null })],
+    ['an excluded candidate with no group', excluded('c1', null)],
+    ['an excluded candidate with a group not in the criteria', excluded('c1', 'Погода')]
+  ])('treats %s as one with no judgement', (_case, item) => {
+    const read = readSelectionAnswer({ items: [item, ...judged(1)] }, ten, criteria)
+
+    expect(read.unjudged).toEqual([1])
+    expect(read.judgements).toHaveLength(9)
+    expect(read.corrections).toEqual([{ kind: 'invalidJudgement', ref: 'c1' }])
+  })
+
+  it('refuses an answer that leaves more than a fifth of the candidates without a judgement', () => {
+    const items = [...judged(1, 9, 10), keep('c1', { importance: null })]
+
+    expect(readSelectionAnswer({ items }, ten, criteria).refusal).toBe(
+      '3 of 10 candidates have no judgement (invalidJudgement 1, unjudged 2; first: invalidJudgement c1, unjudged c9, unjudged c10)'
+    )
   })
 })
 
@@ -131,13 +142,12 @@ describe('selectionAnswerSchema', () => {
     expect(schema.parse(answer)).toEqual(answer)
   })
 
-  it('does not parse an answer that is malformed for the request, so the model is asked again', () => {
+  it('does not parse an answer with too much missing, so the model is asked again', () => {
     const result = schema.safeParse({ items: [keep('c1'), keep('c1'), keep('c3')] })
 
     expect(result.success).toBe(false)
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
-      'the candidate c1 is judged more than once',
-      'the candidate c2 is not judged'
+      expect.stringContaining('1 of 3 candidates have no judgement') as string
     ])
   })
 

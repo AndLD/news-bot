@@ -4,6 +4,7 @@ import { Importance } from '../../domain/importance'
 import type { SearchCriteria } from '../../domain/search-criteria'
 import { SELECTION_VERDICTS, SelectionVerdict } from '../../domain/selection-verdict'
 import type { TopicPlacement } from '../../domain/topic-placement'
+import { type Correction, correctionOf, refusalOf } from '../answer-corrections'
 
 /** The model's judgement of one candidate, as it answers it (design record 0001): the fields a verdict does not use are null. */
 export interface SelectionAnswerItem {
@@ -30,15 +31,33 @@ export type Judgement<Candidate> =
   | { readonly verdict: typeof SelectionVerdict.Excluded; readonly candidate: Candidate; readonly group: string }
   | { readonly verdict: typeof SelectionVerdict.OutOfScope; readonly candidate: Candidate }
 
-/** The judgements an answer gives, in the order of the answer, and the problems that make it malformed (none when it is usable). */
+/** The mistakes of a selection that are corrected (I-29). */
+export const SelectionCorrection = {
+  /** A judgement of a reference that names no candidate: left out. */
+  UnknownRef: 'unknownRef',
+  /** A candidate judged again: the first judgement counts. */
+  RepeatedRef: 'repeatedRef',
+  /** A kept candidate with no topic of the criteria or no importance, or an excluded one with no group: as if it was not judged. */
+  InvalidJudgement: 'invalidJudgement',
+  /** A candidate the answer does not judge. */
+  Unjudged: 'unjudged'
+} as const
+export type SelectionCorrection = (typeof SelectionCorrection)[keyof typeof SelectionCorrection]
+
+/**
+ * The judgements an answer gives, in the order of the answer, the candidates it leaves without one, in the order of the request, what was
+ * corrected in it, and why it is refused when too much of it is missing.
+ */
 export interface ReadSelection<Candidate> {
   readonly judgements: readonly Judgement<Candidate>[]
-  readonly problems: readonly string[]
+  readonly unjudged: readonly Candidate[]
+  readonly corrections: readonly Correction<SelectionCorrection>[]
+  readonly refusal?: string
 }
 
 /**
- * The judgements of `answer` for the candidates of the request, by reference. The answer is malformed when a reference is unknown, repeated
- * or missing, when a kept candidate has no topic of the criteria or no importance, or when an excluded one names no group of the criteria.
+ * The judgements of `answer` for the candidates of the request, by reference, with its mistakes corrected as `SelectionCorrection` says. It is
+ * refused when more than a fifth of the candidates is left without a judgement.
  */
 export function readSelectionAnswer<Candidate>(
   answer: SelectionAnswer,
@@ -46,48 +65,56 @@ export function readSelectionAnswer<Candidate>(
   criteria: SearchCriteria
 ): ReadSelection<Candidate> {
   const judgements: Judgement<Candidate>[] = []
-  const problems: string[] = []
+  const corrections: Correction<SelectionCorrection>[] = []
+  const answered = new Set<string>()
   const judged = new Set<string>()
+  const correct = (kind: SelectionCorrection, ref: string): void => {
+    corrections.push(correctionOf(kind, ref))
+  }
   for (const item of answer.items) {
     const candidate = candidates.get(item.ref)
     if (candidate === undefined) {
-      problems.push(`the reference "${item.ref}" is not a candidate`)
-    } else if (judged.has(item.ref)) {
-      problems.push(`the candidate ${item.ref} is judged more than once`)
+      correct(SelectionCorrection.UnknownRef, item.ref)
+    } else if (answered.has(item.ref)) {
+      correct(SelectionCorrection.RepeatedRef, item.ref)
     } else {
-      judged.add(item.ref)
+      answered.add(item.ref)
       const judgement = judge(item, candidate, criteria)
-      if (typeof judgement === 'string') {
-        problems.push(`the candidate ${item.ref} ${judgement}`)
+      if (judgement === undefined) {
+        correct(SelectionCorrection.InvalidJudgement, item.ref)
       } else {
+        judged.add(item.ref)
         judgements.push(judgement)
       }
     }
   }
-  for (const ref of candidates.keys()) {
+  const unjudged: Candidate[] = []
+  for (const [ref, candidate] of candidates) {
     if (!judged.has(ref)) {
-      problems.push(`the candidate ${ref} is not judged`)
+      unjudged.push(candidate)
+      if (!answered.has(ref)) {
+        correct(SelectionCorrection.Unjudged, ref)
+      }
     }
   }
-  return { judgements, problems }
+  const refusal = refusalOf('candidates have no judgement', unjudged.length, candidates.size, corrections)
+  const read = { judgements, unjudged, corrections }
+  return refusal === undefined ? read : { ...read, refusal }
 }
 
-/** The judgement of one item, or what is wrong with it. */
+/** The judgement of one item; undefined for one that is wrong in itself. */
 function judge<Candidate>(
   item: SelectionAnswerItem,
   candidate: Candidate,
   criteria: SearchCriteria
-): Judgement<Candidate> | string {
+): Judgement<Candidate> | undefined {
   switch (item.verdict) {
     case SelectionVerdict.Keep: {
       const placement = criteria.include.find(
         (topic) => topic.topicId === item.topicId && (topic.partId ?? null) === item.partId
       )
-      if (placement === undefined) {
-        return `is kept with no topic of the criteria`
-      }
-      if (item.importance === null) {
-        return 'is kept with no importance'
+      if (placement === undefined || item.importance === null) {
+        return undefined
       }
       return {
         verdict: SelectionVerdict.Keep,
@@ -101,9 +128,7 @@ function judge<Candidate>(
     }
     case SelectionVerdict.Excluded: {
       const group = criteria.exclude.find((excluded) => excluded.group === item.excludedGroup)
-      return group === undefined
-        ? 'is excluded with no group of the criteria'
-        : { verdict: SelectionVerdict.Excluded, candidate, group: group.group }
+      return group === undefined ? undefined : { verdict: SelectionVerdict.Excluded, candidate, group: group.group }
     }
     case SelectionVerdict.OutOfScope:
       return { verdict: SelectionVerdict.OutOfScope, candidate }
@@ -112,7 +137,8 @@ function judge<Candidate>(
 
 /**
  * The schema of the answer to a selection of `refs` under `criteria`: the topics, the parts and the groups are listed in its JSON
- * schema, so the model is told them, and the references are not, so it does not grow with the candidates (I-14); an answer that `readSelectionAnswer` finds malformed does not parse (and is asked for once more).
+ * schema, so the model is told them, and the references are not, so it does not grow with the candidates (I-14); an answer that
+ * `readSelectionAnswer` refuses does not parse (and is asked for once more).
  */
 export function selectionAnswerSchema(
   candidates: ReadonlyMap<string, unknown>,
@@ -134,8 +160,9 @@ export function selectionAnswerSchema(
       )
     })
     .superRefine((answer, context) => {
-      for (const problem of readSelectionAnswer(answer, candidates, criteria).problems) {
-        context.addIssue({ code: 'custom', message: problem })
+      const { refusal } = readSelectionAnswer(answer, candidates, criteria)
+      if (refusal !== undefined) {
+        context.addIssue({ code: 'custom', message: refusal })
       }
     })
 }

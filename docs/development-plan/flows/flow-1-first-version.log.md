@@ -939,3 +939,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:19 — decision D0: step 9j waits for the owner's click to start
 - **Choice:** the app starts no session on a turn that a worker's end began, so 9j waits as a proposed session (Sonnet 5.5) for the owner to start it
 - **Own analysis of what the note must say,** before it is written: I-14, the runs work with many stored items and Gemini's message is in the run's error; I-15, the new variable `GEMINI_FALLBACK_MODEL`, to add to the VM's file before the update; 6.16, new messages in the admin chat; I-22, the field `scheduledAt` in the log; no change to the owner's files or to the stored data. The check is a run that publishes. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:45 — running
+- **Owner's word:** "Continue flow 1", and the owner added `GEMINI_FALLBACK_MODEL` to `.env.production` on their machine. The same session, its context compacted to 25%. #146 is merged
+- **Usage:** 5-hour 2% (resets 2026-12-08T20:40:00Z) · weekly 6% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 17:45 — step 9j started
+- **Executor:** session · **Worker:** local_f602b3c4 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Note:** started by the orchestrator from the proposed session, on a turn the owner began

@@ -41,7 +41,7 @@ export interface ResendPostDependencies {
   /** The sources the fixed items filled from a search ask (task 8.7). */
   readonly sources: Pick<SearchSources, 'forRun'>
   /** Fills the fixed items of the topics again; without it, the post has none. */
-  readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searches'>
+  readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searchesOn'>
 }
 
 /**
@@ -74,7 +74,8 @@ export class ResendPost {
     if (fixedItems === undefined) {
       return NO_FIXED_ITEMS
     }
-    return fixedItems.fill(clock.now(), await sources.forRun(fixedItems.searches))
+    const at = clock.now()
+    return fixedItems.fill(at, await sources.forRun(fixedItems.searchesOn(at)))
   }
 
   /** The digest of the post's stored items: the listed ones grouped by topic as a run groups them, the skipped ones as they were. */

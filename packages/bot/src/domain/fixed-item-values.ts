@@ -1,6 +1,6 @@
 import { FieldType, type FieldSettings } from './fixed-item'
 import type { HighlightKind, TextSegment } from './post-writing'
-import { POST_TIME_ZONE } from './render-post'
+import { POST_TIME_ZONE } from './post-time-zone'
 
 /** A variable of a fixed item's address, query, body or link: `{date:<format>}`, the post's date in Kyiv time by the format's tokens. */
 const VARIABLE = /\{date:([^{}]*)\}/g

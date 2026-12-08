@@ -39,7 +39,7 @@ export interface RunSearchDependencies {
   /** Finds the outlets of the news the runs keep from those records, once they are recorded (task 8.5); without it, a run adds none. */
   readonly findOutlets?: Pick<FindOutlets, 'update'>
   /** Fills the fixed items of the topics once a run (task 8.6); without it, a run has none. */
-  readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searches'>
+  readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searchesOn'>
 }
 
 /**
@@ -68,7 +68,7 @@ export class RunSearch {
     let finished: FinishedSearchRun
     try {
       const runSources = await this.deps.sources.forRun(
-        searchQueriesOf(criteria.include).length + (this.deps.fixedItems?.searches ?? 0)
+        searchQueriesOf(criteria.include).length + (this.deps.fixedItems?.searchesOn(startedAt) ?? 0)
       )
       sources = runSources
       fixed = (await this.deps.fixedItems?.fill(startedAt, runSources)) ?? NO_FIXED_ITEMS

@@ -8,6 +8,7 @@
         {
           "kind": "api",
           "id": "nbu-rates",
+          "weekdays": ["mon", "tue", "wed", "thu", "fri"],
           "position": 1,
           "emoji": "💵",
           "text": "НБУ: долар — {USD} грн, євро — {EUR} грн",

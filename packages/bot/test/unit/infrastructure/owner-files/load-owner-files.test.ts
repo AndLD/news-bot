@@ -591,7 +591,10 @@ describe('loadOwnerFiles with the fixed items of a topic (task 8.6)', () => {
     ['a position of 0', { position: 0 }, 'position', '1 or more'],
     ['a timeout too long', { timeoutMs: 120_000 }, 'timeoutMs', 'at most 60000'],
     ['too many retries', { retries: 9 }, 'retries', 'at most 5'],
-    ['a misspelt field', { labell: 'НБУ' }, '', 'labell']
+    ['a misspelt field', { labell: 'НБУ' }, '', 'labell'],
+    ['an unknown day', { weekdays: ['mon', 'monday'] }, 'weekdays.1', 'must be one of mon, tue'],
+    ['a day twice', { weekdays: ['mon', 'mon'] }, 'weekdays', 'repeats a day'],
+    ['no day', { weekdays: [] }, 'weekdays', 'at least one day']
   ])('names the field of %s', (_case, change, field, problem) => {
     const error = failure(topicsWith({ ...nbu, ...change }))
     expect(error.field).toBe(['topics', '0', 'fixedItems', '0', field].filter((part) => part !== '').join('.'))

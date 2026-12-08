@@ -62,7 +62,10 @@ function setUp(): { model: FakeLanguageModel; posts: RecordingPosts; logged: obj
   const model = new FakeLanguageModel()
   const posts = new RecordingPosts()
   const logged: object[] = []
-  const log = { info: (fields: object) => void logged.push(fields) }
+  const log = {
+    info: (fields: object) => void logged.push(fields),
+    warn: (fields: object) => void logged.push(fields)
+  }
   return { model, posts, logged, check: new CheckPostLanguage(model, posts, { now: () => now }, rules, log) }
 }
 
@@ -374,14 +377,58 @@ describe('CheckPostLanguage', () => {
   })
 
   it.each([
-    ['misses a text', { texts: [ok('t1')] }, /does not answer the texts t2/],
-    ['checks a text twice', { texts: [ok('t1'), ok('t1'), ok('t2')] }, /answers the text t1 more than once/]
-  ])('fails when the answer %s', async (_case, answer, message) => {
+    ['misses too many texts', { texts: [ok('t1')] }, '1 of 2 texts are not checked'],
+    ['names a text it was not given instead', { texts: [ok('t1'), ok('t7')] }, 'unknownRef 1, unchecked 1']
+  ])('fails when the answer %s', async (_case, answer, reason) => {
     const { model, posts, check } = setUp()
     model.reply({ answer })
     const checking = check.check(post, [rate, metro], template)
     await expect(checking).rejects.toThrow(LanguageModelFailed)
-    await expect(checking).rejects.toThrow(message)
+    await expect(checking).rejects.toMatchObject({
+      cause: { issues: [{ message: expect.stringContaining(reason) as string }] }
+    })
     expect(posts.saved).toEqual([])
+  })
+
+  describe('an answer with a few mistakes (I-29)', () => {
+    const items = Array.from({ length: 5 }, (_none, index) => ({ ...rate, id: `item-${String(index + 1)}` }))
+    const four = [ok('t1'), ok('t2'), ok('t3'), ok('t4')]
+
+    it('uses the checks of an answer with an unknown reference and a text checked twice', async () => {
+      const { model, logged, check } = setUp()
+      model.reply({ answer: { texts: [...four, ok('t5'), ok('t5'), ok('t99')] } })
+
+      const result = await check.check(post, items, template)
+
+      expect(result).toEqual({ verdict: LanguageVerdict.Passed, items, leftOut: [] })
+      expect(model.requests).toHaveLength(1)
+      expect(model.requests[0]?.secondModelOnRefusal).toBe(true)
+      expect(logged).toEqual([
+        { texts: 5, counts: { repeatedRef: 1, unknownRef: 1 }, first: ['repeatedRef t5', 'unknownRef t99'] }
+      ])
+    })
+
+    it('checks a text the first answer misses again, and keeps it when the second one passes it', async () => {
+      const { model, check } = setUp()
+      model.reply({ answer: { texts: four } }, { answer: { texts: [...four, ok('t5')] } })
+
+      await expect(check.check(post, items, template)).resolves.toEqual({
+        verdict: LanguageVerdict.Passed,
+        items,
+        leftOut: []
+      })
+      expect(model.requests).toHaveLength(2)
+    })
+
+    it('leaves out alone an item whose text neither answer checks', async () => {
+      const { model, check } = setUp()
+      model.reply({ answer: { texts: four } }, { answer: { texts: four } })
+
+      await expect(check.check(post, items, template)).resolves.toEqual({
+        verdict: LanguageVerdict.Passed,
+        items: items.slice(0, 4),
+        leftOut: ['item-5']
+      })
+    })
   })
 })

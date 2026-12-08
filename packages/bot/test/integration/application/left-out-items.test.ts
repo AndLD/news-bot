@@ -44,7 +44,7 @@ describe('a post with an item that is not in Ukrainian, against the store (I-16)
         posts,
         clock,
         { nonUkrainianLetters: [], notes: [] },
-        { info: () => undefined }
+        { info: () => undefined, warn: () => undefined }
       ),
       publisher: { publish: () => Promise.resolve({ delivered: [{ channel, messageIds: ['1'] }], failed: [] }) },
       clock,

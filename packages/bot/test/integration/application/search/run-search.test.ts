@@ -93,9 +93,9 @@ describe('a search run', () => {
         ? {}
         : { fixedItems: { searchesOn: () => searches, fill: () => Promise.resolve(fixed) } }),
       sources,
-      selectNews: new SelectNews(model),
+      selectNews: new SelectNews(model, { warn: () => undefined }),
       dropKnownLinks: new DropKnownLinks(items),
-      deduplicateEvents: new DeduplicateEvents(model, items),
+      deduplicateEvents: new DeduplicateEvents(model, items, { warn: () => undefined }),
       items,
       runs,
       clock,

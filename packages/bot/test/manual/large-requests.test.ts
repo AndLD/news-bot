@@ -169,7 +169,7 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
       answer: languageCheckAnswerSchema([...texts.keys()])
     })
 
-    expect(readLanguageCheck(answer, texts)).toHaveLength(texts.size)
+    expect(readLanguageCheck(answer, texts, () => false)).toHaveLength(texts.size)
   })
 
   it('writes the first part of a post of 400 items, the other titles with it for the summary (I-17)', async () => {

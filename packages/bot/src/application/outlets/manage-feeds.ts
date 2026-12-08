@@ -85,6 +85,20 @@ function webAddressOf(address: string): URL | undefined {
   }
 }
 
+/** The outlet with nothing said of a feed. */
+function withoutFeed(outlet: Outlet): Outlet {
+  const { domain, state, topics, keptRuns, addedAt, feedSearchedAt, addedByHand } = outlet
+  return {
+    domain,
+    state,
+    topics,
+    keptRuns,
+    addedAt,
+    ...(feedSearchedAt !== undefined && { feedSearchedAt }),
+    ...(addedByHand !== undefined && { addedByHand })
+  }
+}
+
 /** The feeds as an administrator sees and changes them (task 8.8): `/feeds`, `/feeds add` and `/feeds remove`. Throws `StoreFailed`. */
 export class ManageFeeds {
   constructor(private readonly deps: ManageFeedsDependencies) {}
@@ -133,9 +147,8 @@ export class ManageFeeds {
     if ('reason' in reading) {
       return { outcome: FeedChangeOutcome.NotAFeed, domain, reason: reading.reason }
     }
-    const stored = await this.outletOf(domain)
-    const { feedMissing: _gone, ...outlet } = stored ?? this.outletByHand(domain)
-    await outlets.save({ ...outlet, feedUrl: url.toString(), feedByHand: true })
+    const outlet = (await this.outletOf(domain)) ?? this.outletByHand(domain)
+    await outlets.save({ ...withoutFeed(outlet), feedUrl: url.toString(), feedByHand: true })
     await states.answered(url.toString(), reading.items, clock.now())
     const off = outlet.state === OutletState.Off
     return { outcome: FeedChangeOutcome.Added, domain, items: reading.items, off }
@@ -151,11 +164,10 @@ export class ManageFeeds {
     if (stored?.feedUrl === undefined) {
       return { outcome: FeedChangeOutcome.Unknown, domain }
     }
-    const { feedUrl: _url, feedByHand: _byHand, ...outlet } = stored
-    if (outlet.addedByHand === true && outlet.keptRuns === 0) {
+    if (stored.addedByHand === true && stored.keptRuns === 0) {
       await this.deps.outlets.remove([domain])
     } else {
-      await this.deps.outlets.save({ ...outlet, feedMissing: FeedMissing.Removed })
+      await this.deps.outlets.save({ ...withoutFeed(stored), feedMissing: FeedMissing.Removed })
     }
     return { outcome: FeedChangeOutcome.Removed, domain }
   }

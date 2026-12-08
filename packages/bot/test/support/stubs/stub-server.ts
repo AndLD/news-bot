@@ -19,6 +19,8 @@ export interface StubReply {
   readonly status: number
   readonly body: unknown
   readonly contentType?: string
+  /** Breaks the connection instead of answering, as a network that fails does. */
+  readonly broken?: boolean
 }
 
 /** Answers one request; it may wait, and gets a signal that aborts when the client goes away or the server closes. */
@@ -146,7 +148,9 @@ export abstract class StubServer {
       gone.abort()
     })
     const reply = await this.handle(request, AbortSignal.any([gone.signal, this.closing.signal]))
-    if (!response.writableEnded && !response.destroyed) {
+    if (reply.broken === true) {
+      response.destroy()
+    } else if (!response.writableEnded && !response.destroyed) {
       if (reply.contentType === undefined) {
         response.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body))
       } else {

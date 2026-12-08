@@ -21,6 +21,7 @@ export interface Source {
 
 /** The part of the logger the sources write to. */
 export interface SearchSourcesLog {
+  info(fields: object, message: string): void
   warn(fields: object, message: string): void
 }
 
@@ -171,6 +172,10 @@ export class RunSources {
       const source = asked[index] as Source
       if (answer.status === 'fulfilled') {
         const share = candidatesPerQuery(source.settings.maxCandidates, this.queries)
+        const cut = answer.value.length - share
+        if (cut > 0) {
+          this.log.info({ source: source.settings.id, query, cut, share }, 'a source found more than its share')
+        }
         answered.push({ sourceId: source.settings.id, found: answer.value.slice(0, share) })
       } else {
         this.answering.splice(this.answering.indexOf(source), 1)

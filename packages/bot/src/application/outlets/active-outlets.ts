@@ -1,4 +1,4 @@
-import { type Outlet, OutletState } from '../../domain/outlet'
+import { type Outlet, outletDomainOf, OutletState } from '../../domain/outlet'
 import { isBlockedDomain, type RssFeed } from '../../domain/news-source'
 import type { OutletRepository } from '../ports/outlet-repository'
 
@@ -25,7 +25,7 @@ export class ActiveOutlets {
 
   /** The owner's feeds, then the feeds of the active outlets whose domain has none of the owner's. */
   async feeds(owner: readonly RssFeed[]): Promise<RssFeed[]> {
-    const named = new Set(owner.map(({ domain }) => domain))
+    const named = new Set(owner.map(({ domain }) => outletDomainOf(domain)))
     const found = (await this.active()).flatMap(({ domain, feedUrl }) =>
       feedUrl === undefined || named.has(domain) ? [] : [{ domain, url: feedUrl }]
     )

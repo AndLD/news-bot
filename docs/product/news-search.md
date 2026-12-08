@@ -29,7 +29,7 @@ How news-bot finds the news it publishes.
   link's text, and Google's link its address. The same article keeps the same Google link, so the same-link check holds for it. A failure of
   the feed, or an answer that is not a feed, is the source's failure. The feed is unofficial: its terms allow personal, non-commercial use,
   a risk the owner accepts ([record 0001](../development-plan/cross-cutting/decisions/0001-search-selection-and-budget.md)).
-- **The outlets' own feeds** (RSS 2.0 or Atom) are a source too (`rss`, shipped switched off with the feeds of two Ukrainian outlets, which
+- **The outlets' own feeds** (RSS 2.0 or Atom) are a source too (`rss`, shipped switched off with the feeds of nine Ukrainian outlets, which
   the owner edits as `feeds`, each an outlet's `domain` and its feed's `url`; `/source on rss`). A feed has no search: a run reads each feed
   once and gives each query the items published in its window whose title or summary has one of the query's terms: the words of its topic,
   and the words of the query whose root no other topic's queries have (the country every query names picks nothing). The case and the
@@ -38,10 +38,21 @@ How news-bot finds the news it publishes.
   run; the source fails only when every feed does.
 - **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
-  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains. It comes from the records of the
-  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. Its host is taken without `www.`. For a new outlet its feed is
-  looked for once (unless `outlets.findFeeds` is false): the homepage's `<link rel="alternate">` of RSS or Atom, else `/rss`, else `/feed`;
-  one that answers with a feed makes the outlet a feed of the `rss` source, beside the owner's. Tavily's `include_domains` are the owner's
+  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,
+  shipped with `ukr.net`, whose news still comes with the search). It comes from the records of the
+  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. An outlet is known by its registrable domain, by the public suffix list
+  (`odesa.novyny.live` is `novyny.live`, `expert.in.ua` is itself): its subdomains count for it, and switching it off covers them. At every
+  start the stored outlets of one domain are merged into one (its topics together, off if any was off, one feed), and a stored outlet of
+  `neverAdd` is removed. A feed that several outlets or the owner's list name is read once a run. Feeds are searched in one place (unless
+  `outlets.findFeeds` is false): for an outlet when a run adds it, and again once a week for each active outlet that has no feed or whose feed
+  failed in the last week (checked every hour, so an outlet never searched is searched within an hour), or when an administrator asks
+  (`/feeds find`). A feed that works is not replaced, nor one an administrator added or removed. The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
+  and its ordinary links to the same site whose address holds `rss`, `feed` or `atom`) and the usual paths (`/rss`, `/feed`, `/rss/all`,
+  `/rss/all.rss`, `/rss.xml`, `/feed.xml`, `/xml/rss.xml`), also when the homepage cannot be read; an address named with `rus` or `ru` is tried
+  under its Ukrainian name too, and when no feed found is in Ukrainian, the same paths under `/uk`. Of the feeds that answer it takes one whose
+  titles are in Ukrainian (by their letters) over any other, then the one with the most items; it makes the outlet a feed of the `rss` source,
+  beside the owner's. With none, the outlet keeps why: the site refused its homepage or an address it names (a refusal is never worked
+  around), or no feed was found. Tavily's `include_domains` are the owner's
   domains and the active outlets, with `include_domains_mode: prefer`, so the search still finds outlets not listed yet; with none, it sends
   no domains. The administrators are told in the admin chat of the outlets a run added; an outlet switched off from the admin bot is used by
   no source and never added again. A failure here is logged and never fails the run.
@@ -109,6 +120,8 @@ An item that is about any of these is never taken, even when it matches a topic.
 - **The front and combat:** фронт, наступ, оборона, штурм, позиції, бої, втрати, зведення, Генштаб, окупація.
 - **Local noise and trifles:** афіша, виставка, концерт, фестиваль, відкриття кафе, ДТП, погода, гороскоп, аварія на мережі, прорив труби,
   тимчасово призупинено.
+- **Reference and advertising:** schedules, tables and broadcasts of matches (the result of a match of a Ukrainian team stays), rankings and
+  reviews of goods, advertising articles, and advice with no new fact, decision or date.
 
 The excluding words are judged by the meaning of the item, not by the words it contains: an item is excluded when it is about one of these
 topics, and kept when it only mentions one in passing. A report of a shelling is excluded; news of an aid package that mentions a past attack

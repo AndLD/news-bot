@@ -9,6 +9,7 @@ export const AdminBotText = {
     '/runs — останні запуски пошуку з їхніми кодами',
     '/breakdown — що сталося з кандидатами останнього запуску, за темами',
     '/breakdown <код> — те саме для запуску з цим кодом',
+    '/breakdown help — що означає кожне число в /breakdown',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
@@ -25,7 +26,11 @@ export const AdminBotText = {
     '/source reset <код> — повернути стан джерела з файлу джерел',
     '/outlets — видання, знайдені запусками',
     '/outlet off <домен> — не використовувати видання',
-    '/outlet on <домен> — знову використовувати видання'
+    '/outlet on <домен> — знову використовувати видання',
+    '/feeds — стрічки RSS і видання без них',
+    '/feeds find — пошукати стрічки зараз',
+    '/feeds add <адреса> — додати стрічку',
+    '/feeds remove <домен> — прибрати стрічку видання'
   ].join('\n'),
   Failed: 'Не вдалося отримати дані, спробуйте пізніше.',
   StatsTitle: 'Статистика',
@@ -87,24 +92,48 @@ export const AdminBotText = {
   FailedFixedItems: (failures: string): string => `Без фіксованих рядків: ${failures}`,
   GeneratedTextFailed: (reason: string): string => `Унизу допису запасні слова замість написаних моделлю: ${reason}`,
   BreakdownTotal: 'Разом',
-  BreakdownCounts: (counts: {
-    found: number
-    sameLinks: number
-    kept: number
-    excluded: number
-    outOfScope: number
-    sameEvents: number
-    taken: number
-  }): string =>
+  BreakdownCounts: (
+    counts: {
+      found: number
+      sameLinks: number
+      outOfScope: number
+      excluded: number
+      kept: number
+      sameEvents: number
+      taken: number
+    },
+    excludedGroups: string
+  ): string =>
     [
       `Знайдено: ${String(counts.found)}`,
-      `Ті самі посилання: ${String(counts.sameLinks)}`,
-      `Залишено відбором: ${String(counts.kept)}`,
-      `Виключено: ${String(counts.excluded)}`,
-      `Поза межами: ${String(counts.outOfScope)}`,
-      `Ті самі події: ${String(counts.sameEvents)}`,
+      `Повторні посилання: ${String(counts.sameLinks)}`,
+      `Не за темами: ${String(counts.outOfScope)}`,
+      `Виключені теми: ${String(counts.excluded)}${excludedGroups === '' ? '' : ` (${excludedGroups})`}`,
+      `Пройшли відбір: ${String(counts.kept)}`,
+      `Повтори подій: ${String(counts.sameEvents)}`,
       `Взято: ${String(counts.taken)}`
     ].join(', '),
+  BreakdownFixedGroup: 'вже у фіксованих рядках',
+  BreakdownHelpHint: 'Що означають ці числа — /breakdown help',
+  BreakdownHelp: (excludedGroups: string): string =>
+    [
+      'Що означають числа в /breakdown, у порядку, в якому запуск відсіює новини.',
+      'Знайдено — усе, що дали джерела на запити пошуку. Наприклад, одна стаття від Tavily і три зі стрічок RSS — це 4.',
+      'Повторні посилання — новина з таким самим посиланням уже є в цьому запуску або в базі, тож удруге її не оцінюють. Наприклад, стаття, яку знайшли за двома запитами.',
+      'Не за темами — мовна модель вирішила, що новина не про Україну або не про жодну з тем дайджесту. Наприклад, вибори в іншій країні, не пов’язані з Україною.',
+      `Виключені теми — про те, що не публікується, навіть коли тема підходить: ${excludedGroups}. Наприклад, повідомлення про повітряну тривогу. Сюди ж — те, що допис уже показує фіксованим рядком (як-от курс долара). У дужках — скільки відсіяла кожна група.`,
+      'Пройшли відбір — новини за темами і не з виключених. Це ще не все для допису: звідси ще прибирають повтори подій.',
+      'Повтори подій — про ту саму подію вже розповідає інша новина, з цього запуску або збережена раніше. Наприклад, два видання про одне рішення НБУ.',
+      'Взято — новини, які запуск зберіг; з них складається допис.',
+      'Знайшли джерела — скільки новин дало кожне джерело (rss:<домен> — стрічка одного видання). Новину від двох джерел пораховано в обох, тож разом може бути більше, ніж «Знайдено».',
+      [
+        'Як це сходиться в запуску, що вдався:',
+        'Знайдено = Повторні посилання + Не за темами + Виключені теми + Пройшли відбір',
+        'Пройшли відбір = Повтори подій + Взято',
+        'Якщо запуск не вдався, частину новин не оцінено, і суми не зійдуться.'
+      ].join('\n'),
+      'Тема над числами — та, за запитом якої новину знайшли, а не та, до якої її віднесли.'
+    ].join('\n\n'),
   ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
   ScheduleFromAdminBot: 'Час задано в адмін-боті.',
   ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',
@@ -138,14 +167,44 @@ export const AdminBotText = {
   NoOutlets: 'Запуски ще не знайшли жодного видання.',
   OutletOn: 'використовується',
   OutletOff: 'вимкнено',
-  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: boolean): string =>
-    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed ? 'є стрічка RSS' : 'стрічки RSS немає'}`,
+  OutletHasFeed: 'є стрічка RSS',
+  OutletNoFeed: 'стрічки RSS немає',
+  OutletFeedRefused: 'сайт відмовляє в запиті стрічки RSS',
+  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: string): string =>
+    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed}`,
   OutletsUsage: 'Змінити — /outlet off <домен>, /outlet on <домен>.',
   OutletUsage: 'Вкажіть дію і домен видання: /outlet off <домен> або /outlet on <домен>. Домени — у /outlets.',
   OutletUnknown: (domain: string): string => `Видання ${domain} немає серед знайдених. Список — у /outlets.`,
   OutletSwitched: (domain: string, state: string): string =>
     `Видання ${domain} тепер ${state}. Діє з наступного запуску.`,
   OutletAlreadySwitched: (domain: string, state: string): string => `Видання ${domain} й так ${state}.`,
+  FeedsTitle: 'Стрічки RSS, які читає джерело rss:',
+  NoFeeds: 'Джерело rss не має жодної стрічки.',
+  FeedsMissingTitle: 'Видання без стрічки:',
+  FeedsUsage: 'Шукати — /feeds find; додати — /feeds add <адреса>; прибрати — /feeds remove <домен>.',
+  FeedOrigins: { file: 'з файлу джерел', found: 'знайдена', hand: 'додана вручну' },
+  FeedMissingReasons: {
+    none: 'не знайдено',
+    refused: 'сайт відмовляє в запиті',
+    removed: 'прибрана вручну'
+  },
+  FeedNotSearched: 'ще не шукали',
+  FeedNotRead: 'ще не читали',
+  FeedAnswered: (moment: string, items: number): string => `відповіла ${moment}, новин: ${String(items)}`,
+  FeedFailed: (moment: string, reason: string): string => `не відповіла ${moment}: ${reason}`,
+  FeedAdded: (domain: string, items: number): string =>
+    `Стрічку видання ${domain} додано, новин у ній: ${String(items)}. Її читатимуть з наступного запуску.`,
+  FeedAddedOff: (domain: string, items: number): string =>
+    `Стрічку видання ${domain} додано, новин у ній: ${String(items)}. Видання вимкнено: /outlet on ${domain}.`,
+  FeedRemoved: (domain: string): string => `Стрічку видання ${domain} прибрано; пошук її не поверне.`,
+  FeedRefused: (domain: string): string => `Домен ${domain} заблоковано або він не стає виданням (файл джерел).`,
+  FeedInFile: (domain: string): string => `Стрічка видання ${domain} — з файлу джерел; змінити її можна лише там.`,
+  FeedNotAFeed: (reason: string): string => `За цією адресою стрічки немає: ${reason}`,
+  FeedUnknown: (domain: string): string => `У видання ${domain} немає стрічки. Список — у /feeds.`,
+  FeedSearchStarted: 'Шукаю стрічки. Це може тривати кілька хвилин.',
+  FeedSearchBusy: 'Пошук стрічок уже триває.',
+  FeedSearchDone: (searched: number, found: string): string =>
+    `Перевірено видань: ${String(searched)}. ${found === '' ? 'Нових стрічок не знайдено.' : `Знайдено стрічки: ${found}.`}`,
   OutletsAdded: (count: number, domains: string): string =>
     `Запуски знайшли нові видання (${String(count)}): ${domains}. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.`
 } as const

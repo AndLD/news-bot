@@ -9,22 +9,32 @@ import type { ScheduleTimes } from '../../application/schedule/schedule-times'
 import type { RunBreakdowns } from '../../application/search/run-breakdowns'
 import type { SearchRunner } from '../../application/search/search-runner'
 import type { OutletSwitch } from '../../application/outlets/outlet-switch'
+import type { FindFeeds } from '../../application/outlets/find-feeds'
+import type { ManageFeeds } from '../../application/outlets/manage-feeds'
 import type { SearchSources } from '../../application/search/search-sources'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
 import { RunTrigger } from '../../domain/run-trigger'
 import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { AdminBotText } from './admin-bot-texts'
 import { cleanSentText } from './clean-sent-text'
-import { formatBreakdown } from './format-breakdown'
+import { formatBreakdown, formatBreakdownHelp } from './format-breakdown'
+import { formatFeedChange, formatFeeds, formatFeedSearch } from './format-feeds'
 import { formatResendResult } from './format-resend-result'
 import { formatRunResult } from './format-run-result'
 import { formatSchedule, formatTimesChange, formatTimesReset } from './format-schedule'
 import { formatOutlets, formatOutletSwitch } from './format-outlets'
 import { formatSourceReset, formatSources, formatSourceSwitch } from './format-sources'
 import { formatChannels, formatCounts, formatPosts, formatRuns } from './format-statistics'
+import { splitMessage } from './split-message'
 
 /** The argument of `/schedule` that brings the times of the environment file back, and the action of `/source` that brings the file's state back. */
 const RESET_ARGUMENT = 'reset'
+
+/** The argument of `/feeds` that searches the feeds. */
+const FIND_ARGUMENT = 'find'
+
+/** The argument of `/breakdown` that explains its counts. */
+const HELP_ARGUMENT = 'help'
 
 /** The actions of `/source <action> <id>` that switch a source. */
 const SOURCE_SWITCHES: Readonly<Record<string, boolean>> = { on: true, off: false }
@@ -45,8 +55,12 @@ export interface AdminBotOptions {
   readonly scheduleTimes: Pick<ScheduleTimes, 'current' | 'set' | 'reset'>
   readonly runner: Pick<SearchRunner, 'start' | 'resend'>
   readonly breakdowns: Pick<RunBreakdowns, 'of'>
+  /** The names of the excluding groups of the search criteria, which `/breakdown help` names. */
+  readonly excludedGroups: readonly string[]
   readonly sources: Pick<SearchSources, 'states' | 'switchTo' | 'reset'>
   readonly outlets: Pick<OutletSwitch, 'list' | 'switchTo'>
+  readonly feeds: Pick<ManageFeeds, 'list' | 'add' | 'remove'>
+  readonly findFeeds: Pick<FindFeeds, 'all'>
   readonly log: AdminBotLog
   /** The cleaning of secrets with the configured keys; without one, only the forms of a token and of a password are cleaned. */
   readonly clean?: CleanSecrets
@@ -57,9 +71,11 @@ export interface AdminBotOptions {
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
  * channel (task 5.6), and `/resend <post id>` sends again a post that reached no channel, answering when it is done (task 6.12); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
  * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9);
- * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11); `/sources` lists the
+ * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11), and
+ * `/breakdown help` what each of its counts means (task 6.15); `/sources` lists the
  * sources of the search, `/source on|off <id>` switches one over the sources file and `/source reset <id>` brings the file's state back
- * (task 8.1); `/outlets` lists the outlets the runs found and `/outlet on|off <domain>` switches one (task 8.5); a store that fails is
+ * (task 8.1); `/outlets` lists the outlets the runs found and `/outlet on|off <domain>` switches one (task 8.5); `/feeds` lists the feeds,
+ * `/feeds add <address>` and `/feeds remove <domain>` change them and `/feeds find` searches them, answering again when it ends (task 8.8); a store that fails is
  * answered with an apology and logged.
  */
 export function createAdminBot(options: AdminBotOptions): Bot {
@@ -83,7 +99,9 @@ export function createAdminBot(options: AdminBotOptions): Bot {
         log.error({ err: error, command }, 'the admin bot could not answer a command')
         reply = AdminBotText.Failed
       }
-      await context.reply(reply)
+      for (const message of splitMessage(reply)) {
+        await context.reply(message)
+      }
     }
 
   bot.command('start', (context) => context.reply(AdminBotText.Start))
@@ -99,8 +117,11 @@ export function createAdminBot(options: AdminBotOptions): Bot {
   bot.command(
     'breakdown',
     answer('breakdown', async (context) => {
-      const runId = context.match.trim()
-      return formatBreakdown(await breakdowns.of(runId === '' ? undefined : runId))
+      const argument = context.match.trim()
+      if (argument.toLowerCase() === HELP_ARGUMENT) {
+        return formatBreakdownHelp(options.excludedGroups)
+      }
+      return formatBreakdown(await breakdowns.of(argument === '' ? undefined : argument))
     })
   )
   bot.command(
@@ -217,6 +238,40 @@ export function createAdminBot(options: AdminBotOptions): Bot {
         : formatOutletSwitch(await outlets.switchTo(domain, enabled))
     })
   )
+  const manageFeeds = answer('feeds', async (context) => {
+    const [action = '', target, ...rest] = context.match.trim().split(/\s+/)
+    if (action === '') {
+      return formatFeeds(await options.feeds.list())
+    }
+    if (target === undefined || rest.length > 0) {
+      return AdminBotText.FeedsUsage
+    }
+    switch (action.toLowerCase()) {
+      case 'add':
+        return formatFeedChange(await options.feeds.add(target))
+      case 'remove':
+        return formatFeedChange(await options.feeds.remove(target))
+      default:
+        return AdminBotText.FeedsUsage
+    }
+  })
+  bot.command('feeds', async (context) => {
+    if (context.match.trim().toLowerCase() !== FIND_ARGUMENT) {
+      await manageFeeds(context)
+      return
+    }
+    // Like a run, the search is not awaited: its end is a second answer
+    const ended = options.findFeeds.all().then(formatFeedSearch, (error: unknown) => {
+      log.error({ err: error, command: 'feeds' }, 'the feeds could not be searched')
+      return AdminBotText.Failed
+    })
+    await context.reply(AdminBotText.FeedSearchStarted)
+    void ended
+      .then((text) => context.reply(text))
+      .catch((error: unknown) => {
+        log.error({ err: error, command: 'feeds' }, 'the admin bot could not report the end of a feed search')
+      })
+  })
   // The run is not awaited, so the bot keeps answering while it works; its end is a second answer
   bot.command('run', async (context) => {
     const working = runner.start(RunTrigger.Manual)

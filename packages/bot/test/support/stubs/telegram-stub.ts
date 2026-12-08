@@ -91,6 +91,7 @@ export class TelegramStub extends StubServer {
   private readonly arrived = new EventTarget()
   private readonly failures = new Map<string, { readonly failure: TelegramFailure; readonly token?: string }[]>()
   private readonly members = new Map<string, string>()
+  private readonly breaks = new Map<string, number>()
   private nextUpdateId = 1
   private nextMessageId = 1
 
@@ -134,10 +135,20 @@ export class TelegramStub extends StubServer {
     ])
   }
 
+  /** Makes the next call of `method` by any bot end with a broken connection, unanswered and not delivered. */
+  breakNext(method: string): void {
+    this.breaks.set(method, (this.breaks.get(method) ?? 0) + 1)
+  }
+
   protected override handle(request: RecordedRequest, closing: AbortSignal): StubReply | Promise<StubReply> {
     const call = callOf(request)
     if (!call) {
       return { status: 404, body: { ok: false, error_code: 404, description: 'Not Found' } }
+    }
+    const breaking = this.breaks.get(call.method) ?? 0
+    if (breaking > 0) {
+      this.breaks.set(call.method, breaking - 1)
+      return { status: 0, body: undefined, broken: true }
     }
     const failure = this.takeFailure(call)
     if (failure) {

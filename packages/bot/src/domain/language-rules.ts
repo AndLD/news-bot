@@ -12,3 +12,23 @@ export function forbiddenLettersOf(text: string, rules: LanguageRules): string[]
   const found = Array.from(text.toLowerCase()).filter((letter) => forbidden.has(letter))
   return Array.from(new Set(found))
 }
+
+/** The letters of Ukrainian that Russian does not use. */
+const UKRAINIAN_LETTERS = /[іїєґ]/i
+
+/**
+ * Whether titles are written in Ukrainian, by their letters (I-20): more of them hold a letter only Ukrainian has, and none `rules` forbid,
+ * than hold a forbidden one.
+ */
+export function areTitlesUkrainian(titles: readonly string[], rules: LanguageRules): boolean {
+  let ukrainian = 0
+  let other = 0
+  for (const title of titles) {
+    if (forbiddenLettersOf(title, rules).length > 0) {
+      other += 1
+    } else if (UKRAINIAN_LETTERS.test(title)) {
+      ukrainian += 1
+    }
+  }
+  return ukrainian > other
+}

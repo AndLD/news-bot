@@ -28,6 +28,6 @@ export function sourcesOf(
     sources,
     blocked: options.blocked ?? [],
     switches: options.switches ?? new MemorySourceSwitches(),
-    log: { warn: () => undefined }
+    log: { info: () => undefined, warn: () => undefined }
   })
 }

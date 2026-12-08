@@ -2,9 +2,9 @@ import type { OutletSettings } from '../../domain/news-source'
 import { mergeKeptOutlets, type Outlet, OutletState, outletsToAdd } from '../../domain/outlet'
 import type { CandidateRepository } from '../ports/candidate-repository'
 import type { Clock } from '../ports/clock'
-import type { FeedFinder } from '../ports/feed-finder'
 import type { OutletRepository } from '../ports/outlet-repository'
 import type { OutletsNotice } from '../ports/outlets-notice'
+import type { FindFeeds } from './find-feeds'
 
 /** The part of the logger the finding of outlets writes to. */
 export interface FindOutletsLog {
@@ -15,7 +15,7 @@ export interface FindOutletsLog {
 export interface FindOutletsDependencies {
   readonly candidates: Pick<CandidateRepository, 'keptHosts'>
   readonly outlets: Pick<OutletRepository, 'all' | 'add' | 'updateKept'>
-  readonly feeds: FeedFinder
+  readonly feeds: Pick<FindFeeds, 'search'>
   readonly notice: OutletsNotice
   readonly clock: Clock
   readonly log: FindOutletsLog
@@ -61,13 +61,13 @@ export class FindOutlets {
     await outlets.updateKept(kept.filter(({ domain }) => known.has(domain)))
     const added: Outlet[] = []
     for (const { domain, runs, topics } of outletsToAdd(kept, stored, blocked, settings)) {
-      const feedUrl = settings.findFeeds ? await feeds.find(domain) : undefined
+      const search = settings.findFeeds ? await feeds.search(domain) : undefined
       added.push({
         domain,
         state: OutletState.Active,
         topics,
         keptRuns: runs,
-        ...(feedUrl !== undefined && { feedUrl }),
+        ...search,
         addedAt: clock.now()
       })
     }

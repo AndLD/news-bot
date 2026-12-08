@@ -62,8 +62,8 @@ describe('the owner-edited files of the first version', () => {
     expect(loaded.criteria.include.flatMap((topic) => topic.queries)).toHaveLength(12)
   })
 
-  it('exclude the three groups of words, and keep ППО out of them', () => {
-    expect(loaded.criteria.exclude).toHaveLength(3)
+  it('exclude the four groups of words, and keep ППО out of them', () => {
+    expect(loaded.criteria.exclude).toHaveLength(4)
     expect(loaded.criteria.exclude.flatMap((group) => group.words)).not.toContain('ППО')
     expect(loaded.criteria.include.find((topic) => topic.topicId === 'armed-forces')?.words).toContain(
       'ППО (як система або постачання)'

@@ -22,6 +22,9 @@ interface Listed extends WritingInputItem {
   readonly item: NewsItem
 }
 
+/** A listed item by the reference the requests name it with. */
+type Entry = readonly [string, Listed]
+
 /** What the requests gave so far: the writing of the items, and for each item still without an emoji, why. */
 interface Written {
   readonly items: Map<string, ItemWriting>
@@ -48,18 +51,22 @@ export class WritePost {
     const withEmoji = shown.includes(TemplatePlaceholder.Emoji)
     const withItems = withEmoji || shown.includes(TemplatePlaceholder.Title)
     const listed = listedOf(digest)
-    const [firstItem] = listed.values()
-    if (firstItem === undefined || (!withSummary && !withItems)) {
+    const [firstEntry] = listed
+    if (firstEntry === undefined || (!withSummary && !withItems)) {
       return NO_WRITING
     }
-    const runId = firstItem.item.runId
+    const runId = firstEntry[1].item.runId
     const written: Written = { items: new Map(), gaps: new Map() }
-    const [first = [], ...rest] = partsOf([...listed.keys()])
-    const otherItems = rest.flat().flatMap((ref) => listed.get(ref) ?? [])
-    const summary = await this.ask(listed, first, withSummary ? { otherItems } : undefined, written)
+    const later = listed.slice(WRITING_PART_SIZE)
+    const otherItems = later.map(([, entry]) => entry)
+    const summary = await this.ask(
+      listed.slice(0, WRITING_PART_SIZE),
+      withSummary ? { otherItems } : undefined,
+      written
+    )
     // A template that shows nothing of an item needs no request beyond the summary's
-    for (const part of withItems ? rest : []) {
-      await this.askFurther(runId, listed, part, written)
+    for (const part of withItems ? partsOf(later) : []) {
+      await this.askFurther(runId, part, written)
     }
     if (withEmoji) {
       await this.completeEmoji(runId, listed, written)
@@ -67,14 +74,14 @@ export class WritePost {
     return summary === undefined ? { items: written.items } : { items: written.items, summary }
   }
 
-  /** One request for the items of `refs`, added to what is written; the summary it wrote, when it was asked for one. */
+  /** One request for the items of `part`, added to what is written; the summary it wrote, when it was asked for one. */
   private async ask(
-    listed: ReadonlyMap<string, Listed>,
-    refs: readonly string[],
+    part: readonly Entry[],
     summary: { readonly otherItems: readonly WritingInputItem[] } | undefined,
     written: Written
   ): Promise<PostWriting['summary']> {
-    const asked = new Map(refs.flatMap((ref) => entryOf(listed, ref)))
+    const asked = new Map(part)
+    const refs = [...asked.keys()]
     const answer = await this.model.generateStructured({
       instruction: writingInstruction(HIGHLIGHT_LIMIT, SUMMARY_LENGTH),
       input: writingInput(asked, summary),
@@ -97,37 +104,32 @@ export class WritePost {
   }
 
   /** A request after the first: when it gives no usable answer, its items keep what they have. */
-  private async askFurther(
-    runId: string,
-    listed: ReadonlyMap<string, Listed>,
-    refs: readonly string[],
-    written: Written
-  ): Promise<void> {
+  private async askFurther(runId: string, part: readonly Entry[], written: Written): Promise<void> {
     try {
-      await this.ask(listed, refs, undefined, written)
+      await this.ask(part, undefined, written)
     } catch (error) {
       if (!(error instanceof LanguageModelFailed)) {
         throw error
       }
-      for (const ref of refs) {
+      for (const [ref] of part) {
         written.gaps.set(ref, written.gaps.get(ref) ?? EmojiGap.RequestFailed)
       }
-      this.log.warn({ runId, items: refs.length, err: error }, 'a request of the writing of a post failed')
+      this.log.warn({ runId, items: part.length, err: error }, 'a request of the writing of a post failed')
     }
   }
 
   /** Asks once more for the items without an emoji, and logs what the post got. */
-  private async completeEmoji(runId: string, listed: ReadonlyMap<string, Listed>, written: Written): Promise<void> {
+  private async completeEmoji(runId: string, listed: readonly Entry[], written: Written): Promise<void> {
     const first = countsOf(written.gaps)
-    const missing = [...listed.keys()].filter((ref) => written.gaps.has(ref))
+    const missing = listed.filter(([ref]) => written.gaps.has(ref))
     for (const part of partsOf(missing)) {
-      await this.askFurther(runId, listed, part, written)
+      await this.askFurther(runId, part, written)
     }
     this.log.info(
       {
         runId,
-        items: listed.size,
-        withEmoji: listed.size - written.gaps.size,
+        items: listed.length,
+        withEmoji: listed.length - written.gaps.size,
         askedAgain: missing.length,
         missingAtFirst: first,
         missing: countsOf(written.gaps)
@@ -138,7 +140,7 @@ export class WritePost {
 }
 
 /** The listed items in the order the post shows them, each by the reference the requests name it with. */
-function listedOf(digest: Digest): Map<string, Listed> {
+function listedOf(digest: Digest): Entry[] {
   const listed = digest.sections.flatMap((section) =>
     [...section.items, ...section.parts.flatMap((part) => part.items)].map((item) => ({
       item,
@@ -146,17 +148,12 @@ function listedOf(digest: Digest): Map<string, Listed> {
       title: item.title
     }))
   )
-  return new Map(listed.map((entry, index) => [`i${String(index + 1)}`, entry]))
+  return listed.map((entry, index) => [`i${String(index + 1)}`, entry])
 }
 
-function entryOf(listed: ReadonlyMap<string, Listed>, ref: string): [string, Listed][] {
-  const entry = listed.get(ref)
-  return entry === undefined ? [] : [[ref, entry]]
-}
-
-function partsOf(refs: readonly string[]): string[][] {
-  return Array.from({ length: Math.ceil(refs.length / WRITING_PART_SIZE) }, (_none, index) =>
-    refs.slice(index * WRITING_PART_SIZE, (index + 1) * WRITING_PART_SIZE)
+function partsOf(entries: readonly Entry[]): Entry[][] {
+  return Array.from({ length: Math.ceil(entries.length / WRITING_PART_SIZE) }, (_none, index) =>
+    entries.slice(index * WRITING_PART_SIZE, (index + 1) * WRITING_PART_SIZE)
   )
 }
 

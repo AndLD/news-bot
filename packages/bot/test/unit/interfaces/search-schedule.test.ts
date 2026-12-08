@@ -220,6 +220,21 @@ describe('the search schedule', () => {
 
     expect(run).not.toHaveBeenCalled()
   })
+  it('logs the time of day of a tick as scheduledAt, and never as time, which the logger writes itself', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-01T00:00:00Z') })
+    const run = jest.fn(() => Promise.resolve(finished('r1')))
+    const { schedule, log } = scheduleOf(run)
+    schedule.start()
+
+    await jest.advanceTimersByTimeAsync(5 * 60 * 60 * 1000)
+    await schedule.stop()
+
+    expect(log.lines.map((line) => line.fields)).toEqual([
+      { scheduledAt: '07:00' },
+      { scheduledAt: '07:00', runId: 'r1', outcome: 'succeeded', counts: { found: 3, taken: 1 } }
+    ])
+  })
+
   describe('a change of the times', () => {
     // 00:00 UTC is 02:00 in Kyiv; 03:00 in Kyiv is an hour later, and 07:00 five hours later
     it('arms the new times at once and drops the old ones, and logs it', async () => {

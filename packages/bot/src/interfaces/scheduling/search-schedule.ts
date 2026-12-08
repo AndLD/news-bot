@@ -21,7 +21,7 @@ export interface SchedulePause {
   isPaused(): Promise<boolean>
 }
 
-/** The part of the logger the schedule writes to. */
+/** The part of the logger the schedule writes to. The time of day of a tick is `scheduledAt`: `time` is the logger's own time of the line. */
 export interface ScheduleLog {
   info(fields: object, message: string): void
   warn(fields: object, message: string): void
@@ -115,15 +115,15 @@ export class SearchSchedule {
     }
     const working = job.start()
     if (working === undefined) {
-      log.warn({ time }, 'a search run is still working, so this tick is skipped')
+      log.warn({ scheduledAt: time }, 'a search run is still working, so this tick is skipped')
       return
     }
-    log.info({ time }, 'a search run starts')
+    log.info({ scheduledAt: time }, 'a search run starts')
     try {
       const run = await working
-      log.info({ time, runId: run.id, outcome: run.outcome, counts: run.counts }, 'a search run finished')
+      log.info({ scheduledAt: time, runId: run.id, outcome: run.outcome, counts: run.counts }, 'a search run finished')
     } catch (error) {
-      log.error({ time, err: error }, 'a search run could not be recorded')
+      log.error({ scheduledAt: time, err: error }, 'a search run could not be recorded')
     }
   }
 
@@ -134,11 +134,14 @@ export class SearchSchedule {
     try {
       paused = await pause.isPaused()
     } catch (error) {
-      log.error({ time, err: error }, 'the schedule could not read whether it is paused, so this tick is skipped')
+      log.error(
+        { scheduledAt: time, err: error },
+        'the schedule could not read whether it is paused, so this tick is skipped'
+      )
       return false
     }
     if (paused) {
-      log.info({ time }, 'the schedule is paused, so this tick is skipped')
+      log.info({ scheduledAt: time }, 'the schedule is paused, so this tick is skipped')
       return false
     }
     return this.armed

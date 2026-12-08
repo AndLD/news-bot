@@ -97,6 +97,17 @@ export function publishPost(
   return { ...base(composed), state: PostState.Published, publishedAt: at, messages, missed }
 }
 
+/** The composed post without the listed items of `ids`, which it skips instead (I-16); it must keep at least one listed item. */
+export function leaveOutOfPost(post: ComposedPost, ids: ReadonlySet<string>): ComposedPost {
+  return composePost({
+    id: post.id,
+    runId: post.runId,
+    listedItemIds: post.listedItemIds.filter((id) => !ids.has(id)),
+    skippedItemIds: [...post.skippedItemIds, ...post.listedItemIds.filter((id) => ids.has(id))],
+    composedAt: post.composedAt
+  })
+}
+
 /** The post as the language check left it, unpublished, with the reason. */
 export function rejectPost(post: Post, reason: string, at: Date): RejectedPost {
   const composed = expectState(post, PostState.Composed)

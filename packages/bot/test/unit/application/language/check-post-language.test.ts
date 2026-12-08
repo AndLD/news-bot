@@ -47,12 +47,20 @@ class RecordingPosts implements PostRepository {
 }
 
 const rules: LanguageRules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: ['Latin names are fine.'] }
-const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
+const checked = (ref: string, problems: string[] = [], corrected: string | null = null, ukrainian = true): object => ({
+  ref,
+  problems,
+  corrected,
+  ukrainian
+})
+const ok = (ref: string): object => checked(ref)
 
-function setUp(): { model: FakeLanguageModel; posts: RecordingPosts; check: CheckPostLanguage } {
+function setUp(): { model: FakeLanguageModel; posts: RecordingPosts; logged: object[]; check: CheckPostLanguage } {
   const model = new FakeLanguageModel()
   const posts = new RecordingPosts()
-  return { model, posts, check: new CheckPostLanguage(model, posts, { now: () => now }, rules) }
+  const logged: object[] = []
+  const log = { info: (fields: object) => void logged.push(fields) }
+  return { model, posts, logged, check: new CheckPostLanguage(model, posts, { now: () => now }, rules, log) }
 }
 
 describe('CheckPostLanguage', () => {
@@ -62,7 +70,7 @@ describe('CheckPostLanguage', () => {
 
     const result = await check.check(post, [rate], template)
 
-    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate] })
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate], leftOut: [] })
     expect(model.requests).toHaveLength(1)
     expect(JSON.parse(model.requests[0]?.input ?? '')).toEqual({ texts: [{ ref: 't1', text: rate.title }] })
     expect(posts.saved).toEqual([])
@@ -73,12 +81,7 @@ describe('CheckPostLanguage', () => {
     model.reply(
       {
         answer: {
-          texts: [
-            ok('t1'),
-            ok('t2'),
-            { ref: 't3', problems: ['англійською'], corrected: 'Київ відкрив нову станцію метро' },
-            ok('t4')
-          ]
+          texts: [ok('t1'), ok('t2'), checked('t3', ['англійською'], 'Київ відкрив нову станцію метро'), ok('t4')]
         }
       },
       { answer: { texts: [ok('t1'), ok('t2'), ok('t3'), ok('t4')] } }
@@ -88,7 +91,8 @@ describe('CheckPostLanguage', () => {
 
     expect(result).toEqual({
       verdict: LanguageVerdict.Passed,
-      items: [rate, { ...metro, title: 'Київ відкрив нову станцію метро' }]
+      items: [rate, { ...metro, title: 'Київ відкрив нову станцію метро' }],
+      leftOut: []
     })
     expect(JSON.parse(model.requests[1]?.input ?? '')).toMatchObject({
       texts: [{}, {}, { ref: 't3', text: 'Київ відкрив нову станцію метро' }, {}]
@@ -98,25 +102,102 @@ describe('CheckPostLanguage', () => {
   it('finds the letters Ukrainian does not use even when the model sees no problem, and corrects them', async () => {
     const { model, check } = setUp()
     const russian = aNewsItem({ id: 'ru', title: 'Объявлена эвакуация' })
+    model.reply({ answer: { texts: [checked('t1', [], 'Оголошено евакуацію')] } }, { answer: { texts: [ok('t1')] } })
+
+    const result = await check.check(post, [russian], template)
+
+    expect(result).toEqual({
+      verdict: LanguageVerdict.Passed,
+      items: [{ ...russian, title: 'Оголошено евакуацію' }],
+      leftOut: []
+    })
+  })
+
+  it('publishes all 30 items of a post whose second check still names three titles, with their corrections (I-16)', async () => {
+    const { model, posts, logged, check } = setUp()
+    const named = [
+      'Корецький: Кількість ухилянтів суттєво зростає, сотні тисяч будуть розброньовані',
+      'ТЦК подав чоловіка в розшук без протоколу та постанови про штраф: суд зобов’язав прибрати дані з «Резерв+',
+      '"Нуль ударів у площину". Полегенько назвав головну проблему Оболоні після поразки від Карпат'
+    ]
+    const items = Array.from({ length: 30 }, (_none, index) =>
+      aNewsItem({ id: `n${String(index + 1)}`, title: named[index] ?? `Новина ${String(index + 1)}` })
+    )
+    const closed = `${named[1] ?? ''}»`
+    const refs = items.map((_item, index) => `t${String(index + 1)}`)
     model.reply(
-      { answer: { texts: [{ ref: 't1', problems: [], corrected: 'Оголошено евакуацію' }] } },
+      { answer: { texts: refs.map((ref, index) => (index < 3 ? checked(ref, ['пунктуація']) : ok(ref))) } },
+      {
+        answer: {
+          texts: refs.map((ref, index) => {
+            if (index === 0) {
+              return checked(ref, ['«розброньовані» — калька'])
+            }
+            if (index === 1) {
+              return checked(ref, ['немає закривних лапок'], closed)
+            }
+            return index === 2 ? checked(ref, ['назва клубу без лапок'], 'null') : ok(ref)
+          })
+        }
+      }
+    )
+
+    const result = await check.check(post, items, template)
+
+    expect(result).toMatchObject({ verdict: LanguageVerdict.Passed, leftOut: [] })
+    const titles = result.verdict === LanguageVerdict.Passed ? result.items.map((item) => item.title) : []
+    expect(titles).toHaveLength(30)
+    expect(titles.slice(0, 3)).toEqual([named[0], closed, named[2]])
+    expect(posts.saved).toEqual([])
+    expect(logged).toEqual([
+      {
+        postId: 'post-1',
+        corrected: [{ text: 'the title of item 2', from: named[1], to: closed }],
+        remaining: ['the title of item 1: «розброньовані» — калька', 'the title of item 3: назва клубу без лапок'],
+        leftOut: []
+      }
+    ])
+  })
+
+  it('leaves out alone an item whose title stays Russian after both corrections', async () => {
+    const { model, posts, check } = setUp()
+    const still = checked('t2', ['російською'], null, false)
+    model.reply({ answer: { texts: [ok('t1'), still] } }, { answer: { texts: [ok('t1'), still] } })
+
+    const result = await check.check(post, [rate, metro], template)
+
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate], leftOut: ['metro'] })
+    expect(posts.saved).toEqual([])
+  })
+
+  it('leaves out an item that keeps a letter Ukrainian does not use, whatever the model says', async () => {
+    const { model, check } = setUp()
+    const russian = aNewsItem({ id: 'ru', title: 'Объявлена эвакуация' })
+    model.reply({ answer: { texts: [ok('t1'), ok('t2')] } }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+    const result = await check.check(post, [rate, russian], template)
+
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate], leftOut: ['ru'] })
+  })
+
+  it('corrects a text the model says is not Ukrainian even with no problem named', async () => {
+    const { model, check } = setUp()
+    model.reply(
+      { answer: { texts: [checked('t1', [], 'Київ відкрив станцію', false)] } },
       { answer: { texts: [ok('t1')] } }
     )
 
-    const result = await check.check(post, [russian], template)
+    const result = await check.check(post, [metro], template)
 
-    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [{ ...russian, title: 'Оголошено евакуацію' }] })
+    expect(result).toMatchObject({ items: [{ title: 'Київ відкрив станцію' }], leftOut: [] })
   })
 
-  it('stores a post that fails twice as rejected, with the reason', async () => {
+  it('stores a post with no item left as rejected, with the reason', async () => {
     const { model, posts, check } = setUp()
-    const russian = aNewsItem({ id: 'ru', title: 'Объявлена эвакуация' })
-    model.reply(
-      { answer: { texts: [{ ref: 't1', problems: ['російською'], corrected: 'Обьявлена евакуація' }] } },
-      { answer: { texts: [{ ref: 't1', problems: ['помилка в слові'], corrected: null }] } }
-    )
+    const wrong = { texts: [checked('t1', ['англійською'], null, false)] }
+    model.reply({ answer: wrong }, { answer: wrong })
 
-    const result = await check.check(post, [russian], template)
+    const result = await check.check(post, [metro], template)
 
     expect(result.verdict).toBe(LanguageVerdict.Rejected)
     expect(posts.saved).toHaveLength(1)
@@ -124,43 +205,35 @@ describe('CheckPostLanguage', () => {
     expect(rejected).toMatchObject({ id: 'post-1', state: PostState.Rejected, rejectedAt: now })
     expect(rejected).toEqual(result.verdict === LanguageVerdict.Rejected ? result.post : undefined)
     expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toBe(
-      'the language check failed after the correction: the title of item 1: помилка в слові'
+      'no news item of the post is in Ukrainian after the corrections; the title of item 1: англійською'
     )
   })
 
-  it('ignores an empty or a far too long correction, so the text fails again', async () => {
-    const { model, posts, check } = setUp()
+  it('takes no empty, far too long or "null" correction', async () => {
+    const { model, check } = setUp()
+    const third = aNewsItem({ id: 'third', title: 'Третя новина' })
     model.reply(
       {
         answer: {
           texts: [
-            { ref: 't1', problems: ['кома'], corrected: ' ' },
-            { ref: 't2', problems: ['англійською'], corrected: 'x'.repeat(500) }
+            checked('t1', ['кома'], ' '),
+            checked('t2', ['кома'], 'x'.repeat(500)),
+            checked('t3', ['кома'], 'NULL')
           ]
         }
       },
-      {
-        answer: {
-          texts: [
-            { ref: 't1', problems: ['кома'], corrected: null },
-            { ref: 't2', problems: ['англійською'], corrected: null }
-          ]
-        }
-      }
+      { answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } }
     )
 
-    const result = await check.check(post, [rate, metro], template)
+    const result = await check.check(post, [rate, metro, third], template)
 
-    expect(result.verdict).toBe(LanguageVerdict.Rejected)
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate, metro, third], leftOut: [] })
     expect(JSON.parse(model.requests[1]?.input ?? '')).toEqual({
       texts: [
         { ref: 't1', text: rate.title },
-        { ref: 't2', text: metro.title }
+        { ref: 't2', text: metro.title },
+        { ref: 't3', text: third.title }
       ]
-    })
-    expect(posts.saved[0]).toMatchObject({
-      rejectionReason:
-        'the language check failed after the correction: the title of item 1: кома; the title of item 2: англійською'
     })
   })
 
@@ -168,7 +241,7 @@ describe('CheckPostLanguage', () => {
     const { model, check } = setUp()
     model.reply(
       {
-        answer: { texts: [ok('t1'), ok('t2'), { ref: 't3', problems: ['російською'], corrected: 'Ставку збережено' }] }
+        answer: { texts: [ok('t1'), ok('t2'), checked('t3', ['російською'], 'Ставку збережено')] }
       },
       { answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } }
     )
@@ -179,32 +252,39 @@ describe('CheckPostLanguage', () => {
       ref: 't3',
       text: 'Ставку сохранили'
     })
-    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate, metro], summary: 'Ставку збережено' })
+    expect(result).toEqual({
+      verdict: LanguageVerdict.Passed,
+      items: [rate, metro],
+      leftOut: [],
+      summary: 'Ставку збережено'
+    })
   })
 
-  it('passes the summary as it is when it has no problem, and names it in the reason of a rejection', async () => {
+  it('passes the summary as it is when it has no problem, and leaves out alone one that stays Russian', async () => {
     const passing = setUp()
     passing.model.reply({ answer: { texts: [ok('t1'), ok('t2')] } })
     expect(await passing.check.check(post, [rate], template, 'Ставку збережено')).toEqual({
       verdict: LanguageVerdict.Passed,
       items: [rate],
+      leftOut: [],
       summary: 'Ставку збережено'
     })
 
     const failing = setUp()
-    const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['ы'], corrected: null }] }
+    const wrong = { texts: [ok('t1'), checked('t2', ['російською'], null, false)] }
     failing.model.reply({ answer: wrong }, { answer: wrong })
-    await failing.check.check(post, [rate], template, 'Ставкы')
-    const rejected = failing.posts.saved[0]
-    expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toContain(
-      'the summary of the post: letters Ukrainian does not use: ы, ы'
-    )
+    expect(await failing.check.check(post, [rate], template, 'Ставку сохранили')).toEqual({
+      verdict: LanguageVerdict.Passed,
+      items: [rate],
+      leftOut: []
+    })
+    expect(failing.posts.saved).toEqual([])
   })
 
   it('asks the model nothing when the template shows no text of an item', async () => {
     const { model, check } = setUp()
     const result = await check.check(post, [rate], { ...template, item: { text: '• {source}', style: 'plain' } })
-    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate] })
+    expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [rate], leftOut: [] })
     expect(model.requests).toEqual([])
   })
 

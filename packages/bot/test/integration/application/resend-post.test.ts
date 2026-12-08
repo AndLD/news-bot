@@ -29,7 +29,7 @@ const template: PostTemplate = {
   topicPart: { text: '{name}', style: 'italic' },
   item: { text: '• {title}', style: 'plain' }
 }
-const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
+const ok = (ref: string): object => ({ ref, problems: [], corrected: null, ukrainian: true })
 
 describe('ResendPost against the store and the stub Telegram (task 6.12)', () => {
   const db = useTestDatabase()
@@ -56,7 +56,13 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
       posts,
       runs,
       writePost: { write: () => Promise.resolve(NO_WRITING) },
-      checkLanguage: new CheckPostLanguage(model, posts, clock, { nonUkrainianLetters: [], notes: [] }),
+      checkLanguage: new CheckPostLanguage(
+        model,
+        posts,
+        clock,
+        { nonUkrainianLetters: [], notes: [] },
+        { info: () => undefined }
+      ),
       publisher: new TelegramPublisher({
         token: TOKEN,
         apiUrl: stub.url,

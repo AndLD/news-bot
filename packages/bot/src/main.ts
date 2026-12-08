@@ -187,7 +187,7 @@ export async function startApplication(
     posts,
     runs,
     writePost: new WritePost(model, logger),
-    checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
+    checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules, logger),
     publisher: new TelegramPublisher({
       token: config.telegram.publisherToken,
       apiUrl: config.telegram.apiUrl,

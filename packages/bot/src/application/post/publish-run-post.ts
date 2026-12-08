@@ -1,11 +1,11 @@
-import { composeDigest, withItems } from '../../domain/digest'
+import { composeDigest, withItems, withoutItems } from '../../domain/digest'
 import type { Digest } from '../../domain/digest'
 import { DomainRuleViolation } from '../../domain/domain-rule-violation'
 import { LanguageVerdict } from '../../domain/language-verdict'
 import type { FilledFixedItem } from '../../domain/fixed-item'
 import type { NewsItem } from '../../domain/news-item'
-import { listNewsItem, skipNewsItem } from '../../domain/news-item'
-import { publishPost, rejectPost } from '../../domain/post'
+import { leaveOutNewsItem, listNewsItem, skipNewsItem } from '../../domain/news-item'
+import { leaveOutOfPost, publishPost, rejectPost } from '../../domain/post'
 import type { ComposedPost, PublishedPost, RejectedPost } from '../../domain/post'
 import type { PostTemplate } from '../../domain/post-template'
 import { NO_WRITING, type PostWriting } from '../../domain/post-writing'
@@ -74,7 +74,7 @@ export interface PublishRunPostDependencies {
 /**
  * The post of a search run ([publishing: the post](../../../../../docs/product/publishing.md#the-post), task 4.6): the run's news items are
  * composed into a digest within the news limit, stored as a post whose items are listed or skipped, given the emoji, highlights and summary
- * the model writes (task 6.11), checked for language, rendered by the template from the checked texts, published to every channel and stored
+ * the model writes (task 6.11), checked for language (an item the check cannot make Ukrainian is left out as skipped, I-16), rendered by the template from the checked texts, published to every channel and stored
  * as published with the ids of its messages. The run's filled fixed items (task 8.6) join their topics; the model neither writes nor checks
  * them, as the template's own text, and the post stores only its news items. A failure of the store is a `StoreFailed`, left to the caller; a failure of the language model
  * in the language check rejects the post with that reason, and in the writing leaves the post without what it writes.
@@ -112,8 +112,9 @@ export class PublishRunPost {
     if (checked.verdict === LanguageVerdict.Rejected) {
       return { outcome: PublishOutcome.Rejected, post: checked.post, ...problem }
     }
+    const { post, shown } = await this.leaveOut(composed, digest, checked.leftOut)
     const rendered = renderPost(
-      withItems(digest, checked.items),
+      withItems(shown, checked.items),
       template,
       { at: clock.now(), from },
       {
@@ -125,11 +126,27 @@ export class PublishRunPost {
     )
     const { delivered, failed } = await this.deps.publisher.publish(rendered)
     if (delivered.length === 0 && !failed.some((miss) => miss.messageIds.length > 0)) {
-      return { outcome: PublishOutcome.NotDelivered, post: composed, failed, ...problem }
+      return { outcome: PublishOutcome.NotDelivered, post, failed, ...problem }
     }
-    const published = publishPost(composed, delivered, clock.now(), failed)
+    const published = publishPost(post, delivered, clock.now(), failed)
     await this.deps.posts.save(published)
     return { outcome: PublishOutcome.Published, post: published, failed, ...problem }
+  }
+
+  /** The post and its digest without the items the language check leaves out (I-16): stored as skipped by the post and by the items. */
+  private async leaveOut(
+    composed: ComposedPost,
+    digest: Digest,
+    ids: readonly string[]
+  ): Promise<{ readonly post: ComposedPost; readonly shown: Digest }> {
+    if (ids.length === 0) {
+      return { post: composed, shown: digest }
+    }
+    const out = new Set(ids)
+    const post = leaveOutOfPost(composed, out)
+    await this.deps.items.saveStates(digest.listed.filter((item) => out.has(item.id)).map(leaveOutNewsItem))
+    await this.deps.posts.save(post)
+    return { post, shown: withoutItems(digest, out) }
   }
 
   /** Where the window of the post's own run starts, also for a post sent again later. */

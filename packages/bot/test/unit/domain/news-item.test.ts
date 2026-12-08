@@ -1,7 +1,8 @@
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import type { NewsItemFields } from '../../../src/domain/news-item'
-import { listNewsItem, skipNewsItem, takeNewsItem } from '../../../src/domain/news-item'
+import { leaveOutNewsItem, listNewsItem, skipNewsItem, takeNewsItem } from '../../../src/domain/news-item'
 import { NewsItemState } from '../../../src/domain/news-item-state'
+import { aNewsItem } from '../../support/builders/news-item'
 
 const fields: NewsItemFields = {
   id: 'item-1',
@@ -56,5 +57,14 @@ describe('listNewsItem and skipNewsItem', () => {
   it('refuses to settle an item twice', () => {
     expect(() => skipNewsItem(listNewsItem(taken))).toThrow('the news item item-1 is already listed')
     expect(() => listNewsItem(skipNewsItem(taken))).toThrow('the news item item-1 is already skipped')
+  })
+})
+
+describe('leaveOutNewsItem (I-16)', () => {
+  it('skips an item its post took or listed, and refuses one already skipped', () => {
+    const item = aNewsItem()
+    expect(leaveOutNewsItem(item).state).toBe(NewsItemState.Skipped)
+    expect(leaveOutNewsItem(listNewsItem(item)).state).toBe(NewsItemState.Skipped)
+    expect(() => leaveOutNewsItem(skipNewsItem(item))).toThrow(DomainRuleViolation)
   })
 })

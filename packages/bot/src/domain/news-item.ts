@@ -53,6 +53,14 @@ export function skipNewsItem(item: NewsItem): NewsItem {
   return settle(item, NewsItemState.Skipped)
 }
 
+/** The item as its post leaves it out after listing it, because a text of it is not in Ukrainian (I-16). */
+export function leaveOutNewsItem(item: NewsItem): NewsItem {
+  if (item.state === NewsItemState.Skipped) {
+    throw new DomainRuleViolation(`the news item ${item.id} is already ${item.state}`)
+  }
+  return { ...item, state: NewsItemState.Skipped }
+}
+
 function settle(item: NewsItem, state: NewsItemState): NewsItem {
   if (item.state !== NewsItemState.Taken) {
     throw new DomainRuleViolation(`the news item ${item.id} is already ${item.state}`)

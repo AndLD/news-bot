@@ -9,6 +9,7 @@ import {
   type MarkedText,
   type PostWriting
 } from '../../domain/post-writing'
+import { referenceSchema } from '../reference-schema'
 
 /** The highlights of a text as the model answers them: its numbers and its dates, each as the text writes it. */
 interface AnswerHighlights {
@@ -35,7 +36,7 @@ export const SUMMARY_LENGTH = 300
 export function writingAnswerSchema(refs: readonly string[]): z.ZodType<WritingAnswer> {
   const highlights = { numbers: z.array(z.string()), dates: z.array(z.string()) }
   return z.object({
-    items: z.array(z.object({ ref: z.enum(refs), emoji: z.string().nullable(), ...highlights })),
+    items: z.array(z.object({ ref: referenceSchema(refs), emoji: z.string().nullable(), ...highlights })),
     summary: z.object({ text: z.string(), ...highlights }).nullable()
   })
 }

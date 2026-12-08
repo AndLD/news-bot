@@ -24,6 +24,7 @@ import { OutletSwitch } from './application/outlets/outlet-switch'
 import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
+import { ScheduledRunNotices } from './application/search/scheduled-run-notices'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
@@ -55,6 +56,7 @@ import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-messa
 import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
 import { AdminChatOutletsNotice } from './interfaces/admin-bot/admin-chat-outlets-notice'
+import { AdminChatRunNotice } from './interfaces/admin-bot/admin-chat-run-notice'
 import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
 import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
@@ -188,7 +190,17 @@ export async function startApplication(
     sources,
     fixedItems
   })
-  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, log: logger })
+  const scheduledRuns = new ScheduledRunNotices({
+    runs,
+    notice: new AdminChatRunNotice({
+      token: config.telegram.adminToken,
+      apiUrl: config.telegram.apiUrl,
+      chatId: config.telegram.adminChatId
+    }),
+    clock,
+    log: logger
+  })
+  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, scheduledRuns, log: logger })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,

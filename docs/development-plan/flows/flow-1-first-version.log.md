@@ -891,7 +891,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 16:05 — decision D0: what the owner's acceptance run 6.4 on `0.1.0-dev.8` showed
 - **On 2026-12-05,** at the owner's word: `/resend ZK26BW` published the post in three messages (I-13 holds); `NEWS_LIMIT` is 333 on the VM and in the environment `production`; the news items, posts, runs and candidates of the store were deleted for a clean test
 - **The runs since then** (the VM's log and the store, read at the owner's word, nothing written): 18 runs; 7 succeeded, with 5 posts published, 1 rejected by the language check and 1 run with no news; the last 11, from 2026-12-06 22:00 on, all failed, 7 with Gemini's 400 and 4 with its 503, so nothing was published after 2026-12-06 19:00
-- **Not proven:** the cause of the 400, inferred from the counts of the runs ([I-14](../issues/I-14.md)). **Decided by:** orchestrator, D0
+- **Not proven:** the cause of the 400, inferred from the counts of the runs ([I-14](../issues/archived/I-14.md)). **Decided by:** orchestrator, D0
 
 ### 2026-12-08 16:06 — decision D3: the owner's findings and the faults of the runs go before `0.1.0` (decided by the owner)
 - **Owner's word:** "all this should be implemented / covered before 0.1.0 release in flow 1", with ten findings (1 and 3 to 11; 2 is not approved)

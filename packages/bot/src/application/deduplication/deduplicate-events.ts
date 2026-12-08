@@ -34,18 +34,19 @@ export class DeduplicateEvents {
       (item) => item.publishedAt.getTime() < window.to.getTime()
     )
     const byRef = new Map(selected.map((candidate, index) => [`n${String(index + 1)}`, candidate]))
-    const storedIds = new Set(stored.map((item) => item.id))
+    const storedByRef = new Map(stored.map((item, index) => [`s${String(index + 1)}`, item]))
+    const storedRefs = new Set(storedByRef.keys())
     const answer = await this.model.generateStructured({
       instruction: EVENT_INSTRUCTION,
-      input: eventInput(byRef, stored),
-      answer: eventAnswerSchema(byRef, storedIds)
+      input: eventInput(byRef, storedByRef),
+      answer: eventAnswerSchema(byRef, storedRefs)
     })
-    const { events, problems } = readEventAnswer(answer, byRef, storedIds)
+    const { events, problems } = readEventAnswer(answer, byRef, storedRefs)
     if (problems.length > 0) {
       throw new LanguageModelFailed(`the answer of the events is malformed: ${problems.join('; ')}`)
     }
     return events
-      .filter((event) => event.storedId === null)
+      .filter((event) => event.storedRef === null)
       .map((event) => storyItemOf(event.members))
       .sort((a, b) => selected.indexOf(a) - selected.indexOf(b))
   }

@@ -56,28 +56,30 @@ export function selectionInput(criteria: SearchCriteria, candidates: ReadonlyMap
 /** What the grouping by event asks (task 3.5): every new item in one event, with the stored item of the same event or null. */
 export const EVENT_INSTRUCTION = [
   'You group news items by the event they report, for a news digest that takes each event once.',
-  'The input is JSON: the new items, each with a reference, and the stored items, each with its id; each item has a title and the start of',
-  'its summary.',
+  'The input is JSON: the new items and the stored items, each with a reference, a title and the start of its summary.',
   'Two items report the same event when they describe the same happening: the same actors, the same action and the same occasion, whatever',
   'the source, the language or the wording. An article that adds commentary or details to a happening already reported is the same event.',
   'A later step of a story is a new event: a bill adopted after it was submitted, a second aid package after a first one.',
   'Put every new item in exactly one event, by its reference; an event holds one new item or several.',
-  'Set storedId to the id of the stored item that reports the same event, or to null when no stored item does.'
+  'Set storedRef to the reference of the stored item that reports the same event, or to null when no stored item does.'
 ].join(' ')
 
 /** How much of a summary the grouping by event sees. */
 const EVENT_SUMMARY_LENGTH = 200
 
-/** The input of the grouping by event: the new items by their references and the stored items by their ids, as JSON. */
-export function eventInput(selected: ReadonlyMap<string, SelectedCandidate>, stored: readonly NewsItem[]): string {
+/** The input of the grouping by event: the new and the stored items by their references, as JSON. */
+export function eventInput(
+  selected: ReadonlyMap<string, SelectedCandidate>,
+  stored: ReadonlyMap<string, NewsItem>
+): string {
   return JSON.stringify({
     newItems: [...selected].map(([ref, { candidate }]) => ({
       ref,
       title: candidate.title,
       summary: candidate.summary.slice(0, EVENT_SUMMARY_LENGTH)
     })),
-    storedItems: stored.map((item) => ({
-      id: item.id,
+    storedItems: [...stored].map(([ref, item]) => ({
+      ref,
       title: item.title,
       summary: item.summary.slice(0, EVENT_SUMMARY_LENGTH)
     }))

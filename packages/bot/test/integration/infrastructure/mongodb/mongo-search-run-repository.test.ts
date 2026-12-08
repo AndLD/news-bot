@@ -50,6 +50,53 @@ describe('MongoSearchRunRepository', () => {
     expect(await repository.findById('run-2')).toEqual(failed)
   })
 
+  describe('the scheduled runs that failed one after another (task 6.16)', () => {
+    const save = async (
+      id: string,
+      startedAt: string,
+      outcome: 'succeeded' | 'failed' | 'working',
+      trigger: RunTrigger = RunTrigger.Scheduled
+    ): Promise<void> => {
+      const started = startSearchRun(
+        id,
+        createTimeWindow(at('2026-11-01T00:00:00Z'), at(startedAt)),
+        at(startedAt),
+        trigger
+      )
+      const counts = { found: 0, taken: 0 }
+      await repository.save(
+        outcome === 'working'
+          ? started
+          : outcome === 'failed'
+            ? failSearchRun(started, 'Gemini: 503', counts, at(startedAt))
+            : succeedSearchRun(started, counts, at(startedAt))
+      )
+    }
+
+    it('are the ones since the last run that succeeded, before the given moment', async () => {
+      await save('old', '2026-12-01T05:00:00Z', 'failed')
+      await save('ok', '2026-12-01T14:00:00Z', 'succeeded')
+      await save('f1', '2026-12-02T05:00:00Z', 'failed')
+      await save('manual', '2026-12-02T10:00:00Z', 'failed', RunTrigger.Manual)
+      await save('cut', '2026-12-02T11:00:00Z', 'working')
+      await save('f2', '2026-12-02T14:00:00Z', 'failed')
+      await save('later', '2026-12-03T05:00:00Z', 'failed')
+
+      expect(await repository.failedScheduledInARow(at('2026-12-03T05:00:00Z'))).toBe(2)
+      expect(await repository.failedScheduledInARow(at('2026-12-01T14:00:00Z'))).toBe(1)
+      expect(await repository.failedScheduledInARow(at('2026-12-02T05:00:00Z'))).toBe(0)
+    })
+
+    it('are all the failed ones while no run has succeeded, and none after a manual run that succeeded', async () => {
+      await save('f1', '2026-12-01T05:00:00Z', 'failed')
+      await save('f2', '2026-12-01T14:00:00Z', 'failed')
+      expect(await repository.failedScheduledInARow(at('2026-12-02T05:00:00Z'))).toBe(2)
+
+      await save('manual', '2026-12-02T00:00:00Z', 'succeeded', RunTrigger.Manual)
+      expect(await repository.failedScheduledInARow(at('2026-12-02T05:00:00Z'))).toBe(0)
+    })
+  })
+
   it('finds no run that was not stored', async () => {
     expect(await repository.findById('missing')).toBeUndefined()
     expect(await repository.lastSuccessful()).toBeUndefined()

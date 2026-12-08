@@ -55,7 +55,7 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
     })
   }
 
-  it('passes a post after its one correction, with two requests whose schema names the texts', async () => {
+  it('passes a post after its one correction, with two requests whose input, not the schema, names the texts', async () => {
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-problem.json' })
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-language-check-ok.json' })
     const post = await composed()
@@ -65,7 +65,9 @@ describe('CheckPostLanguage through the Gemini adapter and MongoDB', () => {
     expect(result).toEqual({ verdict: LanguageVerdict.Passed, items: [{ ...russian, title: 'Оголошено евакуацію' }] })
     const requests = stub.requestsOf(GeminiRoute.GenerateContent)
     expect(requests).toHaveLength(2)
-    expect(JSON.stringify((requests[0]?.body as { generationConfig: unknown }).generationConfig)).toContain('"t1"')
+    const body = requests[0]?.body as { contents: unknown; generationConfig: unknown }
+    expect(JSON.stringify(body.contents)).toContain('\\"ref\\":\\"t1\\"')
+    expect(JSON.stringify(body.generationConfig)).not.toContain('"t1"')
     expect(await posts.findById(post.id)).toEqual(post)
   })
 

@@ -123,7 +123,7 @@ describe('a search run', () => {
     }
   })
   const eachItsOwnEvent = (refs: readonly string[]): { answer: unknown } => ({
-    answer: { events: refs.map((ref) => ({ refs: [ref], storedId: null })) }
+    answer: { events: refs.map((ref) => ({ refs: [ref], storedRef: null })) }
   })
 
   it('stores the news and records a successful run with its window and counts', async () => {
@@ -303,8 +303,8 @@ describe('a search run', () => {
         {
           answer: {
             events: [
-              { refs: ['n1', 'n2'], storedId: null },
-              { refs: ['n3'], storedId: null }
+              { refs: ['n1', 'n2'], storedRef: null },
+              { refs: ['n3'], storedRef: null }
             ]
           }
         }

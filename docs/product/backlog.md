@@ -68,6 +68,9 @@ sources.
 **Why it waits:** six runs a day are only for the tests of the first version (the owner's decision of 2026-12-08). It matters if more than two runs a day
 stay.
 
+**Measured on the VM (2026-12-05 to 09):** Tavily found nothing in the stored runs that searched 10 hours or less, and at most 19 items in the longer ones, so
+in runs every 3 hours its searches bring nothing.
+
 **The option named for later:** a setting `searchesPerDay` of Tavily in the sources file, counted from the stored runs; a run whose searches would pass it
 leaves Tavily out and says so in `/breakdown`.
 

@@ -2,7 +2,7 @@
 
 # Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (33 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The acceptance run 6.4 found that Tavily alone gives a thin digest: about 3 results a short query from Ukrainian outlets, and two topics of eight
 ([I-9](../../issues/archived/I-9.md)). Google News' RSS feed of the Ukrainian edition gave 27 to 62 items a query from dozens of Ukrainian outlets the same
@@ -28,7 +28,7 @@ on 2026-12-08 from the owner's findings in the acceptance run, and 8.8 needs the
 | [8.5](./8.5.md) | Find the outlets of the news the runs keep, use them by default for Tavily and the RSS feeds, and let the owner switch one off from the admin bot | C2 | 5 | ✅ |
 | [8.6](./8.6.md) | Fixed items of a topic, each filled by a third-party API described in the owner-edited JSON and run by one generic runner; the NBU's exchange rates first | C3 | 5 | ✅ |
 | [8.7](./8.7.md) | Fill a fixed item from a search too: its own query, the fields the model reads from the best result, and their checks, in the owner-edited JSON | C2 | 3 | ✅ |
-| [8.8](./8.8.md) | Search the RSS feeds of all outlets in one place, on request and every week, and add more feeds | C2 | 5 | 🟡 |
+| [8.8](./8.8.md) | Search the RSS feeds of all outlets in one place, on request and every week, and add more feeds | C2 | 5 | ✅ |
 | [8.9](./8.9.md) | Fill a fixed item only on the days of the week its setting names; the NBU's rates from Monday to Friday | C2 | 2 | ✅ |
 <!-- phase-tasks:end -->
 

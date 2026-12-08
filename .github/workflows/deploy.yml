@@ -46,6 +46,7 @@ jobs:
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           TAVILY_API_URL: ${{ vars.TAVILY_API_URL }}
           GEMINI_API_URL: ${{ vars.GEMINI_API_URL }}
           SEARCH_SCHEDULE: ${{ vars.SEARCH_SCHEDULE }}

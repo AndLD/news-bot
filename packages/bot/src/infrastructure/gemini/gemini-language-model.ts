@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LanguageModelFailed } from '../../application/errors/language-model-failed'
+import { LanguageModelUnavailable } from '../../application/errors/language-model-unavailable'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
 import { STRUCTURED_ANSWER_INSTRUCTION } from '../../application/prompts'
 import { HttpStatus, isTransientStatus } from '../http/http-status'
@@ -45,7 +46,7 @@ class MalformedAnswer extends Error {}
 
 /**
  * The Gemini API as the language model (design record 0001): structured output with a JSON schema made from the zod schema of the request,
- * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries); an answer that is not JSON of the schema is asked for once
+ * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries, then `LanguageModelUnavailable`); an answer that is not JSON of the schema is asked for once
  * more, and a second one fails with `LanguageModelFailed`. Any other status fails at once, with the message of Gemini's answer.
  */
 export class GeminiLanguageModel implements LanguageModel {
@@ -88,7 +89,7 @@ export class GeminiLanguageModel implements LanguageModel {
       firstBackoffMs: this.firstBackoffMs,
       sleep: this.sleep,
       exhausted: (failure) =>
-        new LanguageModelFailed(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
+        new LanguageModelUnavailable(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
     })
   }
 

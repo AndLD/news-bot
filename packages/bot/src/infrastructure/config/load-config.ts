@@ -79,6 +79,7 @@ const VARIABLES = {
     expected: 'the http(s) address of the Gemini API'
   },
   GEMINI_MODEL: { schema: text.default(DEFAULT_GEMINI_MODEL), expected: 'the name of a Gemini model' },
+  GEMINI_FALLBACK_MODEL: { schema: text.optional(), expected: 'the name of a Gemini model' },
   SEARCH_SCHEDULE: {
     schema: list(z.string().regex(TIME_OF_DAY)).default(['07:00', '16:00']),
     expected: 'times of day in Kyiv time as HH:MM, separated by commas'
@@ -176,7 +177,13 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     },
     mongodb: { uri: env.MONGODB_URI },
     tavily: { apiKey: env.TAVILY_API_KEY, apiUrl: env.TAVILY_API_URL },
-    gemini: { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, apiUrl: env.GEMINI_API_URL },
+    gemini: {
+      apiKey: env.GEMINI_API_KEY,
+      model: env.GEMINI_MODEL,
+      // The same model again would only repeat the tries that failed
+      fallbackModel: env.GEMINI_FALLBACK_MODEL === env.GEMINI_MODEL ? undefined : env.GEMINI_FALLBACK_MODEL,
+      apiUrl: env.GEMINI_API_URL
+    },
     search: {
       schedule: env.SEARCH_SCHEDULE,
       lookBackHours: env.LOOK_BACK_HOURS

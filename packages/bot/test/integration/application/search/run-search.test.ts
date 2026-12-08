@@ -196,7 +196,7 @@ describe('a search run', () => {
     const findOutlets = new FindOutlets({
       candidates,
       outlets,
-      feeds: { find: () => Promise.resolve({ feedMissing: 'none' as const }) },
+      feeds: { search: () => Promise.resolve({ feedMissing: 'none' as const, feedSearchedAt: new Date() }) },
       notice: {
         outletsAdded: (added) => {
           notices.push(added.map(({ domain }) => domain))

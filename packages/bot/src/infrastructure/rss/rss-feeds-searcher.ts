@@ -14,6 +14,8 @@ export interface RssFeedsSearcherOptions {
   readonly feeds: readonly RssFeed[]
   /** The owner's feeds with those of the active outlets the runs found (task 8.5), read once a run; without it, the owner's alone. */
   readonly outlets?: { feeds(owner: readonly RssFeed[]): Promise<RssFeed[]> }
+  /** Told of a feed that answered in a run, with how many items (task 8.8). */
+  readonly onFeedRead?: (feed: RssFeed, items: number) => void
   /** Told of a feed that failed in a run, which goes on with the others. */
   readonly onFeedFailed: (feed: RssFeed, reason: string, error?: unknown) => void
   readonly requestTimeoutMs?: number
@@ -94,7 +96,9 @@ export class RssFeedsSearcher implements NewsSearcher {
   private async read(feed: RssFeed, window: TimeWindow): Promise<FoundNews[]> {
     const text = await this.get(feed.url)
     try {
-      return feedNewsOf(feedItemsOf(text), feed.domain, window)
+      const items = feedItemsOf(text)
+      this.options.onFeedRead?.(feed, items.length)
+      return feedNewsOf(items, feed.domain, window)
     } catch (error) {
       throw new FeedFailed(
         `the feed answered with a text that is ${error instanceof Error ? error.message : String(error)}`,

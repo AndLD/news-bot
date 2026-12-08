@@ -10,10 +10,11 @@ export const OutletState = {
 
 export type OutletState = (typeof OutletState)[keyof typeof OutletState]
 
-/** Why an outlet has no feed (I-20): the site refused the search's request, or no feed was found. */
+/** Why an outlet has no feed (I-20): the site refused the search's request, no feed was found, or an administrator removed it (8.8). */
 export const FeedMissing = {
   None: 'none',
-  Refused: 'refused'
+  Refused: 'refused',
+  Removed: 'removed'
 } as const
 
 export type FeedMissing = (typeof FeedMissing)[keyof typeof FeedMissing]
@@ -30,10 +31,16 @@ export interface Outlet {
   readonly topics: readonly string[]
   /** In how many runs the model kept a piece of its news. */
   readonly keptRuns: number
-  /** Its own feed, searched once when it was added; none when the search found none. */
+  /** Its own feed, found by a search or added by an administrator; none when there is none. */
   readonly feedUrl?: string
-  /** Why the search found no feed; absent when it found one, or none was made. */
+  /** Why there is no feed; absent when there is one, or none was searched. */
   readonly feedMissing?: FeedMissing
+  /** When its feed was last searched (task 8.8). */
+  readonly feedSearchedAt?: Date
+  /** The feed was added by an administrator, so no search replaces it. */
+  readonly feedByHand?: boolean
+  /** An administrator's `/feeds add` made the outlet: it takes none of the places of those the runs add. */
+  readonly addedByHand?: boolean
   readonly addedAt: Date
 }
 
@@ -84,7 +91,7 @@ export function outletsToAdd(
   settings: Pick<OutletSettings, 'minKeptRuns' | 'maxAdded' | 'neverAdd'>
 ): KeptOutlet[] {
   const known = new Set(stored.map(({ domain }) => domain))
-  const room = Math.max(0, settings.maxAdded - stored.length)
+  const room = Math.max(0, settings.maxAdded - stored.filter(({ addedByHand }) => addedByHand !== true).length)
   return kept
     .filter(
       ({ domain, runs }) =>
@@ -143,4 +150,26 @@ export function mergedOutlets(stored: readonly Outlet[]): MergedOutlet[] {
       merged: mergedOutlet(domain, outlets),
       from: outlets.map((outlet) => outlet.domain)
     }))
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60_000
+
+/** The moment a week before `now`. */
+export function weekBefore(now: Date): Date {
+  return new Date(now.getTime() - WEEK_MS)
+}
+
+/** Whether a search may give the outlet a feed (task 8.8): an active one with none, or whose feed failed lately, none of an administrator's. */
+export function needsFeedSearch(outlet: Outlet, feedFailedLately: boolean): boolean {
+  return (
+    outlet.state === OutletState.Active &&
+    outlet.feedByHand !== true &&
+    outlet.feedMissing !== FeedMissing.Removed &&
+    (outlet.feedUrl === undefined || feedFailedLately)
+  )
+}
+
+/** Whether a week has passed since the outlet's feed was searched, or it never was. */
+export function isFeedSearchDue({ feedSearchedAt }: Outlet, now: Date): boolean {
+  return feedSearchedAt === undefined || feedSearchedAt <= weekBefore(now)
 }

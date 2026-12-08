@@ -1082,3 +1082,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 23:25 — decision D2: I-28 stays in the queue, after `0.1.0`
 - **Question:** 9n's worker found that the search of the feeds also asks sites whose feed is in the sources file. **Options:** before `0.1.0`; after it
 - **Choice:** [I-28](../issues/I-28.md), 1 SP, in no step of this flow: it costs some needless requests a week and changes no post. **Decided by:** orchestrator, D2, with the worker's recommendation to file it already read
+
+### 2026-12-08 23:32 — decision D0: the first search of the feeds on the VM (8.8)
+- **Result:** the weekly search ran by itself at 23:30 and took under half a minute: 12 outlets searched, feeds found for `glavcom.ua`, `politeka.net` and `sport.ua`. Of the 22 outlets 14 now have a feed, 13 a stored one and `ukrinform.ua` that of the sources file. Without one: `suspilne.media`, `meta.ua` and `expert.in.ua` refuse the request; `apostrophe.ua`, `tribun.com.ua`, `stopcor.org`, `forbes.ua` and `d.ua` have none that the search finds
+- **Still open for 8.8:** `/feeds` after a run, with the seven new feeds answering, and what the log says was cut. For I-23: `/breakdown` and the post of a run. Both, and the line of their logs, wait for the owner's `/run` or `/resume`. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:33 — handoff: step 9o waits for the owner
+- **State:** steps 9i to 9n done but for the checks of 8.8 and I-23 on the VM, which runs `0.1.0-dev.11`; the schedule is paused; #25 open; #169 merged
+- **Decisions:** the entries of 2026-12-08 from 17:44 on
+- **Next step:** after a run, write what it showed into the logs of 8.8 and I-23 and mark them ✅, step 9m too; then the owner's acceptance (6.4, step 9o) and the cut of `0.1.0` (step 10)
+- **Waiting for:** the owner: `/run` or `/resume`, the answers of `/feeds` and `/breakdown`, and what they think of the post. A background watcher of this session reads the log of the first run

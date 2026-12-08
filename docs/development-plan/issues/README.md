@@ -18,6 +18,6 @@ the `Reported:` line of the issue that holds it.
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | C2 | 2 | 🟡 | — |
 | [I-28](./I-28.md) | The search of the feeds also asks sites whose feed is already in the sources file | Unclassified | C1 | 1 | ⬜ | — |
-| [I-29](./I-29.md) | A few wrong references in the model's answer fail the whole run | Unclassified | C2 | 3 | ⬜ | — |
+| [I-29](./I-29.md) | A few wrong references in the model's answer fail the whole run | Unclassified | C2 | 3 | 🟡 | — |
 | [I-30](./I-30.md) | A feed with a comment after its end is refused as cut off | Unclassified | C1 | 1 | ⬜ | — |
 <!-- issue-queue:end -->

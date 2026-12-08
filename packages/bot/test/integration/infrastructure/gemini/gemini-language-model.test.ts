@@ -99,7 +99,7 @@ describe('GeminiLanguageModel', () => {
       queue({ status: 429, body: {} })
     }
 
-    await expect(model.generateStructured(request)).rejects.toThrow(/5 tries made/)
+    await expect(model.generateStructured(request)).rejects.toThrow(/tries made: 5/)
     expect(sent()).toHaveLength(5)
   })
 
@@ -120,7 +120,7 @@ describe('GeminiLanguageModel', () => {
     const failure: unknown = await model.generateStructured(request).catch((error: unknown) => error)
 
     expect(failure).toBeInstanceOf(LanguageModelFailed)
-    expect((failure as Error).message).toMatch(/status 503, 5 tries made/)
+    expect((failure as Error).message).toMatch(/status 503, tries made: 5/)
     expect(sent()).toHaveLength(5)
     expect(sleeps).toEqual([5000, 10000, 20000, 40000])
   })

@@ -1,4 +1,5 @@
 import { LanguageModelUnavailable } from '../../application/errors/language-model-unavailable'
+import type { Clock } from '../../application/ports/clock'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
 import type { Logger } from '../logger/create-logger'
 
@@ -8,36 +9,60 @@ import type { Logger } from '../logger/create-logger'
  */
 export const FALLBACK_REQUEST_TIMEOUT_MS = 180_000
 
+/** How long after the first model spent its tries it gets only one a request (I-27). */
+export const OVERLOAD_MEMORY_MS = 10 * 60_000
+
 /** A language model with the name the log shows. */
 export interface NamedLanguageModel {
   readonly name: string
   readonly model: LanguageModel
 }
 
+/** The first model, which can also be asked with a single try a request. */
+export interface FirstLanguageModel extends NamedLanguageModel {
+  readonly onceModel: LanguageModel
+}
+
 /**
  * The first model, and the second one, if there is one, for a request the first could not answer because it was not available (I-15): it spent
- * its tries on an overload, a rate limit or a timeout. Any other failure, such as a refused request, is not sent to the second model, which
- * would refuse it too. The log says which model answered each request.
+ * its tries on an overload, a rate limit or a timeout. For ten minutes after that the first gets one try a request, so that an overload does not
+ * cost every request of a run all of them (I-27); an answer of the first ends this. Any other failure, such as a refused request, is not sent to
+ * the second model, which would refuse it too. The log says which model answered each request.
  */
 export class LanguageModelWithFallback implements LanguageModel {
+  private overloadedUntil: number | undefined
+
   constructor(
-    private readonly first: NamedLanguageModel,
+    private readonly first: FirstLanguageModel,
     private readonly second: NamedLanguageModel | undefined,
-    private readonly logger: Pick<Logger, 'info' | 'warn'>
+    private readonly logger: Pick<Logger, 'info' | 'warn'>,
+    private readonly clock: Clock
   ) {}
 
   async generateStructured<Answer>(request: StructuredRequest<Answer>): Promise<Answer> {
+    const { second } = this
+    if (second === undefined) {
+      return this.ask(this.first, request)
+    }
+    const overloaded = this.overloadedUntil !== undefined && this.clock.now().getTime() < this.overloadedUntil
+    const model = overloaded ? this.first.onceModel : this.first.model
     try {
-      return await this.ask(this.first, request)
+      const answer = await this.ask({ name: this.first.name, model }, request)
+      this.overloadedUntil = undefined
+      return answer
     } catch (error) {
-      if (this.second === undefined || !(error instanceof LanguageModelUnavailable)) {
+      if (!(error instanceof LanguageModelUnavailable)) {
         throw error
       }
+      // The one try of an overload does not start the ten minutes again, so all the tries are made once they end
+      if (!overloaded) {
+        this.overloadedUntil = this.clock.now().getTime() + OVERLOAD_MEMORY_MS
+      }
       this.logger.warn(
-        { model: this.first.name, fallbackModel: this.second.name, reason: error.message },
+        { model: this.first.name, fallbackModel: second.name, reason: error.message },
         'the language model is not available, the second one is asked'
       )
-      return this.ask(this.second, request)
+      return this.ask(second, request)
     }
   }
 

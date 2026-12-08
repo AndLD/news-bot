@@ -4,7 +4,7 @@ import { LanguageModelFailed } from '../../../../src/application/errors/language
 import { GeminiLanguageModel } from '../../../../src/infrastructure/gemini/gemini-language-model'
 import {
   LanguageModelWithFallback,
-  type NamedLanguageModel
+  type FirstLanguageModel
 } from '../../../../src/infrastructure/gemini/language-model-with-fallback'
 import { createGeminiStub, GeminiRoute } from '../../../support/stubs/replay-stub'
 
@@ -32,12 +32,18 @@ describe('LanguageModelWithFallback', () => {
     stub.clearRequests()
   })
 
-  const named = (name: string): NamedLanguageModel => ({
-    name,
-    model: new GeminiLanguageModel({ apiKey: 'k', apiUrl: stub.url, model: name, sleep: () => Promise.resolve() })
-  })
+  const gemini = (name: string, maxTries?: number): GeminiLanguageModel =>
+    new GeminiLanguageModel({
+      apiKey: 'k',
+      apiUrl: stub.url,
+      model: name,
+      sleep: () => Promise.resolve(),
+      ...(maxTries !== undefined && { maxTries })
+    })
+  const first = (): FirstLanguageModel => ({ name: 'first', model: gemini('first'), onceModel: gemini('first', 1) })
+  const clock = { now: () => new Date('2026-12-08T17:00:00Z') }
   const withFallback = (): LanguageModelWithFallback =>
-    new LanguageModelWithFallback(named('first'), named('second'), logger)
+    new LanguageModelWithFallback(first(), { name: 'second', model: gemini('second') }, logger, clock)
   const queue = (...replies: Parameters<typeof stub.queueReply>[1][]): void => {
     for (const reply of replies) {
       stub.queueReply(GeminiRoute.GenerateContent, reply)
@@ -74,6 +80,16 @@ describe('LanguageModelWithFallback', () => {
     expect(logger.info.mock.calls).toEqual([[{ model: 'second' }, 'the language model answered']])
   })
 
+  it('asks the first model once for the next request of an overload, then the second (I-27)', async () => {
+    queue(...five(overloaded), verdict, overloaded, verdict)
+    const model = withFallback()
+
+    await model.generateStructured(request)
+    await model.generateStructured(request)
+
+    expect(asked()).toEqual([...five('first'), 'second', 'first', 'second'])
+  })
+
   it('does not send a refused request to the second model', async () => {
     queue({ status: 400, body: { error: { code: 400, message: 'Too many states.' } } })
 
@@ -100,8 +116,8 @@ describe('LanguageModelWithFallback', () => {
     queue(...five(overloaded))
 
     await expect(
-      new LanguageModelWithFallback(named('first'), undefined, logger).generateStructured(request)
-    ).rejects.toThrow(/status 503, 5 tries made/)
+      new LanguageModelWithFallback(first(), undefined, logger, clock).generateStructured(request)
+    ).rejects.toThrow(/status 503, tries made: 5/)
     expect(asked()).toEqual(five('first'))
   })
 })

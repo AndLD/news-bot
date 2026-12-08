@@ -29,4 +29,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
 | [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
 | [I-26](./I-26.md) | A message to the admin chat is lost when one request to Telegram fails on the network | Unclassified | 1 | — |
+| [I-27](./I-27.md) | In an overload every request of a run spends all the tries of the first model again | Unclassified | 2 | — |
 <!-- issue-queue:end -->

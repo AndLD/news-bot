@@ -67,16 +67,18 @@ describe('WritePost through the Gemini adapter', () => {
     )
   })
 
-  it('writes the emoji, the highlights and the summary with one request whose schema names the items', async () => {
+  it('writes the emoji, the highlights and the summary with one request whose input, not the schema, names the items', async () => {
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-writing.json' })
 
     const writing = await writePost.write(digest(), template)
 
     const requests = stub.requestsOf(GeminiRoute.GenerateContent)
     expect(requests).toHaveLength(1)
-    const schema = JSON.stringify((requests[0]?.body as { generationConfig: unknown }).generationConfig)
-    expect(schema).toContain('"i1"')
-    expect(schema).toContain('"i2"')
+    const body = requests[0]?.body as { contents: unknown; generationConfig: unknown }
+    for (const ref of ['i1', 'i2']) {
+      expect(JSON.stringify(body.contents)).toContain(`\\"ref\\":\\"${ref}\\"`)
+      expect(JSON.stringify(body.generationConfig)).not.toContain(`"${ref}"`)
+    }
     expect(writing.items.get('rate')).toEqual({
       emoji: '💵',
       highlights: [{ kind: HighlightKind.Number, text: '45,21' }]

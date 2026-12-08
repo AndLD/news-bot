@@ -35,8 +35,8 @@ describe('DeduplicateEvents', () => {
     const model = new FakeLanguageModel().reply({
       answer: {
         events: [
-          { refs: ['n3'], storedId: null },
-          { refs: ['n1', 'n2'], storedId: null }
+          { refs: ['n3'], storedRef: null },
+          { refs: ['n1', 'n2'], storedRef: null }
         ]
       }
     })
@@ -58,8 +58,8 @@ describe('DeduplicateEvents', () => {
     const model = new FakeLanguageModel().reply({
       answer: {
         events: [
-          { refs: ['n1'], storedId: 'stored-aid' },
-          { refs: ['n2'], storedId: null }
+          { refs: ['n1'], storedRef: 's1' },
+          { refs: ['n2'], storedRef: null }
         ]
       }
     })
@@ -70,8 +70,8 @@ describe('DeduplicateEvents', () => {
     expect(store.since).toEqual([new Date('2026-11-28T05:00:00Z')])
     const [request] = model.requests
     expect(request?.instruction).toBe(EVENT_INSTRUCTION)
-    const input = JSON.parse(request?.input ?? '') as { newItems: unknown[]; storedItems: { id: string }[] }
-    expect(input.storedItems.map(({ id }) => id)).toEqual(['stored-aid'])
+    const input = JSON.parse(request?.input ?? '') as { newItems: unknown[]; storedItems: unknown[] }
+    expect(input.storedItems).toEqual([{ ref: 's1', title: recent.title, summary: recent.summary }])
     expect(input.newItems[0]).toEqual({ ref: 'n1', title: aid.candidate.title, summary: aid.candidate.summary })
   })
 
@@ -82,7 +82,7 @@ describe('DeduplicateEvents', () => {
       summary: 'б'.repeat(300),
       publishedAt: new Date('2026-12-01T01:00:00Z')
     })
-    const model = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedId: null }] } })
+    const model = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedRef: null }] } })
 
     await new DeduplicateEvents(model, storeOf([stored])).deduplicate([long], window)
 

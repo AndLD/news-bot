@@ -975,6 +975,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **6.13:** the owner agrees that the start of the span replaces "дайджест новин, що стосуються кожного". The task stays as it is
 - **Decided by:** the owner, D3. By the orchestrator, D2: the old phrase is shown only when there is no usable text; the model gets the texts of the last 30 posts so as not to repeat them; the options of the first draft that the owner's answer does not need (the label, the place, the news titles) are left out
 
-### 2026-12-08 18:38 — step 9k: the second worker started
-- **Task:** 6.14 · **Executor:** session · **Worker:** local_1c2a43a2 · **Account:** 1 · **Model:** Opus 5.5 (6.14 is C3) · **Permissions:** auto · cold start. Started while worker 1 is at 8.9: 6.13 is merged, and 8.9 changes the fixed items, not the footer. It cuts its branch once I-16 (#155) and #157 are in `develop`
+### 2026-12-08 18:38 — step 9k started
+- **Task:** 6.14, the second worker · **Executor:** session · **Worker:** local_1c2a43a2 · **Account:** 1 · **Model:** Opus 5.5 (6.14 is C3) · **Permissions:** auto · cold start. Started while worker 1 is at 8.9: 6.13 is merged, and 8.9 changes the fixed items, not the footer. It cuts its branch once I-16 (#155) and #157 are in `develop`
 - **Usage:** 5-hour 34% (resets 2026-12-08T20:40:00Z) · weekly 10% (resets 2026-12-15T07:00:00Z)

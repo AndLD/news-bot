@@ -1122,3 +1122,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-08 from 17:44 on
 - **Next step:** read 9p's note and tag its commit once #25's checks are green; deploy on the VM by the note, as `0.1.0-dev.11` (copies of `/opt/news-bot/config` and the log first, no run in progress); ask the owner for `/run`, `/feeds` and `/breakdown`; then close I-29, I-30, 8.8 and I-23 in their logs, and mark 9m and 9o ✅; then 9q's report and the cut 9r
 - **Waiting for:** the two workers. A run started with `/run` ends in the log with "a post was published", "a post was rejected", "a post reached no channel" or "a search run failed"
+
+### 2026-12-09 00:06 — decision D0: #171 is merged, and a commit to #174, whose checks waited for an approval
+- **Done:** I-29 #171 and I-30 #172 are in `develop`, so 9p's worker can cut. #174 was updated by `github-actions[bot]` and its `pull_request` run stopped at `action_required`, as #157 on 2026-12-08: the second time, so it becomes an issue of the queue when the next record of a step is written. This entry starts the checks. **Decided by:** orchestrator, D0

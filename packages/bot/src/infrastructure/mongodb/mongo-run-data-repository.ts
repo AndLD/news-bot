@@ -25,6 +25,10 @@ const RUN_ID_PLACES = Object.entries(RUN_ID_FIELD).flatMap(([collection, field])
   field === undefined ? [] : [{ collection: collection as CollectionName, field }]
 )
 
+function noDocuments(): Record<CollectionName, number> {
+  return Object.fromEntries(Object.values(CollectionName).map((name) => [name, 0])) as Record<CollectionName, number>
+}
+
 /**
  * Everything MongoDB holds of one search run (task 6.17), by the fields of `RUN_ID_FIELD`. The deletion is a transaction, which MongoDB has
  * only on a replica set, as Atlas is: on a standalone server it fails and deletes nothing.
@@ -55,18 +59,18 @@ export class MongoRunDataRepository implements RunDataRepository {
       this.db.client.withSession((session) =>
         session.withTransaction(async () => {
           const outlets = withoutRun(await this.outletsOf(runId, session))
-          const deleted = new Map<CollectionName, number>()
+          const deleted = noDocuments()
           for (const { collection, field } of RUN_ID_PLACES) {
             if (collection !== CollectionName.Outlets) {
               const result = await this.db.collection(collection).deleteMany({ [field]: runId }, { session })
-              deleted.set(collection, result.deletedCount)
+              deleted[collection] = result.deletedCount
             }
           }
           await this.changeOutlets(runId, outlets, session)
           return {
-            posts: deleted.get(CollectionName.Posts) ?? 0,
-            newsItems: deleted.get(CollectionName.NewsItems) ?? 0,
-            candidates: deleted.get(CollectionName.Candidates) ?? 0,
+            posts: deleted[CollectionName.Posts],
+            newsItems: deleted[CollectionName.NewsItems],
+            candidates: deleted[CollectionName.Candidates],
             outlets
           }
         }, TRANSACTION_OPTIONS)

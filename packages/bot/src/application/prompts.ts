@@ -107,13 +107,15 @@ export function languageCheckInput(texts: ReadonlyMap<string, string>): string {
 
 /**
  * What the writing of the post asks (task 6.11): an emoji and the highlights of every item's title, and the summary at the top of the post,
- * written only from the titles the post lists, so that it brings back no news the selection left out.
+ * written only from the titles the post lists, so that it brings back no news the selection left out. A long post is written in parts (I-17):
+ * the first one carries the other titles too, for the summary alone.
  */
 export function writingInstruction(highlightLimit: number, summaryLength: number): string {
   return [
     'You add the finishing touches to a Ukrainian news digest whose news items are already chosen and checked.',
-    'The input is JSON: the news items of the post, each with a reference, its topic and its title.',
-    'For every item, by its reference, give: emoji, one emoji that fits the subject of the item (for example 💵 for an exchange rate,',
+    'The input is JSON: items, news items of the post, each with a reference, its topic and its title; and sometimes otherItems, the rest',
+    'of the news of the same post, without references: write nothing for them, only weigh them in the summary.',
+    'For every item of items, without leaving out any, by its reference, give: emoji, one emoji that fits the subject of the item (for example 💵 for an exchange rate,',
     '🚆 for trains, 🕯 for a day of mourning, 🇪🇺 for the European Union), or null; numbers, the numbers and amounts written in digits in',
     'its title that a reader should notice (a rate, a sum, a count, a duration), and dates, its deadlines and dates; each copied exactly as the title writes',
     `it, without the words around it. Give at most ${String(highlightLimit)} numbers and dates together for one text, and none when`,
@@ -123,14 +125,31 @@ export function writingInstruction(highlightLimit: number, summaryLength: number
     'and its number or deadline (for example "НБУ: долар — 45,21 грн; пенсіонерам — пройти ідентифікацію до 31 грудня."), never a list of',
     'subjects or a vague phrase such as "important changes"; with its own numbers and dates as above, copied exactly as the summary writes',
     'them. Write the summary only from the titles of the input: add no fact, number, place or event that they do not hold. Set summary to',
-    'null only when the input has no item.',
+    'null only when the input has summaryWanted false.',
     'Write plain text: no HTML, no Markdown, no quotation marks or brackets around the numbers and dates.'
   ].join(' ')
 }
 
-/** The input of the writing of the post: the items by their references, with their topics and titles, as JSON. */
-export function writingInput(items: ReadonlyMap<string, { readonly topic: string; readonly title: string }>): string {
-  return JSON.stringify({ items: [...items].map(([ref, { topic, title }]) => ({ ref, topic, title })) })
+/** A news item as the writing of the post shows it to the model. */
+export interface WritingInputItem {
+  readonly topic: string
+  readonly title: string
+}
+
+/**
+ * The input of one request of the writing of the post, as JSON: the items to write for by their references, and for the request that writes
+ * the summary the other items of the post; a request that needs no summary says so.
+ */
+export function writingInput(
+  items: ReadonlyMap<string, WritingInputItem>,
+  summary: { readonly otherItems: readonly WritingInputItem[] } | undefined
+): string {
+  const others = summary?.otherItems ?? []
+  return JSON.stringify({
+    items: [...items].map(([ref, { topic, title }]) => ({ ref, topic, title })),
+    ...(others.length > 0 && { otherItems: others.map(({ topic, title }) => ({ topic, title })) }),
+    ...(summary === undefined && { summaryWanted: false })
+  })
 }
 
 /**

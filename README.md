@@ -84,8 +84,9 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   placeholder, before the short summary the language model writes at the top of the post; no summary without it), `topic`, the optional `topicNote`,
   `topicPart` and `item`, and `footer`, a list of lines (none by default). Each line is a `text`, a `style` (`plain`, `bold`, `italic`,
   `underline` or `spoiler`) and, optionally, `upperCase: true` to write it in capitals. A text may hold placeholders: `{date}` and
-  `{weekday}` of the post, and `{fromTime}` and `{fromDate}`, where the time window of its run starts (all in Kyiv time), in the header, the
-  line under it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
+  `{weekday}` of the post, `{since}` and `{until}`, the two ends of the time window of its run (each a time, with its date unless both ends
+  fall on the day of the post), and `{fromTime}` and `{fromDate}`, where that window starts (all in Kyiv time), in the header, the line under
+  it and the footer, `{icon}` and `{name}` in a topic, `{note}` in its note, `{name}` in a part,
   `{emoji}`, `{title}`, `{source}`, `{summary}` and `{time}` (when the news was published, in Kyiv time; a fixed item's line leaves it out,
   with the parentheses around it) in an item; the item's `linked` (`title` or `source`) makes that placeholder the link
   to the news, and its `emoji` is the emoji an item shows when the language model writes none for it. A post shows each topic's heading, then its items in one collapsed quote,

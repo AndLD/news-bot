@@ -402,7 +402,7 @@ describe('loadOwnerFiles', () => {
       'a placeholder the line does not allow',
       { ...template, header: { text: '{title}', style: 'bold' } },
       'header.text',
-      'has the placeholder {title}; this line allows {date}, {weekday}, {fromTime}, {fromDate}'
+      'has the placeholder {title}; this line allows {date}, {weekday}, {fromTime}, {fromDate}, {since}, {until}'
     ],
     [
       'the time of a news item in the header',
@@ -516,7 +516,7 @@ describe('loadOwnerFiles', () => {
     const draft = {
       ...template,
       header: { text: 'Головне за {date}', style: 'bold', upperCase: true },
-      subheader: { text: '{weekday} · з {fromTime} {fromDate}', style: 'italic' },
+      subheader: { text: '{weekday} · новини з {since} до {until}', style: 'italic' },
       topic: { text: '{icon} {name}', style: 'bold' },
       topicNote: { text: '· {note}', style: 'italic' },
       topicPart: { text: '{name}', style: 'underline' },

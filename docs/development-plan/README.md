@@ -24,18 +24,18 @@ is updated in the change that starts or finishes it.
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Run the first version and accept it | 45 | C1–C3 | ⬜ Not started |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
-| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | 🟡 In progress |
+| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
 |  | **Total of Phases 1–8** | **196** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [7 open](./issues/README.md), 10 SP, 3 in progress; 22 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [6 open](./issues/README.md), 7 SP, 1 in progress; 25 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.13` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.14` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---

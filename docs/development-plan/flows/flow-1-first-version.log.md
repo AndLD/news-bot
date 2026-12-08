@@ -1096,7 +1096,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 23:37 — decision D2: I-29 and I-30, the fixes of the failed run, in the new steps 9o and 9p
 - **Found:** the owner's `/run` of 23:33 on `0.1.0-dev.11` failed at the grouping by event, "2 answers in a row were not usable", with no post. The request repeated twice from the VM, reading the store only, gave whole answers with 12 and 6 wrong references among 112 items, each enough to refuse the answer; it comes from I-14, whose schema lists no references. The shipped feed of `rubryka.com` was refused for a comment after its end
 - **Options:** back to the schema of before I-14 (refused by Gemini with many stored items); a smaller grouping (more requests, the same mistakes possible); correct the mistakes of the answer
-- **Choice:** [I-29](../issues/I-29.md), 3 SP, the mistakes corrected, and [I-30](../issues/I-30.md), 1 SP, in step 9o; step 9p cuts `0.1.0-dev.12`; the acceptance 6.4 moves to step 9q. **Decided by:** orchestrator, D2
+- **Choice:** [I-29](../issues/archived/I-29.md), 3 SP, the mistakes corrected, and [I-30](../issues/archived/I-30.md), 1 SP, in step 9o; step 9p cuts `0.1.0-dev.12`; the acceptance 6.4 moves to step 9q. **Decided by:** orchestrator, D2
 - **Until then:** the schedule is on again (the owner's `/resume`), and the run of 07:00 may fail the same way; the admin chat is then told
 
 ### 2026-12-08 23:37 — step 9o started
@@ -1142,3 +1142,68 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-09
 - **Next step:** after a run, close I-29, I-30, 8.8 and I-23 in their logs by `/feeds`, `/breakdown` and the log, and mark 9m and 9o ✅; read 9q's report (local_da892cf5) and see #173 merged; then the cut of `0.1.0-dev.13` (step 9r). File the issue of the pull requests that stop at `action_required` after the bot's update (#157, #174)
 - **Waiting for:** a run on the VM, and the merge of #173
+
+### 2026-12-09 00:25 — step 9q ended: done
+- **Report:** 6.17 (`/clear`) merged as #173. On a replica set the store after `/clear` of the newest run equals the store before it, except the feed states. **Not verified:** Atlas and a real chat
+- **Deviations:** `/delete` and the retention job go through `SearchRunner`; a run or a retention pass that falls due during a clearing is skipped and logged. **Usage after:** 5-hour 61% · weekly 27%; no sample at its start, so no measured use
+
+### 2026-12-09 00:25 — decision D1: which outlets go with a cleared run
+- **Options:** an outlet stays when enough other runs found it; or when the other runs would have added it by the full rule, with the cap and the blocked domains. The worker's pick was read before this entry
+- **Choice:** the full rule, as built: the owner asked for a clearing without deviations, and only the full rule gives the list as if the run had not been. **Decided by:** orchestrator, D1
+
+### 2026-12-09 00:25 — decision D0: 9p's worker continues with 9r
+- **Why:** the same repository, model and kind of step, 19% of its context, one step done, its cache alive. `dispatch` compares only with 9q's worker, which is on another model. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:25 — step 9r started
+- **Executor:** session · **Worker:** local_e1bafbef · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9p
+- **Usage before:** 5-hour 61% (resets 2026-12-09T02:10:00Z) · weekly 27% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 00:25 — decision D0: the pull requests that stay open after the workflow's update become I-31
+- **Why:** seen on #157 and #174. It is in the queue and in no release; its fix may need a token that only the owner can add. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:34 — step 9r ended: done
+- **Report:** the version `0.1.0-dev.13` with 6.17 at 85687d6, its note written; #25 stays open, its 7 checks green on 85687d6. **Recommended:** the log line of a scheduled run skipped during a clearing says that a run is still working; to reword later
+
+### 2026-12-09 00:34 — decision D1: cut `0.1.0-dev.13`
+- **Options:** tag 85687d6 on `release/0.1.0`; send the note back. The note was read whole: no setting, file or stored data to change, the replica set with its check, what `/clear` deletes and leaves, the runs from before, the way back
+- **Choice:** the annotated tag `0.1.0-dev.13` on 85687d6, pushed; the releases file marks it ✅. **Decided by:** orchestrator, D1
+
+### 2026-12-09 00:34 — decision D0: `0.1.0-dev.13` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the log kept in `~/news-bot-dev12.log`, the files in `/opt/news-bot/config.dev12`, the clone at the tag, `deploy/update.sh 0.1.0-dev.13`; no run was made on `0.1.0-dev.12`
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.13`, the owner's files are the same, both models are set, the database is a replica set. **Not checked yet:** a run (I-29, I-30, 8.8, I-23) and `/clear`. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:34 — stop: the flow waits for a run on the VM
+- **Done:** steps 9p, 9q and 9r. **Decided alone:** the entries of 2026-12-09, none above D1
+- **Next step:** the owner sends `/run`, `/feeds` and `/breakdown`, then tries `/clear` on that run; the results go into the logs of I-29, I-30, 8.8, I-23 and 6.17, 9m and 9o become ✅, then the acceptance run (9s) and the cut of `0.1.0` (10)
+
+### 2026-12-09 00:50 — step 9o ended: done
+- **Report:** the owner's `/run` of 00:46 on `0.1.0-dev.13` published `QMXK8V` with 68 items in 2 minutes; 9 wrong references were corrected (I-29) and `rubryka.com` answered (I-30): both ✅. `/clear` worked on Atlas for a run without a post (6.17)
+- **Open:** I-23 is not confirmed (its group dropped nothing, and a preview of a match and advice are in the post), 8.8 waits for the owner's `/feeds`, so 9m stays 🟡
+
+### 2026-12-09 00:50 — decision D0: I-23 waits for the owner's view of the post
+- **Options:** change the words of the group now; ask the owner first. **Choice:** ask: the words are the owner's file, and which advice is news is their judgement. **Decided by:** orchestrator, D0
+
+### 2026-12-09 01:17 — decision D2: the stricter selection of I-23 goes to the backlog
+- **Options:** stricter words before `0.1.0` (the orchestrator's pick); the group as it is, and the stricter words later
+- **Choice:** as it is: "Add task about making stricter to backlog. We do not need it now." It is in the product backlog, and I-23 is ✅; 9m waits only for 8.8. **Decided by:** the owner, D2
+
+### 2026-12-09 01:20 — step 9m ended: done
+- **Report:** the owner's `/feeds` on the VM lists 20 feeds that all answered and 11 outlets without one, each with its reason: 8.8 is ✅, and with it phase 8 (its log checks the exit criteria)
+- **Next step:** 9s, the owner's acceptance (6.4), and `/clear` of a run with a post (6.17); then step 10, the cut of `0.1.0`
+
+### 2026-12-09 01:33 — decision D2: both ends of the span in the post's header, before `0.1.0`
+- **Options:** leave the header; show both ends of the run's window (the orchestrator's pick). **Choice:** "Yes, change it": I-32, the steps 9t and 9u (`0.1.0-dev.14`) and the releases file. **Decided by:** the owner, D2
+
+### 2026-12-09 01:33 — decision D3: what the acceptance (6.4) still checks
+- **The owner's words:** "No need to enable automatic deletion. And I already tested "/delete" command before. I tried "/stats" and decided not to clear the last one post"
+- **So:** the deletion after the retention period is not checked on the VM and stays off; `/clear` of a run with a post is covered by the tests only. **Left of 6.4:** the requests to Gemini and Tavily per day against the free limits, after a day of scheduled runs, and the owner's acceptance. **Decided by:** the owner, D3
+
+### 2026-12-09 01:33 — step 9t started
+- **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 SP, 0.5% · cold start
+- **Usage before:** 5-hour 73% (resets 2026-12-09T02:10:00Z) · weekly 29% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 01:33 — handoff: the orchestrator's context at 54%, over its limit of 50%
+- **State:** `0.1.0-dev.13` on the VM, the schedule on, next run 07:00; step 9t runs; #25 open
+- **Decisions:** the entries of 2026-12-09
+- **Next step:** read 9t's report and see I-32 merged; the cut of `0.1.0-dev.14` (9u), its note read whole, the tag, the deployment; a post on the VM closes I-32; then the measurement of 6.4 from the VM's log and the database
+- **Waiting for:** 9t's worker

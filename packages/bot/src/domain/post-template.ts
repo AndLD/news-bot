@@ -57,12 +57,14 @@ export interface PostTemplate {
   readonly media?: PostMedia
 }
 
-/** What the header, the line under it and the footer may show: the day of the post and where its news start. */
+/** What the header, the line under it and the footer may show: the day of the post and the span of its news. */
 const POST_MOMENTS = [
   TemplatePlaceholder.Date,
   TemplatePlaceholder.Weekday,
   TemplatePlaceholder.FromTime,
-  TemplatePlaceholder.FromDate
+  TemplatePlaceholder.FromDate,
+  TemplatePlaceholder.Since,
+  TemplatePlaceholder.Until
 ] as const
 
 /** The placeholders each line of the template allows. */

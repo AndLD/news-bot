@@ -47,10 +47,10 @@ describe('a scheduled digest', () => {
     expect(sent.map((call) => call.params['chat_id'])).toEqual(CHANNELS)
     const text = String(sent[0]?.params['text'])
     // The layout of the owner's draft (task 6.10): the header and the weekday, the model's summary in a quote and each item's emoji (task
-    // 6.11), a collapsed quote per topic, the source as the link, a footer; where the run's window starts, and each item's time (task 6.13)
+    // 6.11), a collapsed quote per topic, the source as the link, a footer; the two ends of the run's window (I-32), and each item's time (task 6.13)
     expect(
       text.startsWith(
-        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · з 07:00 1 грудня</i>\n\n' +
+        '<b>🇺🇦 ГОЛОВНЕ ЗА 2 ГРУДНЯ</b>\n<i>Середа · новини з 07:00 1 грудня до 07:00 2 грудня</i>\n\n' +
           '<blockquote><b>⚠️ Коротко:</b> Уряд змінив податковий кодекс, а військовий облік ведуть за новим порядком.</blockquote>\n\n' +
           '<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>🧾 '
       )

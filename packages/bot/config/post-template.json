@@ -1,6 +1,6 @@
 {
   "header": { "text": "🇺🇦 Головне за {date}", "style": "bold", "upperCase": true },
-  "subheader": { "text": "{weekday} · з {fromTime} {fromDate}", "style": "italic" },
+  "subheader": { "text": "{weekday} · новини з {since} до {until}", "style": "italic" },
   "summary": { "text": "⚠️ Коротко:", "style": "bold" },
   "topic": { "text": "{icon} {name}", "style": "bold" },
   "topicNote": { "text": "· {note}", "style": "italic" },

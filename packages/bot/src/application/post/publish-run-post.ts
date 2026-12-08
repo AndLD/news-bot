@@ -11,6 +11,7 @@ import type { ComposedPost, PublishedPost, RejectedPost } from '../../domain/pos
 import type { PostTemplate } from '../../domain/post-template'
 import { NO_WRITING, type PostWriting } from '../../domain/post-writing'
 import { renderPost } from '../../domain/render-post'
+import type { TimeWindow } from '../../domain/time-window'
 import type { Topic } from '../../domain/topic'
 import { LanguageModelFailed } from '../errors/language-model-failed'
 import { StoreFailed } from '../errors/store-failed'
@@ -67,7 +68,7 @@ const REASON_LENGTH = 1000
 export interface PublishRunPostDependencies {
   readonly items: Pick<NewsItemRepository, 'ofRun' | 'saveStates'>
   readonly posts: Pick<PostRepository, 'add' | 'save'>
-  /** The run of a post, whose window the post shows the start of (task 6.13). */
+  /** The run of a post, whose window the post shows (task 6.13, I-32). */
   readonly runs: Pick<SearchRunRepository, 'findById'>
   readonly writePost: Pick<WritePost, 'write'>
   readonly writeGeneratedText: Pick<WriteGeneratedText, 'write'>
@@ -116,7 +117,7 @@ export class PublishRunPost {
    */
   async deliver(composed: ComposedPost, digest: Digest, generated?: GeneratedText): Promise<DeliveryResult> {
     const { clock, template } = this.deps
-    const from = await this.windowStartOf(composed)
+    const window = await this.windowOf(composed)
     const { writing, writingProblem } = await this.write(digest)
     const unwritten = writingProblem === undefined ? {} : { writingProblem }
     const checked = await this.check(composed, digest.listed, {
@@ -132,7 +133,7 @@ export class PublishRunPost {
     const rendered = renderPost(
       withItems(shown, checked.items),
       template,
-      { at: clock.now(), from },
+      { at: clock.now(), window },
       {
         items: writing.items,
         ...(writing.summary !== undefined && checked.summary !== undefined
@@ -205,13 +206,13 @@ export class PublishRunPost {
     }
   }
 
-  /** Where the window of the post's own run starts, also for a post sent again later. */
-  private async windowStartOf(post: ComposedPost): Promise<Date> {
+  /** The window of the post's own run, also for a post sent again later. */
+  private async windowOf(post: ComposedPost): Promise<TimeWindow> {
     const run = await this.deps.runs.findById(post.runId)
     if (run === undefined) {
       throw new DomainRuleViolation(`the search run ${post.runId} of the post ${post.id} is not stored`)
     }
-    return run.timeWindow.from
+    return run.timeWindow
   }
 
   /** What the model writes for the post; a model that gives no usable answer leaves the post without it, with that as the problem. */

@@ -68,5 +68,22 @@ sources.
 **Why it waits:** six runs a day are only for the tests of the first version (the owner's decision of 2026-12-08). It matters if more than two runs a day
 stay.
 
+**Measured on the VM (2026-12-05 to 09):** Tavily found nothing in the stored runs that searched 10 hours or less, and at most 19 items in the longer ones, so
+in runs every 3 hours its searches bring nothing.
+
 **The option named for later:** a setting `searchesPerDay` of Tavily in the sources file, counted from the stored runs; a run whose searches would pass it
 leaves Tavily out and says so in `/breakdown`.
+
+## A stricter selection: no previews of matches, how-to guides and legal questions and answers
+
+The excluding group "Довідкове та рекламне" (issue I-23) keeps tables, schedules, broadcasts and reviews of goods out of the post. In the run of 2026-12-09
+00:46 on the VM it dropped nothing, and the post listed three kinds of articles with no new fact, decision or date:
+
+- a preview of a match: "Колос – Полісся. Прогноз і анонс на матч чемпіонату України";
+- a how-to guide: "Особистий кабінет пацієнта в Україні: які послуги можна отримати онлайн";
+- a legal question and answer: "Дружина в декреті, а чоловіка мобілізують: чи можна отримати відстрочку".
+
+**Why it waits:** the owner keeps the selection as it is for now (2026-12-09). Not planned in any release.
+
+**The option named for later:** the words of the group in `config/search-criteria.json` name these three kinds, checked with these titles and with news that
+must stay by `test:manual selection-reference`. The risk is that stricter words also drop a useful article on mobilisation or payments.

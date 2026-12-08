@@ -111,7 +111,7 @@ describeWithKey(`the writing of a post by ${model}`, () => {
     const rendered = renderPost(
       digest ?? { sections: [], listed: [], skipped: [] },
       template,
-      { at: new Date(), from: new Date() },
+      { at: new Date(), window: { from: new Date(), to: new Date() } },
       writing
     )
     process.stdout.write(`${splitPost(rendered.blocks).join('\n\n---\n\n')}\n`)

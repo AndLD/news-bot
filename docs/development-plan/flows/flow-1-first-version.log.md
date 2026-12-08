@@ -1096,7 +1096,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 23:37 — decision D2: I-29 and I-30, the fixes of the failed run, in the new steps 9o and 9p
 - **Found:** the owner's `/run` of 23:33 on `0.1.0-dev.11` failed at the grouping by event, "2 answers in a row were not usable", with no post. The request repeated twice from the VM, reading the store only, gave whole answers with 12 and 6 wrong references among 112 items, each enough to refuse the answer; it comes from I-14, whose schema lists no references. The shipped feed of `rubryka.com` was refused for a comment after its end
 - **Options:** back to the schema of before I-14 (refused by Gemini with many stored items); a smaller grouping (more requests, the same mistakes possible); correct the mistakes of the answer
-- **Choice:** [I-29](../issues/I-29.md), 3 SP, the mistakes corrected, and [I-30](../issues/I-30.md), 1 SP, in step 9o; step 9p cuts `0.1.0-dev.12`; the acceptance 6.4 moves to step 9q. **Decided by:** orchestrator, D2
+- **Choice:** [I-29](../issues/archived/I-29.md), 3 SP, the mistakes corrected, and [I-30](../issues/archived/I-30.md), 1 SP, in step 9o; step 9p cuts `0.1.0-dev.12`; the acceptance 6.4 moves to step 9q. **Decided by:** orchestrator, D2
 - **Until then:** the schedule is on again (the owner's `/resume`), and the run of 07:00 may fail the same way; the admin chat is then told
 
 ### 2026-12-08 23:37 — step 9o started
@@ -1175,3 +1175,10 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 00:34 — stop: the flow waits for a run on the VM
 - **Done:** steps 9p, 9q and 9r. **Decided alone:** the entries of 2026-12-09, none above D1
 - **Next step:** the owner sends `/run`, `/feeds` and `/breakdown`, then tries `/clear` on that run; the results go into the logs of I-29, I-30, 8.8, I-23 and 6.17, 9m and 9o become ✅, then the acceptance run (9s) and the cut of `0.1.0` (10)
+
+### 2026-12-09 00:50 — step 9o ended: done
+- **Report:** the owner's `/run` of 00:46 on `0.1.0-dev.13` published `QMXK8V` with 68 items in 2 minutes; 9 wrong references were corrected (I-29) and `rubryka.com` answered (I-30): both ✅. `/clear` worked on Atlas for a run without a post (6.17)
+- **Open:** I-23 is not confirmed (its group dropped nothing, and a preview of a match and advice are in the post), 8.8 waits for the owner's `/feeds`, so 9m stays 🟡
+
+### 2026-12-09 00:50 — decision D0: I-23 waits for the owner's view of the post
+- **Options:** change the words of the group now; ask the owner first. **Choice:** ask: the words are the owner's file, and which advice is news is their judgement. **Decided by:** orchestrator, D0

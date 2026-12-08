@@ -1065,3 +1065,20 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 23:13 — step 9n started
 - **Owner's word:** "Try again", on a turn the owner began · **Executor:** session · **Worker:** local_477c1076 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
 - **Usage before:** 5-hour 0% · weekly 19% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 23:19 — step 9n ended: done
+- **Report:** `develop` merged into `release/0.1.0` (dda2a1b), the note written (08aa93e), the version `0.1.0-dev.11` at 0a5cad0; #25 stays open, its 7 checks green on 0a5cad0 · **Decisions:** none · **Deviations:** none; the plan's #168 is not in the cut
+
+### 2026-12-08 23:21 — decision D1: cut `0.1.0-dev.11`
+- **Options:** tag 0a5cad0 on `release/0.1.0`; send the note back
+- **Own analysis** (the decision of 23:13 on this cut, before the note was written): each point is in the note, with its check; no `TODO`. The note adds that the merge of the stored outlets is not undone by going back, and how to copy them first
+- **Choice:** the annotated tag `0.1.0-dev.11` on 0a5cad0, pushed after `npm ci` in the orchestrator's checkout, which lacked `tldts`; #25 stays open; the releases file marks it ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-08 23:24 — decision D0: `0.1.0-dev.11` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the owner's files copied to `/opt/news-bot/config.dev10`, the 30 stored outlets to `~/outlets.dev10.json`, the old log to `~/news-bot-dev10.log`; the clone at the tag, `deploy/update.sh 0.1.0-dev.11`; it replaced `sources.json` and `search-criteria.json`, both unedited
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.11`, and the note's checks of the files pass (9 feeds, `neverAdd`, the new group). The first start removed `ukr.net` and merged the subdomains of `politeka.net`, `znaj.ua`, `novyny.live`, `rbc.ua` and `d.ua`: 22 outlets instead of 30
+- **Not checked yet:** the first search of the feeds (23:30), a run, and with them 8.8 and I-23; the schedule is paused. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:25 — decision D2: I-28 stays in the queue, after `0.1.0`
+- **Question:** 9n's worker found that the search of the feeds also asks sites whose feed is in the sources file. **Options:** before `0.1.0`; after it
+- **Choice:** [I-28](../issues/I-28.md), 1 SP, in no step of this flow: it costs some needless requests a week and changes no post. **Decided by:** orchestrator, D2, with the worker's recommendation to file it already read

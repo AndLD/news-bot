@@ -17,4 +17,5 @@ the `Reported:` line of the issue that holds it.
 | [I-5](./I-5.md) | Limit the network access of MongoDB Atlas to the VM's reserved IP and the owner's addresses | Unclassified | C1 | 1 | ⬜ | — |
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | C2 | 2 | 🟡 | — |
+| [I-28](./I-28.md) | The search of the feeds also asks sites whose feed is already in the sources file | Unclassified | C1 | 1 | ⬜ | — |
 <!-- issue-queue:end -->

@@ -68,7 +68,8 @@ the admin bot; it is the only file that knows every layer. Interfaces and infras
   process. Retries with backoff are the adapter's, for transient failures only: a timeout, a rate limit and a transient error of the server
   (HTTP 408, 429, 500, 502, 503, 504; `isTransientStatus`); any other failure fails at once.
 - **Logging.** The pino logger, injected; every line carries the run id or the post id it concerns. Never log a token, a key or a connection
-  string. No `console` in committed code.
+  string; the logger also cleans every line, and the stored errors and the admin chat's messages pass the same cleaning (`domain/secrets.ts`).
+  No `console` in committed code.
 - **Time.** All times are stored in UTC; the schedule is read in Kyiv time. Code reads the time from the injected `Clock`, never from `Date.now()`.
 - **Text of the bots.** Every string a person reads (a post's fixed words, every reply of the admin bot) is Ukrainian and lives in one
   module of strings, not inline in the handlers.

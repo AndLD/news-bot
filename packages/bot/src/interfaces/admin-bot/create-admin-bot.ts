@@ -12,7 +12,9 @@ import type { OutletSwitch } from '../../application/outlets/outlet-switch'
 import type { SearchSources } from '../../application/search/search-sources'
 import type { QueryStatistics } from '../../application/statistics/query-statistics'
 import { RunTrigger } from '../../domain/run-trigger'
+import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { AdminBotText } from './admin-bot-texts'
+import { cleanSentText } from './clean-sent-text'
 import { formatBreakdown } from './format-breakdown'
 import { formatResendResult } from './format-resend-result'
 import { formatRunResult } from './format-run-result'
@@ -46,6 +48,8 @@ export interface AdminBotOptions {
   readonly sources: Pick<SearchSources, 'states' | 'switchTo' | 'reset'>
   readonly outlets: Pick<OutletSwitch, 'list' | 'switchTo'>
   readonly log: AdminBotLog
+  /** The cleaning of secrets with the configured keys; without one, only the forms of a token and of a password are cleaned. */
+  readonly clean?: CleanSecrets
 }
 
 /**
@@ -61,6 +65,7 @@ export interface AdminBotOptions {
 export function createAdminBot(options: AdminBotOptions): Bot {
   const { statistics, log, deletePost, scheduleSwitch, scheduleTimes, runner, breakdowns, sources, outlets } = options
   const bot = new Bot(options.token, { client: { apiRoot: options.apiUrl } })
+  cleanSentText(bot.api, options.clean ?? secretCleaner())
   bot.use(async (context, next) => {
     const sender = context.from
     if (sender !== undefined && !sender.is_bot && (await options.access.isAdministrator(sender.id))) {

@@ -6,6 +6,7 @@ import { composePost } from '../../domain/post'
 import type { RandomSource } from '../../domain/post-id'
 import { newPostId } from '../../domain/post-id'
 import { PostState } from '../../domain/post-state'
+import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 
@@ -19,7 +20,8 @@ export class MongoPostRepository implements PostRepository {
 
   constructor(
     db: Db,
-    private readonly random: RandomSource
+    private readonly random: RandomSource,
+    private readonly clean: CleanSecrets = secretCleaner()
   ) {
     this.posts = db.collection<Post>(CollectionName.Posts)
   }
@@ -50,9 +52,12 @@ export class MongoPostRepository implements PostRepository {
     })
   }
 
+  /** The reason of a rejection is stored cleaned of secrets (I-25). */
   async save(post: Post): Promise<void> {
+    const stored =
+      post.state === PostState.Rejected ? { ...post, rejectionReason: this.clean(post.rejectionReason) } : post
     await storeCall(`save the post ${post.id}`, async () => {
-      const result = await this.posts.replaceOne({ id: post.id }, post, WRITE_OPTIONS)
+      const result = await this.posts.replaceOne({ id: post.id }, stored, WRITE_OPTIONS)
       if (result.matchedCount === 0) {
         throw new Error(`no post ${post.id} is stored`)
       }

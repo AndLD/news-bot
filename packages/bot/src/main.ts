@@ -30,6 +30,7 @@ import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
 import { SourceKind, type SourceSettings } from './domain/news-source'
 import { RunTrigger } from './domain/run-trigger'
+import { secretCleaner } from './domain/secrets'
 import type { Config } from './infrastructure/config/config'
 import { loadConfig } from './infrastructure/config/load-config'
 import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
@@ -94,13 +95,20 @@ export async function startApplication(
 ): Promise<Application> {
   const config = loadConfig(environment)
   const ownerFiles = loadOwnerFiles(config.files, readTextFrom(PACKAGE_ROOT))
-  const logger = createLogger(config.logLevel, destination)
+  // One cleaning for the log, the stored errors and the admin chat (I-25)
+  const clean = secretCleaner([
+    config.telegram.publisherToken,
+    config.telegram.adminToken,
+    config.gemini.apiKey,
+    config.tavily.apiKey
+  ])
+  const logger = createLogger(config.logLevel, destination, clean)
 
   const client = await MongoClient.connect(config.mongodb.uri)
   const db = client.db()
   const items = new MongoNewsItemRepository(db)
-  const runs = new MongoSearchRunRepository(db)
-  const posts = new MongoPostRepository(db, Math.random)
+  const runs = new MongoSearchRunRepository(db, clean)
+  const posts = new MongoPostRepository(db, Math.random, clean)
   const statistics = new MongoStatisticsReader(db)
   const scheduleState = new MongoScheduleStateRepository(db)
   const candidates = new MongoCandidateRepository(db)
@@ -177,7 +185,8 @@ export async function startApplication(
   const publishRunPost = new PublishRunPost({
     items,
     posts,
-    writePost: new WritePost(model),
+    runs,
+    writePost: new WritePost(model, logger),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules),
     publisher: new TelegramPublisher({
       token: config.telegram.publisherToken,
@@ -205,7 +214,8 @@ export async function startApplication(
     notice: new AdminChatRunNotice({
       token: config.telegram.adminToken,
       apiUrl: config.telegram.apiUrl,
-      chatId: config.telegram.adminChatId
+      chatId: config.telegram.adminChatId,
+      clean
     }),
     clock,
     log: logger
@@ -266,7 +276,8 @@ export async function startApplication(
     breakdowns: new RunBreakdowns({ runs, candidates }),
     sources,
     outlets: new OutletSwitch(outletStore),
-    log: logger
+    log: logger,
+    clean
   })
   let stopped: Promise<void> | undefined
   const polling = adminBot

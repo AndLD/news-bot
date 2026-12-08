@@ -41,6 +41,18 @@ describe('MongoPostRepository', () => {
     expect(await repository.findById(post.id)).toEqual(post)
   })
 
+  it('stores the reason of a rejection without the secrets in it', async () => {
+    const post = await repository.add(fields)
+
+    await repository.save(
+      rejectPost(post, 'mongodb://bot:made-up-password@host/db refused', at('2026-11-20T05:02:00Z'))
+    )
+
+    expect(await repository.findById(post.id)).toMatchObject({
+      rejectionReason: 'mongodb://bot:[redacted]@host/db refused'
+    })
+  })
+
   it('draws another post id when the first is taken', async () => {
     const taken = await new MongoPostRepository(db(), randomOf(0, 0, 0, 0, 0, 0)).add(fields)
     const next = await new MongoPostRepository(db(), randomOf(0, 0, 0, 0, 0, 0)).add(fields)

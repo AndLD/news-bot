@@ -128,6 +128,10 @@ prefer`, so **the owner's domains are preferred, no longer the only ones searche
   every answer is still parsed by a zod schema. A malformed answer is retried once (3.3); a second malformed answer fails the run.
 - **Requests a day:** 2 runs × (2 search requests + up to 4 for the post) = 12, at most 20 with every retry; within the Flash-Lite quota by
   far, and within the tightest Flash reading only without retries.
+- (Changed by [I-17](../../issues/archived/I-17.md), 2026-12-08) **The writing of a post** is one request for each 30 listed items, and one more
+  for each 30 items that came back without a valid emoji. A post of 58 items: 2, at most 4. At the news limit the VM sets (333): 12, at most
+  24, so 2 runs a day stay under 60 requests with the search and the check, far within the Flash-Lite quota of 500; a Flash model as the
+  second one (about 20 a day) covers no such post. The requests go one after another, and a rate limit is retried with backoff.
 - **Tokens:** 180 candidates × about 150 tokens plus the criteria: under 30,000 input tokens and about 5,000 output tokens for the
   selection; well under the reported 250,000 tokens a minute.
 

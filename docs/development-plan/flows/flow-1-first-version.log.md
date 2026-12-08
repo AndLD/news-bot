@@ -931,7 +931,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:16 — decision D2: I-25, the bot's token kept out of the log, joins step 9k
 - **Question:** 6.16's worker found that a network error of Telegram can write the bot's token into the log. **Options:** before `0.1.0-dev.9`; first in step 9k, `0.1.0-dev.10`; after `0.1.0`
 - **Own pick, with the worker's recommendation to file an issue already read:** first in 9k. The logs of the VM hold no token (counted by its form: none in the container's log, none in the journal), and only the owner reads them, so it does not hold back the version that makes the bot publish again; a secret in a log does not wait for after `0.1.0`
-- **Choice:** [I-25](../issues/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
+- **Choice:** [I-25](../issues/archived/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
 
 ### 2026-12-08 17:18 — decision D0: the second model set in the environment `production`
 - **Done:** the variable `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` of the GitHub environment `production`, set by name, at the owner's standing word on the sync. **Not done:** `.env.production` on the owner's machine, whose reading the app's permission check refused, so the owner adds the line; the VM's file, with the deployment of `0.1.0-dev.9`. **Decided by:** orchestrator, D0
@@ -974,3 +974,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **6.14:** the generated text is the footer's spoiler, instead of "Бережіть себе і перевіряйте графіки свого обленерго"; the prompt asks for kind words of encouragement in general, like that phrase; the text is new in every next post. [6.14](../phases/phase-6-deployment/6.14.md) is rewritten, its size stays 5 SP
 - **6.13:** the owner agrees that the start of the span replaces "дайджест новин, що стосуються кожного". The task stays as it is
 - **Decided by:** the owner, D3. By the orchestrator, D2: the old phrase is shown only when there is no usable text; the model gets the texts of the last 30 posts so as not to repeat them; the options of the first draft that the owner's answer does not need (the label, the place, the news titles) are left out
+
+### 2026-12-08 18:38 — step 9k: the second worker started
+- **Task:** 6.14 · **Executor:** session · **Worker:** local_1c2a43a2 · **Account:** 1 · **Model:** Opus 5.5 (6.14 is C3) · **Permissions:** auto · cold start. Started while worker 1 is at 8.9: 6.13 is merged, and 8.9 changes the fixed items, not the footer. It cuts its branch once I-16 (#155) and #157 are in `develop`
+- **Usage:** 5-hour 34% (resets 2026-12-08T20:40:00Z) · weekly 10% (resets 2026-12-15T07:00:00Z)

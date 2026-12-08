@@ -17,6 +17,7 @@ import { aFilledFixedItem } from '../../../support/builders/fixed-item'
 import { aNewsItem } from '../../../support/builders/news-item'
 import { aSource, sourcesOf } from '../../../support/builders/source'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
+import { runsFrom } from '../../../support/fakes/run-windows'
 
 const composedAt = new Date('2026-12-05T05:03:00Z')
 const now = new Date('2026-12-05T09:00:00Z')
@@ -100,6 +101,7 @@ function setUp(
   const publisher = new FakePublisher(options.publication ?? delivered)
   const clock = { now: () => now }
   const deliver = new PublishRunPost({
+    runs: runsFrom(now),
     items: { ofRun: () => Promise.reject(new Error('not used')), saveStates: () => Promise.resolve() },
     posts: { add: () => Promise.reject(new Error('not used')), save: (post) => posts.save(post) },
     writePost: { write: () => Promise.resolve(NO_WRITING) },

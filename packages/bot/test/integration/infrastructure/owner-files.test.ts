@@ -21,13 +21,13 @@ describe('the owner-edited files of the first version', () => {
 
   it('list the eight topics in order with the short names and icons of the draft, the local one with its note and in two parts', () => {
     expect(loaded.topics.map((topic) => `${topic.icon ?? ''} ${topic.name}`)).toEqual([
-      '💰 Економіка, фінанси та світ',
+      '💰 Економіка, фінанси, ІТ та світ',
       '🛡 ЗСУ, озброєння та допомога',
       '🪖 Мобілізація та військовий облік',
       '⚖️ Держпослуги та закони',
       '🚆 Інфраструктура та транспорт',
       '⚡ Енергетика та побут',
-      '🎭 Культура, спорт, IT',
+      '🎭 Культура, спорт',
       '📍 Локальні'
     ])
     expect(loaded.topics.at(-1)?.note).toBe('великі міста, лише масштабні зміни')
@@ -50,6 +50,17 @@ describe('the owner-edited files of the first version', () => {
     ])
   })
 
+  it('search IT with the economy, not with culture and sport, whose id stays, in 12 queries a run (I-19)', () => {
+    const [economy, culture] = ['economy', 'culture-sport-it'].map((id) =>
+      loaded.criteria.include.find((topic) => topic.topicId === id)
+    )
+    expect(economy?.words).toEqual(expect.arrayContaining(['IT', 'технології', 'стартап', 'Дія.City']))
+    expect(economy?.queries).toContain('IT стартап технології Україна')
+    expect(culture?.words).not.toContain('IT')
+    expect(culture?.queries).toEqual(['український спорт чемпіонат', "українське кіно музика прем'єра"])
+    expect(loaded.criteria.include.flatMap((topic) => topic.queries)).toHaveLength(12)
+  })
+
   it('exclude the three groups of words, and keep ППО out of them', () => {
     expect(loaded.criteria.exclude).toHaveLength(3)
     expect(loaded.criteria.exclude.flatMap((group) => group.words)).not.toContain('ППО')
@@ -61,8 +72,8 @@ describe('the owner-edited files of the first version', () => {
   it('lay the post out as the owner draft: the date in capitals and the weekday, the source as the link, a spoiler and hashtags', () => {
     expect(loaded.template.header).toMatchObject({ style: 'bold', upperCase: true })
     expect(loaded.template.header.text).toContain('{date}')
-    expect(loaded.template.subheader?.text).toContain('{weekday}')
-    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} · {source}', linked: 'source' })
+    expect(loaded.template.subheader?.text).toBe('{weekday} · з {fromTime} {fromDate}')
+    expect(loaded.template.item).toMatchObject({ text: '{emoji} {title} ({time}) · {source}', linked: 'source' })
     expect(loaded.template.footer?.map((line) => line.style)).toEqual(['spoiler', 'plain'])
   })
 

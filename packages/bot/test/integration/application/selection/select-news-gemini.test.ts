@@ -25,7 +25,7 @@ describe('SelectNews through the Gemini adapter', () => {
     )
   })
 
-  it('selects the labelled candidates with one request whose schema names the references and the criteria', async () => {
+  it('selects the labelled candidates with one request whose input names the references and whose schema names the criteria', async () => {
     stub.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-selection.json' })
 
     const selection = await selectNews.select(candidates, ownerCriteria())
@@ -42,7 +42,12 @@ describe('SelectNews through the Gemini adapter', () => {
     const requests = stub.requestsOf(GeminiRoute.GenerateContent)
     expect(requests).toHaveLength(1)
     const schema = JSON.stringify((requests[0]?.body as { generationConfig: unknown }).generationConfig)
-    for (const value of ['c1', 'c8', 'armed-forces', 'systemic', 'Фронт і бойові дії']) {
+    const input = JSON.stringify((requests[0]?.body as { contents: unknown }).contents)
+    for (const ref of ['c1', 'c8']) {
+      expect(input).toContain(`\\"ref\\":\\"${ref}\\"`)
+      expect(schema).not.toContain(`"${ref}"`)
+    }
+    for (const value of ['armed-forces', 'systemic', 'Фронт і бойові дії']) {
       expect(schema).toContain(`"${value}"`)
     }
   })

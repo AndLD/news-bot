@@ -145,12 +145,18 @@ describe('selectionAnswerSchema', () => {
     expect(schema.safeParse({ items: [keep('c1', { importance: 6 }), keep('c2'), keep('c3')] }).success).toBe(false)
   })
 
-  it('tells the model the references, the verdicts, the topics, the parts and the groups of the request', () => {
+  it('tells the model the verdicts, the topics, the parts and the groups of the request', () => {
     const json = JSON.stringify(z.toJSONSchema(schema))
 
-    for (const value of ['c1', 'c3', 'out_of_scope', 'economy', 'local', 'systemic', 'Обстріли та тривоги']) {
+    for (const value of ['out_of_scope', 'economy', 'local', 'systemic', 'Обстріли та тривоги']) {
       expect(json).toContain(`"${value}"`)
     }
+  })
+
+  it('sends a JSON schema that does not grow with the candidates (I-14)', () => {
+    const many = new Map(Array.from({ length: 400 }, (_none, index) => [`c${String(index + 1)}`, 'one']))
+
+    expect(z.toJSONSchema(selectionAnswerSchema(many, criteria))).toEqual(z.toJSONSchema(schema))
   })
 
   it('allows only null for the parts and the groups when the criteria have none', () => {

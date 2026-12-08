@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"events\":[{\"refs\":[\"n1\",\"n2\"],\"storedId\":null},{\"refs\":[\"n3\"],\"storedId\":null}]}"
+            "text": "{\"events\":[{\"refs\":[\"n1\",\"n2\"],\"storedRef\":null},{\"refs\":[\"n3\"],\"storedRef\":null}]}"
           }
         ],
         "role": "model"

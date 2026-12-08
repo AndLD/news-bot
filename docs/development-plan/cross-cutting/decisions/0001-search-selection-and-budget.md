@@ -138,14 +138,14 @@ reference each (`c1`, `c2`, … — never the link, so the model cannot alter it
 same occasion, whatever the source, the language or the wording. A later step of a story (a bill adopted after it was submitted, a second
 aid package) is a new event; an article that adds commentary or details to a happening already reported is the same event. The request sends
 the kept candidates (references `n1`, `n2`, …) and the stored items published in the **72 hours** before the window's start up to its end
-(references by stored id: the look-back limit three times over, the retention period by default), each by title and the first 200
+(references `s1`, `s2`, …, never the stored id: the look-back limit three times over, the retention period by default), each by title and the first 200
 characters of its summary. The answer:
 
 ```json
-{ "events": [ { "refs": ["n1", "n4"], "storedId": null }, { "refs": ["n2"], "storedId": "6750…" } ] }
+{ "events": [ { "refs": ["n1", "n4"], "storedRef": null }, { "refs": ["n2"], "storedRef": "s7" } ] }
 ```
 
-- Every new reference is in exactly one event; `storedId` names the stored item of the same event, or is null. Malformed otherwise.
+- Every new reference is in exactly one event; `storedRef` names the stored item of the same event, or is null. Malformed otherwise.
 - An event with a stored item takes nothing: the story is already in the store. Otherwise the event becomes one news item: the one of the
   highest importance, ties by the earliest publication.
 - No call when nothing was kept; the call still runs with no stored items, for the duplicates inside the run.

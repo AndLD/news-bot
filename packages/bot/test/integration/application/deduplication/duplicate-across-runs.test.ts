@@ -31,7 +31,7 @@ describe('taking each story once across two runs', () => {
       link: 'https://example.com/news/nbu',
       publishedAt: new Date('2026-11-30T16:00:00Z')
     })
-    const firstModel = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedId: null }] } })
+    const firstModel = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedRef: null }] } })
     const [firstStory] = await new DeduplicateEvents(firstModel, items).deduplicate([nbu], firstWindow)
     expect(firstStory).toBe(nbu)
     await items.addNew([take('run-1', 'item-nbu', nbu)])
@@ -52,18 +52,18 @@ describe('taking each story once across two runs', () => {
     const secondModel = new FakeLanguageModel().reply({
       answer: {
         events: [
-          { refs: ['n1'], storedId: 'item-nbu' },
-          { refs: ['n2'], storedId: null }
+          { refs: ['n1'], storedRef: 's1' },
+          { refs: ['n2'], storedRef: null }
         ]
       }
     })
     const stories = await new DeduplicateEvents(secondModel, items).deduplicate([sameEvent, fresh], secondWindow)
     expect(stories).toEqual([fresh])
     const storedInput = JSON.parse(secondModel.requests[0]?.input ?? '') as {
-      storedItems: { id: string; title: string }[]
+      storedItems: { ref: string; title: string }[]
     }
     expect(storedInput.storedItems).toEqual([
-      expect.objectContaining({ id: 'item-nbu', title: 'НБУ зберіг облікову ставку' })
+      expect.objectContaining({ ref: 's1', title: 'НБУ зберіг облікову ставку' })
     ])
 
     await items.addNew(stories.map((story) => take('run-2', 'item-metro', story)))

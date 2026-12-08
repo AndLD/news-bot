@@ -24,7 +24,7 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.13](./6.13.md) | Show in the post the start of the span its news come from, and the time of publication of each news item | C2 | 3 | ⬜ |
 | [6.14](./6.14.md) | A short text in the post that the language model writes by the owner's prompt, set in the template | C3 | 5 | ⬜ |
 | [6.15](./6.15.md) | Explain the counts of `/breakdown` by a command of the admin bot, and name them so that an administrator understands them | C2 | 2 | ⬜ |
-| [6.16](./6.16.md) | Tell the admin chat when a scheduled run fails or its post is not published | C2 | 2 | ⬜ |
+| [6.16](./6.16.md) | Tell the admin chat when a scheduled run fails or its post is not published | C2 | 2 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

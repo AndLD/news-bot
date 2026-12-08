@@ -2,6 +2,7 @@ import type { Collection, Db } from 'mongodb'
 
 import type { SearchRunRepository } from '../../application/ports/search-run-repository'
 import { RunOutcome } from '../../domain/run-outcome'
+import { RunTrigger } from '../../domain/run-trigger'
 import type { SearchRun, SucceededSearchRun } from '../../domain/search-run'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
@@ -53,5 +54,20 @@ export class MongoSearchRunRepository implements SearchRunRepository {
       )
     )
     return run ?? undefined
+  }
+
+  /** Reads by the statistics reader's index of `startedAt` (`started_at`). */
+  async failedScheduledInARow(before: Date): Promise<number> {
+    return storeCall('count the failed scheduled search runs', async () => {
+      const success = await this.runs.findOne<SucceededSearchRun>(
+        { outcome: RunOutcome.Succeeded, startedAt: { $lt: before } },
+        { sort: { startedAt: -1 }, projection: DOMAIN_PROJECTION }
+      )
+      return this.runs.countDocuments({
+        outcome: RunOutcome.Failed,
+        trigger: { $ne: RunTrigger.Manual },
+        startedAt: { $lt: before, ...(success !== null && { $gt: success.startedAt }) }
+      })
+    })
   }
 }

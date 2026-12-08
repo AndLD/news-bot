@@ -18,6 +18,5 @@ the `Reported:` line of the issue that holds it.
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-21](./I-21.md) | Subdomains and mirrors of one outlet take several of the 30 places of the found outlets | Unclassified | C2 | 3 | ⬜ | — |
 | [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | C2 | 2 | ⬜ | — |
-| [I-26](./I-26.md) | A message to the admin chat is lost when one request to Telegram fails on the network | Unclassified | C1 | 1 | ⬜ | — |
 | [I-27](./I-27.md) | In an overload every request of a run spends all the tries of the first model again | Unclassified | C2 | 2 | ⬜ | — |
 <!-- issue-queue:end -->

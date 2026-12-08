@@ -931,7 +931,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:16 — decision D2: I-25, the bot's token kept out of the log, joins step 9k
 - **Question:** 6.16's worker found that a network error of Telegram can write the bot's token into the log. **Options:** before `0.1.0-dev.9`; first in step 9k, `0.1.0-dev.10`; after `0.1.0`
 - **Own pick, with the worker's recommendation to file an issue already read:** first in 9k. The logs of the VM hold no token (counted by its form: none in the container's log, none in the journal), and only the owner reads them, so it does not hold back the version that makes the bot publish again; a secret in a log does not wait for after `0.1.0`
-- **Choice:** [I-25](../issues/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
+- **Choice:** [I-25](../issues/archived/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
 
 ### 2026-12-08 17:18 — decision D0: the second model set in the environment `production`
 - **Done:** the variable `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` of the GitHub environment `production`, set by name, at the owner's standing word on the sync. **Not done:** `.env.production` on the owner's machine, whose reading the app's permission check refused, so the owner adds the line; the VM's file, with the deployment of `0.1.0-dev.9`. **Decided by:** orchestrator, D0

@@ -1186,3 +1186,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 01:17 — decision D2: the stricter selection of I-23 goes to the backlog
 - **Options:** stricter words before `0.1.0` (the orchestrator's pick); the group as it is, and the stricter words later
 - **Choice:** as it is: "Add task about making stricter to backlog. We do not need it now." It is in the product backlog, and I-23 is ✅; 9m waits only for 8.8. **Decided by:** the owner, D2
+
+### 2026-12-09 01:20 — step 9m ended: done
+- **Report:** the owner's `/feeds` on the VM lists 20 feeds that all answered and 11 outlets without one, each with its reason: 8.8 is ✅, and with it phase 8 (its log checks the exit criteria)
+- **Next step:** 9s, the owner's acceptance (6.4), and `/clear` of a run with a post (6.17); then step 10, the cut of `0.1.0`

@@ -24,7 +24,7 @@ is updated in the change that starts or finishes it.
 | 5 | Retention and the admin bot | 19 | C2 | ✅ Done |
 | 6 | Run the first version and accept it | 45 | C1–C3 | ⬜ Not started |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | 🟡 In progress |
-| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | 🟡 In progress |
+| 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
 |  | **Total of Phases 1–8** | **196** | | |
 <!-- plan-summary:end -->
 

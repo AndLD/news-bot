@@ -21,6 +21,7 @@ import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
 import { FindOutlets } from './application/outlets/find-outlets'
+import { MergeOutlets } from './application/outlets/merge-outlets'
 import { OutletSwitch } from './application/outlets/outlet-switch'
 import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
@@ -142,6 +143,7 @@ export async function startApplication(
     clock
   )
   const { blocked, outlets: outletSettings } = ownerFiles.sources
+  await new MergeOutlets({ outlets: outletStore, neverAdd: outletSettings.neverAdd, log: logger }).run()
   const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
   const sources = new SearchSources({
     sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config, logger, activeOutlets)),

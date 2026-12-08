@@ -89,23 +89,22 @@ describe('the outlets the runs find, in the admin bot', () => {
     await ask('/run', 2)
     await world.telegram.waitForCall(() => messagesTo(ADMIN_CHAT).length >= 1, ANSWER_WAIT_MS)
     expect(messagesTo(ADMIN_CHAT)).toEqual([
-      'Запуски знайшли нові видання (3): news1.example.ua, news2.example.ua, news5.example.ua. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.'
+      'Запуски знайшли нові видання (1): example.ua. Вони вже використовуються для пошуку; /outlet off <домен> — прибрати одне.'
     ])
     const firstRun = world.tavily.requestsOf(TavilyRoute.Search)
     expect(firstRun[0]?.body).toMatchObject({ include_domains: ['pravda.com.ua'], include_domains_mode: 'prefer' })
 
-    expect(await ask('/outlets', 3)).toContain(
-      'news5.example.ua — використовується; залишено в 1 запусках; теми: mobilisation;'
-    )
+    // The fixture's news is of three subdomains, which are one outlet (I-21)
+    expect(await ask('/outlets', 3)).toContain('\nexample.ua — використовується; залишено в 1 запусках; теми: ')
     expect(await ask('/outlet off news2.example.ua', 4)).toBe(
-      'Видання news2.example.ua тепер вимкнено. Діє з наступного запуску.'
+      'Видання example.ua тепер вимкнено. Діє з наступного запуску.'
     )
 
     await ask('/run', 6)
     const secondRun = world.tavily.requestsOf(TavilyRoute.Search).slice(firstRun.length)
     expect(secondRun).toHaveLength(SEARCHES)
     expect(secondRun[0]?.body).toMatchObject({
-      include_domains: ['pravda.com.ua', 'news1.example.ua', 'news5.example.ua'],
+      include_domains: ['pravda.com.ua'],
       include_domains_mode: 'prefer'
     })
     expect(await world.db().collection('outlets').countDocuments({ state: 'off' })).toBe(1)

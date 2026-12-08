@@ -8,6 +8,10 @@ export interface OutletRepository {
   add(outlets: readonly Outlet[]): Promise<void>
   /** Sets how often each stored outlet of `kept` was kept, and its topics; an outlet not stored is ignored. */
   updateKept(kept: readonly KeptOutlet[]): Promise<void>
+  /** Stores the outlet, replacing the one of its domain if there is one (I-21). */
+  save(outlet: Outlet): Promise<void>
+  /** Removes the outlets of these domains (I-21). */
+  remove(domains: readonly string[]): Promise<void>
   /** Sets the state of a stored outlet; whether it is stored. */
   setState(domain: string, state: OutletState): Promise<boolean>
 }

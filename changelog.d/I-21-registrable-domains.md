@@ -1,0 +1,1 @@
+Fixed: an outlet the runs find is its registrable domain, so subdomains and mirrors no longer take several of the 30 places; stored ones are merged at start, a shared feed is read once, and `ukr.net` (the sources file's `outlets.neverAdd`) is never made an outlet.

@@ -22,6 +22,18 @@ export class MemoryOutlets implements OutletRepository {
     })
   }
 
+  save(outlet: Outlet): Promise<void> {
+    return this.call(() => {
+      this.outlets.set(outlet.domain, outlet)
+    })
+  }
+
+  remove(domains: readonly string[]): Promise<void> {
+    return this.call(() => {
+      domains.forEach((domain) => this.outlets.delete(domain))
+    })
+  }
+
   updateKept(kept: readonly KeptOutlet[]): Promise<void> {
     return this.call(() => {
       for (const { domain, runs, topics } of kept) {

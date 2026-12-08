@@ -205,7 +205,7 @@ describe('a search run', () => {
       },
       clock,
       log: { info: () => undefined, warn: () => undefined },
-      settings: { minKeptRuns: 1, maxAdded: 30, findFeeds: true },
+      settings: { minKeptRuns: 1, maxAdded: 30, findFeeds: true, neverAdd: [] },
       blocked: []
     })
     model.reply(keepAll(['c1', 'c2']), eachItsOwnEvent(['n1', 'n2']))

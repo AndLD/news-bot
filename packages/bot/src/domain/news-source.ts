@@ -92,6 +92,8 @@ export interface OutletSettings {
   readonly maxAdded: number
   /** Whether a new outlet's feed is looked for on its homepage: on unless the file turns it off. */
   readonly findFeeds: boolean
+  /** Domains never made an outlet, an aggregator's say: their news still comes with the search (I-21). */
+  readonly neverAdd: readonly string[]
 }
 
 /** The file of the sources the owner edits (`config/sources.json`). */

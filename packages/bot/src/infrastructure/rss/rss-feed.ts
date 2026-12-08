@@ -88,6 +88,22 @@ function itemOf(xml: string): RssItem {
 }
 
 /**
+ * The text without what may follow the end of a feed (I-30): white space and comments, as a cache plugin of a site adds. A comment that is
+ * cut short stays, so such a text does not end as a feed does.
+ */
+function withoutTrailingComments(xml: string): string {
+  let text = xml.trimEnd()
+  while (text.endsWith('-->')) {
+    const start = text.lastIndexOf('<!--')
+    if (start < 0) {
+      break
+    }
+    text = text.slice(0, start).trimEnd()
+  }
+  return text
+}
+
+/**
  * The items of an RSS 2.0 feed, in its order. Reads only the fields that `RssItem` names, so a feed's other elements do not matter. Throws
  * `NotAFeed` for a text that is not an RSS feed (an HTML page, or an Atom feed) or one that ends before its channel does.
  */
@@ -95,10 +111,11 @@ export function rssItemsOf(xml: string): RssItem[] {
   if (!/<rss[\s>]/.test(xml)) {
     throw new NotAFeed('it has no <rss> element')
   }
-  if (!/<\/channel>\s*<\/rss>\s*$/.test(xml)) {
+  const feed = withoutTrailingComments(xml)
+  if (!/<\/channel>\s*<\/rss>$/.test(feed)) {
     throw new NotAFeed('it ends before its channel does')
   }
-  return [...xml.matchAll(ITEM)].map((match) => itemOf(groupOf(match, 1)))
+  return [...feed.matchAll(ITEM)].map((match) => itemOf(groupOf(match, 1)))
 }
 
 /** The address of an Atom entry: its `<link>` of `rel="alternate"`, or one with no `rel`. */
@@ -145,8 +162,9 @@ export function feedItemsOf(xml: string): RssItem[] {
   if (!/<feed[\s>]/.test(xml)) {
     throw new NotAFeed('it has no <rss> or <feed> element')
   }
-  if (!/<\/feed>\s*$/.test(xml)) {
+  const feed = withoutTrailingComments(xml)
+  if (!feed.endsWith('</feed>')) {
     throw new NotAFeed('it ends before its feed does')
   }
-  return [...xml.matchAll(ENTRY)].map((match) => entryOf(groupOf(match, 1)))
+  return [...feed.matchAll(ENTRY)].map((match) => entryOf(groupOf(match, 1)))
 }

@@ -35,7 +35,8 @@ How news-bot finds the news it publishes.
   and the words of the query whose root no other topic's queries have (the country every query names picks nothing). The case and the
   inflection of a word do not matter. An item is its title, the article's own link and host, its summary without markup, cut to 500
   characters, and its time; its `foundBy` is `rss:<domain>`, so `/breakdown` shows each feed. A feed that fails is logged and left out of the
-  run; the source fails only when every feed does.
+  run; the source fails only when every feed does. Comments that a site adds after the end of its feed do not matter; a feed that is cut off
+  is refused.
 - **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
   kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,

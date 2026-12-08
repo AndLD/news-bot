@@ -114,3 +114,37 @@ describe('feedItemsOf', () => {
     expect(() => feedItemsOf(text)).toThrow(new NotAFeed(message.replace('not a feed: ', '')))
   })
 })
+
+describe('a feed with comments after its end (I-30)', () => {
+  const rss = feedOf('<item><title>Новина</title></item>')
+  const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Новина</title></entry></feed>'
+  /** What W3 Total Cache adds after the end of a page it serves. */
+  const cache = '\n<!--\nPerformance optimized by W3 Total Cache.\n\nServed from: example.ua\n-->\n'
+
+  it.each([
+    ['none', ''],
+    ['white space', '\n\n  '],
+    ['one comment', cache],
+    ['several comments', `<!-- перший -->${cache}<!-- <item><title>Не новина</title></item> -->\n`]
+  ])('is read with %s there, RSS and Atom', (_case, tail) => {
+    expect(feedItemsOf(rss + tail)).toEqual([{ title: 'Новина' }])
+    expect(feedItemsOf(atom + tail)).toEqual([{ title: 'Новина' }])
+  })
+
+  it.each([
+    ['inside its channel', rss.slice(0, rss.indexOf('</channel>'))],
+    ['inside its channel, after a comment', `${rss.slice(0, rss.indexOf('</channel>'))}<!-- x -->`],
+    ['inside a comment after its end', `${rss}${cache.slice(0, 30)}`],
+    ['before a comment ends that had a whole one before it', `${rss}<!-- x --><!-- cut`],
+    ['and ends with the end of a comment that never began', `${rss} -->`]
+  ])('is refused when it is cut off %s', (_case, text) => {
+    expect(() => rssItemsOf(text)).toThrow(new NotAFeed('it ends before its channel does'))
+  })
+
+  it.each([
+    ['inside an entry', atom.slice(0, atom.indexOf('</entry>'))],
+    ['inside a comment after its end', `${atom}${cache.slice(0, 30)}`]
+  ])('is refused when an Atom feed is cut off %s', (_case, text) => {
+    expect(() => feedItemsOf(text)).toThrow(new NotAFeed('it ends before its feed does'))
+  })
+})

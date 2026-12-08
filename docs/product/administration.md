@@ -48,6 +48,12 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   whether that comes from the sources file or from an administrator. An administrator switches a source off or on by its id; the switch is
   kept over a restart and applies from the next run, and a run that is already working finishes as it started. Resetting a source brings the
   file's value back.
+- **The feeds:** `/feeds` lists every feed the source `rss` reads, from the sources file, found, or added by hand, each with when it last
+  answered and with how many items or why it failed, and the outlets with no feed with the reason (none found, the site refuses, removed, not
+  searched yet). `/feeds find` searches the outlets that need one and answers again when it ends. `/feeds add <address>` stores an address
+  that answers with a feed for its outlet (making one when there is none, which takes no place of those the runs add), and `/feeds remove
+  <domain>` takes a feed out so that no search brings it back; the sources file's feeds are changed only in the file, and a blocked domain or
+  one of `outlets.neverAdd` is refused.
 - **The outlets the runs find:** the admin chat is told of the [outlets](./news-search.md#the-search-run) a run added ("added 3 outlets:
   …; `/outlet off <domain>` to remove one"). `/outlets` lists them, the most kept first, with their state, their topics, in how many runs
   each was kept and whether it has a feed, none was found or the site refuses the request; `/outlet off <domain>` and `/outlet on <domain>` switch one from the next run. An outlet switched

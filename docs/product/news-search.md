@@ -75,8 +75,8 @@ the words that exclude an item, and the geographic scope. The criteria below are
 
 ### Topics to include
 
-- **Economy, finance and the world:** економіка, курс валют, НБУ, інфляція, податки, єРобота, гранти, соцвиплати, пенсії, МВФ, Євросоюз,
-  інвестиції, відбудова.
+- **Economy, finance, IT and the world:** економіка, курс валют, НБУ, інфляція, податки, єРобота, гранти, соцвиплати, пенсії, МВФ, Євросоюз,
+  інвестиції, відбудова, IT, технології, стартап, Дія.City.
 - **Armed forces, weapons and international aid:** ЗСУ, озброєння, пакет допомоги, снаряди, техніка, ППО (as a system or a delivery), оборонний
   бюджет, ВПК, Рамштайн.
 - **Mobilisation and military registration:** мобілізація, ТЦК, Резерв+, Оберіг, повістка, відстрочка, бронювання, ВЛК, військовий облік,
@@ -85,7 +85,7 @@ the words that exclude an item, and the geographic scope. The criteria below are
 - **Infrastructure and transport (national):** Укрзалізниця, поїзд, новий маршрут, ремонт доріг, пункт пропуску, черга на кордоні, тарифи,
   комунальні послуги.
 - **Energy and daily life:** графік відключень, Укренерго, ДТЕК, світло, опалювальний сезон, енергоефективність, субсидії.
-- **Culture, sport, IT:** кіно, прем'єра, музика, спорт, перемога, чемпіонат, IT, технології, стартап, Дія.City.
+- **Culture and sport:** кіно, прем'єра, музика, спорт, перемога, чемпіонат.
 - **Local news of Ukraine's big cities (Kyiv, Kharkiv, Dnipro, Lviv, Odesa, Kryvyi Rih and the other big cities), only changes that affect the whole city:**
   - cities and their councils: Київ, Харків, Дніпро, Львів, Одеса, Кривий Ріг, великі міста, Київрада, Харківська міськрада, Дніпровська міськрада,
     Львівська міськрада, Одеська міськрада, Криворізька міськрада, міськрада, рішення, сесія, бюджет міста;

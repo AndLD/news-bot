@@ -1,4 +1,5 @@
-import { alternateFeedsOf, HomepageFeedFinder } from '../../../../src/infrastructure/rss/homepage-feed-finder'
+import { alternateFeedsOf } from '../../../../src/infrastructure/rss/feed-addresses'
+import { HomepageFeedFinder } from '../../../../src/infrastructure/rss/homepage-feed-finder'
 import { fixtureReply } from '../../../support/stubs/replay-stub'
 import { StubServer, type RecordedRequest, type StubReply } from '../../../support/stubs/stub-server'
 
@@ -13,6 +14,7 @@ class SiteStub extends StubServer {
 
 const FEED = fixtureReply('rss/outlet-feed.xml')
 const ATOM = fixtureReply('rss/outlet-feed-atom.xml')
+const RULES = { nonUkrainianLetters: ['ы', 'э', 'ъ', 'ё'], notes: [] }
 
 describe('HomepageFeedFinder', () => {
   const site = new SiteStub()
@@ -29,7 +31,7 @@ describe('HomepageFeedFinder', () => {
   beforeEach(() => {
     site.clearRequests()
     site.pages = new Map()
-    finder = new HomepageFeedFinder({ homeOf: () => `${site.url}/`, requestTimeoutMs: 1000 })
+    finder = new HomepageFeedFinder({ rules: RULES, homeOf: () => `${site.url}/`, requestTimeoutMs: 1000 })
   })
 
   it('reads the feeds a saved homepage names in its alternate links of RSS or Atom, resolved against it', () => {
@@ -46,33 +48,49 @@ describe('HomepageFeedFinder', () => {
     ).toEqual([])
   })
 
-  it('finds the first feed the homepage names that answers with a feed', async () => {
+  it('takes a feed the homepage names that answers with one', async () => {
     site.pages.set('/', fixtureReply('rss/homepage-alternate.html'))
     site.pages.set('/feeds/all.xml', ATOM)
 
-    expect(await finder.find('news.example.ua')).toBe(`${site.url}/feeds/all.xml?lang=uk&full=1`)
+    expect(await finder.find('news.example.ua')).toEqual({ feedUrl: `${site.url}/feeds/all.xml?lang=uk&full=1` })
   })
 
-  it('tries /rss, then /feed, when the homepage names no feed, and skips one that is not a feed', async () => {
+  it('tries the usual paths when the homepage names no feed, and skips one that is not a feed', async () => {
     site.pages.set('/', fixtureReply('rss/homepage-plain.html'))
     site.pages.set('/rss', fixtureReply('rss/homepage-plain.html'))
     site.pages.set('/feed', FEED)
 
-    expect(await finder.find('media.example.ua')).toBe(`${site.url}/feed`)
-    expect(site.requests.map(({ path }) => path)).toEqual(['/', '/rss', '/feed'])
+    expect(await finder.find('media.example.ua')).toEqual({ feedUrl: `${site.url}/feed` })
+    expect(site.requests.map(({ path }) => path)).toEqual([
+      '/',
+      '/rss',
+      '/feed',
+      '/rss/all',
+      '/rss/all.rss',
+      '/rss.xml',
+      '/feed.xml',
+      '/xml/rss.xml'
+    ])
   })
 
   it('finds no feed when none answers, the homepage itself included', async () => {
-    expect(await finder.find('media.example.ua')).toBeUndefined()
+    expect(await finder.find('media.example.ua')).toEqual({ feedMissing: 'none' })
+  })
+
+  it('says the site refused when it refused the homepage and gave no feed', async () => {
+    site.pages.set('/', { status: 403, body: 'Forbidden', contentType: 'text/plain' })
+
+    expect(await finder.find('media.example.ua')).toEqual({ feedMissing: 'refused' })
   })
 
   it('asks https://<domain>/ unless told another homepage', async () => {
     // A port nothing listens on, so the default homepage is asked and refused at once
-    expect(await new HomepageFeedFinder({ requestTimeoutMs: 1000 }).find('127.0.0.1:1')).toBeUndefined()
+    const defaults = new HomepageFeedFinder({ rules: RULES, requestTimeoutMs: 1000 })
+    expect(await defaults.find('127.0.0.1:1')).toEqual({ feedMissing: 'none' })
   })
 
   it('finds no feed when the site cannot be reached', async () => {
-    const unreachable = new HomepageFeedFinder({ homeOf: () => 'http://127.0.0.1:1/' })
-    expect(await unreachable.find('media.example.ua')).toBeUndefined()
+    const unreachable = new HomepageFeedFinder({ rules: RULES, homeOf: () => 'http://127.0.0.1:1/' })
+    expect(await unreachable.find('media.example.ua')).toEqual({ feedMissing: 'none' })
   })
 })

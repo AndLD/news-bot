@@ -46,5 +46,5 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   file's value back.
 - **The outlets the runs find:** the admin chat is told of the [outlets](./news-search.md#the-search-run) a run added ("added 3 outlets:
   …; `/outlet off <domain>` to remove one"). `/outlets` lists them, the most kept first, with their state, their topics, in how many runs
-  each was kept and whether it has a feed; `/outlet off <domain>` and `/outlet on <domain>` switch one from the next run. An outlet switched
+  each was kept and whether it has a feed, none was found or the site refuses the request; `/outlet off <domain>` and `/outlet on <domain>` switch one from the next run. An outlet switched
   off is never added again by the runs.

@@ -1,5 +1,5 @@
 import { OutletSwitchOutcome, type OutletSwitchResult } from '../../application/outlets/outlet-switch'
-import { type Outlet, OutletState } from '../../domain/outlet'
+import { FeedMissing, type Outlet, OutletState } from '../../domain/outlet'
 import { AdminBotText } from './admin-bot-texts'
 
 /** The answer to `/outlets`: each outlet the runs found, its state, how often it was kept, its topics and whether it has a feed. */
@@ -7,8 +7,14 @@ export function formatOutlets(outlets: readonly Outlet[]): string {
   if (outlets.length === 0) {
     return AdminBotText.NoOutlets
   }
-  const lines = outlets.map(({ domain, state, keptRuns, topics, feedUrl }) =>
-    AdminBotText.OutletLine(domain, stateWord(state), keptRuns, topics.join(', '), feedUrl !== undefined)
+  const lines = outlets.map((outlet) =>
+    AdminBotText.OutletLine(
+      outlet.domain,
+      stateWord(outlet.state),
+      outlet.keptRuns,
+      outlet.topics.join(', '),
+      feedWord(outlet)
+    )
   )
   return [AdminBotText.OutletsTitle, ...lines, '', AdminBotText.OutletsUsage].join('\n')
 }
@@ -28,6 +34,13 @@ export function formatOutletSwitch(result: OutletSwitchResult): string {
 /** The notice of the outlets a run added, sent to the admin chat. */
 export function formatOutletsAdded(outlets: readonly Outlet[]): string {
   return AdminBotText.OutletsAdded(outlets.length, outlets.map(({ domain }) => domain).join(', '))
+}
+
+function feedWord({ feedUrl, feedMissing }: Outlet): string {
+  if (feedUrl !== undefined) {
+    return AdminBotText.OutletHasFeed
+  }
+  return feedMissing === FeedMissing.Refused ? AdminBotText.OutletFeedRefused : AdminBotText.OutletNoFeed
 }
 
 function stateWord(state: OutletState): string {

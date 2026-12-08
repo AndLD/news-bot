@@ -1,11 +1,14 @@
 /** The HTTP statuses an adapter decides on. */
 export const HttpStatus = {
+  Unauthorized: 401,
+  Forbidden: 403,
   RequestTimeout: 408,
   TooManyRequests: 429,
   InternalServerError: 500,
   BadGateway: 502,
   ServiceUnavailable: 503,
-  GatewayTimeout: 504
+  GatewayTimeout: 504,
+  UnavailableForLegalReasons: 451
 } as const
 export type HttpStatus = (typeof HttpStatus)[keyof typeof HttpStatus]
 
@@ -22,4 +25,17 @@ const TRANSIENT_STATUSES: ReadonlySet<number> = new Set<HttpStatus>([
 /** Whether an answer with this status is worth trying again after a wait. */
 export function isTransientStatus(status: number): boolean {
   return TRANSIENT_STATUSES.has(status)
+}
+
+/** The answers by which a site says it will not serve this request: no right to it, a rate limit, or a legal block. */
+const REFUSAL_STATUSES: ReadonlySet<number> = new Set<HttpStatus>([
+  HttpStatus.Unauthorized,
+  HttpStatus.Forbidden,
+  HttpStatus.TooManyRequests,
+  HttpStatus.UnavailableForLegalReasons
+])
+
+/** Whether a site refused the request with this status. */
+export function isRefusalStatus(status: number): boolean {
+  return REFUSAL_STATUSES.has(status)
 }

@@ -40,8 +40,13 @@ How news-bot finds the news it publishes.
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
   kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains. It comes from the records of the
   candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. Its host is taken without `www.`. For a new outlet its feed is
-  looked for once (unless `outlets.findFeeds` is false): the homepage's `<link rel="alternate">` of RSS or Atom, else `/rss`, else `/feed`;
-  one that answers with a feed makes the outlet a feed of the `rss` source, beside the owner's. Tavily's `include_domains` are the owner's
+  looked for once (unless `outlets.findFeeds` is false). The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
+  and its ordinary links to the same site whose address holds `rss`, `feed` or `atom`) and the usual paths (`/rss`, `/feed`, `/rss/all`,
+  `/rss/all.rss`, `/rss.xml`, `/feed.xml`, `/xml/rss.xml`), also when the homepage cannot be read; an address named with `rus` or `ru` is tried
+  under its Ukrainian name too, and when no feed found is in Ukrainian, the same paths under `/uk`. Of the feeds that answer it takes one whose
+  titles are in Ukrainian (by their letters) over any other, then the one with the most items; it makes the outlet a feed of the `rss` source,
+  beside the owner's. With none, the outlet keeps why: the site refused its homepage or an address it names (a refusal is never worked
+  around), or no feed was found. Tavily's `include_domains` are the owner's
   domains and the active outlets, with `include_domains_mode: prefer`, so the search still finds outlets not listed yet; with none, it sends
   no domains. The administrators are told in the admin chat of the outlets a run added; an outlet switched off from the admin bot is used by
   no source and never added again. A failure here is logged and never fails the run.

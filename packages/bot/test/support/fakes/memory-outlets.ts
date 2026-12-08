@@ -1,5 +1,5 @@
 import type { OutletRepository } from '../../../src/application/ports/outlet-repository'
-import type { KeptOutlet, Outlet, OutletState } from '../../../src/domain/outlet'
+import type { FeedSearch, KeptOutlet, Outlet, OutletState } from '../../../src/domain/outlet'
 
 /** The outlets the runs found, in memory; a store that is down fails every call. */
 export class MemoryOutlets implements OutletRepository {
@@ -31,6 +31,18 @@ export class MemoryOutlets implements OutletRepository {
   remove(domains: readonly string[]): Promise<void> {
     return this.call(() => {
       domains.forEach((domain) => this.outlets.delete(domain))
+    })
+  }
+
+  setFeed(domain: string, change: FeedSearch | undefined, searchedAt: Date): Promise<void> {
+    return this.call(() => {
+      const stored = this.outlets.get(domain)
+      if (stored === undefined || stored.feedByHand === true || stored.feedMissing === 'removed') {
+        return
+      }
+      const { feedUrl, feedMissing, ...rest } = stored
+      const kept = { ...(feedUrl !== undefined && { feedUrl }), ...(feedMissing !== undefined && { feedMissing }) }
+      this.outlets.set(domain, { ...rest, ...(change ?? kept), feedSearchedAt: searchedAt })
     })
   }
 

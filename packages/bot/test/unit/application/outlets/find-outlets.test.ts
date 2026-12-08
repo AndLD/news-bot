@@ -23,11 +23,12 @@ describe('finding the outlets of the news the runs keep', () => {
       candidates: { keptHosts: () => Promise.resolve(kept) },
       outlets: store,
       feeds: {
-        find: (domain) => {
+        search: (domain) => {
           asked.push(domain)
-          return Promise.resolve(
-            domain === 'nv.ua' ? { feedUrl: 'https://nv.ua/rss' } : { feedMissing: 'refused' as const }
-          )
+          return Promise.resolve({
+            ...(domain === 'nv.ua' ? { feedUrl: 'https://nv.ua/rss' } : { feedMissing: 'refused' as const }),
+            feedSearchedAt: NOW
+          })
         }
       },
       notice: {
@@ -72,6 +73,7 @@ describe('finding the outlets of the news the runs keep', () => {
         topics: ['economy'],
         keptRuns: 4,
         feedMissing: 'refused',
+        feedSearchedAt: NOW,
         addedAt: NOW
       },
       {
@@ -80,6 +82,7 @@ describe('finding the outlets of the news the runs keep', () => {
         topics: ['armed-forces'],
         keptRuns: 3,
         feedUrl: 'https://nv.ua/rss',
+        feedSearchedAt: NOW,
         addedAt: NOW
       }
     ]

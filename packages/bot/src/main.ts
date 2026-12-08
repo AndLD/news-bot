@@ -20,7 +20,10 @@ import { ResendPost } from './application/post/resend-post'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
+import { FindFeeds } from './application/outlets/find-feeds'
+import { ManageFeeds } from './application/outlets/manage-feeds'
 import { FindOutlets } from './application/outlets/find-outlets'
+import { RecordFeedStates } from './application/outlets/record-feed-states'
 import { MergeOutlets } from './application/outlets/merge-outlets'
 import { OutletSwitch } from './application/outlets/outlet-switch'
 import { RecordCandidates } from './application/search/record-candidates'
@@ -48,6 +51,7 @@ import {
   LanguageModelWithFallback
 } from './infrastructure/gemini/language-model-with-fallback'
 import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
+import { MongoFeedStateRepository } from './infrastructure/mongodb/mongo-feed-state-repository'
 import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
@@ -66,6 +70,7 @@ import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher
 import { AdminChatOutletsNotice } from './interfaces/admin-bot/admin-chat-outlets-notice'
 import { AdminChatRunNotice } from './interfaces/admin-bot/admin-chat-run-notice'
 import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
+import { FEED_SEARCH_PATTERN, JobSchedule } from './interfaces/scheduling/job-schedule'
 import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
 
@@ -115,11 +120,13 @@ export async function startApplication(
   const scheduleState = new MongoScheduleStateRepository(db)
   const candidates = new MongoCandidateRepository(db)
   const outletStore = new MongoOutletRepository(db)
+  const feedStates = new MongoFeedStateRepository(db)
   try {
     await Promise.all([
       items.ensureIndexes(),
       candidates.ensureIndexes(),
       outletStore.ensureIndexes(),
+      feedStates.ensureIndexes(),
       runs.ensureIndexes(),
       posts.ensureIndexes(),
       statistics.ensureIndexes(),
@@ -145,10 +152,22 @@ export async function startApplication(
   const { blocked, outlets: outletSettings } = ownerFiles.sources
   await new MergeOutlets({ outlets: outletStore, neverAdd: outletSettings.neverAdd, log: logger }).run()
   const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
+  const recordFeeds = new RecordFeedStates(feedStates, clock, logger)
   const sources = new SearchSources({
-    sources: ownerFiles.sources.sources.map((settings) => sourceOf(settings, config, logger, activeOutlets)),
+    sources: ownerFiles.sources.sources.map((settings) =>
+      sourceOf(settings, config, logger, activeOutlets, recordFeeds)
+    ),
     blocked: ownerFiles.sources.blocked,
     switches: new MongoSourceSwitchRepository(db),
+    log: logger
+  })
+  const feedFinder = new HomepageFeedFinder({ rules: ownerFiles.languageRules })
+  const findFeeds = new FindFeeds({
+    outlets: outletStore,
+    states: feedStates,
+    finder: feedFinder,
+    clock,
+    blocked,
     log: logger
   })
   const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
@@ -174,7 +193,7 @@ export async function startApplication(
     findOutlets: new FindOutlets({
       candidates,
       outlets: outletStore,
-      feeds: new HomepageFeedFinder({ rules: ownerFiles.languageRules }),
+      feeds: findFeeds,
       notice: new AdminChatOutletsNotice({
         token: config.telegram.adminToken,
         apiUrl: config.telegram.apiUrl,
@@ -259,6 +278,17 @@ export async function startApplication(
     job: new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
   })
   retention.start()
+  const feedSearch = new JobSchedule({
+    enabled: outletSettings.findFeeds,
+    pattern: FEED_SEARCH_PATTERN,
+    name: 'feed search',
+    run: async () => {
+      const pass = await findFeeds.due()
+      return pass?.searched === 0 ? undefined : pass
+    },
+    log: logger
+  })
+  feedSearch.start()
 
   // The admin bot reads its updates by long polling (stack §1) and answers the members of the admin chat only
   const adminBot = createAdminBot({
@@ -282,6 +312,15 @@ export async function startApplication(
     excludedGroups: ownerFiles.criteria.exclude.map(({ group }) => group),
     sources,
     outlets: new OutletSwitch(outletStore),
+    feeds: new ManageFeeds({
+      owner: ownerFiles.sources.sources.flatMap((source) => (source.kind === SourceKind.Rss ? source.feeds : [])),
+      outlets: outletStore,
+      states: feedStates,
+      reader: feedFinder,
+      clock,
+      refused: [...blocked, ...outletSettings.neverAdd]
+    }),
+    findFeeds,
     log: logger,
     clean
   })
@@ -302,6 +341,7 @@ export async function startApplication(
     await schedule.stop()
     await runner.idle()
     await retention.stop()
+    await feedSearch.stop()
     await adminBot.stop().catch((error: unknown) => {
       logger.warn({ err: error }, 'the admin bot could not confirm its last update')
     })
@@ -326,7 +366,13 @@ export async function startApplication(
 }
 
 /** A source of the sources file with the search of its kind. */
-function sourceOf(settings: SourceSettings, config: Config, logger: Logger, outlets: ActiveOutlets): Source {
+function sourceOf(
+  settings: SourceSettings,
+  config: Config,
+  logger: Logger,
+  outlets: ActiveOutlets,
+  states: RecordFeedStates
+): Source {
   switch (settings.kind) {
     case SourceKind.Tavily: {
       const { domains, language } = settings
@@ -347,8 +393,10 @@ function sourceOf(settings: SourceSettings, config: Config, logger: Logger, outl
         searcher: new RssFeedsSearcher({
           feeds: settings.feeds,
           outlets,
+          onFeedRead: (feed, items) => void states.answered(feed.url, items),
           onFeedFailed: (feed, reason, error) => {
             logger.warn({ source: settings.id, feed: feed.domain, err: error, reason }, 'an outlet feed failed')
+            void states.failed(feed.url, reason)
           }
         })
       }

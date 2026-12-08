@@ -1125,3 +1125,20 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-09 00:06 — decision D0: #171 is merged, and a commit to #174, whose checks waited for an approval
 - **Done:** I-29 #171 and I-30 #172 are in `develop`, so 9p's worker can cut. #174 was updated by `github-actions[bot]` and its `pull_request` run stopped at `action_required`, as #157 on 2026-12-08: the second time, so it becomes an issue of the queue when the next record of a step is written. This entry starts the checks. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:19 — step 9p ended: done
+- **Report:** the version `0.1.0-dev.12` with I-29 and I-30 at 2d5f256, its note written; #25 stays open, its 7 checks green on 2d5f256
+
+### 2026-12-09 00:20 — decision D1: cut `0.1.0-dev.12`
+- **Options:** tag 2d5f256 on `release/0.1.0`; send the note back. The note was read whole: no setting, file or stored data to change, the corrections, the refusals, the second model, «Без оцінки» and the way back, each with its check
+- **Choice:** the annotated tag `0.1.0-dev.12` on 2d5f256, pushed; the releases file marks it ✅. **Decided by:** orchestrator, D1
+
+### 2026-12-09 00:22 — decision D0: `0.1.0-dev.12` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the log kept in `~/news-bot-dev11.log`, the files in `/opt/news-bot/config.dev11`, the clone at the tag, `deploy/update.sh 0.1.0-dev.12` (`config: nothing to replace`)
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.12`, both models are set. **Not checked yet:** a run; the owner's `/run`, or the schedule at 07:00. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:24 — handoff: the orchestrator's context is over its limit
+- **State:** `0.1.0-dev.12` on the VM; 6.17 (`/clear`) is #173, ready with auto-merge on, not merged yet; #25 open
+- **Decisions:** the entries of 2026-12-09
+- **Next step:** after a run, close I-29, I-30, 8.8 and I-23 in their logs by `/feeds`, `/breakdown` and the log, and mark 9m and 9o ✅; read 9q's report (local_da892cf5) and see #173 merged; then the cut of `0.1.0-dev.13` (step 9r). File the issue of the pull requests that stop at `action_required` after the bot's update (#157, #174)
+- **Waiting for:** a run on the VM, and the merge of #173

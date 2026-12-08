@@ -54,6 +54,16 @@ export class MongoOutletRepository implements OutletRepository {
     )
   }
 
+  async save(outlet: Outlet): Promise<void> {
+    await storeCall(`store the outlet ${outlet.domain}`, () =>
+      this.outlets.replaceOne({ domain: outlet.domain }, { ...outlet }, { upsert: true, ...WRITE_OPTIONS })
+    )
+  }
+
+  async remove(domains: readonly string[]): Promise<void> {
+    await storeCall('remove outlets', () => this.outlets.deleteMany({ domain: { $in: [...domains] } }, WRITE_OPTIONS))
+  }
+
   async setState(domain: string, state: OutletState): Promise<boolean> {
     const result = await storeCall(`switch the outlet ${domain}`, () =>
       this.outlets.updateOne({ domain }, { $set: { state } }, WRITE_OPTIONS)

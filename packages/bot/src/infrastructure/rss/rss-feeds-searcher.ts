@@ -19,6 +19,18 @@ export interface RssFeedsSearcherOptions {
   readonly requestTimeoutMs?: number
 }
 
+/** The feeds with each address once, whichever outlets name it (I-21), `www.` aside; the first to name it keeps it. */
+function eachOnce(feeds: readonly RssFeed[]): RssFeed[] {
+  const byAddress = new Map<string, RssFeed>()
+  for (const feed of feeds) {
+    const address = feed.url.replace(/^(https?:\/\/)www\./i, '$1')
+    if (!byAddress.has(address)) {
+      byAddress.set(address, feed)
+    }
+  }
+  return [...byAddress.values()]
+}
+
 /** A feed that could not be read, and why. */
 class FeedFailed extends Error {
   constructor(
@@ -59,7 +71,7 @@ export class RssFeedsSearcher implements NewsSearcher {
 
   private async readAll(window: TimeWindow): Promise<FoundNews[]> {
     const { onFeedFailed, outlets } = this.options
-    const feeds = outlets === undefined ? this.options.feeds : await outlets.feeds(this.options.feeds)
+    const feeds = eachOnce(outlets === undefined ? this.options.feeds : await outlets.feeds(this.options.feeds))
     const read = await Promise.allSettled(feeds.map((feed) => this.read(feed, window)))
     const failures: string[] = []
     const news: FoundNews[] = []

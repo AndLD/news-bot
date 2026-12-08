@@ -38,8 +38,12 @@ How news-bot finds the news it publishes.
   run; the source fails only when every feed does.
 - **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
-  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains. It comes from the records of the
-  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. Its host is taken without `www.`. For a new outlet its feed is
+  kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,
+  shipped with `ukr.net`, whose news still comes with the search). It comes from the records of the
+  candidates, with no search of its own, so it needs `RECORD_CANDIDATES` on. An outlet is known by its registrable domain, by the public suffix list
+  (`odesa.novyny.live` is `novyny.live`, `expert.in.ua` is itself): its subdomains count for it, and switching it off covers them. At every
+  start the stored outlets of one domain are merged into one (its topics together, off if any was off, one feed), and a stored outlet of
+  `neverAdd` is removed. A feed that several outlets or the owner's list name is read once a run. For a new outlet its feed is
   looked for once (unless `outlets.findFeeds` is false). The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
   and its ordinary links to the same site whose address holds `rss`, `feed` or `atom`) and the usual paths (`/rss`, `/feed`, `/rss/all`,
   `/rss/all.rss`, `/rss.xml`, `/feed.xml`, `/xml/rss.xml`), also when the homepage cannot be read; an address named with `rus` or `ru` is tried

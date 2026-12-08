@@ -117,7 +117,7 @@ describe('the owner-edited files of the first version', () => {
         }
       ],
       blocked: [],
-      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true }
+      outlets: { minKeptRuns: 3, maxAdded: 30, findFeeds: true, neverAdd: ['ukr.net'] }
     })
     expect(searchQueriesOf(loaded.criteria.include).length).toBeLessThanOrEqual(12)
   })

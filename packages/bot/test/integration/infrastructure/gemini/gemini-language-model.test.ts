@@ -152,6 +152,35 @@ describe('GeminiLanguageModel', () => {
     expect(sent()).toHaveLength(1)
   })
 
+  it("puts the message of Gemini's error answer in the failure, on one line and without the key", async () => {
+    queue({
+      status: 400,
+      body: {
+        error: { code: 400, message: 'The schema has\n too many states (gemini-test-key).', status: 'INVALID_ARGUMENT' }
+      }
+    })
+
+    await expect(model.generateStructured(request)).rejects.toThrow(
+      new LanguageModelFailed('Gemini answered with status 400: The schema has too many states ([key]).')
+    )
+  })
+
+  it('cuts the message of an error answer to 500 characters, and never in the middle of the key', async () => {
+    queue({ status: 400, body: { error: { message: `${'x'.repeat(490)}gemini-test-key${'y'.repeat(100)}` } } })
+
+    await expect(model.generateStructured(request)).rejects.toThrow(
+      new LanguageModelFailed(`Gemini answered with status 400: ${'x'.repeat(490)}[key]${'y'.repeat(5)}`)
+    )
+  })
+
+  it('names only the status when the error answer has no message', async () => {
+    queue({ status: 400, body: { error: 'bad' } })
+
+    await expect(model.generateStructured(request)).rejects.toThrow(
+      new LanguageModelFailed('Gemini answered with status 400')
+    )
+  })
+
   it('fails on an envelope of an unexpected shape', async () => {
     queue({ status: 200, body: { candidates: 'none' } })
 
@@ -185,6 +214,16 @@ describe('GeminiLanguageModel', () => {
       await expect(
         new GeminiLanguageModel({ apiKey: 'k', apiUrl, model: MODEL }).generateStructured(request)
       ).rejects.toThrow(/not JSON/)
+    })
+
+    it('names only the status when the error answer is not JSON', async () => {
+      const apiUrl = await serve((_request, response) => {
+        response.writeHead(400, { 'content-type': 'text/html' }).end('<html>Bad Request</html>')
+      })
+
+      await expect(
+        new GeminiLanguageModel({ apiKey: 'k', apiUrl, model: MODEL }).generateStructured(request)
+      ).rejects.toThrow(new LanguageModelFailed('Gemini answered with status 400'))
     })
 
     it('tries again when the service does not answer in time', async () => {

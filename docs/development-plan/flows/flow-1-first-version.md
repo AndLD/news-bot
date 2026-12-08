@@ -2,7 +2,7 @@
 
 # Flow 1 — First version
 
-**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0-dev.12`, `0.1.0-dev.13`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
+**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0-dev.12`, `0.1.0-dev.13`, `0.1.0-dev.14`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
 
 Delivers the first version of news-bot, from the project scaffolding to the first version run on the Oracle Cloud VM and accepted by the owner, one release of the [releases file](../releases.md)
 after another, each closed by its cut, so that every checkpoint is a tagged version whose checks are green. The owner approved it on 2026-12-02, and made it seamless the same day:
@@ -64,7 +64,9 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9q | tasks | `6.17` | 9n | — | 5 | 1.3% | Opus 5.5 (6.17 is C3) | ✅ |
 | 9r | cut | `0.1.0-dev.13` | 9p, 9q | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
 | 9s | tasks | `6.4` | 9r | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
-| 10 | cut | `0.1.0` | 9s | — | 1 | 0.7% | — | ⬜ |
+| 9t | tasks | `I-32` | 9r | — | 2 | 0.5% | Sonnet 5.5 | 🟡 |
+| 9u | cut | `0.1.0-dev.14` | 9t | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 10 | cut | `0.1.0` | 9s, 9u | — | 1 | 0.7% | — | ⬜ |
 | 11 | tasks | `7.1`, `7.2`, `6.2`, `6.7`, `6.8` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.

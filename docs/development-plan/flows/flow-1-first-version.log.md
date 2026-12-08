@@ -1190,3 +1190,20 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 01:20 — step 9m ended: done
 - **Report:** the owner's `/feeds` on the VM lists 20 feeds that all answered and 11 outlets without one, each with its reason: 8.8 is ✅, and with it phase 8 (its log checks the exit criteria)
 - **Next step:** 9s, the owner's acceptance (6.4), and `/clear` of a run with a post (6.17); then step 10, the cut of `0.1.0`
+
+### 2026-12-09 01:33 — decision D2: both ends of the span in the post's header, before `0.1.0`
+- **Options:** leave the header; show both ends of the run's window (the orchestrator's pick). **Choice:** "Yes, change it": I-32, the steps 9t and 9u (`0.1.0-dev.14`) and the releases file. **Decided by:** the owner, D2
+
+### 2026-12-09 01:33 — decision D3: what the acceptance (6.4) still checks
+- **The owner's words:** "No need to enable automatic deletion. And I already tested "/delete" command before. I tried "/stats" and decided not to clear the last one post"
+- **So:** the deletion after the retention period is not checked on the VM and stays off; `/clear` of a run with a post is covered by the tests only. **Left of 6.4:** the requests to Gemini and Tavily per day against the free limits, after a day of scheduled runs, and the owner's acceptance. **Decided by:** the owner, D3
+
+### 2026-12-09 01:33 — step 9t started
+- **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 SP, 0.5% · cold start
+- **Usage before:** 5-hour 73% (resets 2026-12-09T02:10:00Z) · weekly 29% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 01:33 — handoff: the orchestrator's context at 54%, over its limit of 50%
+- **State:** `0.1.0-dev.13` on the VM, the schedule on, next run 07:00; step 9t runs; #25 open
+- **Decisions:** the entries of 2026-12-09
+- **Next step:** read 9t's report and see I-32 merged; the cut of `0.1.0-dev.14` (9u), its note read whole, the tag, the deployment; a post on the VM closes I-32; then the measurement of 6.4 from the VM's log and the database
+- **Waiting for:** 9t's worker

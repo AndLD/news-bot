@@ -25,6 +25,8 @@ import { aNewsItem } from '../../../support/builders/news-item'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 import { runsFrom } from '../../../support/fakes/run-windows'
 
+const silent = { info: () => undefined, warn: () => undefined }
+
 const now = new Date('2026-12-02T07:05:00Z')
 const topics: Topic[] = [
   { id: 'economy', name: 'Економіка', parts: [] },
@@ -121,7 +123,7 @@ function setUp(
     items,
     runs,
     posts,
-    writePost: options.writes === true ? new WritePost(model) : writesNothing,
+    writePost: options.writes === true ? new WritePost(model, silent) : writesNothing,
     checkLanguage: new CheckPostLanguage(model, posts, clock, rules),
     publisher,
     clock,

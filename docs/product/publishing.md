@@ -81,12 +81,13 @@ How the news items of a search run become one post on the social networks, and h
     news (`💵 Курс НБУ (14:05) · Мінфін`); a fixed item has no time of publication, so it shows neither the time nor the parentheses;
   - in the titles and the summary, **numbers and amounts** shown as code and **deadlines and dates** underlined, a few at most per line;
   - a **footer**: a line hidden as a spoiler and a line of hashtags.
-- The **language model writes** what no template can, in one request per post, from the titles of the news items the post lists and
+- The **language model writes** what no template can, from the titles of the news items the post lists and
   nothing else, so that the summary never brings back news the search criteria leave out: each item's emoji, the summary, and which
   numbers and dates of a title or of the summary to highlight. It marks them by naming them, and never writes the formatting itself. What
-  it does not give, or gives wrong, is left out: an item without a valid emoji shows the template's, a post without a summary has none,
+  it does not give, or gives wrong, is left out: an item without a valid emoji, asked for once more, shows the template's, a post without a summary has none,
   and a highlight its text does not hold is not shown; when the model gives no answer at all, the post is published without them. The
-  summary goes through the language check like the titles: corrected, or the post rejected.
+  summary goes through the language check like the titles: corrected, or the post rejected. A long post is written in **parts of at most 30
+  items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
 
 ## Channels and networks
 

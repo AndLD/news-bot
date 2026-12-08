@@ -79,7 +79,7 @@ describe('Google News’ RSS feed as a source of the search', () => {
       .calls(TelegramMethod.SendMessage)
       .filter((call) => call.token.startsWith('123456789:'))
     expect(String(post?.params['text'])).toMatch(
-      /\n<blockquote expandable>▪️ Новий порядок військового обліку \(12:00\) · <a href="https:\/\/news\.google\.com\/rss\/articles\/CBMiExampleStory5\?oc=5">news5\.example\.ua<\/a><\/blockquote>\n/
+      /\n<blockquote expandable>🪖 Новий порядок військового обліку \(12:00\) · <a href="https:\/\/news\.google\.com\/rss\/articles\/CBMiExampleStory5\?oc=5">news5\.example\.ua<\/a><\/blockquote>\n/
     )
     const items = await world.db().collection('news_items').find({}).toArray()
     expect(items.map((item) => `${String(item['source'])} ${(item['foundBy'] as string[]).join('+')}`).sort()).toEqual([

@@ -17,7 +17,6 @@ the `Reported:` line of the issue that holds it.
 | [I-5](./I-5.md) | Limit the network access of MongoDB Atlas to the VM's reserved IP and the owner's addresses | Unclassified | C1 | 1 | ⬜ | — |
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-16](./I-16.md) | The language check rejects a whole post for a few titles instead of correcting them | Unclassified | C2 | 3 | ⬜ | — |
-| [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | C2 | 2 | ⬜ | — |
 | [I-20](./I-20.md) | The search of an outlet's RSS feed misses feeds that exist, and takes the Russian one | Unclassified | C2 | 3 | ⬜ | — |
 | [I-21](./I-21.md) | Subdomains and mirrors of one outlet take several of the 30 places of the found outlets | Unclassified | C2 | 3 | ⬜ | — |
 | [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | C2 | 2 | ⬜ | — |

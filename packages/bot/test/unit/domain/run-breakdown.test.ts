@@ -28,6 +28,7 @@ describe('breakdownOf', () => {
         outOfScope: 1,
         sameEvents: 1,
         taken: 0,
+        byGroup: { crime: 1 },
         bySource: { tavily: 4 }
       },
       {
@@ -39,6 +40,7 @@ describe('breakdownOf', () => {
         outOfScope: 0,
         sameEvents: 0,
         taken: 1,
+        byGroup: {},
         bySource: { tavily: 2, rss: 2 }
       }
     ])
@@ -48,6 +50,24 @@ describe('breakdownOf', () => {
     const { foundBy, ...older } = aCandidateRecord(0, economy)
     expect(foundBy).toEqual(['tavily'])
     expect(breakdownOf([older])).toEqual([expect.objectContaining({ found: 1, bySource: {} })])
+  })
+
+  it('adds up to the found ones for the candidates of a run that succeeded (task 6.15)', () => {
+    const fates = [
+      { fate: CandidateFate.SameLink },
+      { fate: CandidateFate.OutOfScope },
+      { fate: CandidateFate.Excluded, group: 'crime' },
+      { fate: CandidateFate.Excluded, group: 'fixed:usd' },
+      { fate: CandidateFate.SameEvent, ...kept },
+      { fate: CandidateFate.Taken, ...kept }
+    ] as const
+    const [topic] = breakdownOf(fates.map((judgement, index) => aCandidateRecord(index, economy, judgement)))
+
+    expect(topic).toMatchObject({ found: 6, kept: 2, byGroup: { crime: 1, 'fixed:usd': 1 } })
+    if (topic !== undefined) {
+      expect(topic.sameLinks + topic.outOfScope + topic.excluded + topic.kept).toBe(topic.found)
+      expect(topic.sameEvents + topic.taken).toBe(topic.kept)
+    }
   })
 
   it('is empty for a run with no records', () => {

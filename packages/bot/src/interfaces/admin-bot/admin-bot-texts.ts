@@ -9,6 +9,7 @@ export const AdminBotText = {
     '/runs — останні запуски пошуку з їхніми кодами',
     '/breakdown — що сталося з кандидатами останнього запуску, за темами',
     '/breakdown <код> — те саме для запуску з цим кодом',
+    '/breakdown help — що означає кожне число в /breakdown',
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
@@ -87,24 +88,48 @@ export const AdminBotText = {
   FailedFixedItems: (failures: string): string => `Без фіксованих рядків: ${failures}`,
   GeneratedTextFailed: (reason: string): string => `Унизу допису запасні слова замість написаних моделлю: ${reason}`,
   BreakdownTotal: 'Разом',
-  BreakdownCounts: (counts: {
-    found: number
-    sameLinks: number
-    kept: number
-    excluded: number
-    outOfScope: number
-    sameEvents: number
-    taken: number
-  }): string =>
+  BreakdownCounts: (
+    counts: {
+      found: number
+      sameLinks: number
+      outOfScope: number
+      excluded: number
+      kept: number
+      sameEvents: number
+      taken: number
+    },
+    excludedGroups: string
+  ): string =>
     [
       `Знайдено: ${String(counts.found)}`,
-      `Ті самі посилання: ${String(counts.sameLinks)}`,
-      `Залишено відбором: ${String(counts.kept)}`,
-      `Виключено: ${String(counts.excluded)}`,
-      `Поза межами: ${String(counts.outOfScope)}`,
-      `Ті самі події: ${String(counts.sameEvents)}`,
+      `Повторні посилання: ${String(counts.sameLinks)}`,
+      `Не за темами: ${String(counts.outOfScope)}`,
+      `Виключені теми: ${String(counts.excluded)}${excludedGroups === '' ? '' : ` (${excludedGroups})`}`,
+      `Пройшли відбір: ${String(counts.kept)}`,
+      `Повтори подій: ${String(counts.sameEvents)}`,
       `Взято: ${String(counts.taken)}`
     ].join(', '),
+  BreakdownFixedGroup: 'вже у фіксованих рядках',
+  BreakdownHelpHint: 'Що означають ці числа — /breakdown help',
+  BreakdownHelp: (excludedGroups: string): string =>
+    [
+      'Що означають числа в /breakdown, у порядку, в якому запуск відсіює новини.',
+      'Знайдено — усе, що дали джерела на запити пошуку. Наприклад, одна стаття від Tavily і три зі стрічок RSS — це 4.',
+      'Повторні посилання — новина з таким самим посиланням уже є в цьому запуску або в базі, тож удруге її не оцінюють. Наприклад, стаття, яку знайшли за двома запитами.',
+      'Не за темами — мовна модель вирішила, що новина не про Україну або не про жодну з тем дайджесту. Наприклад, вибори в іншій країні, не пов’язані з Україною.',
+      `Виключені теми — про те, що не публікується, навіть коли тема підходить: ${excludedGroups}. Наприклад, повідомлення про повітряну тривогу. Сюди ж — те, що допис уже показує фіксованим рядком (як-от курс долара). У дужках — скільки відсіяла кожна група.`,
+      'Пройшли відбір — новини за темами і не з виключених. Це ще не все для допису: звідси ще прибирають повтори подій.',
+      'Повтори подій — про ту саму подію вже розповідає інша новина, з цього запуску або збережена раніше. Наприклад, два видання про одне рішення НБУ.',
+      'Взято — новини, які запуск зберіг; з них складається допис.',
+      'Знайшли джерела — скільки новин дало кожне джерело (rss:<домен> — стрічка одного видання). Новину від двох джерел пораховано в обох, тож разом може бути більше, ніж «Знайдено».',
+      [
+        'Як це сходиться в запуску, що вдався:',
+        'Знайдено = Повторні посилання + Не за темами + Виключені теми + Пройшли відбір',
+        'Пройшли відбір = Повтори подій + Взято',
+        'Якщо запуск не вдався, частину новин не оцінено, і суми не зійдуться.'
+      ].join('\n'),
+      'Тема над числами — та, за запитом якої новину знайшли, а не та, до якої її віднесли.'
+    ].join('\n\n'),
   ScheduleTimes: (times: string): string => `Час пошуку за розкладом (київський час): ${times}.`,
   ScheduleFromAdminBot: 'Час задано в адмін-боті.',
   ScheduleFromEnvironment: 'Час — із файлу середовища (SEARCH_SCHEDULE).',

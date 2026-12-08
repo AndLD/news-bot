@@ -7,6 +7,7 @@ import { ResendOutcome, type ResendResult } from '../../../src/application/post/
 import { PostState } from '../../../src/domain/post-state'
 import { Network } from '../../../src/domain/network'
 import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
+import { formatBreakdownHelp } from '../../../src/interfaces/admin-bot/format-breakdown'
 import { createAdminBot, type AdminBotOptions } from '../../../src/interfaces/admin-bot/create-admin-bot'
 import { formatRunResult } from '../../../src/interfaces/admin-bot/format-run-result'
 import { RunTrigger } from '../../../src/domain/run-trigger'
@@ -78,6 +79,7 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
         return resending()
       }
     },
+    excludedGroups: ['Фронт і бойові дії'],
     breakdowns: {
       of: (runId) => {
         breakdownsAsked.push(runId)
@@ -400,6 +402,15 @@ describe('the admin bot commands', () => {
 
       expect(breakdownsAsked).toEqual([undefined, 'run-7'])
       expect(replies()).toEqual([AdminBotText.BreakdownNoRun, AdminBotText.BreakdownRunNotFound('run-7')])
+    })
+
+    it('explains the counts on /breakdown help, without reading a run (task 6.15)', async () => {
+      const bot = await botWith({})
+      await bot.handleUpdate(command(ADMIN, '/breakdown HELP'))
+
+      expect(breakdownsAsked).toEqual([])
+      expect(replies()).toEqual([formatBreakdownHelp(['Фронт і бойові дії'])])
+      expect(AdminBotText.Help).toContain('/breakdown help')
     })
 
     it('apologises and logs when the store fails', async () => {

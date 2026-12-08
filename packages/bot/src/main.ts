@@ -276,6 +276,7 @@ export async function startApplication(
     scheduleTimes,
     runner,
     breakdowns: new RunBreakdowns({ runs, candidates }),
+    excludedGroups: ownerFiles.criteria.exclude.map(({ group }) => group),
     sources,
     outlets: new OutletSwitch(outletStore),
     log: logger,

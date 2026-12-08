@@ -68,7 +68,7 @@ The admin bot changes the times without a restart: `/schedule` shows them, `/sch
 too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings `SEARCH_SCHEDULE` back.
 
 **The record of the candidates** is not a file either: each search run stores every candidate it found and what became of it in the collection
-`candidates`, and `/breakdown` (the last run) or `/breakdown <run id>` (the ids are in `/runs`) shows the counts by topic. `RECORD_CANDIDATES`
+`candidates`, and `/breakdown` (the last run) or `/breakdown <run id>` (the ids are in `/runs`) shows the counts by topic, and `/breakdown help` explains them. `RECORD_CANDIDATES`
 (default `true`) switches it; `CANDIDATES_CLEANUP_ENABLED` (default `false`) deletes, at the end of each run, the records older than
 `CANDIDATES_CLEANUP_DAYS` (default 30). A record is about 1 KB and a run about 60 of them.
 

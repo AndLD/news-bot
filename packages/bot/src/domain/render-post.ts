@@ -14,6 +14,7 @@ import {
 import { POST_TIME_ZONE } from './post-time-zone'
 import { TemplatePlaceholder } from './template-placeholder'
 import { TextStyle } from './text-style'
+import type { TimeWindow } from './time-window'
 
 /** The kinds of the blocks of a post. */
 export const PostBlockKind = {
@@ -35,10 +36,10 @@ export interface RenderedPost {
   readonly media?: PostMedia
 }
 
-/** The moments a post shows: when it is written, and where the window of its search run starts (task 6.13). */
+/** The moments a post shows: when it is written, and the window of its search run (task 6.13, I-32). */
 export interface PostTimes {
   readonly at: Date
-  readonly from: Date
+  readonly window: TimeWindow
 }
 
 type Values = Partial<Record<TemplatePlaceholder, string | MarkedText | readonly TextSegment[]>>
@@ -55,7 +56,7 @@ const TIME_IN_LINE = new RegExp(
 
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
- * header and the line under it, with the date and the weekday of the post and the time and date where its run's window starts, in Kyiv time; the summary the language model wrote, in a quote after the
+ * header and the line under it, with the date and the weekday of the post and the two ends of its run's window, in Kyiv time; the summary the language model wrote, in a quote after the
  * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
  * each, and for a topic in parts each part's name before its items; then the footer, whose generated line (task 6.14) shows the text the model wrote, else its fallback. An item shows the emoji the model
  * wrote for it, else the template's, and the time it was published. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
@@ -65,14 +66,19 @@ const TIME_IN_LINE = new RegExp(
 export function renderPost(
   digest: Digest,
   template: PostTemplate,
-  { at, from }: PostTimes,
+  { at, window }: PostTimes,
   writing: PostWriting = NO_WRITING
 ): RenderedPost {
+  const { from, to } = window
+  // The header gives the day of the post, so the ends of a window inside that day need no date (I-32)
+  const dated = [from, to].some((end) => dateTextOf(end) !== dateTextOf(at))
   const dates: Values = {
     [TemplatePlaceholder.Date]: dateTextOf(at),
     [TemplatePlaceholder.Weekday]: weekdayNameOf(at),
     [TemplatePlaceholder.FromTime]: TIME_FORMAT.format(from),
-    [TemplatePlaceholder.FromDate]: dateTextOf(from)
+    [TemplatePlaceholder.FromDate]: dateTextOf(from),
+    [TemplatePlaceholder.Since]: windowEndOf(from, dated),
+    [TemplatePlaceholder.Until]: windowEndOf(to, dated)
   }
   const header = [line(template.header, dates)]
   if (template.subheader !== undefined) {
@@ -121,6 +127,11 @@ export function dateTextOf(at: Date): string {
 export function weekdayNameOf(at: Date): string {
   const weekday = WEEKDAY_FORMAT.format(at)
   return weekday.charAt(0).toLocaleUpperCase('uk-UA') + weekday.slice(1)
+}
+
+function windowEndOf(end: Date, dated: boolean): string {
+  const time = TIME_FORMAT.format(end)
+  return dated ? `${time} ${dateTextOf(end)}` : time
 }
 
 function headingOf(section: DigestSection, template: PostTemplate): string {

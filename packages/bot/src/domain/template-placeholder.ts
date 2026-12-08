@@ -7,6 +7,9 @@ export const TemplatePlaceholder = {
   /** The time and the date where the window of the post's search run starts, in Kyiv time (task 6.13). */
   FromTime: 'fromTime',
   FromDate: 'fromDate',
+  /** The two ends of that window in Kyiv time: each its time, and its date unless both ends fall on the day of the post (I-32). */
+  Since: 'since',
+  Until: 'until',
   /** The text the language model writes for a line of the footer that has a prompt (task 6.14). */
   Generated: 'generated',
   /** The time of publication of a news item, in Kyiv time (task 6.13). */

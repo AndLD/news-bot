@@ -18,5 +18,5 @@ the `Reported:` line of the issue that holds it.
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-28](./I-28.md) | The search of the feeds also asks sites whose feed is already in the sources file | Unclassified | C1 | 1 | ⬜ | — |
 | [I-31](./I-31.md) | A pull request that the workflow updates can stay open with green checks | Unclassified | C1 | 1 | ⬜ | — |
-| [I-32](./I-32.md) | The post's header shows where the news starts and not where it ends, so its two dates look wrong | Unclassified | C2 | 2 | ⬜ | — |
+| [I-32](./I-32.md) | The post's header shows where the news starts and not where it ends, so its two dates look wrong | Unclassified | C2 | 2 | 🟡 | — |
 <!-- issue-queue:end -->

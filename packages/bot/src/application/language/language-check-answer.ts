@@ -3,11 +3,15 @@ import { z } from 'zod'
 import { LanguageModelFailed } from '../errors/language-model-failed'
 import { referenceSchema } from '../reference-schema'
 
-/** The model's check of one text: its problems (none when it is correct) and, when it has some, the whole text corrected. */
+/**
+ * The model's check of one text: its problems (none when it is correct), when it has some the whole text corrected, and whether the text it
+ * leaves (the corrected one, else the given one) is in Ukrainian.
+ */
 export interface TextCheck {
   readonly ref: string
   readonly problems: readonly string[]
   readonly corrected: string | null
+  readonly ukrainian: boolean
 }
 
 export interface LanguageCheckAnswer {
@@ -21,7 +25,8 @@ export function languageCheckAnswerSchema(refs: readonly string[]): z.ZodType<La
       z.object({
         ref: referenceSchema(refs),
         problems: z.array(z.string()),
-        corrected: z.string().nullable()
+        corrected: z.string().nullable(),
+        ukrainian: z.boolean()
       })
     )
   })

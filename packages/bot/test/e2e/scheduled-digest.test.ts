@@ -148,16 +148,36 @@ describe('a scheduled digest', () => {
     await bot.stop('SIGTERM')
   })
 
-  it('does not publish a post that fails the language check twice, and stores it as rejected with the reason', async () => {
-    queueRun('gemini/generate-content-run-language-wrong.json', 2)
+  it('publishes with the title corrected a post whose second check still names it (I-16)', async () => {
+    queueRun('gemini/generate-content-run-language-wrong.json')
+    world.gemini.queueReply(GeminiRoute.GenerateContent, {
+      fixture: 'gemini/generate-content-run-language-still-named.json'
+    })
+
+    const bot = startAtTick()
+    await bot.waitForLog('a post was published', 30000)
+
+    const [sent] = world.telegram.calls(TelegramMethod.SendMessage)
+    expect(String(sent?.params['text'])).toContain('Новий порядок (')
+    expect(String(sent?.params['text'])).not.toContain('Новыи')
+    const post = await world.db().collection('posts').findOne({})
+    expect(post).toMatchObject({ state: 'published', skippedItemIds: [] })
+    expect(post?.['listedItemIds']).toHaveLength(2)
+    await bot.stop('SIGTERM')
+  })
+
+  it('does not publish a post no title of which is in Ukrainian after the corrections, and stores it as rejected', async () => {
+    queueRun('gemini/generate-content-run-language-foreign.json', 2)
 
     const bot = startAtTick()
     await bot.waitForLog('a post was rejected', 30000)
 
-    expect(world.telegram.calls(TelegramMethod.SendMessage)).toHaveLength(0)
+    expect(
+      world.telegram.calls(TelegramMethod.SendMessage).filter((call) => call.token.startsWith('123456789:'))
+    ).toEqual([])
     const post = await world.db().collection('posts').findOne({})
     expect(post).toMatchObject({ state: 'rejected' })
-    expect(String(post?.['rejectionReason'])).toContain('the language check failed after the correction')
+    expect(String(post?.['rejectionReason'])).toContain('no news item of the post is in Ukrainian')
     await bot.stop('SIGTERM')
   })
 })

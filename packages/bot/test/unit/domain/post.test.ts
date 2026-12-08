@@ -2,7 +2,7 @@ import type { ChannelMessages } from '../../../src/domain/channel'
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import { Network } from '../../../src/domain/network'
 import type { PostFields } from '../../../src/domain/post'
-import { composePost, deletePost, publishPost, rejectPost } from '../../../src/domain/post'
+import { composePost, deletePost, leaveOutOfPost, publishPost, rejectPost } from '../../../src/domain/post'
 import { PostState } from '../../../src/domain/post-state'
 
 const composedAt = new Date('2026-12-01T05:00:00Z')
@@ -136,5 +136,23 @@ describe('deletePost', () => {
 
   it('refuses a deletion before the publication', () => {
     expect(() => deletePost(published, composedAt)).toThrow(DomainRuleViolation)
+  })
+})
+
+describe('leaveOutOfPost (I-16)', () => {
+  const post = composePost({
+    id: 'POST01',
+    runId: 'run-1',
+    listedItemIds: ['a', 'b'],
+    skippedItemIds: ['c'],
+    composedAt: new Date('2026-12-08T10:00:00Z')
+  })
+
+  it('moves the items to the skipped ones', () => {
+    expect(leaveOutOfPost(post, new Set(['a']))).toEqual({ ...post, listedItemIds: ['b'], skippedItemIds: ['c', 'a'] })
+  })
+
+  it('refuses to leave the post with no listed item', () => {
+    expect(() => leaveOutOfPost(post, new Set(['a', 'b']))).toThrow(DomainRuleViolation)
   })
 })

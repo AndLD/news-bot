@@ -89,3 +89,24 @@ export function withItems(digest: Digest, items: readonly NewsItem[]): Digest {
     skipped: digest.skipped
   }
 }
+
+/**
+ * The digest without the news items of `ids`, which join its skipped ones (I-16: a text of theirs is not in Ukrainian); a topic or part left
+ * with nothing to show is left out.
+ */
+export function withoutItems(digest: Digest, ids: ReadonlySet<string>): Digest {
+  const kept = (list: readonly NewsItem[]): NewsItem[] => list.filter((item) => !ids.has(item.id))
+  return {
+    sections: digest.sections
+      .map((section) => ({
+        ...section,
+        items: kept(section.items),
+        parts: section.parts
+          .map((entry) => ({ ...entry, items: kept(entry.items) }))
+          .filter((entry) => entry.items.length > 0)
+      }))
+      .filter((section) => section.items.length > 0 || section.parts.length > 0 || section.fixed.length > 0),
+    listed: kept(digest.listed),
+    skipped: [...digest.skipped, ...digest.listed.filter((item) => ids.has(item.id))]
+  }
+}

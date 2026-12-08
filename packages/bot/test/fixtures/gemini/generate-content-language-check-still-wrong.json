@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[\"помилка в слові «евакуацію»\"],\"corrected\":null}]}"
+            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[\"помилка в слові «евакуацію»\"],\"corrected\":null,\"ukrainian\":true}]}"
           }
         ],
         "role": "model"

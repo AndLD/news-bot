@@ -1034,3 +1034,34 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-08 from 17:44 on
 - **Next step:** check the run of 22:00 by the note of `0.1.0-dev.10`; read part 1's report; after 22:40 tell the same worker to start part 2 (a fresh one if its context is over 40%); then the cut of step 9n
 - **Waiting for:** the worker, the run of 22:00 and the reset. The orchestrator goes on in this session, compacted when the owner does it
+
+### 2026-12-08 19:42 — decision D0: step 9m goes on with I-21 before the usage reset
+- **Part 1 reported:** I-20 #160, 6.15 #162 and I-26 #163 merged, I-27 #164 with auto-merge on and its checks running. **Decisions of the worker:** D1 a feed under `/uk` is tried when none found is Ukrainian; D1 the new names of the counts, and an answer over 4096 characters in several messages; D0 at most 4 tries and 20 s of waiting for a message, which may arrive twice; D0 a failed single try does not restart the 10 minutes
+- **Usage:** 5-hour 77% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); part 1, 8 SP, used 16%
+- **Choice:** the same worker (context 31%) does I-21 now, 3 SP, about 6%, under the threshold of 85%; 8.8 and I-23 after the reset at 22:40, at the orchestrator's message. Its two recommendations for 8.8 are taken: `sport.ua/uk/rss/all`, and the stored outlets searched again. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:48 — stop: usage, until the reset at 22:40
+- **Reported:** I-27 #164 merged; I-21 #165 with auto-merge on and its checks running. **Decisions of the worker:** D1 the new dependency `tldts` for the list of public suffixes; D1 a stored outlet listed in `neverAdd` (`ukr.net`) is removed at start; D0 a merged outlet takes the highest run count of its parts
+- **For the deployment of `0.1.0-dev.11`:** the VM's `sources.json` must have `outlets.neverAdd`, and the log must name the merged outlets
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); 8.8 and I-23, 7 SP, would pass 85%
+- **Next step:** the run of 22:00 on `0.1.0-dev.10`; at 22:41 the message to local_ad766ce2 (context 36%) to build 8.8 and I-23; then the cut of step 9n. A timer of this session starts it
+
+### 2026-12-08 19:55 — running
+- **Owner's word:** "Do not wait for reset, continue". Step 9m goes on past the threshold of 85% of the 5-hour window, by the owner's decision: the same worker, local_ad766ce2, builds 8.8 and then I-23, and pushes after each working part, in case the window runs out before its reset at 22:40
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 23:13 — step 9m ended: partial
+- **Report:** merged I-20 #160, 6.15 #162, I-26 #163, I-27 #164, I-21 #165, 8.8 #166, I-23 #167; 8.8 and I-23 stay 🟡 until `/feeds find`, `/feeds` and `/breakdown` are read on the VM · **Decisions of the worker for the last two:** D1 the weekly search goes by outlet and is checked every hour; D1 a working found feed is kept even if it is Russian; D1 the F1 table may be left out as out of scope · **Deviations:** the shipped feeds of 8.8 were checked from the owner's machine, not the VM; no feed found for energy and infrastructure; `maxCandidates` stays 240
+- **Usage after:** the 5-hour window ran out at the end of the step and has reset since (0%), so the step is not sampled · weekly 19% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 23:13 — decision D1: cut `0.1.0-dev.11` with 8.8 and I-23 still 🟡
+- **Question:** 9n needs 9m. **Options:** wait for the two checks; cut now
+- **Choice:** cut now, since the two checks need this version on the VM; the State of 9m stays 🟡 until they are done. **Own analysis of what the note must say,** before it is written: no new variable (a comment in `.env.example` only), nothing in `deploy/` and the workflows; the new dependency `tldts`; `sources.json` (new feeds, `neverAdd`) and `search-criteria.json` (the excluded group) change, an edited copy on the VM keeps the old ones; the stored outlets are merged at the first start and `ukr.net` is removed; `/feeds`, the new names and the explanations of `/breakdown`, the weekly search of the feeds, the messages tried again, one try of an overloaded model. **Decided by:** orchestrator, D1
+
+### 2026-12-08 23:13 — decision D0: the run of 22:00 was skipped, the schedule is paused
+- **Seen:** the VM's log says "the schedule is paused, so this tick is skipped" at 22:00. The container has not restarted since the deployment at 19:15, so the pause was set through the admin bot after the run of 19:00. So `0.1.0-dev.10` has not had a run yet
+- **Choice:** the orchestrator does not resume the schedule, a setting of the owner, and asks them. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:13 — step 9n started
+- **Owner's word:** "Try again", on a turn the owner began · **Executor:** session · **Worker:** local_477c1076 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Usage before:** 5-hour 0% · weekly 19% (resets 2026-12-15T07:00:00Z) · **Gate:** GO

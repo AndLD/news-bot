@@ -111,6 +111,19 @@ prefer`, so **the owner's domains are preferred, no longer the only ones searche
 - The model name is configuration (`GEMINI_MODEL`), default `gemini-flash-lite-latest`, the alias that follows the current Flash-Lite model,
   so a retired model does not stop the bot ([R2](../risk-register.md)). The owner may pin a dated name, or switch to Flash when the labelled
   fixture of 3.4, run against the real model, shows Flash-Lite misjudging and the daily quota allows it; 3.4 records that result.
+- (Added by [I-15](../../issues/archived/I-15.md), 2026-12-08) **A second model**, `GEMINI_FALLBACK_MODEL`, optional, is asked when the first has spent its five tries on an
+  overload, a rate limit or a timeout, never after a refused request; a request to it may take 180 s. The recommended one is `gemini-3.6-flash`. Google's documentation
+  marks `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.5-flash-lite` as free of charge, and still gives no numbers for their free limits (it points to
+  AI Studio's page of the project), so the reading above holds: about 20 requests a day for a Flash model, 500 for Flash-Lite. Against the real API that day:
+
+  | Model | Labelled fixture of 3.4 | Requests of a run's size |
+  | ----- | ----------------------- | ------------------------ |
+  | `gemini-3.6-flash` | 8 of 8 | 50 new against 216 stored items answered; the selection of 400 in 101 s, and not at all with a limit of 60 s a request |
+  | `gemini-3.1-flash-lite` | five 503 | five 503 |
+  | `gemini-flash-latest` | not tried | five 503 |
+  | `gemini-2.5-flash-lite` | 404, not available to this key | not tried |
+
+  At about 20 requests a day the second model covers a few runs of a day, not a day without the first.
 - Requests use the structured output of the Gen AI SDK (`responseMimeType: "application/json"` with a `responseSchema`), temperature 0;
   every answer is still parsed by a zod schema. A malformed answer is retried once (3.3); a second malformed answer fails the run.
 - **Requests a day:** 2 runs × (2 search requests + up to 4 for the post) = 12, at most 20 with every retry; within the Flash-Lite quota by

@@ -29,6 +29,13 @@ describe('loadConfig', () => {
     expect(loadConfig(withoutModel).gemini.model).toBe('gemini-flash-lite-latest')
   })
 
+  it('has a second model only when one is named, other than the first', () => {
+    expect(loadConfig(validEnvironment).gemini.fallbackModel).toBeUndefined()
+    expect(loadWith({ GEMINI_FALLBACK_MODEL: '' }).gemini.fallbackModel).toBeUndefined()
+    expect(loadWith({ GEMINI_FALLBACK_MODEL: 'gemini-second' }).gemini.fallbackModel).toBe('gemini-second')
+    expect(loadWith({ GEMINI_MODEL: 'same', GEMINI_FALLBACK_MODEL: 'same' }).gemini.fallbackModel).toBeUndefined()
+  })
+
   it('reads a valid environment into typed values, with the defaults of the specification', () => {
     expect(loadConfig(validEnvironment)).toEqual({
       telegram: {

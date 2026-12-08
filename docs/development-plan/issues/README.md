@@ -16,7 +16,6 @@ the `Reported:` line of the issue that holds it.
 | [I-4](./I-4.md) | `deploy/update.sh` checks out a new version of itself while the shell is still reading it | Unclassified | C1 | 1 | ⬜ | — |
 | [I-5](./I-5.md) | Limit the network access of MongoDB Atlas to the VM's reserved IP and the owner's addresses | Unclassified | C1 | 1 | ⬜ | — |
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
-| [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | C2 | 3 | ⬜ | — |
 | [I-16](./I-16.md) | The language check rejects a whole post for a few titles instead of correcting them | Unclassified | C2 | 3 | ⬜ | — |
 | [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | C2 | 2 | ⬜ | — |
 | [I-18](./I-18.md) | Remove the empty lines between the topics and between the news items of a post | Unclassified | C1 | 1 | ⬜ | — |

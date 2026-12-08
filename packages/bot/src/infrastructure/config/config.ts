@@ -16,7 +16,13 @@ export interface Config {
   }
   readonly mongodb: { readonly uri: string }
   readonly tavily: { readonly apiKey: string; readonly apiUrl: string }
-  readonly gemini: { readonly apiKey: string; readonly model: string; readonly apiUrl: string }
+  readonly gemini: {
+    readonly apiKey: string
+    readonly model: string
+    /** The model asked when the first one is not available (I-15); undefined for none. */
+    readonly fallbackModel: string | undefined
+    readonly apiUrl: string
+  }
   readonly search: {
     /** The times of day of the search runs, HH:MM in Kyiv time. */
     readonly schedule: readonly string[]

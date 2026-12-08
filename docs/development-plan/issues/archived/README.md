@@ -27,4 +27,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-20](./I-20.md) | The search of an outlet's RSS feed misses feeds that exist, and takes the Russian one | Unclassified | 3 | — |
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
 | [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
+| [I-26](./I-26.md) | A message to the admin chat is lost when one request to Telegram fails on the network | Unclassified | 1 | — |
 <!-- issue-queue:end -->

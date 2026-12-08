@@ -106,6 +106,8 @@ Leave the three `*_API_URL` variables and the five file variables (`*_FILE`) as 
 The record of the candidates of each run (`RECORD_CANDIDATES`, default `true`) and its clean-up (`CANDIDATES_CLEANUP_ENABLED`, default `false`,
 and `CANDIDATES_CLEANUP_DAYS`, default 30) are values like the others: the workflow Deploy needs all three in the environment `production`, so
 add them to `.env.production` and copy it into GitHub (below) before the first deployment of a version that has them.
+The second language model (`GEMINI_FALLBACK_MODEL`, issue I-15) is the same: the workflow Deploy needs it, so add `GEMINI_FALLBACK_MODEL=gemini-3.6-flash`
+to `.env.production` and copy it into GitHub before the first deployment of a version that has it. The name of `GEMINI_MODEL` there means no second model.
 
 ### Keeping the values in a GitHub environment
 

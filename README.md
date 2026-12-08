@@ -46,7 +46,7 @@ The values you collect go into the file of the environment, `.env.development` o
    `chat` → `id` of it from `https://api.telegram.org/bot<ADMIN_BOT_TOKEN>/getUpdates` (the process must not be running, because only one reader
    gets the updates), or forward a message of the group to [@getidsbot](https://t.me/getidsbot).
 6. **Fill the other values**: `MONGODB_URI` (the connection string of the hosted MongoDB), `TAVILY_API_KEY` and `GEMINI_API_KEY` (the free-tier
-   keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
+   keys of Tavily and Google AI Studio), and the optional ones of `.env.example` (`GEMINI_FALLBACK_MODEL`, the model asked when the first is overloaded, `SEARCH_SCHEDULE`, `NEWS_LIMIT`, `RETENTION_DAYS`, …).
 7. **Start the process** as above and check it. In the admin chat send `/start`: the admin bot answers in Ukrainian; `/help` lists its commands
    (`/stats`, `/runs`, `/breakdown [run id]`, `/channels`, `/posts`, `/delete <post id>`, `/pause`, `/resume`, `/run`, `/schedule`, `/sources`, `/source on|off|reset <id>`). A person outside the group gets no answer.
    The first digest comes at the next time of `SEARCH_SCHEDULE`; to see one at once on a test channel, send `/run`. `/pause` stops the

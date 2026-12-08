@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LanguageModelFailed } from '../../application/errors/language-model-failed'
+import { LanguageModelUnavailable } from '../../application/errors/language-model-unavailable'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
 import { STRUCTURED_ANSWER_INSTRUCTION } from '../../application/prompts'
 import { HttpStatus, isTransientStatus } from '../http/http-status'
@@ -11,6 +12,8 @@ const MAX_TRIES_OF_REQUEST = 5
 const MAX_TRIES_OF_ANSWER = 2
 const FIRST_BACKOFF_MS = 5000
 const REQUEST_TIMEOUT_MS = 60_000
+/** How much of the message of an error answer goes into the failure, and from there into the run's error and the log (I-14). */
+const ERROR_MESSAGE_LENGTH = 500
 
 export interface GeminiLanguageModelOptions {
   readonly apiKey: string
@@ -35,13 +38,16 @@ const generateContentResponseSchema = z.object({
     .optional()
 })
 
+/** The error answer of the Gemini API, of which the adapter reads the message. */
+const errorResponseSchema = z.object({ error: z.object({ message: z.string() }) })
+
 /** The answer was not usable: this is the model's fault and worth one more request. */
 class MalformedAnswer extends Error {}
 
 /**
  * The Gemini API as the language model (design record 0001): structured output with a JSON schema made from the zod schema of the request,
- * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries); an answer that is not JSON of the schema is asked for once
- * more, and a second one fails with `LanguageModelFailed`.
+ * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries, then `LanguageModelUnavailable`); an answer that is not JSON of the schema is asked for once
+ * more, and a second one fails with `LanguageModelFailed`. Any other status fails at once, with the message of Gemini's answer.
  */
 export class GeminiLanguageModel implements LanguageModel {
   private readonly sleep: (ms: number) => Promise<void>
@@ -83,7 +89,7 @@ export class GeminiLanguageModel implements LanguageModel {
       firstBackoffMs: this.firstBackoffMs,
       sleep: this.sleep,
       exhausted: (failure) =>
-        new LanguageModelFailed(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
+        new LanguageModelUnavailable(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
     })
   }
 
@@ -112,7 +118,10 @@ export class GeminiLanguageModel implements LanguageModel {
       throw new RetryableFailure(`Gemini answered with status ${String(response.status)}`)
     }
     if (!response.ok) {
-      throw new LanguageModelFailed(`Gemini answered with status ${String(response.status)}`)
+      const message = await this.errorMessageOf(response)
+      throw new LanguageModelFailed(
+        `Gemini answered with status ${String(response.status)}${message === '' ? '' : `: ${message}`}`
+      )
     }
     let payload: unknown
     try {
@@ -125,6 +134,24 @@ export class GeminiLanguageModel implements LanguageModel {
       throw new LanguageModelFailed('Gemini answered in an unexpected shape', parsed.error)
     }
     return parsed.data.candidates?.[0]?.content?.parts?.[0]?.text
+  }
+
+  /** What an error answer says, on one line, without the key and cut to `ERROR_MESSAGE_LENGTH`; empty when it has no readable message. */
+  private async errorMessageOf(response: Response): Promise<string> {
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch {
+      return ''
+    }
+    const parsed = errorResponseSchema.safeParse(payload)
+    return parsed.success
+      ? parsed.data.error.message
+          .replaceAll(this.options.apiKey, '[key]')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, ERROR_MESSAGE_LENGTH)
+      : ''
   }
 }
 

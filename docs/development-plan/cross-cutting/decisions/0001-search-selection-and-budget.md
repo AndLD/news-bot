@@ -111,6 +111,19 @@ prefer`, so **the owner's domains are preferred, no longer the only ones searche
 - The model name is configuration (`GEMINI_MODEL`), default `gemini-flash-lite-latest`, the alias that follows the current Flash-Lite model,
   so a retired model does not stop the bot ([R2](../risk-register.md)). The owner may pin a dated name, or switch to Flash when the labelled
   fixture of 3.4, run against the real model, shows Flash-Lite misjudging and the daily quota allows it; 3.4 records that result.
+- (Added by [I-15](../../issues/archived/I-15.md), 2026-12-08) **A second model**, `GEMINI_FALLBACK_MODEL`, optional, is asked when the first has spent its five tries on an
+  overload, a rate limit or a timeout, never after a refused request; a request to it may take 180 s. The recommended one is `gemini-3.6-flash`. Google's documentation
+  marks `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.5-flash-lite` as free of charge, and still gives no numbers for their free limits (it points to
+  AI Studio's page of the project), so the reading above holds: about 20 requests a day for a Flash model, 500 for Flash-Lite. Against the real API that day:
+
+  | Model | Labelled fixture of 3.4 | Requests of a run's size |
+  | ----- | ----------------------- | ------------------------ |
+  | `gemini-3.6-flash` | 8 of 8 | 50 new against 216 stored items answered; the selection of 400 in 101 s, and not at all with a limit of 60 s a request |
+  | `gemini-3.1-flash-lite` | five 503 | five 503 |
+  | `gemini-flash-latest` | not tried | five 503 |
+  | `gemini-2.5-flash-lite` | 404, not available to this key | not tried |
+
+  At about 20 requests a day the second model covers a few runs of a day, not a day without the first.
 - Requests use the structured output of the Gen AI SDK (`responseMimeType: "application/json"` with a `responseSchema`), temperature 0;
   every answer is still parsed by a zod schema. A malformed answer is retried once (3.3); a second malformed answer fails the run.
 - **Requests a day:** 2 runs × (2 search requests + up to 4 for the post) = 12, at most 20 with every retry; within the Flash-Lite quota by
@@ -138,14 +151,14 @@ reference each (`c1`, `c2`, … — never the link, so the model cannot alter it
 same occasion, whatever the source, the language or the wording. A later step of a story (a bill adopted after it was submitted, a second
 aid package) is a new event; an article that adds commentary or details to a happening already reported is the same event. The request sends
 the kept candidates (references `n1`, `n2`, …) and the stored items published in the **72 hours** before the window's start up to its end
-(references by stored id: the look-back limit three times over, the retention period by default), each by title and the first 200
+(references `s1`, `s2`, …, never the stored id: the look-back limit three times over, the retention period by default), each by title and the first 200
 characters of its summary. The answer:
 
 ```json
-{ "events": [ { "refs": ["n1", "n4"], "storedId": null }, { "refs": ["n2"], "storedId": "6750…" } ] }
+{ "events": [ { "refs": ["n1", "n4"], "storedRef": null }, { "refs": ["n2"], "storedRef": "s7" } ] }
 ```
 
-- Every new reference is in exactly one event; `storedId` names the stored item of the same event, or is null. Malformed otherwise.
+- Every new reference is in exactly one event; `storedRef` names the stored item of the same event, or is null. Malformed otherwise.
 - An event with a stored item takes nothing: the story is already in the store. Otherwise the event becomes one news item: the one of the
   highest importance, ties by the earliest publication.
 - No call when nothing was kept; the call still runs with no stored items, for the duplicates inside the run.

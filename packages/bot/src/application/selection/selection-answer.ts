@@ -111,8 +111,8 @@ function judge<Candidate>(
 }
 
 /**
- * The schema of the answer to a selection of `refs` under `criteria`: the references, the topics, the parts and the groups are the ones of the
- * request, so the model is told them, and an answer that `readSelectionAnswer` finds malformed does not parse (and is asked for once more).
+ * The schema of the answer to a selection of `refs` under `criteria`: the topics, the parts and the groups are listed in its JSON
+ * schema, so the model is told them, and the references are not, so it does not grow with the candidates (I-14); an answer that `readSelectionAnswer` finds malformed does not parse (and is asked for once more).
  */
 export function selectionAnswerSchema(
   candidates: ReadonlyMap<string, unknown>,
@@ -122,7 +122,7 @@ export function selectionAnswerSchema(
     .object({
       items: z.array(
         z.object({
-          ref: z.enum([...candidates.keys()]),
+          ref: z.string(),
           verdict: z.enum(SELECTION_VERDICTS),
           topicId: nullableOneOf(criteria.include.map((topic) => topic.topicId)),
           partId: nullableOneOf(

@@ -847,10 +847,95 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Usage:** 5-hour 13% (resets 2026-12-05 13:50 UTC), weekly 95% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
 - **Next step:** the owner's acceptance 6.4 on the VM (step 9g): `/resend ZK26BW` (optional, if its news are still worth a post), then `/run`; then step 10, the cut of `0.1.0`
 
-### 2026-12-05 11:40 — decision D0: the owner's acceptance run 6.4 on `0.1.0-dev.7` found I-13
+### 2026-12-05 11:30 — decision D0: the owner's acceptance run 6.4 on `0.1.0-dev.7` found I-13
 - **Found:** `/resend ZK26BW` answered "знову не опубліковано": Telegram refused the first message with `ENTITIES_TOO_LONG` (`sent: 0`), although I-12 split it under 100 entities. 29 of its 30 links are Google News addresses of about 470 characters
 - **Measured,** at the owner's word ("Yes, send them", then "make more tests"), by probes of the admin bot to the admin chat: a message is refused once its formatting data passes about 10,000 bytes, each link counting its address and about 16 to 20 bytes; the visible text does not count, up to its 4096. Fifteen probes, nine of them delivered to the admin chat as test messages. **Decided by:** orchestrator, D0, the probes at the owner's word
 
-### 2026-12-05 12:10 — decision D3: record I-13 and insert steps 9g and 9h before the acceptance (decided by the owner)
+### 2026-12-05 11:43 — decision D3: record I-13 and insert steps 9g and 9h before the acceptance (decided by the owner)
 - **Options:** a cap of visible characters and link addresses together (the owner's first proposal); all characters against 4096; the link addresses plus 20 a formatting entity, at most 8,000 (the measured rule, 20% under its threshold)
 - **Owner's word:** "Yes, record I-13", then "Yes, add and fix". **Choice:** I-13 with the measured rule; step 9g fixes I-13, step 9h cuts `0.1.0-dev.8`, the acceptance 6.4 moves to step 9i. **Decided by:** the owner, D3
+
+### 2026-12-05 11:44 — step 9g started
+- **Scope:** `I-13` · **Executor:** session · **Worker:** local_91bab34e · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 2 SP, 0.5% · cold start
+
+### 2026-12-05 11:51 — step 9g ended: done
+- **Status:** I-13 merged (#140, 6607913): a message also ends before 8,000 bytes of formatting data (link addresses in UTF-8 bytes, 20 a formatting entity) · **Not verified:** on the VM (the acceptance, step 9i) · **Decisions:** none · **Deviations:** the app's CI monitor was refused by the permission check, so the worker watched the checks once with `gh pr checks --watch`
+- **Log:** [I-13.log.md](../issues/archived/I-13.log.md)
+
+### 2026-12-05 11:52 — decision D0: step 9h waits for the owner's click to start
+- **Choice:** the app refused a session start on a turn a background event began, and the command line of account 1 is signed out, so 9h waited as a proposed session (Sonnet 5.5, the prompt of `flow prompt 1 9h` with the orchestrator's note) for the owner to start it. **Decided by:** orchestrator, D0
+
+### 2026-12-05 11:55 — step 9h started
+- **Scope:** `0.1.0-dev.8` · **Executor:** session, started from its proposal card by the owner · **Worker:** local_a21a7baa · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+
+### 2026-12-05 12:00 — step 9h ended: done
+- **Report:** `develop` merged into `release/0.1.0` (5f4bd81), the note written (f7b0388), the version `0.1.0-dev.8` at 53a5d34; #25 stays open, its 7 checks green on 53a5d34 · **Decisions:** none · **Deviations:** none
+- **Usage after:** 5-hour 28% (resets 2026-12-05T13:50:00Z) · weekly 97% (resets 2026-12-08T07:00:00Z), for steps 9g and 9h together, with the orchestrator's probes and reading in the same account
+
+### 2026-12-05 12:02 — decision D1: cut `0.1.0-dev.8`
+- **Options:** tag 53a5d34 on `release/0.1.0`; send the note back
+- **Own analysis** (written in 9h's prompt at 11:52, before the note was read): I-13, the split by the size of the formatting data, at most 8,000; no new variable in `.env.example`, no change to `deploy/`, the owner's files or the stores; the VM's steps the tag, the checkout and `deploy/update.sh`; the optional `/resend ZK26BW`. Each is in the note, with its check; no `TODO`
+- **Choice:** the annotated tag `0.1.0-dev.8` on 53a5d34, pushed; #25 stays open; the releases file marks `0.1.0-dev.8` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-05 12:03 — decision D0: `0.1.0-dev.8` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (00:50). **Done:** the clone at the tag, `deploy/update.sh 0.1.0-dev.8` (exit 0, `config: nothing to replace`)
+- **Checked:** `systemctl --user is-active news-bot` active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.8`. **Not checked:** `/resend ZK26BW` and a `/run` (the owner's acceptance, step 9i). **Decided by:** orchestrator, D0
+
+### 2026-12-05 12:05 — handoff: the orchestrator's context at 50%, its limit
+- **State:** steps 9e to 9h done: I-12 #135, 6.12 #137, `0.1.0-dev.7` on 82c8678, I-13 #140, `0.1.0-dev.8` on 53a5d34 and on the VM; #25 open
+- **Decisions:** D1 the cuts of `0.1.0-dev.7` (11:03) and `0.1.0-dev.8` (12:02); D0 both deployments (11:06, 12:03), the probes (11:30), 9h's start by card (11:52); the owner's D3 I-13 and steps 9g to 9i (11:43). No D2 to D4 by the orchestrator
+- **Usage:** 5-hour 28% (resets 2026-12-05 13:50 UTC), weekly 97% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
+- **Next step:** 9i, the owner's acceptance 6.4 on `0.1.0-dev.8`: `/resend ZK26BW` (optional), then `/run`; then step 10, the cut of `0.1.0`, by a new orchestrator session
+- **Waiting for:** the owner's acceptance run on the VM
+
+### 2026-12-08 16:05 — decision D0: what the owner's acceptance run 6.4 on `0.1.0-dev.8` showed
+- **On 2026-12-05,** at the owner's word: `/resend ZK26BW` published the post in three messages (I-13 holds); `NEWS_LIMIT` is 333 on the VM and in the environment `production`; the news items, posts, runs and candidates of the store were deleted for a clean test
+- **The runs since then** (the VM's log and the store, read at the owner's word, nothing written): 18 runs; 7 succeeded, with 5 posts published, 1 rejected by the language check and 1 run with no news; the last 11, from 2026-12-06 22:00 on, all failed, 7 with Gemini's 400 and 4 with its 503, so nothing was published after 2026-12-06 19:00
+- **Not proven:** the cause of the 400, inferred from the counts of the runs ([I-14](../issues/archived/I-14.md)). **Decided by:** orchestrator, D0
+
+### 2026-12-08 16:06 — decision D3: the owner's findings and the faults of the runs go before `0.1.0` (decided by the owner)
+- **Owner's word:** "all this should be implemented / covered before 0.1.0 release in flow 1", with ten findings (1 and 3 to 11; 2 is not approved)
+- **Choice:** by finding: 1 is 6.13, 3 is 6.14, 4 is 8.8, 5 is 6.15, 6 is I-19, 7 is I-14, I-15, I-16, 6.16, I-21, I-22, I-23 and I-24, 8 is I-17, 9 is I-18, 10 is 8.9, 11 is I-20. Steps 9i to 9n with three development versions; the acceptance 6.4 moves to step 9o. **Decided by:** the owner, D3; the split into tasks, their sizes and their order by the orchestrator
+- **Open for the owner:** the first prompt of 6.14 and its place in the post
+
+### 2026-12-08 16:23 — decision D3: the owner's comments on the new tasks (decided by the owner)
+- **I-16:** the owner asked to correct the titles instead of skipping them. The three titles of post `6ZPARW` are in Ukrainian and needed at most a word or a quotation mark, so the corrections of the second check are used and the post is published; only a title still not in Ukrainian is left out
+- **6.15:** a command of the admin bot explains every count of `/breakdown`, at the owner's request; 2 SP instead of 1
+- **I-24** leaves step 9m and `0.1.0` for the [product backlog](../../product/backlog.md): six runs a day are only for the tests. **Decided by:** the owner, D3
+
+### 2026-12-08 16:34 — running
+- **Owner's word:** "Continue flow 1". Mode seamless, from step 9i. #142 and #143, the new tasks and the owner's comments on them, are merged
+- **Usage:** 5-hour 14% (resets 2026-12-08T15:40:00Z) · weekly 2% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 16:35 — decision D0: step 9i runs in two sessions at the same time
+- **Why:** I-14 and I-15 change the Gemini client, I-22 and 6.16 the schedule and the notices, so they share no code; the first is C3 work for Opus, the second is not; the bot publishes nothing until both are in, and the app starts a session only on a turn the owner began
+- **Choice:** worker 1 I-14, then I-15; worker 2 I-22, then 6.16. **Decided by:** orchestrator, D0
+
+### 2026-12-08 16:36 — step 9i started
+- **Tasks:** I-14, I-15 · **Executor:** session · **Worker:** local_a756c915 · **Account:** 1 · **Model:** Opus 5.5 (I-14 is C3) · **Permissions:** auto · **Estimate:** 9 SP, 2.3% (the whole step) · cold start
+- **Tasks:** I-22, 6.16 · **Executor:** session · **Worker:** local_eee2065b · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start
+- **Note:** the app cuts the worktrees from `main`; the briefs tell both to cut each task branch from `origin/develop`
+
+### 2026-12-08 16:37 — handoff: the orchestrator's context at 66%, over its limit of 50%
+- **State:** step 9i runs in two sessions, local_a756c915 (I-14, I-15) and local_eee2065b (I-22, 6.16); the VM runs `0.1.0-dev.8`, whose runs fail; #25 open
+- **Decisions:** D0 the split of step 9i; D0 to start it before the handoff, since a new orchestrator's first turn is not the owner's and may be refused the start; the owner's D3 on the new tasks (both of 2026-12-08)
+- **Next step:** read both step reports, record step 9i, set the fallback model that I-15 recommends (`.env.production`, the environment `production` and the VM's file), then step 9j, the cut of `0.1.0-dev.9`, and its deployment on the VM at the owner's standing word
+- **Waiting for:** the two workers. The orchestrator goes on in this session once its context is compacted, or in a new one at the owner's "Continue flow 1"
+
+### 2026-12-08 17:15 — step 9i ended: done
+- **Report, I-14 and I-15:** I-14 merged (#145): the 400 was repeated with 216 stored items, Gemini's message "The specified schema produces a constraint that has too many states for serving"; the fixed request was answered with 500 stored and 200 new items. I-15 is #148: `GEMINI_FALLBACK_MODEL`, recommended `gemini-3.6-flash` · **Decisions:** D1 180 s a request for the second model · **Deviations:** the key of `.env.manual` through `test:manual`, as the orchestrator answered (its brief had named the wrong file)
+- **Report, I-22 and 6.16:** I-22 merged (#144), 6.16 merged (#147) · **Decisions:** D1 failures 1, 3, 6, 12, 18 in a row are told; a successful `/run` ends the row · **Deviations:** the branch of 6.16 is `feat/…`, not `feature/…`
+- **Not verified:** a run on the VM, the switch to the second model in a live request, a message in the real admin chat, the free daily limit of the second model (Google publishes none)
+- **Usage after:** 5-hour 34% (resets 2026-12-08T15:40:00Z) · weekly 5% (resets 2026-12-15T07:00:00Z) · measured 5-hour +20%, weekly +3%, estimated 16.2% and 2.3%, with the orchestrator's own use in the same account
+
+### 2026-12-08 17:16 — decision D2: I-25, the bot's token kept out of the log, joins step 9k
+- **Question:** 6.16's worker found that a network error of Telegram can write the bot's token into the log. **Options:** before `0.1.0-dev.9`; first in step 9k, `0.1.0-dev.10`; after `0.1.0`
+- **Own pick, with the worker's recommendation to file an issue already read:** first in 9k. The logs of the VM hold no token (counted by its form: none in the container's log, none in the journal), and only the owner reads them, so it does not hold back the version that makes the bot publish again; a secret in a log does not wait for after `0.1.0`
+- **Choice:** [I-25](../issues/I-25.md), 2 SP, first in step 9k. I-16 also takes the worker's other recommendation, the text "null" refused as a correction. **Decided by:** orchestrator, D2
+
+### 2026-12-08 17:18 — decision D0: the second model set in the environment `production`
+- **Done:** the variable `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` of the GitHub environment `production`, set by name, at the owner's standing word on the sync. **Not done:** `.env.production` on the owner's machine, whose reading the app's permission check refused, so the owner adds the line; the VM's file, with the deployment of `0.1.0-dev.9`. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:19 — decision D0: step 9j waits for the owner's click to start
+- **Choice:** the app starts no session on a turn that a worker's end began, so 9j waits as a proposed session (Sonnet 5.5) for the owner to start it
+- **Own analysis of what the note must say,** before it is written: I-14, the runs work with many stored items and Gemini's message is in the run's error; I-15, the new variable `GEMINI_FALLBACK_MODEL`, to add to the VM's file before the update; 6.16, new messages in the admin chat; I-22, the field `scheduledAt` in the log; no change to the owner's files or to the stored data. The check is a run that publishes. **Decided by:** orchestrator, D0

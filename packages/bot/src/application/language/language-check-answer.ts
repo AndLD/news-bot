@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LanguageModelFailed } from '../errors/language-model-failed'
+import { referenceSchema } from '../reference-schema'
 
 /** The model's check of one text: its problems (none when it is correct) and, when it has some, the whole text corrected. */
 export interface TextCheck {
@@ -18,7 +19,7 @@ export function languageCheckAnswerSchema(refs: readonly string[]): z.ZodType<La
   return z.object({
     texts: z.array(
       z.object({
-        ref: z.enum(refs),
+        ref: referenceSchema(refs),
         problems: z.array(z.string()),
         corrected: z.string().nullable()
       })

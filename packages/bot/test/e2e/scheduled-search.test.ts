@@ -1,5 +1,6 @@
 import { GeminiRoute, TavilyRoute } from '../support/stubs/replay-stub'
 import { useE2eWorld } from './support/e2e-world'
+import { TelegramMethod } from '../support/stubs/telegram-stub'
 import { SEARCHES } from './support/searches'
 
 // The spec of a scheduled search run (task 3.8): the built process, started a few seconds before a time of the schedule, searches Tavily,
@@ -120,7 +121,13 @@ describe('a scheduled search run', () => {
     expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
   })
 
-  it('records a failed run with its error, stores nothing, and the next run covers its window', async () => {
+  const adminMessages = (): string[] =>
+    world.telegram
+      .calls(TelegramMethod.SendMessage)
+      .filter((call) => call.token === world.environment()['ADMIN_BOT_TOKEN'])
+      .map((call) => String(call.params['text']))
+
+  it('records a failed run with its error and tells the admin chat once, and the next run covers its window and is told', async () => {
     await seedPreviousRun()
     // A failure that is not transient: a server error would be tried again (I-6)
     world.tavily.queueReply(TavilyRoute.Search, { status: 400, body: { detail: { error: 'Bad request' } } })
@@ -138,6 +145,11 @@ describe('a scheduled search run', () => {
     expectWindowEnd(failed, FIRST_RUN_AT)
     expect(String(failed?.['error'])).not.toBe('')
     expect(await world.db().collection('news_items').countDocuments()).toBe(0)
+    // The admin chat is told of the failure, once (task 6.16)
+    expect(adminMessages()).toEqual([
+      `Пошук за розкладом (02.12, 07:00) не вдався, допис не опубліковано: ${String(failed?.['error']).slice(0, 200)}\nНевдалих запусків за розкладом поспіль: 1.`
+    ])
+    world.telegram.clearRequests()
 
     queueSearches()
     world.gemini.queueReply(GeminiRoute.GenerateContent, { fixture: 'gemini/generate-content-run-selection.json' })
@@ -163,5 +175,9 @@ describe('a scheduled search run', () => {
     })
     expectWindowEnd(succeeded, SECOND_RUN_AT)
     expect(await world.db().collection('news_items').countDocuments()).toBe(2)
+    // The restart did not forget the failed run, which the stored runs hold
+    expect(adminMessages()).toEqual([
+      'Пошук за розкладом знову працює: запуск 02.12, 16:00 вдався. Невдалих запусків поспіль перед ним: 1.'
+    ])
   })
 })

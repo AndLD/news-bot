@@ -18,4 +18,7 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | 3 | — |
 | [I-12](./I-12.md) | A long post fails whole with `ENTITIES_TOO_LONG`: the split of a post counts characters, never formatting entities | Unclassified | 2 | — |
 | [I-13](./I-13.md) | A post with long links still fails whole with `ENTITIES_TOO_LONG`: the split does not count the size of a message's formatting data | Unclassified | 2 | — |
+| [I-14](./I-14.md) | Every run fails with Gemini's status 400 once about 200 news items are stored: the grouping by event lists every stored id in its answer schema | Unclassified | 3 | — |
+| [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | 3 | — |
+| [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
 <!-- issue-queue:end -->

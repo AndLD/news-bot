@@ -2,7 +2,7 @@
 
 # Flow 1 — First version
 
-**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
+**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
 
 Delivers the first version of news-bot, from the project scaffolding to the first version run on the Oracle Cloud VM and accepted by the owner, one release of the [releases file](../releases.md)
 after another, each closed by its cut, so that every checkpoint is a tagged version whose checks are green. The owner approved it on 2026-12-02, and made it seamless the same day:
@@ -51,15 +51,21 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9d | cut | `0.1.0-dev.6` | 9c | — | 1 | 0.7% | — | ✅ |
 | 9e | tasks | `I-12`, `6.12` | 9d | — | 5 | 1.3% | Sonnet 5.5 | ✅ |
 | 9f | cut | `0.1.0-dev.7` | 9e | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
-| 9g | tasks | `I-13` | 9f | — | 2 | 0.5% | Sonnet 5.5 | ⬜ |
-| 9h | cut | `0.1.0-dev.8` | 9g | — | 1 | 0.7% | — | ⬜ |
-| 9i | tasks | `6.4` | 9h | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
-| 10 | cut | `0.1.0` | 9i | — | 1 | 0.7% | — | ⬜ |
+| 9g | tasks | `I-13` | 9f | — | 2 | 0.5% | Sonnet 5.5 | ✅ |
+| 9h | cut | `0.1.0-dev.8` | 9g | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
+| 9i | tasks | `I-14`, `I-15`, `6.16`, `I-22` | 9h | — | 9 | 2.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
+| 9j | cut | `0.1.0-dev.9` | 9i | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 9k | tasks | `I-25`, `I-18`, `I-19`, `6.13`, `I-17`, `I-16`, `8.9`, `6.14` | 9j | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 9l | cut | `0.1.0-dev.10` | 9k | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 9m | tasks | `I-20`, `I-21`, `8.8`, `6.15`, `I-23` | 9l | — | 15 | 3.8% | Sonnet 5.5 | ⬜ |
+| 9n | cut | `0.1.0-dev.11` | 9m | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 9o | tasks | `6.4` | 9n | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
+| 10 | cut | `0.1.0` | 9o | — | 1 | 0.7% | — | ⬜ |
 | 11 | tasks | `7.1`, `7.2`, `6.2`, `6.7`, `6.8` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
-Step 9i (step 9 until 2026-12-04, 9e until 2026-12-05, then 9g) stops for the owner's acceptance run (task 6.4), which no worker can do: the owner runs it on a test channel with the bot hosted on the
+Step 9o (step 9 until 2026-12-04, 9e until 2026-12-05, then 9g, 9i until 2026-12-08) stops for the owner's acceptance run (task 6.4), which no worker can do: the owner runs it on a test channel with the bot hosted on the
 VM, which runs `develop` (task 6.2 of step 11); the owner moved it there from their machine on 2026-12-03 (D2), so 6.4 needs 6.2. Workers build task 6.5, the admin bot's control of the schedule, task 6.9, the change of its times from the admin bot, tasks 6.10 and 6.11, the post laid out as the owner's draft (the three added 2026-12-03 at the owner's request), and task
 6.6, an environment file per environment, before it, and close task 6.2a, the provisioning tooling (its live run, like the deployment guide's
 steps, moved to phase 7). The merge of `0.1.0` into `main` (step 10) is 6.8's first deployment to the VM. The orchestrator accepts design record 0001 (task 3.1) and
@@ -68,7 +74,7 @@ cuts `0.1.0` (step 10, on green checks only) itself, and lists both in its diges
 Step 11 was added on 2026-12-03 (the owner's decision D3) for the hosting on the 1 GB micro VM with Podman, then release `0.2.0` with a cut of
 its own (step 12); on 2026-12-04 the owner folded `0.2.0` into `0.1.0` (D3), step 12 was dropped, and steps 9 and 11 name their task ids, since
 `0.1.0` now holds phases 6 and 7. Step 11 runs beside step 9's wait for the owner (it needs step 8). Each creation in Oracle Cloud waits for the
-owner's confirmation; the reboot check (6.2) and the live checks of 6.7 and 6.8 are the owner's. The cut of `0.1.0` (step 10) waits for step 9i and
+owner's confirmation; the reboot check (6.2) and the live checks of 6.7 and 6.8 are the owner's. The cut of `0.1.0` (step 10) waits for step 9o and
 for the merge of 6.7's and 6.8's pull requests, so that its merge into `main` deploys by 6.8; 6.8 is done, and step 11 with it, once that first
 deployment and the owner's checks after it hold.
 
@@ -84,3 +90,5 @@ runs) stays in its log. The VM takes `develop` with I-10 before 9e.
 Steps 9e and 9f were inserted on 2026-12-05, at the owner's "Yes, fix it now": the acceptance run on `0.1.0-dev.6` found that a post of 30 items reached no channel, Telegram refusing a message of more than 100 formatting entities ([I-12](../issues/archived/I-12.md)). Step 9e fixes I-12 and builds 6.12, the resend of a post that reached no channel from the admin bot (added the same day at the owner's request, in `0.1.0`, so that the refused post can be sent again), and step 9f cuts `0.1.0-dev.7`; the acceptance run 6.4 moved from step 9e, which had not started, to step 9g, since the check of a flow takes one letter after a step's number and the letters rise, so no step fits between 9d and 9e. What 6.4 checked on `0.1.0-dev.6` stays in its log.
 
 Steps 9g and 9h were inserted on 2026-12-05 too, at the owner's "Yes, add and fix": the resend of that post on `0.1.0-dev.7` was refused again with `ENTITIES_TOO_LONG` though it was split under 100 entities, Telegram also limiting the size of a message's formatting data, its links' addresses first ([I-13](../issues/archived/I-13.md), measured against the Bot API). Step 9g fixes I-13 and step 9h cuts `0.1.0-dev.8`; the acceptance run 6.4 moved from step 9g, which had not started, to step 9i. What 6.4 checked on `0.1.0-dev.7` stays in its log.
+
+Steps 9i to 9n were inserted on 2026-12-08, from the owner's findings in the acceptance run on `0.1.0-dev.8` and the analysis of its runs, all of it before `0.1.0` (the owner's word). Step 9i comes first and alone because the bot has published nothing since 2026-12-06 19:00 ([I-14](../issues/archived/I-14.md), [I-15](../issues/archived/I-15.md)), and step 9j cuts `0.1.0-dev.9` for the VM. Step 9k changes the post and step 9l cuts `0.1.0-dev.10`; step 9m changes the search and its sources and step 9n cuts `0.1.0-dev.11`. The acceptance run 6.4 moved from step 9i to step 9o, so the owner accepts the version that ships; what 6.4 checked on `0.1.0-dev.8` is in the flow's log.

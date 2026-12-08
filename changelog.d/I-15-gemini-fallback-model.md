@@ -1,0 +1,1 @@
+Added: an optional second Gemini model, `GEMINI_FALLBACK_MODEL` (`gemini-3.6-flash` recommended), answers a request when the first one stays overloaded or limits the rate, so the run is not lost; the log says which model answered. The workflow Deploy needs the variable in the environment `production` before the first deployment of this version.

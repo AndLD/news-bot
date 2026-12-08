@@ -24,6 +24,7 @@ import { OutletSwitch } from './application/outlets/outlet-switch'
 import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
+import { ScheduledRunNotices } from './application/search/scheduled-run-notices'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
@@ -38,6 +39,11 @@ import { HttpJsonApi } from './infrastructure/http/http-json-api'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import {
+  FALLBACK_REQUEST_TIMEOUT_MS,
+  LanguageModelWithFallback,
+  type NamedLanguageModel
+} from './infrastructure/gemini/language-model-with-fallback'
 import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
 import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
@@ -55,6 +61,7 @@ import { TelegramMessageDeleter } from './infrastructure/telegram/telegram-messa
 import { TelegramPublisher } from './infrastructure/telegram/telegram-publisher'
 import { TavilyNewsSearcher } from './infrastructure/tavily/tavily-news-searcher'
 import { AdminChatOutletsNotice } from './interfaces/admin-bot/admin-chat-outlets-notice'
+import { AdminChatRunNotice } from './interfaces/admin-bot/admin-chat-run-notice'
 import { createAdminBot } from './interfaces/admin-bot/create-admin-bot'
 import { RetentionSchedule } from './interfaces/scheduling/retention-schedule'
 import { SearchSchedule } from './interfaces/scheduling/search-schedule'
@@ -113,11 +120,16 @@ export async function startApplication(
     throw error
   }
 
-  const model = new GeminiLanguageModel({
-    apiKey: config.gemini.apiKey,
-    apiUrl: config.gemini.apiUrl,
-    model: config.gemini.model
+  const { apiKey, apiUrl, model: modelName, fallbackModel } = config.gemini
+  const geminiModel = (name: string, requestTimeoutMs?: number): NamedLanguageModel => ({
+    name,
+    model: new GeminiLanguageModel({ apiKey, apiUrl, model: name, requestTimeoutMs })
   })
+  const model = new LanguageModelWithFallback(
+    geminiModel(modelName),
+    fallbackModel === undefined ? undefined : geminiModel(fallbackModel, FALLBACK_REQUEST_TIMEOUT_MS),
+    logger
+  )
   const clock = new SystemClock()
   const { blocked, outlets: outletSettings } = ownerFiles.sources
   const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)
@@ -188,7 +200,17 @@ export async function startApplication(
     sources,
     fixedItems
   })
-  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, log: logger })
+  const scheduledRuns = new ScheduledRunNotices({
+    runs,
+    notice: new AdminChatRunNotice({
+      token: config.telegram.adminToken,
+      apiUrl: config.telegram.apiUrl,
+      chatId: config.telegram.adminChatId
+    }),
+    clock,
+    log: logger
+  })
+  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, scheduledRuns, log: logger })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,

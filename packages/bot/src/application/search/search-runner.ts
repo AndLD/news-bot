@@ -1,5 +1,5 @@
 import { RunOutcome } from '../../domain/run-outcome'
-import type { RunTrigger } from '../../domain/run-trigger'
+import { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import { PublishOutcome, type PostResult, type PublishRunPost } from '../post/publish-run-post'
 import type { ResendPost, ResendResult } from '../post/resend-post'
@@ -18,10 +18,17 @@ export interface RunnerLog {
   error(fields: object, message: string): void
 }
 
+/** What tells of the scheduled runs (task 6.16); it never throws. */
+export interface ScheduledRunReport {
+  finished(run: FinishedSearchRun, post: PostResult): Promise<void>
+  interrupted(error: unknown): Promise<void>
+}
+
 export interface SearchRunnerDependencies {
   readonly runSearch: Pick<RunSearch, 'run'>
   readonly publishRunPost: Pick<PublishRunPost, 'publish'>
   readonly resendPost: Pick<ResendPost, 'resend'>
+  readonly scheduledRuns: ScheduledRunReport
   readonly log: RunnerLog
 }
 
@@ -29,7 +36,8 @@ export interface SearchRunnerDependencies {
  * A search run with its post, one at a time (task 6.5): the schedule and an administrator's `/run` start runs here, and a start while a run is
  * working starts nothing. An administrator's resend of a post that reached no channel (task 6.12) works here too, so that it never meets a
  * run that is publishing: a resend while a run or another resend works starts nothing, and so does a run while a resend works. A failed run
- * is logged, and so is what became of the post: an error for a post no channel took, a warning for a rejected one.
+ * is logged, and so is what became of the post: an error for a post no channel took, a warning for a rejected one. What a scheduled run
+ * came to is also told to the administrators (task 6.16); a manual run is answered by `/run`.
  */
 export class SearchRunner {
   private working: Promise<unknown> | undefined
@@ -71,6 +79,21 @@ export class SearchRunner {
   }
 
   private async runOnce(trigger: RunTrigger): Promise<RunResult> {
+    if (trigger !== RunTrigger.Scheduled) {
+      return this.searchAndPublish(trigger)
+    }
+    let result: RunResult
+    try {
+      result = await this.searchAndPublish(trigger)
+    } catch (error) {
+      await this.deps.scheduledRuns.interrupted(error)
+      throw error
+    }
+    await this.deps.scheduledRuns.finished(result.run, result.post)
+    return result
+  }
+
+  private async searchAndPublish(trigger: RunTrigger): Promise<RunResult> {
     const { runSearch, publishRunPost, log } = this.deps
     const run = await runSearch.run(trigger)
     if (run.outcome === RunOutcome.Failed) {

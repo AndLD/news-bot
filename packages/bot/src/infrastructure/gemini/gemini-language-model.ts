@@ -25,6 +25,8 @@ export interface GeminiLanguageModelOptions {
   readonly sleep?: (ms: number) => Promise<void>
   readonly firstBackoffMs?: number
   readonly requestTimeoutMs?: number
+  /** The tries of one request that fails transiently; 5 unless given (I-27). */
+  readonly maxTries?: number
 }
 
 /** The answer of `generateContent` that the adapter reads: the text of the first candidate, which may be missing. */
@@ -46,18 +48,20 @@ class MalformedAnswer extends Error {}
 
 /**
  * The Gemini API as the language model (design record 0001): structured output with a JSON schema made from the zod schema of the request,
- * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries, then `LanguageModelUnavailable`); an answer that is not JSON of the schema is asked for once
+ * temperature 0. A timeout, a rate limit or a transient error of the server (`isTransientStatus`) is retried with backoff (5 tries unless told otherwise, then `LanguageModelUnavailable`); an answer that is not JSON of the schema is asked for once
  * more, and a second one fails with `LanguageModelFailed`. Any other status fails at once, with the message of Gemini's answer.
  */
 export class GeminiLanguageModel implements LanguageModel {
   private readonly sleep: (ms: number) => Promise<void>
   private readonly firstBackoffMs: number
   private readonly requestTimeoutMs: number
+  private readonly maxTries: number
 
   constructor(private readonly options: GeminiLanguageModelOptions) {
     this.sleep = options.sleep ?? wait
     this.firstBackoffMs = options.firstBackoffMs ?? FIRST_BACKOFF_MS
     this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
+    this.maxTries = options.maxTries ?? MAX_TRIES_OF_REQUEST
   }
 
   async generateStructured<Answer>(request: StructuredRequest<Answer>): Promise<Answer> {
@@ -85,11 +89,11 @@ export class GeminiLanguageModel implements LanguageModel {
   /** The text of the model's answer; a transient failure is tried again. */
   private post(body: string): Promise<string | undefined> {
     return retryWithBackoff(() => this.tryOnce(body), {
-      maxTries: MAX_TRIES_OF_REQUEST,
+      maxTries: this.maxTries,
       firstBackoffMs: this.firstBackoffMs,
       sleep: this.sleep,
       exhausted: (failure) =>
-        new LanguageModelUnavailable(`${failure.message}, ${String(MAX_TRIES_OF_REQUEST)} tries made`, failure)
+        new LanguageModelUnavailable(`${failure.message}, tries made: ${String(this.maxTries)}`, failure)
     })
   }
 

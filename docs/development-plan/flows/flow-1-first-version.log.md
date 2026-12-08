@@ -902,3 +902,22 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **I-16:** the owner asked to correct the titles instead of skipping them. The three titles of post `6ZPARW` are in Ukrainian and needed at most a word or a quotation mark, so the corrections of the second check are used and the post is published; only a title still not in Ukrainian is left out
 - **6.15:** a command of the admin bot explains every count of `/breakdown`, at the owner's request; 2 SP instead of 1
 - **I-24** leaves step 9m and `0.1.0` for the [product backlog](../../product/backlog.md): six runs a day are only for the tests. **Decided by:** the owner, D3
+
+### 2026-12-08 16:34 — running
+- **Owner's word:** "Continue flow 1". Mode seamless, from step 9i. #142 and #143, the new tasks and the owner's comments on them, are merged
+- **Usage:** 5-hour 14% (resets 2026-12-08T15:40:00Z) · weekly 2% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 16:35 — decision D0: step 9i runs in two sessions at the same time
+- **Why:** I-14 and I-15 change the Gemini client, I-22 and 6.16 the schedule and the notices, so they share no code; the first is C3 work for Opus, the second is not; the bot publishes nothing until both are in, and the app starts a session only on a turn the owner began
+- **Choice:** worker 1 I-14, then I-15; worker 2 I-22, then 6.16. **Decided by:** orchestrator, D0
+
+### 2026-12-08 16:36 — step 9i started
+- **Tasks:** I-14, I-15 · **Executor:** session · **Worker:** local_a756c915 · **Account:** 1 · **Model:** Opus 5.5 (I-14 is C3) · **Permissions:** auto · **Estimate:** 9 SP, 2.3% (the whole step) · cold start
+- **Tasks:** I-22, 6.16 · **Executor:** session · **Worker:** local_eee2065b · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · cold start
+- **Note:** the app cuts the worktrees from `main`; the briefs tell both to cut each task branch from `origin/develop`
+
+### 2026-12-08 16:37 — handoff: the orchestrator's context at 66%, over its limit of 50%
+- **State:** step 9i runs in two sessions, local_a756c915 (I-14, I-15) and local_eee2065b (I-22, 6.16); the VM runs `0.1.0-dev.8`, whose runs fail; #25 open
+- **Decisions:** D0 the split of step 9i; D0 to start it before the handoff, since a new orchestrator's first turn is not the owner's and may be refused the start; the owner's D3 on the new tasks (both of 2026-12-08)
+- **Next step:** read both step reports, record step 9i, set the fallback model that I-15 recommends (`.env.production`, the environment `production` and the VM's file), then step 9j, the cut of `0.1.0-dev.9`, and its deployment on the VM at the owner's standing word
+- **Waiting for:** the two workers. The orchestrator goes on in this session once its context is compacted, or in a new one at the owner's "Continue flow 1"

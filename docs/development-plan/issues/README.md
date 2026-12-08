@@ -18,7 +18,7 @@ the `Reported:` line of the issue that holds it.
 | [I-8](./I-8.md) | `npm run test:manual` fails in a git worktree | Unclassified | C1 | 1 | ⬜ | — |
 | [I-14](./I-14.md) | Every run fails with Gemini's status 400 once about 200 news items are stored: the grouping by event lists every stored id in its answer schema | Unclassified | C3 | 3 | ⬜ | — |
 | [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | C2 | 3 | ⬜ | — |
-| [I-16](./I-16.md) | The language check rejects a whole post for a few titles | Unclassified | C2 | 3 | ⬜ | — |
+| [I-16](./I-16.md) | The language check rejects a whole post for a few titles instead of correcting them | Unclassified | C2 | 3 | ⬜ | — |
 | [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | C2 | 2 | ⬜ | — |
 | [I-18](./I-18.md) | Remove the empty lines between the topics and between the news items of a post | Unclassified | C1 | 1 | ⬜ | — |
 | [I-19](./I-19.md) | Move IT from the culture and sport topic to the economy topic | Unclassified | C1 | 1 | ⬜ | — |
@@ -26,5 +26,4 @@ the `Reported:` line of the issue that holds it.
 | [I-21](./I-21.md) | Subdomains and mirrors of one outlet take several of the 30 places of the found outlets | Unclassified | C2 | 3 | ⬜ | — |
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | C1 | 1 | ⬜ | — |
 | [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | C2 | 2 | ⬜ | — |
-| [I-24](./I-24.md) | Six runs a day need about twice Tavily's free searches of a month | Unclassified | C2 | 3 | ⬜ | — |
 <!-- issue-queue:end -->

@@ -1,4 +1,5 @@
 import type { FeedFinder } from '../../application/ports/feed-finder'
+import type { FeedReader, FeedReading } from '../../application/ports/feed-reader'
 import { areTitlesUkrainian, type LanguageRules } from '../../domain/language-rules'
 import { FeedMissing, type FeedSearch } from '../../domain/outlet'
 import { isRefusalStatus } from '../http/http-status'
@@ -49,7 +50,7 @@ function bestOf(feeds: readonly Feed[]): Feed | undefined {
  * that answer with a feed it takes the Ukrainian one with the most items. Each address is asked once, never retried. With no feed it says
  * whether the site refused its homepage or an address it names; a refusal is never worked around.
  */
-export class HomepageFeedFinder implements FeedFinder {
+export class HomepageFeedFinder implements FeedFinder, FeedReader {
   private readonly rules: LanguageRules
   private readonly homeOf: (domain: string) => string
   private readonly requestTimeoutMs: number
@@ -94,6 +95,16 @@ export class HomepageFeedFinder implements FeedFinder {
       return { feedUrl: best.address }
     }
     return { feedMissing: refused ? FeedMissing.Refused : FeedMissing.None }
+  }
+
+  /** What `address` answers when an administrator adds it (task 8.8). */
+  async read(address: string): Promise<FeedReading> {
+    const { text, refused } = await this.get(address)
+    if (text === undefined) {
+      return { reason: refused ? 'the site refuses the request' : 'it does not answer' }
+    }
+    const items = itemsOf(text)
+    return items === undefined ? { reason: 'the answer is not a feed' } : { items: items.length }
   }
 
   private feedAt(address: string, text: string): Feed | undefined {

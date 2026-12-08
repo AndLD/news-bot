@@ -112,7 +112,14 @@ describe('the owner-edited files of the first version', () => {
           maxCandidates: 240,
           feeds: [
             { domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/view_news/' },
-            { domain: 'ukrinform.ua', url: 'https://www.ukrinform.ua/rss/block-lastnews' }
+            { domain: 'ukrinform.ua', url: 'https://www.ukrinform.ua/rss/block-lastnews' },
+            { domain: 'sport.ua', url: 'https://sport.ua/uk/rss/all' },
+            { domain: 'glavcom.ua', url: 'https://glavcom.ua/xml/rss.xml' },
+            { domain: 'rbc.ua', url: 'https://www.rbc.ua/static/rss/all.ukr.rss.xml' },
+            { domain: 'sud.ua', url: 'https://sud.ua/rss/rss_news_uk.xml' },
+            { domain: 'tsn.ua', url: 'https://tsn.ua/rss/full.rss' },
+            { domain: 'slovoidilo.ua', url: 'https://www.slovoidilo.ua/rss.xml' },
+            { domain: 'rubryka.com', url: 'https://rubryka.com/feed/' }
           ]
         }
       ],

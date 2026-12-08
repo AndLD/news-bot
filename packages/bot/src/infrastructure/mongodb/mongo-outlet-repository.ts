@@ -1,7 +1,7 @@
-import type { Collection, Db } from 'mongodb'
+import type { Collection, Db, UpdateFilter } from 'mongodb'
 
 import type { OutletRepository } from '../../application/ports/outlet-repository'
-import type { KeptOutlet, Outlet, OutletState } from '../../domain/outlet'
+import { FeedMissing, type FeedSearch, type KeptOutlet, type Outlet, type OutletState } from '../../domain/outlet'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 
@@ -62,6 +62,20 @@ export class MongoOutletRepository implements OutletRepository {
 
   async remove(domains: readonly string[]): Promise<void> {
     await storeCall('remove outlets', () => this.outlets.deleteMany({ domain: { $in: [...domains] } }, WRITE_OPTIONS))
+  }
+
+  async setFeed(domain: string, change: FeedSearch | undefined, searchedAt: Date): Promise<void> {
+    const update: UpdateFilter<Outlet> = { $set: { ...change, feedSearchedAt: searchedAt } }
+    if (change !== undefined) {
+      update.$unset = 'feedUrl' in change ? { feedMissing: '' } : { feedUrl: '' }
+    }
+    await storeCall(`record the feed of the outlet ${domain}`, () =>
+      this.outlets.updateOne(
+        { domain, feedByHand: { $ne: true }, feedMissing: { $ne: FeedMissing.Removed } },
+        update,
+        WRITE_OPTIONS
+      )
+    )
   }
 
   async setState(domain: string, state: OutletState): Promise<boolean> {

@@ -39,17 +39,19 @@ class FakeSearcher implements NewsSearcher {
 describe('the sources of the news search', () => {
   let switches: MemorySourceSwitches
   const warnings: object[] = []
+  const notes: object[] = []
   const sourcesWith = (...sources: Parameters<typeof aSource>[]): SearchSources =>
     new SearchSources({
       sources: sources.map((args) => aSource(...args)),
       blocked: [],
       switches,
-      log: { warn: (fields) => warnings.push(fields) }
+      log: { info: (fields) => notes.push(fields), warn: (fields) => warnings.push(fields) }
     })
 
   beforeEach(() => {
     switches = new MemorySourceSwitches()
     warnings.length = 0
+    notes.length = 0
   })
 
   describe('in a run', () => {
@@ -86,6 +88,8 @@ describe('the sources of the news search', () => {
       const run = await sourcesWith([tavily, 'tavily', { maxCandidates: 5 }]).forRun(2)
 
       expect(await run.search('q', WINDOW)).toHaveLength(2)
+      // What the cap cuts is logged (task 8.8)
+      expect(notes).toEqual([{ source: 'tavily', query: 'q', cut: 2, share: 2 }])
     })
 
     it('goes on with the others when a source fails, logs it, and asks it no more in the run', async () => {
@@ -138,7 +142,7 @@ describe('the sources of the news search', () => {
         sources: [aFeedsSource(feeds)],
         blocked: [],
         switches,
-        log: { warn: () => undefined }
+        log: { info: () => undefined, warn: () => undefined }
       }).forRun(40)
 
       expect((await run.search('q', WINDOW, ['НБУ'])).map(({ foundBy }) => foundBy)).toEqual([['rss']])

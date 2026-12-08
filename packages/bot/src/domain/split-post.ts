@@ -25,8 +25,9 @@ export const ENTITY_FORMATTING_BYTES = 20
 export const QUOTE_OPEN = '<blockquote expandable>'
 export const QUOTE_CLOSE = '</blockquote>'
 
-/** What separates two blocks of a post: an empty line. */
+/** What separates two blocks of a post: an empty line, except between two topics, where the next heading starts its own line (I-18). */
 const BLOCK_SEPARATOR = '\n\n'
+const TOPIC_SEPARATOR = '\n'
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"' }
 
@@ -128,11 +129,10 @@ export function blockText(block: PostBlock): string {
 }
 
 /**
- * Splits the blocks of a rendered post into the texts of messages sent in a row (tasks 4.4, 6.10, I-12, I-13): the blocks go in order, an empty
- * line between two, and a message ends after a whole block when the next would take it over `limit` characters, `entityLimit` formatting
+ * Splits the blocks of a rendered post into the texts of messages sent in a row (tasks 4.4, 6.10, I-12, I-13, I-18): the blocks go in order, an
+ * empty line between two that are not both topics, and a message ends after a whole block when the next would take it over `limit` characters, `entityLimit` formatting
  * entities or `formattingLimit` of formatting size. A block over a limit on its own starts a message and is split between its lines (between news items), never inside one; a topic's
- * quote is then closed at the end of a message and opened again in the next, so no message cuts a quote or a tag. The empty lines between
- * items are not kept at the start or the end of a message. Throws a `DomainRuleViolation` for one line over a limit.
+ * quote is then closed at the end of a message and opened again in the next, so no message cuts a quote or a tag. Throws a `DomainRuleViolation` for one line over a limit.
  */
 export function splitPost(
   blocks: readonly PostBlock[],
@@ -143,19 +143,22 @@ export function splitPost(
   const limits: MessageLimits = { characters: limit, entities: entityLimit, formatting: formattingLimit }
   const messages: string[] = []
   let current = ''
+  let last: PostBlockKind | undefined
   for (const block of blocks) {
     for (const chunk of chunksOf(block, limits)) {
       if (chunk.trim() === '') {
         continue
       }
-      if (current !== '' && fits(current + BLOCK_SEPARATOR + chunk, limits)) {
-        current += BLOCK_SEPARATOR + chunk
+      const separator = last === PostBlockKind.Quote && block.kind === last ? TOPIC_SEPARATOR : BLOCK_SEPARATOR
+      if (current !== '' && fits(current + separator + chunk, limits)) {
+        current += separator + chunk
       } else {
         if (current !== '') {
           messages.push(current)
         }
         current = chunk
       }
+      last = block.kind
     }
   }
   if (current !== '') {
@@ -209,7 +212,7 @@ function packLines(lines: readonly string[], first: MessageLimits, rest: Message
   for (const line of lines) {
     const size = sizeOf(line)
     if (group.length > 0 && !within(joinedTo(size), roomOf(groups.length))) {
-      groups.push(trimBlankEnds(group))
+      groups.push(group)
       group = []
       used = empty
     }
@@ -219,20 +222,9 @@ function packLines(lines: readonly string[], first: MessageLimits, rest: Message
         `a line of the post has ${String(size.characters)} characters, ${String(size.entities)} formatting entities and a formatting size of ${String(size.formatting)}, over the limit of ${String(room.characters)}, ${String(room.entities)} and ${String(room.formatting)}`
       )
     }
-    if (group.length === 0 && line === '') {
-      continue
-    }
     used = group.length === 0 ? size : joinedTo(size)
     group.push(line)
   }
-  groups.push(trimBlankEnds(group))
-  return groups.filter((lines) => lines.length > 0)
-}
-
-function trimBlankEnds(lines: readonly string[]): string[] {
-  const kept = [...lines]
-  while (kept.at(-1) === '') {
-    kept.pop()
-  }
-  return kept
+  groups.push(group)
+  return groups
 }

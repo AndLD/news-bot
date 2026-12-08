@@ -81,7 +81,7 @@ const fixtureDigest = (): Digest =>
   )
 
 describe('renderPost', () => {
-  it('lays the post out as the owner draft: header, a collapsed quote per topic, the source as the link, an empty line between items, a footer', () => {
+  it('lays the post out as the owner draft: header, a collapsed quote per topic, the source as the link, no empty line between items, a footer', () => {
     expect(renderPost(fixtureDigest(), template, at)).toEqual({
       blocks: [
         {
@@ -93,7 +93,6 @@ describe('renderPost', () => {
           heading: '<b>💰 Економіка, фінанси та світ</b>',
           lines: [
             '▪️ НБУ зберіг ставку · <a href="https://bank.gov.ua/a?x=1&amp;y=2">НБУ</a>',
-            '',
             '▪️ Курс євро · <a href="https://minfin.ua/euro">Мінфін</a>'
           ]
         },
@@ -103,9 +102,7 @@ describe('renderPost', () => {
           lines: [
             '<u>Міста та влада</u>',
             '▪️ Київ відкрив &lt;нову&gt; станцію &amp; депо · <a href="https://kyivcity.gov.ua/m">КМДА</a>',
-            '',
             '▪️ Міст у Дніпрі · <a href="https://dnipro.media/b">Dnipro &quot;media&quot;</a>',
-            '',
             '<u>Системні зміни</u>',
             '▪️ Новий тариф · <a href="https://nerc.gov.ua/t">НКРЕКП</a>'
           ]
@@ -282,9 +279,7 @@ describe('renderPost with fixed items (task 8.6)', () => {
   it('shows the item by the item line, first by default: its emoji, its values highlighted, its label linked', () => {
     expect(quoteOf(digestWith(aFilledFixedItem()))).toEqual([
       NBU_LINE,
-      '',
       '▪️ Перша · <a href="https://a.ua/1">А</a>',
-      '',
       '▪️ Друга · <a href="https://b.ua/2">Б</a>'
     ])
   })
@@ -295,7 +290,7 @@ describe('renderPost with fixed items (task 8.6)', () => {
         aFilledFixedItem({ id: 'mid', position: 2, label: 'М' }),
         aFilledFixedItem({ id: 'end', position: 9, label: 'К' })
       )
-    ).filter((line) => line !== '')
+    )
     expect(lines.map((line) => /">(.)<\/a>$/.exec(line)?.[1])).toEqual(['А', 'М', 'Б', 'К'])
   })
 

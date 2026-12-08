@@ -39,6 +39,25 @@ describe('MongoSearchRunRepository', () => {
     expect(await db().collection('search_runs').countDocuments()).toBe(1)
   })
 
+  it('stores the errors of a run without the secrets in them', async () => {
+    const address = 'https://api.telegram.org/bot123456789:AAmade-up-token-for-tests-00000000/getMe'
+    const failed = failSearchRun(
+      runOf('run-secret', '2026-11-01T05:00:00Z', '2026-11-01T14:00:00Z'),
+      `request to ${address} failed`,
+      { found: 0, taken: 0 },
+      at('2026-11-01T14:01:00Z'),
+      [{ sourceId: 'tavily', reason: address }],
+      { filled: [], failed: [{ itemId: 'rates', reason: address }] }
+    )
+
+    await repository.save(failed)
+
+    const stored = await db().collection('search_runs').findOne({ id: 'run-secret' })
+    expect(JSON.stringify(stored)).not.toContain('AAmade-up-token')
+    expect(stored).toMatchObject({ failedSources: [{ sourceId: 'tavily' }], failedFixedItems: [{ itemId: 'rates' }] })
+    await db().collection('search_runs').deleteOne({ id: 'run-secret' })
+  })
+
   it('keeps the error of a failed run', async () => {
     const failed = failSearchRun(
       runOf('run-2', '2026-12-01T05:00:00Z', '2026-12-01T14:00:00Z'),

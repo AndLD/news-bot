@@ -48,7 +48,7 @@ const NOT_CHECKED = { problems: ['the answer does not check it once'], corrected
 export function readLanguageCheck<Text>(
   answer: LanguageCheckAnswer,
   texts: ReadonlyMap<string, Text>,
-  isOptional: (text: Text) => boolean = () => false
+  isOptional: (text: Text) => boolean
 ): CheckedText<Text>[] {
   const optional = new Set([...texts].filter(([, text]) => isOptional(text)).map(([ref]) => ref))
   const checks = new Map<string, TextCheck>()

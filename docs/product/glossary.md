@@ -10,6 +10,8 @@ One row per concept of news-bot. A name (a term or an alias) belongs to one conc
 | **admin bot** | `AdminBot` | – | the separate Telegram bot through which an administrator reads statistics and takes posts down |
 | **admin chat** | `adminChatId` | – | the private Telegram chat whose members are the administrators |
 | **candidate** | `NewsCandidate` | – | one piece of news a search run found, before the run judged it: it becomes a news item or is dropped |
+| **excluding group** | `ExcludedGroup` | – | a named group of words of the search criteria; the selection drops a candidate about them even when it matches a topic, and so does the subject of a filled fixed item |
+| **breakdown** | `TopicBreakdown` | – | the counts of what became of a run's candidates, by the topic whose search found them: repeated links, out of scope, excluded, kept by the selection (of them repeated events and taken) |
 | **channel** | `Channel` | group | a group or a channel on a social network that news-bot publishes to |
 | **news** | – | – | news about Ukraine, international news that concerns Ukraine included |
 | **fixed item** | `FixedItemSettings`, `FilledFixedItem` | – | a line of a topic filled only by its own kind of data (a third-party API), never by a news item; set by hand in the topics file |

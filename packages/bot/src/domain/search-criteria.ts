@@ -42,9 +42,16 @@ export function criteriaMismatches(criteria: SearchCriteria, topics: readonly To
   ]
 }
 
+const FIXED_ITEM_GROUP_PREFIX = 'fixed:'
+
 /** The name of the excluding group of a fixed item's subject. */
 export function fixedItemGroupOf(itemId: string): string {
-  return `fixed:${itemId}`
+  return `${FIXED_ITEM_GROUP_PREFIX}${itemId}`
+}
+
+/** Whether an excluding group is that of a fixed item's subject, and not one of the owner's criteria. */
+export function isFixedItemGroup(group: string): boolean {
+  return group.startsWith(FIXED_ITEM_GROUP_PREFIX)
 }
 
 /**

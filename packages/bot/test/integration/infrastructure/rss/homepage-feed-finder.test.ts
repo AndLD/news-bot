@@ -73,6 +73,17 @@ describe('HomepageFeedFinder', () => {
     ])
   })
 
+  it('says what an address an administrator adds gives (task 8.8)', async () => {
+    site.pages.set('/feed', FEED)
+    site.pages.set('/page', fixtureReply('rss/homepage-plain.html'))
+    site.pages.set('/refused', { status: 403, body: 'Forbidden', contentType: 'text/plain' })
+
+    expect(await finder.read(`${site.url}/feed`)).toEqual({ items: 6 })
+    expect(await finder.read(`${site.url}/page`)).toEqual({ reason: 'the answer is not a feed' })
+    expect(await finder.read(`${site.url}/refused`)).toEqual({ reason: 'the site refuses the request' })
+    expect(await finder.read(`${site.url}/missing`)).toEqual({ reason: 'it does not answer' })
+  })
+
   it('finds no feed when none answers, the homepage itself included', async () => {
     expect(await finder.find('media.example.ua')).toEqual({ feedMissing: 'none' })
   })

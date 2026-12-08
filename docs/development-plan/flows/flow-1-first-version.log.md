@@ -1102,3 +1102,26 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 23:37 — step 9o started
 - **Executor:** session, continued · **Worker:** local_477c1076 (its second step, context 21%) · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 4 SP, 1% · warm start
 - **Usage before:** 5-hour 18% (resets 2026-12-09T02:10:00Z) · weekly 21% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-09 00:01 — step 9o ended: partial
+- **Report:** I-30 #172 merged; I-29 #171 ready with auto-merge on, its checks running · **Decisions:** D1 the second model is asked about refused answers of the selection, the grouping and the language check only, with two tries; D1 a text the language check skips is read again, then its item is left out; D1 `/breakdown` shows «Без оцінки» only when there are such candidates · **Not verified:** a run on the VM; both groupings on the real API came back without mistakes
+- **Usage after:** 5-hour 36% (resets 2026-12-09T02:10:00Z) · weekly 24% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 00:01 — decision D3: `/clear`, 6.17, before `0.1.0` (decided by the owner)
+- **Owner's word:** asked for a command that completely clears the data of a run, and "Yes, add it" to the orchestrator's answer: exact for the newest run, named limits for an older one, shown first and done on a confirmation, the messages of Telegram first
+- **Choice:** [6.17](../phases/phase-6-deployment/6.17.md), 5 SP, step 9q; step 9r cuts `0.1.0-dev.13`; the acceptance 6.4 is step 9s. `0.1.0-dev.12` does not wait for it. **Decided by:** the owner, D3; the details and the order by the orchestrator
+
+### 2026-12-09 00:01 — step 9p started
+- **Executor:** session · **Worker:** local_e1bafbef · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start; a fresh one, since 9o's worker is at 41% of its context. It waits for #171
+
+### 2026-12-09 00:01 — step 9q started
+- **Executor:** session · **Worker:** the session "flow-1 step 9q: 6.17 /clear a run" · **Account:** 1 · **Model:** Opus 5.5 (6.17 is C3) · **Permissions:** auto · **Estimate:** 5 SP, 1.3% · cold start. It merges only after `release/0.1.0` has `0.1.0-dev.12`
+
+### 2026-12-09 00:01 — handoff: the orchestrator's context at 88%, over its limit of 50%
+- **State:** `0.1.0-dev.11` on the VM, whose run of 2026-12-08 23:33 failed (I-29); the schedule is on, next run 07:00; steps 9p and 9q run; #25 open
+- **Decisions:** the entries of 2026-12-08 from 17:44 on
+- **Next step:** read 9p's note and tag its commit once #25's checks are green; deploy on the VM by the note, as `0.1.0-dev.11` (copies of `/opt/news-bot/config` and the log first, no run in progress); ask the owner for `/run`, `/feeds` and `/breakdown`; then close I-29, I-30, 8.8 and I-23 in their logs, and mark 9m and 9o ✅; then 9q's report and the cut 9r
+- **Waiting for:** the two workers. A run started with `/run` ends in the log with "a post was published", "a post was rejected", "a post reached no channel" or "a search run failed"
+
+### 2026-12-09 00:06 — decision D0: #171 is merged, and a commit to #174, whose checks waited for an approval
+- **Done:** I-29 #171 and I-30 #172 are in `develop`, so 9p's worker can cut. #174 was updated by `github-actions[bot]` and its `pull_request` run stopped at `action_required`, as #157 on 2026-12-08: the second time, so it becomes an issue of the queue when the next record of a step is written. This entry starts the checks. **Decided by:** orchestrator, D0

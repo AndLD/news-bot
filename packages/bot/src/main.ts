@@ -142,7 +142,15 @@ export async function startApplication(
   const { apiKey, apiUrl, model: modelName, fallbackModel } = config.gemini
   const clock = new SystemClock()
   const geminiModel = (name: string, options: { requestTimeoutMs?: number; maxTries?: number } = {}): LanguageModel =>
-    new GeminiLanguageModel({ apiKey, apiUrl, model: name, ...options })
+    new GeminiLanguageModel({
+      apiKey,
+      apiUrl,
+      model: name,
+      ...options,
+      onRefusedAnswer: (reason) => {
+        logger.warn({ model: name, reason }, 'an answer of the language model was refused')
+      }
+    })
   const model = new LanguageModelWithFallback(
     { name: modelName, model: geminiModel(modelName), onceModel: geminiModel(modelName, { maxTries: 1 }) },
     fallbackModel === undefined
@@ -175,9 +183,9 @@ export async function startApplication(
   const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
   const runSearch = new RunSearch({
     sources,
-    selectNews: new SelectNews(model),
+    selectNews: new SelectNews(model, logger),
     dropKnownLinks: new DropKnownLinks(items),
-    deduplicateEvents: new DeduplicateEvents(model, items),
+    deduplicateEvents: new DeduplicateEvents(model, items, logger),
     items,
     runs,
     clock,

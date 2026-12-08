@@ -6,6 +6,7 @@ import type { ComposedPost, RejectedPost } from '../../domain/post'
 import { rejectPost } from '../../domain/post'
 import type { PostTemplate } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
+import { summaryOfCorrections } from '../answer-corrections'
 import { LanguageModelFailed } from '../errors/language-model-failed'
 import type { Clock } from '../ports/clock'
 import type { LanguageModel } from '../ports/language-model'
@@ -30,6 +31,7 @@ export type LanguageCheck =
 /** The part of the logger the check writes to. */
 export interface LanguageCheckLog {
   info(fields: object, message: string): void
+  warn(fields: object, message: string): void
 }
 
 /** The fields of a news item that the language check reads and corrects, when the template's item line shows them. */
@@ -169,12 +171,24 @@ export class CheckPostLanguage {
       return []
     }
     const byRef = new Map(texts.map((text, index) => [`t${String(index + 1)}`, text]))
+    const isOptional = (text: PostText): boolean => text.field === GENERATED_TEXT
     const answer = await this.model.generateStructured({
       instruction: languageCheckInstruction(this.rules),
       input: languageCheckInput(new Map([...byRef].map(([ref, text]) => [ref, text.text]))),
-      answer: languageCheckAnswerSchema([...byRef.keys()])
+      answer: languageCheckAnswerSchema(byRef, isOptional),
+      secondModelOnRefusal: true
     })
-    return readLanguageCheck(answer, byRef, (text) => text.field === GENERATED_TEXT).map(({ text, check }) => {
+    const { checked, corrections, refusal } = readLanguageCheck(answer, byRef, isOptional)
+    if (refusal !== undefined) {
+      throw new LanguageModelFailed(`the language check is refused: ${refusal}`)
+    }
+    if (corrections.length > 0) {
+      this.log.warn(
+        { texts: byRef.size, ...summaryOfCorrections(corrections) },
+        'the answer of the language check was corrected'
+      )
+    }
+    return checked.map(({ text, check }) => {
       const letters = forbiddenLettersOf(text.text, this.rules)
       return {
         text,

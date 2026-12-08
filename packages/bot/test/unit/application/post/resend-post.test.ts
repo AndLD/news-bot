@@ -116,7 +116,7 @@ function setUp(
       posts,
       clock,
       { nonUkrainianLetters: ['ы'], notes: [] },
-      { info: () => undefined }
+      { info: () => undefined, warn: () => undefined }
     ),
     publisher,
     clock,

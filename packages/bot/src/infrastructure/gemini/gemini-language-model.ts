@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { LanguageModelAnswerRefused } from '../../application/errors/language-model-answer-refused'
 import { LanguageModelFailed } from '../../application/errors/language-model-failed'
 import { LanguageModelUnavailable } from '../../application/errors/language-model-unavailable'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
@@ -10,6 +11,8 @@ import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-bac
 /** Tries of one request that fails transiently; the waits between them add up to 75 s, long enough for an overload of the model to pass (I-6). */
 const MAX_TRIES_OF_REQUEST = 5
 const MAX_TRIES_OF_ANSWER = 2
+const NAMED_ISSUES = 3
+const ISSUES_LENGTH = 500
 const FIRST_BACKOFF_MS = 5000
 const REQUEST_TIMEOUT_MS = 60_000
 /** How much of the message of an error answer goes into the failure, and from there into the run's error and the log (I-14). */
@@ -27,6 +30,8 @@ export interface GeminiLanguageModelOptions {
   readonly requestTimeoutMs?: number
   /** The tries of one request that fails transiently; 5 unless given (I-27). */
   readonly maxTries?: number
+  /** Told why an answer could not be used, each time (I-29). */
+  readonly onRefusedAnswer?: (reason: string) => void
 }
 
 /** The answer of `generateContent` that the adapter reads: the text of the first candidate, which may be missing. */
@@ -82,8 +87,12 @@ export class GeminiLanguageModel implements LanguageModel {
         return answer
       }
       lastMalformed = answer
+      this.options.onRefusedAnswer?.(answer.message)
     }
-    throw new LanguageModelFailed(`${String(MAX_TRIES_OF_ANSWER)} answers in a row were not usable`, lastMalformed)
+    throw new LanguageModelAnswerRefused(
+      `${String(MAX_TRIES_OF_ANSWER)} answers in a row were not usable: ${lastMalformed?.message ?? ''}`,
+      lastMalformed
+    )
   }
 
   /** The text of the model's answer; a transient failure is tried again. */
@@ -173,5 +182,14 @@ function parseAnswer<Answer>(text: string | undefined, schema: z.ZodType<Answer>
   const parsed = schema.safeParse(json)
   return parsed.success
     ? parsed.data
-    : new MalformedAnswer('the answer does not follow the schema', { cause: parsed.error })
+    : new MalformedAnswer(`the answer does not follow the schema: ${issuesOf(parsed.error)}`, { cause: parsed.error })
+}
+
+/** The first problems of an answer, where and what, cut short: never the answer itself. */
+function issuesOf(error: z.ZodError): string {
+  return error.issues
+    .slice(0, NAMED_ISSUES)
+    .map(({ path, message }) => (path.length === 0 ? message : `${path.join('.')}: ${message}`))
+    .join('; ')
+    .slice(0, ISSUES_LENGTH)
 }

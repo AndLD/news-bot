@@ -21,6 +21,7 @@ describe('formatBreakdown', () => {
           kept: 2,
           excluded: 1,
           outOfScope: 1,
+          unjudged: 0,
           sameEvents: 1,
           taken: 1,
           byGroup: { 'Фронт і бойові дії': 1 },
@@ -33,6 +34,7 @@ describe('formatBreakdown', () => {
           kept: 1,
           excluded: 3,
           outOfScope: 2,
+          unjudged: 0,
           sameEvents: 0,
           taken: 1,
           byGroup: { 'fixed:usd': 1, 'Фронт і бойові дії': 1, 'fixed:losses': 1 },
@@ -63,6 +65,7 @@ describe('formatBreakdown', () => {
       kept: 0,
       excluded: 0,
       outOfScope: 1,
+      unjudged: 0,
       sameEvents: 0,
       taken: 0,
       byGroup: {},
@@ -114,7 +117,7 @@ describe('formatBreakdown', () => {
   it('explains every count it shows, in the order a run drops the news, with the excluding groups (task 6.15)', () => {
     const help = formatBreakdownHelp(['Обстріли та тривоги', 'Фронт і бойові дії'])
     const counts = AdminBotText.BreakdownCounts(
-      { found: 0, sameLinks: 0, outOfScope: 0, excluded: 0, kept: 0, sameEvents: 0, taken: 0 },
+      { found: 0, sameLinks: 0, outOfScope: 0, excluded: 0, unjudged: 1, kept: 0, sameEvents: 0, taken: 0 },
       ''
     )
     const names = counts.split(', ').map((count) => count.slice(0, count.indexOf(':')))

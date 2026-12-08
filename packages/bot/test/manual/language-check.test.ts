@@ -64,7 +64,8 @@ const describeWithKey = apiKey === '' ? describe.skip : describe
 
 describeWithKey(`the language check of a post by ${model}`, () => {
   it('keeps all 30 Ukrainian titles, closes the quotation and removes what a site added', async () => {
-    const log = { info: (fields: object) => void process.stdout.write(`${JSON.stringify(fields, null, 1)}\n`) }
+    const print = (fields: object): void => void process.stdout.write(`${JSON.stringify(fields, null, 1)}\n`)
+    const log = { info: print, warn: print }
     const rules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }
     const check = new CheckPostLanguage(
       new GeminiLanguageModel({ apiKey, apiUrl, model }),

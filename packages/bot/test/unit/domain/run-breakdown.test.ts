@@ -25,6 +25,7 @@ describe('breakdownOf', () => {
         sameLinks: 1,
         kept: 1,
         excluded: 1,
+        unjudged: 0,
         outOfScope: 1,
         sameEvents: 1,
         taken: 0,
@@ -37,6 +38,7 @@ describe('breakdownOf', () => {
         sameLinks: 0,
         kept: 2,
         excluded: 0,
+        unjudged: 0,
         outOfScope: 0,
         sameEvents: 0,
         taken: 1,
@@ -58,14 +60,15 @@ describe('breakdownOf', () => {
       { fate: CandidateFate.OutOfScope },
       { fate: CandidateFate.Excluded, group: 'crime' },
       { fate: CandidateFate.Excluded, group: 'fixed:usd' },
+      { fate: CandidateFate.Unjudged },
       { fate: CandidateFate.SameEvent, ...kept },
       { fate: CandidateFate.Taken, ...kept }
     ] as const
     const [topic] = breakdownOf(fates.map((judgement, index) => aCandidateRecord(index, economy, judgement)))
 
-    expect(topic).toMatchObject({ found: 6, kept: 2, byGroup: { crime: 1, 'fixed:usd': 1 } })
+    expect(topic).toMatchObject({ found: 7, unjudged: 1, kept: 2, byGroup: { crime: 1, 'fixed:usd': 1 } })
     if (topic !== undefined) {
-      expect(topic.sameLinks + topic.outOfScope + topic.excluded + topic.kept).toBe(topic.found)
+      expect(topic.sameLinks + topic.outOfScope + topic.excluded + topic.unjudged + topic.kept).toBe(topic.found)
       expect(topic.sameEvents + topic.taken).toBe(topic.kept)
     }
   })

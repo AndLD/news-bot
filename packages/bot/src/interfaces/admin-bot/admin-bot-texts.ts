@@ -138,8 +138,11 @@ export const AdminBotText = {
   NoOutlets: 'Запуски ще не знайшли жодного видання.',
   OutletOn: 'використовується',
   OutletOff: 'вимкнено',
-  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: boolean): string =>
-    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed ? 'є стрічка RSS' : 'стрічки RSS немає'}`,
+  OutletHasFeed: 'є стрічка RSS',
+  OutletNoFeed: 'стрічки RSS немає',
+  OutletFeedRefused: 'сайт відмовляє в запиті стрічки RSS',
+  OutletLine: (domain: string, state: string, kept: number, topics: string, feed: string): string =>
+    `${domain} — ${state}; залишено в ${String(kept)} запусках; теми: ${topics}; ${feed}`,
   OutletsUsage: 'Змінити — /outlet off <домен>, /outlet on <домен>.',
   OutletUsage: 'Вкажіть дію і домен видання: /outlet off <домен> або /outlet on <домен>. Домени — у /outlets.',
   OutletUnknown: (domain: string): string => `Видання ${domain} немає серед знайдених. Список — у /outlets.`,

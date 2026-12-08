@@ -24,6 +24,7 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | 2 | — |
 | [I-18](./I-18.md) | Remove the empty lines between the topics and between the news items of a post | Unclassified | 1 | — |
 | [I-19](./I-19.md) | Move IT from the culture and sport topic to the economy topic | Unclassified | 1 | — |
+| [I-20](./I-20.md) | The search of an outlet's RSS feed misses feeds that exist, and takes the Russian one | Unclassified | 3 | — |
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
 | [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
 <!-- issue-queue:end -->

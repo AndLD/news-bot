@@ -25,7 +25,9 @@ describe('finding the outlets of the news the runs keep', () => {
       feeds: {
         find: (domain) => {
           asked.push(domain)
-          return Promise.resolve(domain === 'nv.ua' ? 'https://nv.ua/rss' : undefined)
+          return Promise.resolve(
+            domain === 'nv.ua' ? { feedUrl: 'https://nv.ua/rss' } : { feedMissing: 'refused' as const }
+          )
         }
       },
       notice: {
@@ -58,7 +60,14 @@ describe('finding the outlets of the news the runs keep', () => {
     await findOutlets().update('run-9')
 
     const added = [
-      { domain: 'unian.ua', state: 'active', topics: ['economy'], keptRuns: 4, addedAt: NOW },
+      {
+        domain: 'unian.ua',
+        state: 'active',
+        topics: ['economy'],
+        keptRuns: 4,
+        feedMissing: 'refused',
+        addedAt: NOW
+      },
       {
         domain: 'nv.ua',
         state: 'active',

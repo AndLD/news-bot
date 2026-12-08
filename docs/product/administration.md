@@ -40,8 +40,10 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   channel takes its post (the post id and `/resend <post id>`), and when a run breaks off before it ends, as when the store is down. Of runs
   that fail one after another, the first, the third and then every sixth are told (the 6th, the 12th, …), and the first scheduled run that
   succeeds after them is told too, with how many failed. The count is the stored runs', so a restart does not forget it; a manual run that
-  succeeds ends the row, and one that fails does not count. A manual run is only answered, as below. A message that cannot be sent is
-  logged and never fails the run.
+  succeeds ends the row, and one that fails does not count. A manual run is only answered, as below. A message that fails on the network,
+  on an error of Telegram's server or on a limit of requests is tried again, up to four times with a growing wait (or the time the limit
+  names), holding the run about a minute at most; one that still cannot be sent, or that Telegram refuses, is logged and never fails the run.
+  The message of the outlets added is sent the same way.
 - **Switch the sources of the search:** the admin bot lists the [sources](./news-search.md#the-search-run), whether each is enabled, and
   whether that comes from the sources file or from an administrator. An administrator switches a source off or on by its id; the switch is
   kept over a restart and applies from the next run, and a run that is already working finishes as it started. Resetting a source brings the

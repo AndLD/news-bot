@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[\"речення російською\"],\"corrected\":\"Оголошено евакуацію\"}]}"
+            "text": "{\"texts\":[{\"ref\":\"t1\",\"problems\":[\"речення російською\"],\"corrected\":\"Оголошено евакуацію\",\"ukrainian\":true}]}"
           }
         ],
         "role": "model"

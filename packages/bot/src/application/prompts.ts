@@ -86,17 +86,24 @@ export function eventInput(
   })
 }
 
-/** What the language check asks (task 4.3): the problems of every text of a post, and a corrected text for each one that has some; the owner's rules shape it. */
+/**
+ * What the language check asks (task 4.3): the problems of every text of a post, a corrected text for each one that has some, and whether
+ * what is left is in Ukrainian (I-16); the owner's rules shape it.
+ */
 export function languageCheckInstruction(rules: LanguageRules): string {
   return [
     'You proofread the texts of a news digest that is published strictly in Ukrainian.',
     'The input is JSON: the texts, each with a reference.',
     'For every text, by its reference, list its problems: a word or a sentence not in Ukrainian (Russian, English or another language),',
-    `a letter Ukrainian does not use (${rules.nonUkrainianLetters.join(', ')}), a spelling, grammar or punctuation mistake.`,
+    `a letter Ukrainian does not use (${rules.nonUkrainianLetters.join(', ')}), a spelling, grammar or punctuation mistake, and what a site`,
+    'adds to its titles and is no part of the news (the name of the site or of its section after a "|" or a dash, "Читайте на UKR.NET").',
     ...rules.notes,
     'Describe each problem in a few words. A text with no problem has an empty list and corrected set to null.',
     'For a text with problems, set corrected to the whole text in correct Ukrainian, with the same meaning and facts, translated where it is not',
-    'in Ukrainian, and nothing added.'
+    'in Ukrainian, and nothing added; what the site added is removed.',
+    'For every text, set ukrainian to true when the text you leave (corrected when you give one, else the given one) is in Ukrainian, and',
+    'to false only when it is still partly or wholly in another language; a name or a brand in another alphabet does not make it false, and',
+    'neither does a mistake of spelling, punctuation or style.'
   ].join(' ')
 }
 

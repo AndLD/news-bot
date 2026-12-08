@@ -1039,3 +1039,9 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Part 1 reported:** I-20 #160, 6.15 #162 and I-26 #163 merged, I-27 #164 with auto-merge on and its checks running. **Decisions of the worker:** D1 a feed under `/uk` is tried when none found is Ukrainian; D1 the new names of the counts, and an answer over 4096 characters in several messages; D0 at most 4 tries and 20 s of waiting for a message, which may arrive twice; D0 a failed single try does not restart the 10 minutes
 - **Usage:** 5-hour 77% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); part 1, 8 SP, used 16%
 - **Choice:** the same worker (context 31%) does I-21 now, 3 SP, about 6%, under the threshold of 85%; 8.8 and I-23 after the reset at 22:40, at the orchestrator's message. Its two recommendations for 8.8 are taken: `sport.ua/uk/rss/all`, and the stored outlets searched again. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:48 — stop: usage, until the reset at 22:40
+- **Reported:** I-27 #164 merged; I-21 #165 with auto-merge on and its checks running. **Decisions of the worker:** D1 the new dependency `tldts` for the list of public suffixes; D1 a stored outlet listed in `neverAdd` (`ukr.net`) is removed at start; D0 a merged outlet takes the highest run count of its parts
+- **For the deployment of `0.1.0-dev.11`:** the VM's `sources.json` must have `outlets.neverAdd`, and the log must name the merged outlets
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); 8.8 and I-23, 7 SP, would pass 85%
+- **Next step:** the run of 22:00 on `0.1.0-dev.10`; at 22:41 the message to local_ad766ce2 (context 36%) to build 8.8 and I-23; then the cut of step 9n. A timer of this session starts it

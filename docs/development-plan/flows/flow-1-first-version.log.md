@@ -969,3 +969,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Owner's word:** "you can continue orchestrate". #149 is merged
 - **Tasks:** I-25, I-18, I-19, 6.13, I-17, I-16, 8.9 · **Executor:** session · **Worker:** local_c893651b · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 19 SP, 4.8% (the whole step) · cold start
 - **Usage before:** 5-hour 10% (resets 2026-12-08T20:40:00Z) · weekly 7% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 18:35 — decision D3: the owner's answers on 6.14 and 6.13 (decided by the owner)
+- **6.14:** the generated text is the footer's spoiler, instead of "Бережіть себе і перевіряйте графіки свого обленерго"; the prompt asks for kind words of encouragement in general, like that phrase; the text is new in every next post. [6.14](../phases/phase-6-deployment/6.14.md) is rewritten, its size stays 5 SP
+- **6.13:** the owner agrees that the start of the span replaces "дайджест новин, що стосуються кожного". The task stays as it is
+- **Decided by:** the owner, D3. By the orchestrator, D2: the old phrase is shown only when there is no usable text; the model gets the texts of the last 30 posts so as not to repeat them; the options of the first draft that the owner's answer does not need (the label, the place, the news titles) are left out

@@ -76,7 +76,11 @@ describe('the fixed items of a topic', () => {
     })
     await bot.waitForLog('a post was published', 30000)
 
+<<<<<<< HEAD
     expect(postText()).toContain(`<b>💰 Економіка, фінанси, ІТ та світ</b>\n<blockquote expandable>${NBU_LINE}\n\n`)
+=======
+    expect(postText()).toContain(`<b>💰 Економіка, фінанси та світ</b>\n<blockquote expandable>${NBU_LINE}\n`)
+>>>>>>> origin/develop
     expect(nbu.requests.map((request) => [request.query['valcode'], request.query['date']]).sort()).toEqual([
       ['EUR', '20261202'],
       ['USD', '20261202']

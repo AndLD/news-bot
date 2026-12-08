@@ -63,7 +63,7 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
         posts,
         clock,
         { nonUkrainianLetters: [], notes: [] },
-        { info: () => undefined }
+        { info: () => undefined, warn: () => undefined }
       ),
       publisher: new TelegramPublisher({
         token: TOKEN,

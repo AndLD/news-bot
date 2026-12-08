@@ -1,3 +1,4 @@
+import { LanguageModelAnswerRefused } from '../../application/errors/language-model-answer-refused'
 import { LanguageModelUnavailable } from '../../application/errors/language-model-unavailable'
 import type { Clock } from '../../application/ports/clock'
 import type { LanguageModel, StructuredRequest } from '../../application/ports/language-model'
@@ -26,8 +27,9 @@ export interface FirstLanguageModel extends NamedLanguageModel {
 /**
  * The first model, and the second one, if there is one, for a request the first could not answer because it was not available (I-15): it spent
  * its tries on an overload, a rate limit or a timeout. For ten minutes after that the first gets one try a request, so that an overload does not
- * cost every request of a run all of them (I-27); an answer of the first ends this. Any other failure, such as a refused request, is not sent to
- * the second model, which would refuse it too. The log says which model answered each request.
+ * cost every request of a run all of them (I-27); an answer of the first ends this. A request that says so also goes to the second model when
+ * the first answered but no answer could be used (I-29). Any other failure, such as a refused request, is not sent to the second model, which
+ * would refuse it too. The log says which model answered each request.
  */
 export class LanguageModelWithFallback implements LanguageModel {
   private overloadedUntil: number | undefined
@@ -51,6 +53,15 @@ export class LanguageModelWithFallback implements LanguageModel {
       this.overloadedUntil = undefined
       return answer
     } catch (error) {
+      if (error instanceof LanguageModelAnswerRefused && request.secondModelOnRefusal === true) {
+        // The first model answered, so it is not overloaded
+        this.overloadedUntil = undefined
+        this.logger.warn(
+          { model: this.first.name, fallbackModel: second.name, reason: error.message },
+          'no answer of the language model could be used, the second one is asked'
+        )
+        return this.ask(second, request)
+      }
       if (!(error instanceof LanguageModelUnavailable)) {
         throw error
       }

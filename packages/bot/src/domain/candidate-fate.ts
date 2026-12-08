@@ -8,6 +8,8 @@ export const CandidateFate = {
   Excluded: 'excluded',
   /** Outside the scope, or about none of the topics to include. */
   OutOfScope: 'outOfScope',
+  /** The selection's answer gave no judgement of it (I-29), so it was not taken. */
+  Unjudged: 'unjudged',
   /** Kept by the selection, and the run failed before the deduplication by event judged it. */
   Kept: 'kept',
   /** Kept by the selection, and dropped as an event that another candidate or a stored news item reports. */

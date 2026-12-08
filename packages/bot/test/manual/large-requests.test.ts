@@ -134,8 +134,12 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
       })
   }
 
+  /** Prints what an answer needed to be read (I-29). */
+  const log = { warn: (fields: object) => void process.stdout.write(`${JSON.stringify(fields)}\n`) }
+
   it.each([
     { stored: 216, fresh: 50 },
+    { stored: 229, fresh: 112 },
     { stored: 500, fresh: 200 }
   ])('groups $fresh new items against $stored stored ones', async ({ stored, fresh }) => {
     const items = Array.from({ length: stored }, (_none, index) =>
@@ -144,7 +148,7 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
     const store = { publishedSince: () => Promise.resolve(items) }
 
     // The first new item repeats the last stored one; the others are new
-    const stories = await new DeduplicateEvents(model, store).deduplicate(candidates(fresh, stored - 1), window)
+    const stories = await new DeduplicateEvents(model, store, log).deduplicate(candidates(fresh, stored - 1), window)
 
     const taken = stories.map(({ candidate }) => candidate.title)
     expect(taken).not.toContain(headline(stored - 1))
@@ -155,9 +159,9 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
   it('selects among 400 candidates', async () => {
     const found = candidates(400).map(({ candidate }) => candidate)
 
-    const { kept, excluded, outOfScope } = await new SelectNews(model).select(found, ownerCriteria())
+    const { kept, excluded, outOfScope, unjudged } = await new SelectNews(model, log).select(found, ownerCriteria())
 
-    expect(kept.length + excluded.length + outOfScope.length).toBe(found.length)
+    expect(kept.length + excluded.length + outOfScope.length + unjudged.length).toBe(found.length)
   })
 
   it('checks the language of 400 texts', async () => {
@@ -166,10 +170,10 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
     const answer = await model.generateStructured({
       instruction: languageCheckInstruction({ nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }),
       input: languageCheckInput(texts),
-      answer: languageCheckAnswerSchema([...texts.keys()])
+      answer: languageCheckAnswerSchema(texts, () => false)
     })
 
-    expect(readLanguageCheck(answer, texts, () => false)).toHaveLength(texts.size)
+    expect(readLanguageCheck(answer, texts, () => false).checked).toHaveLength(texts.size)
   })
 
   it('writes the first part of a post of 400 items, the other titles with it for the summary (I-17)', async () => {
@@ -181,7 +185,7 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
       input: writingInput(new Map([...titles].map(([ref, { title }]) => [ref, { topic: 'Міста', title }])), {
         otherItems
       }),
-      answer: writingAnswerSchema([...titles.keys()])
+      answer: writingAnswerSchema()
     })
 
     expect(readWriting(answer, titles, true).items.size).toBeGreaterThanOrEqual(titles.size * 0.9)

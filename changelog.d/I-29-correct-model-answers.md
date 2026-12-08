@@ -1,0 +1,1 @@
+Fixed: a few wrong references in an answer of the language model are corrected instead of failing the run; an answer with more than a fifth missing is asked of the second model before the run fails with the reason, and `/breakdown` shows the items left without a judgement.

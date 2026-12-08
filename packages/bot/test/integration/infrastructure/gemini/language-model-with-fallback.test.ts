@@ -97,6 +97,26 @@ describe('LanguageModelWithFallback', () => {
     expect(asked()).toEqual(['first'])
   })
 
+  it('sends a request that asks for it to the second model after two answers of the first that cannot be used (I-29)', async () => {
+    const wrongShape = { fixture: 'gemini/generate-content-wrong-shape.json' }
+    queue(wrongShape, wrongShape, verdict)
+
+    await expect(withFallback().generateStructured({ ...request, secondModelOnRefusal: true })).resolves.toEqual({
+      verdict: 'keep',
+      importance: 4
+    })
+
+    expect(asked()).toEqual(['first', 'first', 'second'])
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'first',
+        fallbackModel: 'second',
+        reason: expect.stringContaining('the answer does not follow the schema') as string
+      }),
+      'no answer of the language model could be used, the second one is asked'
+    )
+  })
+
   it('does not send a request to the second model when the answers of the first are not usable', async () => {
     const malformed = { fixture: 'gemini/generate-content-malformed.json' }
     queue(malformed, malformed)

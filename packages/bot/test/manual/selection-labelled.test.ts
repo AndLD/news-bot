@@ -35,7 +35,7 @@ describeWithKey(`the labelled candidates against ${model}`, () => {
   let selection: Selection
 
   beforeAll(async () => {
-    selection = await new SelectNews(new GeminiLanguageModel({ apiKey, apiUrl, model })).select(
+    selection = await new SelectNews(new GeminiLanguageModel({ apiKey, apiUrl, model }), console).select(
       labelled.map(({ candidate }) => candidate),
       ownerCriteria()
     )

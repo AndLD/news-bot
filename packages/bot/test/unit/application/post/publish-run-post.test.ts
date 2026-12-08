@@ -131,7 +131,7 @@ function setUp(
     posts,
     writePost: options.writes === true ? new WritePost(model, silent) : writesNothing,
     writeGeneratedText: new WriteGeneratedText(model, posts),
-    checkLanguage: new CheckPostLanguage(model, posts, clock, rules, { info: () => undefined }),
+    checkLanguage: new CheckPostLanguage(model, posts, clock, rules, { info: () => undefined, warn: () => undefined }),
     publisher,
     clock,
     topics,

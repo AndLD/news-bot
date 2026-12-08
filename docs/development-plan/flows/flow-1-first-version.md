@@ -2,7 +2,7 @@
 
 # Flow 1 — First version
 
-**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
+**Releases:** `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0-dev.12`, `0.1.0` · **Needs:** — · **Log:** [`flow-1-first-version.log.md`](./flow-1-first-version.log.md)
 
 Delivers the first version of news-bot, from the project scaffolding to the first version run on the Oracle Cloud VM and accepted by the owner, one release of the [releases file](../releases.md)
 after another, each closed by its cut, so that every checkpoint is a tagged version whose checks are green. The owner approved it on 2026-12-02, and made it seamless the same day:
@@ -58,9 +58,11 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 9k | tasks | `I-25`, `I-18`, `I-19`, `6.13`, `I-17`, `I-16`, `8.9`, `6.14` | 9j | — | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
 | 9l | cut | `0.1.0-dev.10` | 9k | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
 | 9m | tasks | `I-20`, `6.15`, `I-26`, `I-27`, `I-21`, `8.8`, `I-23` | 9l | — | 18 | 4.5% | Sonnet 5.5 | 🟡 |
-| 9n | cut | `0.1.0-dev.11` | 9m | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 9o | tasks | `6.4` | 9n | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
-| 10 | cut | `0.1.0` | 9o | — | 1 | 0.7% | — | ⬜ |
+| 9n | cut | `0.1.0-dev.11` | 9m | — | 1 | 0.7% | Sonnet 5.5 | ✅ |
+| 9o | tasks | `I-29`, `I-30` | 9n | — | 4 | 1% | Sonnet 5.5 | 🟡 |
+| 9p | cut | `0.1.0-dev.12` | 9o | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 9q | tasks | `6.4` | 9p | the owner's acceptance run on the VM's bot (6.4) | 3 | — | — | 🟡 |
+| 10 | cut | `0.1.0` | 9q | — | 1 | 0.7% | — | ⬜ |
 | 11 | tasks | `7.1`, `7.2`, `6.2`, `6.7`, `6.8` | 8 | the owner's confirmations in Oracle Cloud and the checks on the VM | 15 | 3.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
@@ -91,4 +93,4 @@ Steps 9e and 9f were inserted on 2026-12-05, at the owner's "Yes, fix it now": t
 
 Steps 9g and 9h were inserted on 2026-12-05 too, at the owner's "Yes, add and fix": the resend of that post on `0.1.0-dev.7` was refused again with `ENTITIES_TOO_LONG` though it was split under 100 entities, Telegram also limiting the size of a message's formatting data, its links' addresses first ([I-13](../issues/archived/I-13.md), measured against the Bot API). Step 9g fixes I-13 and step 9h cuts `0.1.0-dev.8`; the acceptance run 6.4 moved from step 9g, which had not started, to step 9i. What 6.4 checked on `0.1.0-dev.7` stays in its log.
 
-Steps 9i to 9n were inserted on 2026-12-08, from the owner's findings in the acceptance run on `0.1.0-dev.8` and the analysis of its runs, all of it before `0.1.0` (the owner's word). Step 9i comes first and alone because the bot has published nothing since 2026-12-06 19:00 ([I-14](../issues/archived/I-14.md), [I-15](../issues/archived/I-15.md)), and step 9j cuts `0.1.0-dev.9` for the VM. Step 9k changes the post and step 9l cuts `0.1.0-dev.10`; step 9m changes the search and its sources and step 9n cuts `0.1.0-dev.11`. The acceptance run 6.4 moved from step 9i to step 9o, so the owner accepts the version that ships; what 6.4 checked on `0.1.0-dev.8` is in the flow's log.
+Steps 9i to 9n were inserted on 2026-12-08, from the owner's findings in the acceptance run on `0.1.0-dev.8` and the analysis of its runs, all of it before `0.1.0` (the owner's word). Step 9i comes first and alone because the bot has published nothing since 2026-12-06 19:00 ([I-14](../issues/archived/I-14.md), [I-15](../issues/archived/I-15.md)), and step 9j cuts `0.1.0-dev.9` for the VM. Step 9k changes the post and step 9l cuts `0.1.0-dev.10`; step 9m changes the search and its sources and step 9n cuts `0.1.0-dev.11`. The acceptance run 6.4 moved from step 9i to the last step before `0.1.0`, so the owner accepts the version that ships; what 6.4 checked on `0.1.0-dev.8` is in the flow's log. Steps 9o and 9p were inserted the same day, after the first run of `0.1.0-dev.11` failed ([I-29](../issues/I-29.md)), and the acceptance is step 9q.

@@ -22,7 +22,13 @@ export interface CandidateRecordBase {
  * importance the model gave.
  */
 export type CandidateJudgement =
-  | { readonly fate: typeof CandidateFate.Found | typeof CandidateFate.SameLink | typeof CandidateFate.OutOfScope }
+  | {
+      readonly fate:
+        | typeof CandidateFate.Found
+        | typeof CandidateFate.SameLink
+        | typeof CandidateFate.OutOfScope
+        | typeof CandidateFate.Unjudged
+    }
   | { readonly fate: typeof CandidateFate.Excluded; readonly group: string }
   | {
       readonly fate: typeof CandidateFate.Kept | typeof CandidateFate.SameEvent | typeof CandidateFate.Taken

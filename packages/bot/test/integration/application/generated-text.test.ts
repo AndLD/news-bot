@@ -55,7 +55,7 @@ describe('the generated text of a post against the store and the stubs of Gemini
         posts,
         clock,
         { nonUkrainianLetters: [], notes: [] },
-        { info: () => undefined }
+        { info: () => undefined, warn: () => undefined }
       ),
       publisher: new TelegramPublisher({
         token: '123456789:test-publisher-token-0000000000000',

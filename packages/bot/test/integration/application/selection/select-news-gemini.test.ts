@@ -21,7 +21,8 @@ describe('SelectNews through the Gemini adapter', () => {
   beforeEach(() => {
     stub.clearRequests()
     selectNews = new SelectNews(
-      new GeminiLanguageModel({ apiKey: 'gemini-test-key', apiUrl: stub.url, model: 'gemini-flash-lite-latest' })
+      new GeminiLanguageModel({ apiKey: 'gemini-test-key', apiUrl: stub.url, model: 'gemini-flash-lite-latest' }),
+      { warn: () => undefined }
     )
   })
 

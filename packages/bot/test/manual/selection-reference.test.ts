@@ -42,7 +42,7 @@ describeWithKey(`reference and advertising articles against ${model}`, () => {
   let selection: Selection
 
   beforeAll(async () => {
-    selection = await new SelectNews(new GeminiLanguageModel({ apiKey, apiUrl, model })).select(
+    selection = await new SelectNews(new GeminiLanguageModel({ apiKey, apiUrl, model }), console).select(
       candidates,
       ownerCriteria()
     )

@@ -1034,3 +1034,71 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-08 from 17:44 on
 - **Next step:** check the run of 22:00 by the note of `0.1.0-dev.10`; read part 1's report; after 22:40 tell the same worker to start part 2 (a fresh one if its context is over 40%); then the cut of step 9n
 - **Waiting for:** the worker, the run of 22:00 and the reset. The orchestrator goes on in this session, compacted when the owner does it
+
+### 2026-12-08 19:42 — decision D0: step 9m goes on with I-21 before the usage reset
+- **Part 1 reported:** I-20 #160, 6.15 #162 and I-26 #163 merged, I-27 #164 with auto-merge on and its checks running. **Decisions of the worker:** D1 a feed under `/uk` is tried when none found is Ukrainian; D1 the new names of the counts, and an answer over 4096 characters in several messages; D0 at most 4 tries and 20 s of waiting for a message, which may arrive twice; D0 a failed single try does not restart the 10 minutes
+- **Usage:** 5-hour 77% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); part 1, 8 SP, used 16%
+- **Choice:** the same worker (context 31%) does I-21 now, 3 SP, about 6%, under the threshold of 85%; 8.8 and I-23 after the reset at 22:40, at the orchestrator's message. Its two recommendations for 8.8 are taken: `sport.ua/uk/rss/all`, and the stored outlets searched again. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:48 — stop: usage, until the reset at 22:40
+- **Reported:** I-27 #164 merged; I-21 #165 with auto-merge on and its checks running. **Decisions of the worker:** D1 the new dependency `tldts` for the list of public suffixes; D1 a stored outlet listed in `neverAdd` (`ukr.net`) is removed at start; D0 a merged outlet takes the highest run count of its parts
+- **For the deployment of `0.1.0-dev.11`:** the VM's `sources.json` must have `outlets.neverAdd`, and the log must name the merged outlets
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); 8.8 and I-23, 7 SP, would pass 85%
+- **Next step:** the run of 22:00 on `0.1.0-dev.10`; at 22:41 the message to local_ad766ce2 (context 36%) to build 8.8 and I-23; then the cut of step 9n. A timer of this session starts it
+
+### 2026-12-08 19:55 — running
+- **Owner's word:** "Do not wait for reset, continue". Step 9m goes on past the threshold of 85% of the 5-hour window, by the owner's decision: the same worker, local_ad766ce2, builds 8.8 and then I-23, and pushes after each working part, in case the window runs out before its reset at 22:40
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 23:13 — step 9m ended: partial
+- **Report:** merged I-20 #160, 6.15 #162, I-26 #163, I-27 #164, I-21 #165, 8.8 #166, I-23 #167; 8.8 and I-23 stay 🟡 until `/feeds find`, `/feeds` and `/breakdown` are read on the VM · **Decisions of the worker for the last two:** D1 the weekly search goes by outlet and is checked every hour; D1 a working found feed is kept even if it is Russian; D1 the F1 table may be left out as out of scope · **Deviations:** the shipped feeds of 8.8 were checked from the owner's machine, not the VM; no feed found for energy and infrastructure; `maxCandidates` stays 240
+- **Usage after:** the 5-hour window ran out at the end of the step and has reset since (0%), so the step is not sampled · weekly 19% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-08 23:13 — decision D1: cut `0.1.0-dev.11` with 8.8 and I-23 still 🟡
+- **Question:** 9n needs 9m. **Options:** wait for the two checks; cut now
+- **Choice:** cut now, since the two checks need this version on the VM; the State of 9m stays 🟡 until they are done. **Own analysis of what the note must say,** before it is written: no new variable (a comment in `.env.example` only), nothing in `deploy/` and the workflows; the new dependency `tldts`; `sources.json` (new feeds, `neverAdd`) and `search-criteria.json` (the excluded group) change, an edited copy on the VM keeps the old ones; the stored outlets are merged at the first start and `ukr.net` is removed; `/feeds`, the new names and the explanations of `/breakdown`, the weekly search of the feeds, the messages tried again, one try of an overloaded model. **Decided by:** orchestrator, D1
+
+### 2026-12-08 23:13 — decision D0: the run of 22:00 was skipped, the schedule is paused
+- **Seen:** the VM's log says "the schedule is paused, so this tick is skipped" at 22:00. The container has not restarted since the deployment at 19:15, so the pause was set through the admin bot after the run of 19:00. So `0.1.0-dev.10` has not had a run yet
+- **Choice:** the orchestrator does not resume the schedule, a setting of the owner, and asks them. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:13 — step 9n started
+- **Owner's word:** "Try again", on a turn the owner began · **Executor:** session · **Worker:** local_477c1076 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Usage before:** 5-hour 0% · weekly 19% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 23:19 — step 9n ended: done
+- **Report:** `develop` merged into `release/0.1.0` (dda2a1b), the note written (08aa93e), the version `0.1.0-dev.11` at 0a5cad0; #25 stays open, its 7 checks green on 0a5cad0 · **Decisions:** none · **Deviations:** none; the plan's #168 is not in the cut
+
+### 2026-12-08 23:21 — decision D1: cut `0.1.0-dev.11`
+- **Options:** tag 0a5cad0 on `release/0.1.0`; send the note back
+- **Own analysis** (the decision of 23:13 on this cut, before the note was written): each point is in the note, with its check; no `TODO`. The note adds that the merge of the stored outlets is not undone by going back, and how to copy them first
+- **Choice:** the annotated tag `0.1.0-dev.11` on 0a5cad0, pushed after `npm ci` in the orchestrator's checkout, which lacked `tldts`; #25 stays open; the releases file marks it ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-08 23:24 — decision D0: `0.1.0-dev.11` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the owner's files copied to `/opt/news-bot/config.dev10`, the 30 stored outlets to `~/outlets.dev10.json`, the old log to `~/news-bot-dev10.log`; the clone at the tag, `deploy/update.sh 0.1.0-dev.11`; it replaced `sources.json` and `search-criteria.json`, both unedited
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.11`, and the note's checks of the files pass (9 feeds, `neverAdd`, the new group). The first start removed `ukr.net` and merged the subdomains of `politeka.net`, `znaj.ua`, `novyny.live`, `rbc.ua` and `d.ua`: 22 outlets instead of 30
+- **Not checked yet:** the first search of the feeds (23:30), a run, and with them 8.8 and I-23; the schedule is paused. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:25 — decision D2: I-28 stays in the queue, after `0.1.0`
+- **Question:** 9n's worker found that the search of the feeds also asks sites whose feed is in the sources file. **Options:** before `0.1.0`; after it
+- **Choice:** [I-28](../issues/I-28.md), 1 SP, in no step of this flow: it costs some needless requests a week and changes no post. **Decided by:** orchestrator, D2, with the worker's recommendation to file it already read
+
+### 2026-12-08 23:32 — decision D0: the first search of the feeds on the VM (8.8)
+- **Result:** the weekly search ran by itself at 23:30 and took under half a minute: 12 outlets searched, feeds found for `glavcom.ua`, `politeka.net` and `sport.ua`. Of the 22 outlets 14 now have a feed, 13 a stored one and `ukrinform.ua` that of the sources file. Without one: `suspilne.media`, `meta.ua` and `expert.in.ua` refuse the request; `apostrophe.ua`, `tribun.com.ua`, `stopcor.org`, `forbes.ua` and `d.ua` have none that the search finds
+- **Still open for 8.8:** `/feeds` after a run, with the seven new feeds answering, and what the log says was cut. For I-23: `/breakdown` and the post of a run. Both, and the line of their logs, wait for the owner's `/run` or `/resume`. **Decided by:** orchestrator, D0
+
+### 2026-12-08 23:33 — handoff: step 9o waits for the owner
+- **State:** steps 9i to 9n done but for the checks of 8.8 and I-23 on the VM, which runs `0.1.0-dev.11`; the schedule is paused; #25 open; #169 merged
+- **Decisions:** the entries of 2026-12-08 from 17:44 on
+- **Next step:** after a run, write what it showed into the logs of 8.8 and I-23 and mark them ✅, step 9m too; then the owner's acceptance (6.4, step 9o) and the cut of `0.1.0` (step 10)
+- **Waiting for:** the owner: `/run` or `/resume`, the answers of `/feeds` and `/breakdown`, and what they think of the post. A background watcher of this session reads the log of the first run
+
+### 2026-12-08 23:37 — decision D2: I-29 and I-30, the fixes of the failed run, in the new steps 9o and 9p
+- **Found:** the owner's `/run` of 23:33 on `0.1.0-dev.11` failed at the grouping by event, "2 answers in a row were not usable", with no post. The request repeated twice from the VM, reading the store only, gave whole answers with 12 and 6 wrong references among 112 items, each enough to refuse the answer; it comes from I-14, whose schema lists no references. The shipped feed of `rubryka.com` was refused for a comment after its end
+- **Options:** back to the schema of before I-14 (refused by Gemini with many stored items); a smaller grouping (more requests, the same mistakes possible); correct the mistakes of the answer
+- **Choice:** [I-29](../issues/I-29.md), 3 SP, the mistakes corrected, and [I-30](../issues/I-30.md), 1 SP, in step 9o; step 9p cuts `0.1.0-dev.12`; the acceptance 6.4 moves to step 9q. **Decided by:** orchestrator, D2
+- **Until then:** the schedule is on again (the owner's `/resume`), and the run of 07:00 may fail the same way; the admin chat is then told
+
+### 2026-12-08 23:37 — step 9o started
+- **Executor:** session, continued · **Worker:** local_477c1076 (its second step, context 21%) · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 4 SP, 1% · warm start
+- **Usage before:** 5-hour 18% (resets 2026-12-09T02:10:00Z) · weekly 21% (resets 2026-12-15T07:00:00Z) · **Gate:** GO

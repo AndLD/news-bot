@@ -85,7 +85,7 @@ export class WritePost {
     const answer = await this.model.generateStructured({
       instruction: writingInstruction(HIGHLIGHT_LIMIT, SUMMARY_LENGTH),
       input: writingInput(asked, summary),
-      answer: writingAnswerSchema(refs)
+      answer: writingAnswerSchema()
     })
     const read = readWriting(answer, new Map([...asked].map(([ref, { item }]) => [ref, item])), summary !== undefined)
     for (const [id, writing] of read.items) {

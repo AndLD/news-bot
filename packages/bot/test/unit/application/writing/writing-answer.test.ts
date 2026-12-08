@@ -18,10 +18,10 @@ const item = (ref: string, emoji: string | null, numbers: string[] = [], dates: 
 })
 
 describe('writingAnswerSchema', () => {
-  it('takes the references of the request only, and a null summary', () => {
-    const schema = writingAnswerSchema(['i1'])
+  it('takes a null summary, and a reference the request does not have, which costs only that item (I-29)', () => {
+    const schema = writingAnswerSchema()
     expect(schema.safeParse({ items: [item('i1', null)], summary: null }).success).toBe(true)
-    expect(schema.safeParse({ items: [item('i9', null)], summary: null }).success).toBe(false)
+    expect(schema.safeParse({ items: [item('i9', null)], summary: null }).success).toBe(true)
   })
 })
 

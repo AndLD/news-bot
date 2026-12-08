@@ -102,7 +102,8 @@ describeWithKey(`the writing of a post by ${model}`, () => {
     })
     const rules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }
     const checked = await new CheckPostLanguage(language, posts, { now: () => new Date() }, rules, {
-      info: () => undefined
+      info: () => undefined,
+      warn: () => undefined
     }).check(post, digest?.listed ?? [], template, { summary })
     expect(checked.verdict).toBe(LanguageVerdict.Passed)
 

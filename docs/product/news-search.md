@@ -35,7 +35,8 @@ How news-bot finds the news it publishes.
   and the words of the query whose root no other topic's queries have (the country every query names picks nothing). The case and the
   inflection of a word do not matter. An item is its title, the article's own link and host, its summary without markup, cut to 500
   characters, and its time; its `foundBy` is `rss:<domain>`, so `/breakdown` shows each feed. A feed that fails is logged and left out of the
-  run; the source fails only when every feed does.
+  run; the source fails only when every feed does. Comments that a site adds after the end of its feed do not matter; a feed that is cut off
+  is refused.
 - **The outlets the runs find.** After each run, an outlet whose news the selection kept (kept, the same event, or taken) in at least the
   sources file's number of runs (`outlets.minKeptRuns`, 3) becomes an **active** outlet, stored with its topics and in how many runs it was
   kept, up to `outlets.maxAdded` (30) outlets added this way, never one of the `blocked` domains nor of `outlets.neverAdd` (an aggregator,
@@ -70,9 +71,16 @@ How news-bot finds the news it publishes.
 - A news item is never taken twice. Two items are the same story when they share a link or when they report the same event, from the same
   source or from different ones; the story becomes one news item. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
+- **A few mistakes in an answer of the language model do not fail a run.** The model names the items by short references, and in a long answer
+  some are wrong. In the grouping by event: a stored item named among the new ones counts as the event's stored item when it has no other; a
+  reference to nothing is left out; an item named in two events stays in the first; an event left with no new item is left out; and an item in no
+  event is an event of its own. In the selection: a judgement of nothing is left out, of an item judged twice the first counts, and an item with
+  no judgement, or with one that names no topic, importance or excluding group, is not taken in this run. An answer is refused only when more
+  than a **fifth** of the new items has no place or no judgement: it is asked for once more, then of the second model when there is one, and only
+  then the run fails, with the reason. What was corrected is logged.
 - A run records each **candidate** it found and what became of it: the topic whose search found it, its title, link, source and publication
-  time, the sources that found it, and its fate: dropped as the same link, excluded (with the group of the excluding words), out of scope, dropped as the same event, or
-  taken (with its topic and importance). A run that fails records the fate each candidate reached. These records are kept apart from the news
+  time, the sources that found it, and its fate: dropped as the same link, excluded (with the group of the excluding words), out of scope, left
+  without a judgement, dropped as the same event, or taken (with its topic and importance). A run that fails records the fate each candidate reached. These records are kept apart from the news
   items, so a dropped link never stops a later run from taking it, and they only explain a run: an administrator reads them as the
   [breakdown of a run](./administration.md#what-an-administrator-can-do). The record is on by default and can be switched off; the clean-up of
   the records older than a configurable age (30 days by default) is off by default.

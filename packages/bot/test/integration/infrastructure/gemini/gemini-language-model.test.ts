@@ -85,6 +85,28 @@ describe('GeminiLanguageModel', () => {
     expect(sent()).toHaveLength(2)
   })
 
+  it('says why each answer was refused, in the failure and to its listener, never with the whole answer (I-29)', async () => {
+    const refused: string[] = []
+    const listening = new GeminiLanguageModel({
+      apiKey: 'k',
+      apiUrl: stub.url,
+      model: 'gemini-flash-lite-latest',
+      onRefusedAnswer: (reason) => void refused.push(reason)
+    })
+    queue({ fixture: 'gemini/generate-content-malformed.json' })
+    queue({ fixture: 'gemini/generate-content-wrong-shape.json' })
+
+    const failure = await listening.generateStructured(request).then(
+      () => undefined,
+      (error: unknown) => error as Error
+    )
+
+    expect(failure?.name).toBe('LanguageModelAnswerRefused')
+    expect(failure?.message).toMatch(/2 answers in a row were not usable: the answer does not follow the schema: \S/)
+    expect(refused).toEqual(['the answer is not JSON', expect.stringContaining('does not follow the schema')])
+    expect(failure?.message.length).toBeLessThan(700)
+  })
+
   it('tries a rate-limited request again with a growing wait', async () => {
     queue({ status: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } } })
     queue({ status: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } } })

@@ -9,6 +9,7 @@ import { aSelected } from '../../../support/builders/selected-candidate'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 
 const window = createTimeWindow(new Date('2026-12-01T05:00:00Z'), new Date('2026-12-01T14:00:00Z'))
+const log = { warn: jest.fn() }
 
 /** A store whose recent items are `stored`, recording since when it was read. */
 function storeOf(stored: readonly NewsItem[]): {
@@ -31,6 +32,10 @@ describe('DeduplicateEvents', () => {
   const metro = aSelected('metro', 3)
   const aid = aSelected('aid', 4)
 
+  beforeEach(() => {
+    log.warn.mockClear()
+  })
+
   it('takes one story of each event, the most important, in the order of the candidates', async () => {
     const model = new FakeLanguageModel().reply({
       answer: {
@@ -41,7 +46,7 @@ describe('DeduplicateEvents', () => {
       }
     })
 
-    const stories = await new DeduplicateEvents(model, storeOf([])).deduplicate([nbu, nbuAgain, metro], window)
+    const stories = await new DeduplicateEvents(model, storeOf([]), log).deduplicate([nbu, nbuAgain, metro], window)
 
     expect(stories).toEqual([nbuAgain, metro])
   })
@@ -64,7 +69,7 @@ describe('DeduplicateEvents', () => {
       }
     })
 
-    const stories = await new DeduplicateEvents(model, store).deduplicate([aid, metro], window)
+    const stories = await new DeduplicateEvents(model, store, log).deduplicate([aid, metro], window)
 
     expect(stories).toEqual([metro])
     expect(store.since).toEqual([new Date('2026-11-28T05:00:00Z')])
@@ -84,7 +89,7 @@ describe('DeduplicateEvents', () => {
     })
     const model = new FakeLanguageModel().reply({ answer: { events: [{ refs: ['n1'], storedRef: null }] } })
 
-    await new DeduplicateEvents(model, storeOf([stored])).deduplicate([long], window)
+    await new DeduplicateEvents(model, storeOf([stored]), log).deduplicate([long], window)
 
     const input = model.requests[0]?.input ?? ''
     expect(input).toContain(`"${'а'.repeat(200)}"`)
@@ -96,7 +101,7 @@ describe('DeduplicateEvents', () => {
     const model = new FakeLanguageModel()
     const store = storeOf([])
 
-    await expect(new DeduplicateEvents(model, store).deduplicate([], window)).resolves.toEqual([])
+    await expect(new DeduplicateEvents(model, store, log).deduplicate([], window)).resolves.toEqual([])
     expect(model.requests).toHaveLength(0)
     expect(store.since).toHaveLength(0)
   })
@@ -105,14 +110,40 @@ describe('DeduplicateEvents', () => {
     const failure = new LanguageModelFailed('2 answers in a row were not usable')
     const model = new FakeLanguageModel().reply({ failure })
 
-    await expect(new DeduplicateEvents(model, storeOf([])).deduplicate([nbu], window)).rejects.toBe(failure)
+    await expect(new DeduplicateEvents(model, storeOf([]), log).deduplicate([nbu], window)).rejects.toBe(failure)
   })
 
   it('does not trust an answer that the schema of the request did not parse', async () => {
     const careless: LanguageModel = { generateStructured: <Answer>() => Promise.resolve({ events: [] } as Answer) }
 
-    await expect(new DeduplicateEvents(careless, storeOf([])).deduplicate([nbu], window)).rejects.toThrow(
-      'the answer of the events is malformed: the candidate n1 is in no event'
+    await expect(new DeduplicateEvents(careless, storeOf([]), log).deduplicate([nbu], window)).rejects.toThrow(
+      'the answer of the events is refused: 1 of 1 new items are in no event'
+    )
+  })
+
+  it('takes the stories of an answer with mistakes and warns of what it corrected (I-29)', async () => {
+    const others = [1, 2, 3, 4, 5].map((number) => aSelected(`other-${String(number)}`, 3))
+    const model = new FakeLanguageModel().reply({
+      answer: {
+        events: [
+          { refs: ['n1', 'n9'], storedRef: 's7' },
+          ...[3, 4, 5].map((n) => ({ refs: [`n${String(n)}`], storedRef: null }))
+        ]
+      }
+    })
+
+    const stories = await new DeduplicateEvents(model, storeOf([]), log).deduplicate(others, window)
+
+    expect(stories).toEqual(others)
+    expect(model.requests[0]?.secondModelOnRefusal).toBe(true)
+    expect(log.warn).toHaveBeenCalledWith(
+      {
+        newItems: 5,
+        storedItems: 0,
+        counts: { unknownStoredRef: 1, unknownRef: 1, unplaced: 1 },
+        first: ['unknownStoredRef s7', 'unknownRef n9', 'unplaced n2']
+      },
+      'the answer of the events was corrected'
     )
   })
 })

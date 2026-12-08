@@ -9,12 +9,13 @@ import { labelledAnswer, labelledCandidates, ownerCriteria } from '../../../supp
 const labelled = labelledCandidates()
 const candidates = labelled.map(({ candidate }) => candidate)
 const criteria = ownerCriteria()
+const log = { warn: jest.fn() }
 
 describe('SelectNews', () => {
   it('keeps, excludes and leaves out of scope each candidate as the model judges it, in the order of the candidates', async () => {
     const model = new FakeLanguageModel().reply({ answer: labelledAnswer(labelled, 3) })
 
-    const selection = await new SelectNews(model).select(candidates, criteria)
+    const selection = await new SelectNews(model, log).select(candidates, criteria)
 
     const expectedKept = labelled.flatMap(({ label, candidate }) =>
       label.verdict === SelectionVerdict.Keep
@@ -45,7 +46,7 @@ describe('SelectNews', () => {
     const answer = labelledAnswer(labelled) as { items: unknown[] }
     const model = new FakeLanguageModel().reply({ answer: { items: [...answer.items].reverse() } })
 
-    const selection = await new SelectNews(model).select(candidates, criteria)
+    const selection = await new SelectNews(model, log).select(candidates, criteria)
 
     expect(selection.kept.map(({ candidate }) => candidate.title)).toEqual(
       labelled.filter(({ label }) => label.verdict === SelectionVerdict.Keep).map(({ candidate }) => candidate.title)
@@ -55,7 +56,7 @@ describe('SelectNews', () => {
   it('sends the criteria and the candidates by reference, never their links, in one request', async () => {
     const model = new FakeLanguageModel().reply({ answer: labelledAnswer(labelled) })
 
-    await new SelectNews(model).select(candidates, criteria)
+    await new SelectNews(model, log).select(candidates, criteria)
 
     expect(model.requests).toHaveLength(1)
     const [request] = model.requests
@@ -88,10 +89,11 @@ describe('SelectNews', () => {
   it('asks nothing when there are no candidates', async () => {
     const model = new FakeLanguageModel()
 
-    await expect(new SelectNews(model).select([], criteria)).resolves.toEqual({
+    await expect(new SelectNews(model, log).select([], criteria)).resolves.toEqual({
       kept: [],
       excluded: [],
-      outOfScope: []
+      outOfScope: [],
+      unjudged: []
     })
     expect(model.requests).toHaveLength(0)
   })
@@ -100,7 +102,7 @@ describe('SelectNews', () => {
     const failure = new LanguageModelFailed('2 answers in a row were not usable')
     const model = new FakeLanguageModel().reply({ failure })
 
-    await expect(new SelectNews(model).select(candidates, criteria)).rejects.toBe(failure)
+    await expect(new SelectNews(model, log).select(candidates, criteria)).rejects.toBe(failure)
   })
 
   it('does not trust an answer that the schema of the request did not parse', async () => {
@@ -108,8 +110,23 @@ describe('SelectNews', () => {
       generateStructured: <Answer>() => Promise.resolve({ items: [] } as Answer)
     }
 
-    await expect(new SelectNews(careless).select(candidates, criteria)).rejects.toThrow(
-      'the selection answer is malformed: the candidate c1 is not judged'
+    await expect(new SelectNews(careless, log).select(candidates, criteria)).rejects.toThrow(
+      `the selection answer is refused: ${String(candidates.length)} of ${String(candidates.length)} candidates have no judgement`
+    )
+  })
+
+  it('selects from an answer with mistakes, leaves the unjudged one out and warns of it (I-29)', async () => {
+    const { items } = labelledAnswer(labelled) as { items: unknown[] }
+    const model = new FakeLanguageModel().reply({ answer: { items: items.slice(1) } })
+    log.warn.mockClear()
+
+    const selection = await new SelectNews(model, log).select(candidates, criteria)
+
+    expect(selection.unjudged).toEqual([candidates[0]])
+    expect(model.requests[0]?.secondModelOnRefusal).toBe(true)
+    expect(log.warn).toHaveBeenCalledWith(
+      { candidates: candidates.length, unjudged: 1, counts: { unjudged: 1 }, first: ['unjudged c1'] },
+      'the selection answer was corrected'
     )
   })
 })

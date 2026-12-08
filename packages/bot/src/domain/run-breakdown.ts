@@ -9,6 +9,8 @@ export interface TopicBreakdown {
   readonly sameLinks: number
   readonly outOfScope: number
   readonly excluded: number
+  /** The selection's answer gave no judgement of them (I-29). */
+  readonly unjudged: number
   /** Kept by the selection: the same events and the taken ones among them. */
   readonly kept: number
   readonly sameEvents: number
@@ -22,7 +24,16 @@ export interface TopicBreakdown {
 /** The numbers of a breakdown, without what they are split by. */
 export type BreakdownCounts = Omit<TopicBreakdown, 'searchTopic' | 'bySource' | 'byGroup'>
 
-const NONE: BreakdownCounts = { found: 0, sameLinks: 0, outOfScope: 0, excluded: 0, kept: 0, sameEvents: 0, taken: 0 }
+const NONE: BreakdownCounts = {
+  found: 0,
+  sameLinks: 0,
+  outOfScope: 0,
+  excluded: 0,
+  unjudged: 0,
+  kept: 0,
+  sameEvents: 0,
+  taken: 0
+}
 
 /** The counts a candidate of `fate` adds to its topic, besides being found. */
 const COUNTED: Readonly<Record<CandidateFate, readonly (keyof BreakdownCounts)[]>> = {
@@ -30,6 +41,7 @@ const COUNTED: Readonly<Record<CandidateFate, readonly (keyof BreakdownCounts)[]
   [CandidateFate.SameLink]: ['sameLinks'],
   [CandidateFate.Excluded]: ['excluded'],
   [CandidateFate.OutOfScope]: ['outOfScope'],
+  [CandidateFate.Unjudged]: ['unjudged'],
   [CandidateFate.Kept]: ['kept'],
   [CandidateFate.SameEvent]: ['kept', 'sameEvents'],
   [CandidateFate.Taken]: ['kept', 'taken']

@@ -12,9 +12,11 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   - the counts of news items found, listed and skipped, and of posts published, rejected and deleted, for today, the last 7 days and the
     last 30 days;
   - the last search runs: when each ran, its run id, its time window, how many items it found and listed, its post, and its errors;
-  - the **breakdown** of a run, the last one or the one of a run id: for each topic of the search, the candidates found, those dropped as the
-    same link, kept by the selection, excluded, out of scope, dropped as the same event, and taken, and how many each source found, from the
-    [records of the run](./news-search.md#the-search-run), with the sources that failed in the run;
+  - the **breakdown** of a run, the last one or the one of a run id: for each topic of the search, its counts in the order a run drops the news
+    (found, repeated links, out of scope, excluded with how many each excluding group dropped, kept by the selection, repeated events, taken) and
+    how many each source found, from the [records of the run](./news-search.md#the-search-run), with the sources that failed in the run;
+    `/breakdown help` explains each count in Ukrainian, naming the excluding groups of the search criteria, and an answer too long for one
+    message comes in several;
   - for each channel, the posts published to it and deleted from it;
   - the recent posts, each with its post id, time, number of news items and state, so that an administrator can find the id of a post to
     take down, or of a post that reached no channel (shown as not delivered) to send again.

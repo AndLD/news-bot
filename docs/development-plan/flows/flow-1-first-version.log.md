@@ -1207,3 +1207,15 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-09
 - **Next step:** read 9t's report and see I-32 merged; the cut of `0.1.0-dev.14` (9u), its note read whole, the tag, the deployment; a post on the VM closes I-32; then the measurement of 6.4 from the VM's log and the database
 - **Waiting for:** 9t's worker
+
+### 2026-12-09 01:43 — step 9t ended: partial
+- **Report:** I-32 merged as #182; it stays 🟡 until a post on the VM shows the new line. **Usage after:** 5-hour 79% (resets 2026-12-09T02:10:00Z) · weekly 29% (resets 2026-12-15T07:00:00Z) Measured use of step 9t: 5-hour +6%, weekly +0%; estimated 5-hour 3.6%, weekly 0.5%. A step over twice its estimate is an escalation (the procedure run-flow, step 7). 
+- **Deviations:** two placeholders, `{since}` and `{until}`, where the issue speaks of one
+
+### 2026-12-09 01:43 — decision D1: the placeholders and the dates of the header's second line
+- **Options:** one `{period}` or two, `{since}` and `{until}`; a window of one day that is not the post's day with or without its date. The worker's picks were read before this entry
+- **Choice:** as built: two, so that the words stay in the owner's file; the dates shown, so that a post sent again does not read as today's. **Decided by:** orchestrator, D1
+
+### 2026-12-09 01:43 — step 9u started
+- **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9t
+- **Usage before:** 5-hour 79% (resets 2026-12-09T02:10:00Z) · weekly 29% (resets 2026-12-15T07:00:00Z)

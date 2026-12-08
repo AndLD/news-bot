@@ -6,6 +6,7 @@ import type { RunResult } from '../../../src/application/search/search-runner'
 import { ResendOutcome, type ResendResult } from '../../../src/application/post/resend-post'
 import { PostState } from '../../../src/domain/post-state'
 import { Network } from '../../../src/domain/network'
+import { ManageFeeds } from '../../../src/application/outlets/manage-feeds'
 import { AdminBotText } from '../../../src/interfaces/admin-bot/admin-bot-texts'
 import { formatBreakdownHelp } from '../../../src/interfaces/admin-bot/format-breakdown'
 import { createAdminBot, type AdminBotOptions } from '../../../src/interfaces/admin-bot/create-admin-bot'
@@ -37,6 +38,7 @@ let breakdown: (runId: string | undefined) => Promise<BreakdownResult> = () =>
 const breakdownsAsked: (string | undefined)[] = []
 let sourceSwitches = new MemorySourceSwitches()
 let outletStore = new MemoryOutlets()
+let feedSearch: AdminBotOptions['findFeeds']['all'] = () => Promise.resolve(undefined)
 const noSearch = { search: () => Promise.resolve([]) }
 
 async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Promise<ReturnType<typeof createAdminBot>> {
@@ -80,6 +82,15 @@ async function botWith(statistics: Partial<AdminBotOptions['statistics']>): Prom
       }
     },
     excludedGroups: ['Фронт і бойові дії'],
+    feeds: new ManageFeeds({
+      owner: [{ domain: 'pravda.com.ua', url: 'https://www.pravda.com.ua/rss/' }],
+      outlets: outletStore,
+      states: { all: () => Promise.resolve([]), answered: () => Promise.resolve() },
+      reader: { read: () => Promise.resolve({ items: 7 }) },
+      clock: { now: () => new Date('2026-12-09T05:00:00Z') },
+      refused: ['ukr.net']
+    }),
+    findFeeds: { all: () => feedSearch() },
     breakdowns: {
       of: (runId) => {
         breakdownsAsked.push(runId)
@@ -426,6 +437,69 @@ describe('the admin bot commands', () => {
       await bot.handleUpdate(command(ADMIN + 1, '/breakdown'))
       expect(breakdownsAsked).toEqual([])
       expect(replies()).toEqual([])
+    })
+  })
+
+  describe('/feeds (task 8.8)', () => {
+    const replies = (): unknown[] =>
+      sent.filter((call) => call.method === 'sendMessage').map((call) => call.payload['text'])
+    const ask = async (...texts: string[]): Promise<unknown[]> => {
+      const bot = await botWith({})
+      for (const text of texts) {
+        await bot.handleUpdate(command(ADMIN, text))
+      }
+      return replies()
+    }
+
+    it('adds, lists and removes a feed', async () => {
+      const [added, listed, removed, unknown] = await ask(
+        '/feeds add https://sport.nv.ua/rss',
+        '/feeds',
+        '/feeds remove nv.ua',
+        '/feeds remove nv.ua'
+      )
+
+      expect(added).toBe(AdminBotText.FeedAdded('nv.ua', 7))
+      expect(listed).toContain('pravda.com.ua — з файлу джерел; ще не читали')
+      expect(listed).toContain('nv.ua — додана вручну; ще не читали\n  https://sport.nv.ua/rss')
+      expect(removed).toBe(AdminBotText.FeedRemoved('nv.ua'))
+      expect(unknown).toBe(AdminBotText.FeedUnknown('nv.ua'))
+    })
+
+    it('says how to use it, and what it will not add', async () => {
+      expect(
+        await ask(
+          '/feeds add',
+          '/feeds drop nv.ua',
+          '/feeds add nv.ua/rss',
+          '/feeds add https://ukr.net/rss',
+          '/feeds add https://pravda.com.ua/other',
+          '/feeds remove pravda.com.ua'
+        )
+      ).toEqual([
+        AdminBotText.FeedsUsage,
+        AdminBotText.FeedsUsage,
+        AdminBotText.FeedsUsage,
+        AdminBotText.FeedRefused('ukr.net'),
+        AdminBotText.FeedInFile('pravda.com.ua'),
+        AdminBotText.FeedInFile('pravda.com.ua')
+      ])
+    })
+
+    it.each([
+      [
+        'what it found',
+        () => Promise.resolve({ searched: 3, found: ['nv.ua'] }),
+        AdminBotText.FeedSearchDone(3, 'nv.ua')
+      ],
+      ['that one is working', () => Promise.resolve(undefined), AdminBotText.FeedSearchBusy],
+      ['that it failed', () => Promise.reject(new Error('the store is down')), AdminBotText.Failed]
+    ])('starts a search on /feeds find and then says %s', async (_what, search, text) => {
+      feedSearch = search
+      await ask('/feeds find')
+      await new Promise((resolve) => setImmediate(resolve))
+
+      expect(replies()).toEqual([AdminBotText.FeedSearchStarted, text])
     })
   })
 

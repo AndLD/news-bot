@@ -21,6 +21,7 @@ import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
 import { FindFeeds } from './application/outlets/find-feeds'
+import { ManageFeeds } from './application/outlets/manage-feeds'
 import { FindOutlets } from './application/outlets/find-outlets'
 import { RecordFeedStates } from './application/outlets/record-feed-states'
 import { MergeOutlets } from './application/outlets/merge-outlets'
@@ -160,10 +161,11 @@ export async function startApplication(
     switches: new MongoSourceSwitchRepository(db),
     log: logger
   })
+  const feedFinder = new HomepageFeedFinder({ rules: ownerFiles.languageRules })
   const findFeeds = new FindFeeds({
     outlets: outletStore,
     states: feedStates,
-    finder: new HomepageFeedFinder({ rules: ownerFiles.languageRules }),
+    finder: feedFinder,
     clock,
     blocked,
     log: logger
@@ -310,6 +312,15 @@ export async function startApplication(
     excludedGroups: ownerFiles.criteria.exclude.map(({ group }) => group),
     sources,
     outlets: new OutletSwitch(outletStore),
+    feeds: new ManageFeeds({
+      owner: ownerFiles.sources.sources.flatMap((source) => (source.kind === SourceKind.Rss ? source.feeds : [])),
+      outlets: outletStore,
+      states: feedStates,
+      reader: feedFinder,
+      clock,
+      refused: [...blocked, ...outletSettings.neverAdd]
+    }),
+    findFeeds,
     log: logger,
     clean
   })

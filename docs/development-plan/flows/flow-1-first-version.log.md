@@ -1045,3 +1045,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **For the deployment of `0.1.0-dev.11`:** the VM's `sources.json` must have `outlets.neverAdd`, and the log must name the merged outlets
 - **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); 8.8 and I-23, 7 SP, would pass 85%
 - **Next step:** the run of 22:00 on `0.1.0-dev.10`; at 22:41 the message to local_ad766ce2 (context 36%) to build 8.8 and I-23; then the cut of step 9n. A timer of this session starts it
+
+### 2026-12-08 19:55 — running
+- **Owner's word:** "Do not wait for reset, continue". Step 9m goes on past the threshold of 85% of the 5-hour window, by the owner's decision: the same worker, local_ad766ce2, builds 8.8 and then I-23, and pushes after each working part, in case the window runs out before its reset at 22:40
+- **Usage:** 5-hour 82% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z)

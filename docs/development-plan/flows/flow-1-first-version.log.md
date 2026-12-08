@@ -1034,3 +1034,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-08 from 17:44 on
 - **Next step:** check the run of 22:00 by the note of `0.1.0-dev.10`; read part 1's report; after 22:40 tell the same worker to start part 2 (a fresh one if its context is over 40%); then the cut of step 9n
 - **Waiting for:** the worker, the run of 22:00 and the reset. The orchestrator goes on in this session, compacted when the owner does it
+
+### 2026-12-08 19:42 — decision D0: step 9m goes on with I-21 before the usage reset
+- **Part 1 reported:** I-20 #160, 6.15 #162 and I-26 #163 merged, I-27 #164 with auto-merge on and its checks running. **Decisions of the worker:** D1 a feed under `/uk` is tried when none found is Ukrainian; D1 the new names of the counts, and an answer over 4096 characters in several messages; D0 at most 4 tries and 20 s of waiting for a message, which may arrive twice; D0 a failed single try does not restart the 10 minutes
+- **Usage:** 5-hour 77% (resets 2026-12-08T20:40:00Z) · weekly 16% (resets 2026-12-15T07:00:00Z); part 1, 8 SP, used 16%
+- **Choice:** the same worker (context 31%) does I-21 now, 3 SP, about 6%, under the threshold of 85%; 8.8 and I-23 after the reset at 22:40, at the orchestrator's message. Its two recommendations for 8.8 are taken: `sport.ua/uk/rss/all`, and the stored outlets searched again. **Decided by:** orchestrator, D0

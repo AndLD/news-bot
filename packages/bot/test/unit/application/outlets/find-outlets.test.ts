@@ -74,6 +74,7 @@ describe('finding the outlets of the news the runs keep', () => {
         keptRuns: 4,
         feedMissing: 'refused',
         feedSearchedAt: NOW,
+        addedByRun: 'run-9',
         addedAt: NOW
       },
       {
@@ -83,6 +84,7 @@ describe('finding the outlets of the news the runs keep', () => {
         keptRuns: 3,
         feedUrl: 'https://nv.ua/rss',
         feedSearchedAt: NOW,
+        addedByRun: 'run-9',
         addedAt: NOW
       }
     ]

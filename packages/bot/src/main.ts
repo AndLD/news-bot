@@ -8,6 +8,7 @@ import type { DestinationStream } from 'pino'
 import { DeduplicateEvents } from './application/deduplication/deduplicate-events'
 import { DropKnownLinks } from './application/deduplication/drop-known-links'
 import { AdminAccess } from './application/admin/admin-access'
+import { ClearRun } from './application/clearing/clear-run'
 import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
@@ -55,6 +56,7 @@ import { MongoFeedStateRepository } from './infrastructure/mongodb/mongo-feed-st
 import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
 import { MongoPostRepository } from './infrastructure/mongodb/mongo-post-repository'
+import { MongoRunDataRepository } from './infrastructure/mongodb/mongo-run-data-repository'
 import { MongoScheduleStateRepository } from './infrastructure/mongodb/mongo-schedule-state-repository'
 import { MongoScheduleTimesRepository } from './infrastructure/mongodb/mongo-schedule-times-repository'
 import { MongoSearchRunRepository } from './infrastructure/mongodb/mongo-search-run-repository'
@@ -244,7 +246,18 @@ export async function startApplication(
     clock,
     log: logger
   })
-  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, scheduledRuns, log: logger })
+  const deleter = new TelegramMessageDeleter({ token: config.telegram.publisherToken, apiUrl: config.telegram.apiUrl })
+  const deletePost = new DeletePost({ posts, deleter, clock, log: logger })
+  const clearRun = new ClearRun({
+    runs,
+    data: new MongoRunDataRepository(db),
+    deleter,
+    clock,
+    log: logger,
+    outletSettings,
+    blocked
+  })
+  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, clearRun, scheduledRuns, log: logger })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,
@@ -266,16 +279,12 @@ export async function startApplication(
     throw error
   }
   schedule.start()
-  const deletePost = new DeletePost({
-    posts,
-    deleter: new TelegramMessageDeleter({ token: config.telegram.publisherToken, apiUrl: config.telegram.apiUrl }),
-    clock,
-    log: logger
-  })
+  // The deletions of posts go through the runner too, so that none meets the clearing of a run
+  const deleteExpired = new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
   const retention = new RetentionSchedule({
     enabled: config.retention.enabled,
     log: logger,
-    job: new DeleteExpiredPosts({ posts, deletePost, clock, retentionDays: config.retention.days })
+    job: { run: () => runner.deletePosts(() => deleteExpired.run()) }
   })
   retention.start()
   const feedSearch = new JobSchedule({
@@ -304,7 +313,8 @@ export async function startApplication(
       log: logger
     }),
     statistics: new QueryStatistics({ reader: statistics, clock }),
-    deletePost,
+    deletePost: { delete: (postId) => runner.deletePosts(() => deletePost.delete(postId)) },
+    clearRun,
     scheduleSwitch,
     scheduleTimes,
     runner,

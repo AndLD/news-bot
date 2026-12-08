@@ -87,7 +87,7 @@ function webAddressOf(address: string): URL | undefined {
 
 /** The outlet with nothing said of a feed. */
 function withoutFeed(outlet: Outlet): Outlet {
-  const { domain, state, topics, keptRuns, addedAt, feedSearchedAt, addedByHand } = outlet
+  const { domain, state, topics, keptRuns, addedAt, feedSearchedAt, addedByHand, switchedByHand, addedByRun } = outlet
   return {
     domain,
     state,
@@ -95,7 +95,9 @@ function withoutFeed(outlet: Outlet): Outlet {
     keptRuns,
     addedAt,
     ...(feedSearchedAt !== undefined && { feedSearchedAt }),
-    ...(addedByHand !== undefined && { addedByHand })
+    ...(addedByHand !== undefined && { addedByHand }),
+    ...(switchedByHand !== undefined && { switchedByHand }),
+    ...(addedByRun !== undefined && { addedByRun })
   }
 }
 

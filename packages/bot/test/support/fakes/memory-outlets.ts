@@ -61,7 +61,7 @@ export class MemoryOutlets implements OutletRepository {
     return this.call(() => {
       const stored = this.outlets.get(domain)
       if (stored !== undefined) {
-        this.outlets.set(domain, { ...stored, state })
+        this.outlets.set(domain, { ...stored, state, switchedByHand: true })
       }
       return stored !== undefined
     })

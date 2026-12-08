@@ -41,7 +41,18 @@ export interface Outlet {
   readonly feedByHand?: boolean
   /** An administrator's `/feeds add` made the outlet: it takes none of the places of those the runs add. */
   readonly addedByHand?: boolean
+  /** An administrator switched the outlet off or on (task 6.17). */
+  readonly switchedByHand?: boolean
+  /** The id of the run that added the outlet (task 6.17); absent from those added by hand, merged, or added before it was recorded. */
+  readonly addedByRun?: string
   readonly addedAt: Date
+}
+
+/** The host of the kept news of the recorded runs: the runs that kept a piece of its news, and the topics of those. */
+export interface KeptHost {
+  readonly domain: string
+  readonly runIds: readonly string[]
+  readonly topics: readonly string[]
 }
 
 /** How an outlet's news fared in the recorded runs: the runs in which the model kept a piece of its news, and the topics of those. */
@@ -61,9 +72,7 @@ export function outletDomainOf(host: string): string {
 }
 
 /** One entry for each outlet, the hosts of its domain taken as one: the runs and topics of each added up. */
-export function mergeKeptOutlets(
-  kept: readonly { readonly domain: string; readonly runIds: readonly string[]; readonly topics: readonly string[] }[]
-): KeptOutlet[] {
+export function mergeKeptOutlets(kept: readonly KeptHost[]): KeptOutlet[] {
   const byDomain = new Map<string, { runIds: Set<string>; topics: Set<string> }>()
   for (const { domain, runIds, topics } of kept) {
     const key = outletDomainOf(domain)
@@ -103,6 +112,71 @@ export function outletsToAdd(
     .slice(0, room)
 }
 
+/** The stored outlets and the hosts of the kept news, of every recorded run and of every one but the run that is cleared (task 6.17). */
+export interface OutletsOfRun {
+  readonly stored: readonly Outlet[]
+  readonly kept: readonly KeptHost[]
+  readonly keptByOthers: readonly KeptHost[]
+}
+
+/** What clearing a run does to the outlets (task 6.17). */
+export interface OutletsWithoutRun {
+  /** The domains of the outlets the run added that go with it. */
+  readonly removed: readonly string[]
+  /** The domains of the outlets the run added that stay. */
+  readonly staying: readonly string[]
+  /** How often each outlet that stays was kept in the other runs, and in which topics; only of those this changes. */
+  readonly counted: readonly KeptOutlet[]
+}
+
+/** Whether an administrator changed the outlet: switched it, or added or removed its feed. */
+function isChangedByHand({ switchedByHand, feedByHand, feedMissing }: Outlet): boolean {
+  return switchedByHand === true || feedByHand === true || feedMissing === FeedMissing.Removed
+}
+
+/**
+ * The outlets as they are without the run `runId` (task 6.17). Those it added go, but for one an administrator has changed since and one the
+ * other runs alone would have added. The counts and topics of the others are those of the records of the other runs; an outlet that only the
+ * cleared run kept is in none, and one no record speaks of is left as it is.
+ */
+export function outletsWithoutRun(
+  runId: string,
+  { stored, kept, keptByOthers }: OutletsOfRun,
+  blocked: readonly string[],
+  settings: Pick<OutletSettings, 'minKeptRuns' | 'maxAdded' | 'neverAdd'>
+): OutletsWithoutRun {
+  const added = stored.filter(({ addedByRun }) => addedByRun === runId)
+  const unchanged = added.filter((outlet) => !isChangedByHand(outlet))
+  const others = mergeKeptOutlets(keptByOthers)
+  const withoutThem = stored.filter((outlet) => !unchanged.includes(outlet))
+  const addedAnyway = new Set(outletsToAdd(others, withoutThem, blocked, settings).map(({ domain }) => domain))
+  const removed = new Set(unchanged.map(({ domain }) => domain).filter((domain) => !addedAnyway.has(domain)))
+  const countsOfOthers = new Map(others.map((outlet) => [outlet.domain, outlet]))
+  const keptByRun = new Set(
+    kept.filter(({ runIds }) => runIds.includes(runId)).map(({ domain }) => outletDomainOf(domain))
+  )
+  return {
+    removed: [...removed],
+    staying: added.map(({ domain }) => domain).filter((domain) => !removed.has(domain)),
+    counted: stored
+      .filter(({ domain }) => !removed.has(domain))
+      .flatMap((outlet) => {
+        const { domain } = outlet
+        const count =
+          countsOfOthers.get(domain) ?? (keptByRun.has(domain) ? { domain, runs: 0, topics: [] } : undefined)
+        return count === undefined || isCounted(outlet, count) ? [] : [count]
+      })
+  }
+}
+
+function isCounted({ keptRuns, topics }: Outlet, count: KeptOutlet): boolean {
+  return (
+    keptRuns === count.runs &&
+    topics.length === count.topics.length &&
+    topics.every((topic, index) => topic === count.topics[index])
+  )
+}
+
 /** An outlet that replaces the stored outlets of one registrable domain, and the domains they were stored by. */
 export interface MergedOutlet {
   readonly merged: Outlet
@@ -112,7 +186,7 @@ export interface MergedOutlet {
 /**
  * The one outlet of the stored outlets of a registrable domain `domain`: switched off if any of them is, their topics together, the most runs
  * one of them was kept in (the next run counts the runs of all from the records), the earliest day, and one feed: that of the domain itself,
- * else of the one kept most.
+ * else of the one kept most. It is no longer the outlet of the run that added one of them, so clearing that run leaves it (task 6.17).
  */
 function mergedOutlet(domain: string, outlets: readonly [Outlet, ...Outlet[]]): Outlet {
   const ranked = [...outlets].sort(

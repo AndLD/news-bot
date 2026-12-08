@@ -98,7 +98,10 @@ describe('WritePost through the Gemini adapter', () => {
     const post = renderPost(
       digest(),
       template,
-      { at: new Date('2026-12-03T07:00:00Z'), from: new Date('2026-12-02T15:00:00Z') },
+      {
+        at: new Date('2026-12-03T07:00:00Z'),
+        window: { from: new Date('2026-12-02T15:00:00Z'), to: new Date('2026-12-03T07:00:00Z') }
+      },
       writing
     )
     expect(post.blocks[1]).toEqual({

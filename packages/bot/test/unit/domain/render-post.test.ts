@@ -38,7 +38,10 @@ const template: PostTemplate = {
 }
 
 // 22:30 UTC on Tuesday the 1st is already Wednesday the 2nd in Kyiv
-const times = { at: new Date('2026-12-01T22:30:00Z'), from: new Date('2026-12-01T17:54:00Z') }
+const times = {
+  at: new Date('2026-12-01T22:30:00Z'),
+  window: { from: new Date('2026-12-01T17:54:00Z'), to: new Date('2026-12-01T22:30:00Z') }
+}
 
 function digestOf(...items: Parameters<typeof aNewsItem>[0][]): Digest {
   const digest = composeDigest(
@@ -363,7 +366,7 @@ describe('renderPost: the span of the news and the time of each item (task 6.13)
   const linesOf = (at: string, from: string, template = dated, publishedAt = '2026-12-06T12:05:00Z'): string[] =>
     renderPost(digestOf({ ...economy, publishedAt: new Date(publishedAt) }), template, {
       at: new Date(at),
-      from: new Date(from)
+      window: { from: new Date(from), to: new Date(at) }
     }).blocks.flatMap((block) => block.lines)
 
   it('shows the day of the post and, under it, where its window starts on the day before, in Kyiv time', () => {
@@ -384,6 +387,45 @@ describe('renderPost: the span of the news and the time of each item (task 6.13)
 
     expect(lines[1]).toBe('<i>Неділя · з 02:30 28 березня</i>')
     expect(lines[2]).toBe('▪️ Новина (04:30) · А')
+  })
+
+  it.each([
+    [
+      'a window over two days',
+      ['2026-12-08T22:46:00Z', '2026-12-08T17:00:00Z', '2026-12-08T22:46:00Z'],
+      'Середа · новини з 19:00 8 грудня до 00:46 9 грудня'
+    ],
+    [
+      'a window inside the day of the post',
+      ['2026-12-09T08:01:00Z', '2026-12-09T05:00:00Z', '2026-12-09T08:00:00Z'],
+      'Середа · новини з 07:00 до 10:00'
+    ],
+    [
+      'a window over the end of a month',
+      ['2026-12-01T05:00:00Z', '2026-11-30T17:00:00Z', '2026-12-01T05:00:00Z'],
+      'Вівторок · новини з 19:00 30 листопада до 07:00 1 грудня'
+    ],
+    [
+      'a window over the end of a year',
+      ['2027-01-01T05:00:00Z', '2026-12-31T17:00:00Z', '2027-01-01T05:00:00Z'],
+      'Пʼятниця · новини з 19:00 31 грудня до 07:00 1 січня'
+    ],
+    [
+      'a post made after midnight of the day its window ends',
+      ['2026-12-08T22:02:00Z', '2026-12-08T17:00:00Z', '2026-12-08T21:59:00Z'],
+      'Середа · новини з 19:00 8 грудня до 23:59 8 грудня'
+    ]
+  ])('shows both ends of %s in Kyiv time (I-32)', (_case, [at, from, to], expected) => {
+    const span: PostTemplate = {
+      ...dated,
+      subheader: { text: '{weekday} · новини з {since} до {until}', style: 'plain' }
+    }
+    const rendered = renderPost(digestOf(economy), span, {
+      at: new Date(at ?? ''),
+      window: { from: new Date(from ?? ''), to: new Date(to ?? '') }
+    })
+
+    expect(rendered.blocks[0]?.lines[1]).toBe(expected)
   })
 
   it.each([

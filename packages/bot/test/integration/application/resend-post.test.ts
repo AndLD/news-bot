@@ -25,7 +25,7 @@ const now = new Date('2026-12-05T09:00:00Z')
 const topics: Topic[] = [{ id: 'economy', name: 'Економіка', parts: [] }]
 const template: PostTemplate = {
   header: { text: 'Новини за {date}', style: 'bold' },
-  subheader: { text: 'з {fromTime} {fromDate}', style: 'plain' },
+  subheader: { text: 'з {since} до {until}', style: 'plain' },
   topic: { text: '{name}', style: 'bold' },
   topicPart: { text: '{name}', style: 'italic' },
   item: { text: '• {title}', style: 'plain' }
@@ -122,8 +122,8 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
     expect(result.outcome).toBe(PublishOutcome.Published)
     const sent = stub.calls(TelegramMethod.SendMessage)
     expect(sent).toHaveLength(1)
-    // The window of the post's own run, not of the moment it is sent again (task 6.13)
-    expect(String(sent[0]?.params['text'])).toContain('Новини за 5 грудня</b>\nз 19:54 3 грудня')
+    // The window of the post's own run, not of the moment it is sent again (task 6.13, I-32)
+    expect(String(sent[0]?.params['text'])).toContain('Новини за 5 грудня</b>\nз 19:54 3 грудня до 07:00 4 грудня')
     expect(String(sent[0]?.params['text'])).toContain('НБУ зберіг ставку')
     expect(String(sent[0]?.params['text'])).not.toContain('Бюджет')
     const stored = await posts.findById(id)

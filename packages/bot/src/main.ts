@@ -39,6 +39,10 @@ import { HttpJsonApi } from './infrastructure/http/http-json-api'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
 import { GeminiLanguageModel } from './infrastructure/gemini/gemini-language-model'
+import {
+  LanguageModelWithFallback,
+  type NamedLanguageModel
+} from './infrastructure/gemini/language-model-with-fallback'
 import { MongoCandidateRepository } from './infrastructure/mongodb/mongo-candidate-repository'
 import { MongoOutletRepository } from './infrastructure/mongodb/mongo-outlet-repository'
 import { MongoNewsItemRepository } from './infrastructure/mongodb/mongo-news-item-repository'
@@ -115,11 +119,16 @@ export async function startApplication(
     throw error
   }
 
-  const model = new GeminiLanguageModel({
-    apiKey: config.gemini.apiKey,
-    apiUrl: config.gemini.apiUrl,
-    model: config.gemini.model
+  const { apiKey, apiUrl, model: modelName, fallbackModel } = config.gemini
+  const geminiModel = (name: string): NamedLanguageModel => ({
+    name,
+    model: new GeminiLanguageModel({ apiKey, apiUrl, model: name })
   })
+  const model = new LanguageModelWithFallback(
+    geminiModel(modelName),
+    fallbackModel === undefined ? undefined : geminiModel(fallbackModel),
+    logger
+  )
   const clock = new SystemClock()
   const { blocked, outlets: outletSettings } = ownerFiles.sources
   const activeOutlets = new ActiveOutlets(outletStore, blocked, logger)

@@ -14,7 +14,7 @@ export interface StructuredRequest<Answer> {
 export interface LanguageModel {
   /**
    * The model's answer to the request, parsed by `request.answer`; an answer that does not parse is asked for once more.
-   * Throws `LanguageModelFailed` when no valid answer comes.
+   * Throws `LanguageModelFailed` when no valid answer comes, as `LanguageModelUnavailable` when the model was overloaded or limited the rate.
    */
   generateStructured<Answer>(request: StructuredRequest<Answer>): Promise<Answer>
 }

@@ -1233,4 +1233,4 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.14`, the new line is in the template on the VM and in the container, both models are set. **Not checked yet:** a post. **Decided by:** orchestrator, D0
 
 ### 2026-12-09 01:54 — stop: the flow waits for the scheduled runs
-- **Done:** steps 9t and 9u. **Next step:** the posts of 07:00 (two days) and 10:00 (one day) close I-32 and step 9t; a day of scheduled runs gives 6.4's measurement of Gemini and Tavily; then the owner's acceptance (9s) and the cut of `0.1.0` (10)
+- **Done:** steps 9t and 9u. **Next step:** the post of 2026-12-09 07:00 (one day, from 00:46) and the first post of 2026-12-10 (two days) close I-32 and step 9t; a day of scheduled runs gives 6.4's measurement of Gemini and Tavily; then the owner's acceptance (9s) and the cut of `0.1.0` (10)

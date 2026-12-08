@@ -939,3 +939,24 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 17:19 — decision D0: step 9j waits for the owner's click to start
 - **Choice:** the app starts no session on a turn that a worker's end began, so 9j waits as a proposed session (Sonnet 5.5) for the owner to start it
 - **Own analysis of what the note must say,** before it is written: I-14, the runs work with many stored items and Gemini's message is in the run's error; I-15, the new variable `GEMINI_FALLBACK_MODEL`, to add to the VM's file before the update; 6.16, new messages in the admin chat; I-22, the field `scheduledAt` in the log; no change to the owner's files or to the stored data. The check is a run that publishes. **Decided by:** orchestrator, D0
+
+### 2026-12-08 17:45 — running
+- **Owner's word:** "Continue flow 1", and the owner added `GEMINI_FALLBACK_MODEL` to `.env.production` on their machine. The same session, its context compacted to 25%. #146 is merged
+- **Usage:** 5-hour 2% (resets 2026-12-08T20:40:00Z) · weekly 6% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 17:45 — step 9j started
+- **Executor:** session · **Worker:** local_f602b3c4 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+- **Note:** started by the orchestrator from the proposed session, on a turn the owner began
+
+### 2026-12-08 17:51 — step 9j ended: done
+- **Report:** `develop` merged into `release/0.1.0` (066a1bc), the note written (67e54f3), the version `0.1.0-dev.9` at d0b99cb; #25 stays open, its 7 checks green on d0b99cb · **Decisions:** none · **Deviations:** `harness release --dev` ran in a scratch clone, since another worktree holds `release/0.1.0`
+- **Usage after:** 5-hour 8% (resets 2026-12-08T20:40:00Z) · weekly 6% (resets 2026-12-15T07:00:00Z) · measured 5-hour +6%, weekly +0%, with the orchestrator's own use in the same account
+
+### 2026-12-08 17:52 — decision D1: cut `0.1.0-dev.9`
+- **Options:** tag d0b99cb on `release/0.1.0`; send the note back
+- **Own analysis** (the entry of 17:19, before the note was written): each point is in the note, with its check; no `TODO`. The note adds that the failures from before this version count in the messages of 6.16, and that a successful `/run` ends their row without the message "works again"
+- **Choice:** the annotated tag `0.1.0-dev.9` on d0b99cb, pushed; #25 stays open; the releases file marks `0.1.0-dev.9` ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-08 17:55 — decision D0: `0.1.0-dev.9` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done:** the line `GEMINI_FALLBACK_MODEL=gemini-3.6-flash` added to the VM's environment file, the clone at the tag, `deploy/update.sh 0.1.0-dev.9`; no run was in progress
+- **Checked:** the service is active, the log shows `started` (3 sources, 8 topics) and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.9`, the container has both models, and the VM's key gets the status 200 for the description of `gemini-3.6-flash`. **Not checked yet:** a run; the next one is scheduled for 19:00, and the orchestrator watches its log. **Decided by:** orchestrator, D0

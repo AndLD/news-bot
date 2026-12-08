@@ -1,4 +1,4 @@
-import { composeDigest, withItems } from '../../../src/domain/digest'
+import { composeDigest, withItems, withoutItems } from '../../../src/domain/digest'
 import { DomainRuleViolation } from '../../../src/domain/domain-rule-violation'
 import type { Topic } from '../../../src/domain/topic'
 import { aFilledFixedItem } from '../../support/builders/fixed-item'
@@ -151,5 +151,40 @@ describe('composeDigest with fixed items (task 8.6)', () => {
     ])
     const replaced = digest === undefined ? undefined : withItems(digest, [aNewsItem({ id: 'x1', title: 'Нове' })])
     expect(replaced?.sections[0]?.fixed).toEqual([aFilledFixedItem()])
+  })
+})
+
+describe('withoutItems (I-16)', () => {
+  const local: Topic = {
+    id: 'local',
+    name: 'Локальні',
+    parts: [
+      { id: 'cities', name: 'Міста' },
+      { id: 'systemic', name: 'Зміни' }
+    ]
+  }
+  const topics: Topic[] = [{ id: 'economy', name: 'Економіка', parts: [] }, local]
+  const items = [
+    aNewsItem({ id: 'a', placement: { topicId: 'economy' } }),
+    aNewsItem({ id: 'b', placement: { topicId: 'local', partId: 'cities' } }),
+    aNewsItem({ id: 'c', placement: { topicId: 'local', partId: 'systemic' } })
+  ]
+
+  it('moves the items to the skipped ones and leaves out a part and a topic with nothing left', () => {
+    const digest = composeDigest(items, topics, 3)
+    const without = digest === undefined ? undefined : withoutItems(digest, new Set(['a', 'c']))
+
+    expect(without?.listed.map((item) => item.id)).toEqual(['b'])
+    expect(without?.skipped.map((item) => item.id)).toEqual(['a', 'c'])
+    expect(without?.sections.map((section) => [section.topic.id, section.parts.map((entry) => entry.part.id)])).toEqual(
+      [['local', ['cities']]]
+    )
+  })
+
+  it('keeps a topic whose fixed item is still to show', () => {
+    const digest = composeDigest(items, topics, 3, [aFilledFixedItem({ topicId: 'economy' })])
+    const without = digest === undefined ? undefined : withoutItems(digest, new Set(['a']))
+
+    expect(without?.sections.map((section) => section.topic.id)).toEqual(['economy', 'local'])
   })
 })

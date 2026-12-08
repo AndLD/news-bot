@@ -92,7 +92,7 @@ const delivered: Publication = {
 const rate = aNewsItem({ id: 'rate', title: 'НБУ зберіг ставку', importance: 3, placement: { topicId: 'economy' } })
 const drones = aNewsItem({ id: 'drones', title: 'Нові дрони для ЗСУ', importance: 5, placement: { topicId: 'army' } })
 const budget = aNewsItem({ id: 'budget', title: 'Бюджет ухвалено', importance: 1, placement: { topicId: 'economy' } })
-const ok = (ref: string): object => ({ ref, problems: [], corrected: null })
+const ok = (ref: string): object => ({ ref, problems: [], corrected: null, ukrainian: true })
 
 /** A writer that writes nothing, so that the model answers only the language check. */
 const writesNothing = { write: () => Promise.resolve(NO_WRITING) }
@@ -124,7 +124,7 @@ function setUp(
     runs,
     posts,
     writePost: options.writes === true ? new WritePost(model, silent) : writesNothing,
-    checkLanguage: new CheckPostLanguage(model, posts, clock, rules),
+    checkLanguage: new CheckPostLanguage(model, posts, clock, rules, { info: () => undefined }),
     publisher,
     clock,
     topics,
@@ -216,7 +216,7 @@ describe('PublishRunPost', () => {
   it('publishes the corrected texts of the language check', async () => {
     const { useCase, publisher, model } = setUp({ items: [aNewsItem({ id: 'ru', title: 'Новыны дня' })] })
     model.reply(
-      { answer: { texts: [{ ref: 't1', problems: ['a letter ы'], corrected: 'Новини дня' }] } },
+      { answer: { texts: [{ ref: 't1', problems: ['a letter ы'], corrected: 'Новини дня', ukrainian: true }] } },
       { answer: { texts: [ok('t1')] } }
     )
 
@@ -227,7 +227,7 @@ describe('PublishRunPost', () => {
 
   it('stores a post that fails the check as rejected and publishes nothing', async () => {
     const { useCase, publisher, posts, model } = setUp({ items: [aNewsItem({ id: 'ru', title: 'Новыны дня' })] })
-    const wrong = { answer: { texts: [{ ref: 't1', problems: ['a letter ы'], corrected: 'Новыны' }] } }
+    const wrong = { answer: { texts: [{ ref: 't1', problems: ['a letter ы'], corrected: 'Новыны', ukrainian: true }] } }
     model.reply(wrong, wrong)
 
     const result = await useCase.publish('run-1')
@@ -235,6 +235,27 @@ describe('PublishRunPost', () => {
     expect(result.outcome).toBe(PublishOutcome.Rejected)
     expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Rejected })
     expect(publisher.published).toEqual([])
+  })
+
+  it('leaves out an item that stays Russian, storing it as skipped, and publishes the rest (I-16)', async () => {
+    const { useCase, publisher, posts, items, model } = setUp()
+    const foreign = { ref: 't2', problems: ['російською'], corrected: null, ukrainian: false }
+    const wrong = { answer: { texts: [ok('t1'), foreign, ok('t3')] } }
+    model.reply(wrong, wrong)
+
+    const result = await useCase.publish('run-1')
+
+    expect(result.outcome).toBe(PublishOutcome.Published)
+    expect(posts.stored.get('POST01')).toMatchObject({
+      state: PostState.Published,
+      listedItemIds: ['rate', 'drones'],
+      skippedItemIds: ['budget']
+    })
+    expect(items.saved.at(-1)).toMatchObject({ id: 'budget', state: NewsItemState.Skipped })
+    expect(publisher.published[0]?.blocks.slice(1)).toMatchObject([
+      { lines: ['• НБУ зберіг ставку'] },
+      { lines: ['• Нові дрони для ЗСУ'] }
+    ])
   })
 
   it('rejects the post with the reason when the language model gives no usable answer', async () => {
@@ -332,7 +353,11 @@ describe('PublishRunPost', () => {
       const { useCase, publisher, model } = setUp({ items, template: withSummary, writes: true })
       model.reply(
         { answer: writing },
-        { answer: { texts: [ok('t1'), { ref: 't2', problems: ['тире'], corrected: 'Долар — 45,21 грн' }] } },
+        {
+          answer: {
+            texts: [ok('t1'), { ref: 't2', problems: ['тире'], corrected: 'Долар — 45,21 грн', ukrainian: true }]
+          }
+        },
         { answer: { texts: [ok('t1'), ok('t2')] } }
       )
 
@@ -344,16 +369,13 @@ describe('PublishRunPost', () => {
       })
     })
 
-    it('rejects the post when its summary fails the check twice, as any text of the post', async () => {
-      const { useCase, posts, model } = setUp({ items, template: withSummary, writes: true })
-      const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['російською'], corrected: null }] }
+    it('publishes the post without a summary that stays Russian after both corrections (I-16)', async () => {
+      const { useCase, publisher, model } = setUp({ items, template: withSummary, writes: true })
+      const wrong = { texts: [ok('t1'), { ref: 't2', problems: ['російською'], corrected: null, ukrainian: false }] }
       model.reply({ answer: writing }, { answer: wrong }, { answer: wrong })
 
-      expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.Rejected })
-      const rejected = posts.stored.get('POST01')
-      expect(rejected?.state === PostState.Rejected ? rejected.rejectionReason : '').toContain(
-        'the summary of the post: російською'
-      )
+      expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.Published })
+      expect(publisher.published[0]?.blocks).toHaveLength(2)
     })
 
     it('publishes the post without what the model writes when it gives no usable answer, and says why', async () => {
@@ -385,7 +407,7 @@ describe('PublishRunPost', () => {
       })
 
       const rejected = setUp({ items, template: withSummary, writes: true })
-      const wrong = { texts: [{ ref: 't1', problems: ['помилка'], corrected: null }] }
+      const wrong = { texts: [{ ref: 't1', problems: ['російською'], corrected: null, ukrainian: false }] }
       rejected.model.reply({ failure: new LanguageModelFailed('no answer') }, { answer: wrong }, { answer: wrong })
       expect(await rejected.useCase.publish('run-1')).toMatchObject({
         outcome: PublishOutcome.Rejected,

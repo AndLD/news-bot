@@ -100,12 +100,9 @@ describeWithKey(`the writing of a post by ${model}`, () => {
       composedAt: new Date()
     })
     const rules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }
-    const checked = await new CheckPostLanguage(language, posts, { now: () => new Date() }, rules).check(
-      post,
-      digest?.listed ?? [],
-      template,
-      summary
-    )
+    const checked = await new CheckPostLanguage(language, posts, { now: () => new Date() }, rules, {
+      info: () => undefined
+    }).check(post, digest?.listed ?? [], template, summary)
     expect(checked.verdict).toBe(LanguageVerdict.Passed)
 
     // For the reader: the post as Telegram would receive it

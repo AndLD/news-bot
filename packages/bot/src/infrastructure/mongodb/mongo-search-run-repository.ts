@@ -4,6 +4,7 @@ import type { SearchRunRepository } from '../../application/ports/search-run-rep
 import { RunOutcome } from '../../domain/run-outcome'
 import { RunTrigger } from '../../domain/run-trigger'
 import type { SearchRun, SucceededSearchRun } from '../../domain/search-run'
+import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { CollectionName } from './collection-name'
 import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 
@@ -11,7 +12,10 @@ import { DOMAIN_PROJECTION, storeCall, WRITE_OPTIONS } from './store-call'
 export class MongoSearchRunRepository implements SearchRunRepository {
   private readonly runs: Collection<SearchRun>
 
-  constructor(db: Db) {
+  constructor(
+    db: Db,
+    private readonly clean: CleanSecrets = secretCleaner()
+  ) {
     this.runs = db.collection<SearchRun>(CollectionName.SearchRuns)
   }
 
@@ -25,9 +29,10 @@ export class MongoSearchRunRepository implements SearchRunRepository {
     )
   }
 
+  /** The errors a run holds are stored cleaned of secrets (I-25). */
   async save(run: SearchRun): Promise<void> {
     await storeCall(`save the search run ${run.id}`, () =>
-      this.runs.replaceOne({ id: run.id }, run, { ...WRITE_OPTIONS, upsert: true })
+      this.runs.replaceOne({ id: run.id }, withCleanErrors(run, this.clean), { ...WRITE_OPTIONS, upsert: true })
     )
   }
 
@@ -69,5 +74,19 @@ export class MongoSearchRunRepository implements SearchRunRepository {
         startedAt: { $lt: before, ...(success !== null && { $gt: success.startedAt }) }
       })
     })
+  }
+}
+
+function withCleanErrors(run: SearchRun, clean: CleanSecrets): SearchRun {
+  if (run.outcome === undefined) {
+    return run
+  }
+  const cleanReasons = <T extends { readonly reason: string }>(failures: readonly T[]): T[] =>
+    failures.map((failure) => ({ ...failure, reason: clean(failure.reason) }))
+  return {
+    ...run,
+    ...(run.outcome === RunOutcome.Failed && { error: clean(run.error) }),
+    ...(run.failedSources && { failedSources: cleanReasons(run.failedSources) }),
+    ...(run.failedFixedItems && { failedFixedItems: cleanReasons(run.failedFixedItems) })
   }
 }

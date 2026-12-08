@@ -21,4 +21,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-14](./I-14.md) | Every run fails with Gemini's status 400 once about 200 news items are stored: the grouping by event lists every stored id in its answer schema | Unclassified | 3 | — |
 | [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | 3 | — |
 | [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
+| [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
 <!-- issue-queue:end -->

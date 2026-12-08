@@ -887,3 +887,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Usage:** 5-hour 28% (resets 2026-12-05 13:50 UTC), weekly 97% (resets 2026-12-08 07:00 UTC): step 10 waits for the weekly reset unless the owner says otherwise
 - **Next step:** 9i, the owner's acceptance 6.4 on `0.1.0-dev.8`: `/resend ZK26BW` (optional), then `/run`; then step 10, the cut of `0.1.0`, by a new orchestrator session
 - **Waiting for:** the owner's acceptance run on the VM
+
+### 2026-12-08 16:05 — decision D0: what the owner's acceptance run 6.4 on `0.1.0-dev.8` showed
+- **On 2026-12-05,** at the owner's word: `/resend ZK26BW` published the post in three messages (I-13 holds); `NEWS_LIMIT` is 333 on the VM and in the environment `production`; the news items, posts, runs and candidates of the store were deleted for a clean test
+- **The runs since then** (the VM's log and the store, read at the owner's word, nothing written): 18 runs; 7 succeeded, with 5 posts published, 1 rejected by the language check and 1 run with no news; the last 11, from 2026-12-06 22:00 on, all failed, 7 with Gemini's 400 and 4 with its 503, so nothing was published after 2026-12-06 19:00
+- **Not proven:** the cause of the 400, inferred from the counts of the runs ([I-14](../issues/I-14.md)). **Decided by:** orchestrator, D0
+
+### 2026-12-08 16:06 — decision D3: the owner's findings and the faults of the runs go before `0.1.0` (decided by the owner)
+- **Owner's word:** "all this should be implemented / covered before 0.1.0 release in flow 1", with ten findings (1 and 3 to 11; 2 is not approved)
+- **Choice:** by finding: 1 is 6.13, 3 is 6.14, 4 is 8.8, 5 is 6.15, 6 is I-19, 7 is I-14, I-15, I-16, 6.16, I-21, I-22, I-23 and I-24, 8 is I-17, 9 is I-18, 10 is 8.9, 11 is I-20. Steps 9i to 9n with three development versions; the acceptance 6.4 moves to step 9o. **Decided by:** the owner, D3; the split into tasks, their sizes and their order by the orchestrator
+- **Open for the owner:** the first prompt of 6.14 and its place in the post

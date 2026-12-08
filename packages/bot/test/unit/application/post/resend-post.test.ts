@@ -3,6 +3,7 @@ import type { PostRepository } from '../../../../src/application/ports/post-repo
 import type { Publication, Publisher } from '../../../../src/application/ports/publisher'
 import { PublishOutcome, PublishRunPost } from '../../../../src/application/post/publish-run-post'
 import { ResendOutcome, ResendPost } from '../../../../src/application/post/resend-post'
+import { WriteGeneratedText } from '../../../../src/application/writing/write-generated-text'
 import type { Channel } from '../../../../src/domain/channel'
 import type { FixedItemsOfRun } from '../../../../src/domain/fixed-item'
 import { Network } from '../../../../src/domain/network'
@@ -61,6 +62,9 @@ class MemoryPosts implements PostRepository {
   findById(id: string): Promise<Post | undefined> {
     return Promise.resolve(this.stored.get(id))
   }
+  lastGeneratedTexts(): never {
+    throw new Error('not used')
+  }
   publishedBefore(): never {
     throw new Error('not used')
   }
@@ -87,6 +91,7 @@ function setUp(
     items?: readonly NewsItem[]
     publication?: Publication
     fixed?: FixedItemsOfRun
+    template?: PostTemplate
   } = {}
 ): {
   posts: MemoryPosts
@@ -105,6 +110,7 @@ function setUp(
     items: { ofRun: () => Promise.reject(new Error('not used')), saveStates: () => Promise.resolve() },
     posts: { add: () => Promise.reject(new Error('not used')), save: (post) => posts.save(post) },
     writePost: { write: () => Promise.resolve(NO_WRITING) },
+    writeGeneratedText: new WriteGeneratedText(model, posts),
     checkLanguage: new CheckPostLanguage(
       model,
       posts,
@@ -115,7 +121,7 @@ function setUp(
     publisher,
     clock,
     topics,
-    template,
+    template: options.template ?? template,
     newsLimit: 30
   })
   const fill = jest.fn(() => Promise.resolve(options.fixed ?? { filled: [], failed: [] }))
@@ -144,6 +150,22 @@ describe('ResendPost', () => {
       { kind: PostBlockKind.Quote, heading: '<b>Економіка</b>', lines: ['• НБУ зберіг ставку'] },
       { kind: PostBlockKind.Quote, heading: '<b>ЗСУ</b>', lines: ['• Нові дрони для ЗСУ'] }
     ])
+  })
+
+  it.each([
+    ['the text stored with the post', { ...composed, generatedText: 'Ви сильні' }, 'Ви сильні'],
+    ['the fallback for a post stored without one', composed, 'Бережіть себе']
+  ])('shows %s in the generated line, and asks for no new one (task 6.14)', async (_case, post, shown) => {
+    const footer = [{ text: '{generated}', style: 'plain', prompt: 'Добрі слова', fallback: 'Бережіть себе' }] as const
+    const { useCase, model, publisher, posts } = setUp({ posts: [post], template: { ...template, footer } })
+    model.reply({ answer: { texts: [ok('t1'), ok('t2')] } })
+
+    const result = await useCase.resend('ZK26BW')
+
+    expect(result).not.toHaveProperty('generatedTextProblem')
+    expect(publisher.published[0]?.blocks.at(-1)).toEqual({ kind: PostBlockKind.Lines, lines: [shown] })
+    expect(model.requests).toHaveLength(1)
+    expect(posts.stored.get('ZK26BW')).toEqual(publishPost(post, delivered.delivered, now, []))
   })
 
   it('fills the fixed items again for the time of the resend and names the ones left out', async () => {

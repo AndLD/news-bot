@@ -113,6 +113,18 @@ describe('the search runner', () => {
     ])
   })
 
+  it('warns when the footer of the post shows the fallback, with the reason (task 6.14)', async () => {
+    const { runner, log } = runnerOf(
+      () => Promise.resolve(aSucceededRun(3, 3)),
+      () => Promise.resolve({ ...PostResultOf.published(), generatedTextProblem: 'the text is empty' })
+    )
+    await runner.start(RunTrigger.Scheduled)
+    expect(log.lines).toEqual([
+      { level: 'warn', message: 'the footer of a post shows the fallback instead of a generated text' },
+      { level: 'info', message: 'a post was published' }
+    ])
+  })
+
   it('starts nothing while a run works, and starts again once it ends', async () => {
     let finish: (run: FinishedSearchRun) => void = () => undefined
     const run = jest.fn(() => new Promise<FinishedSearchRun>((resolve) => (finish = resolve)))

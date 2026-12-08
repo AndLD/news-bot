@@ -57,7 +57,7 @@ const TIME_IN_LINE = new RegExp(
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
  * header and the line under it, with the date and the weekday of the post and the time and date where its run's window starts, in Kyiv time; the summary the language model wrote, in a quote after the
  * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
- * each, and for a topic in parts each part's name before its items; then the footer. An item shows the emoji the model
+ * each, and for a topic in parts each part's name before its items; then the footer, whose generated line (task 6.14) shows the text the model wrote, else its fallback. An item shows the emoji the model
  * wrote for it, else the template's, and the time it was published. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
  * when the topic has fewer), with its own emoji, its filled text as the title, its label as the source and its link, and no time. The text of the template, of the topics, of the items and of the model is escaped, and only the
  * template's formatting, the quotes, the item's link and the highlights (task 6.11: a number in `<code>`, a date underlined) are HTML.
@@ -69,10 +69,10 @@ export function renderPost(
   writing: PostWriting = NO_WRITING
 ): RenderedPost {
   const dates: Values = {
-    [TemplatePlaceholder.Date]: DATE_FORMAT.format(at),
-    [TemplatePlaceholder.Weekday]: weekdayOf(at),
+    [TemplatePlaceholder.Date]: dateTextOf(at),
+    [TemplatePlaceholder.Weekday]: weekdayNameOf(at),
     [TemplatePlaceholder.FromTime]: TIME_FORMAT.format(from),
-    [TemplatePlaceholder.FromDate]: DATE_FORMAT.format(from)
+    [TemplatePlaceholder.FromDate]: dateTextOf(from)
   }
   const header = [line(template.header, dates)]
   if (template.subheader !== undefined) {
@@ -94,7 +94,15 @@ export function renderPost(
     })
   }
   if (template.footer !== undefined && template.footer.length > 0) {
-    blocks.push({ kind: PostBlockKind.Lines, lines: template.footer.map((footer) => line(footer, dates)) })
+    blocks.push({
+      kind: PostBlockKind.Lines,
+      lines: template.footer.map((footer) =>
+        line(footer, {
+          ...dates,
+          [TemplatePlaceholder.Generated]: writing.generatedText ?? footer.fallback ?? ''
+        })
+      )
+    })
   }
   return template.media === undefined ? { blocks } : { blocks, media: template.media }
 }
@@ -104,7 +112,13 @@ export function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-function weekdayOf(at: Date): string {
+/** The date of a moment as a post writes it, in Kyiv time. */
+export function dateTextOf(at: Date): string {
+  return DATE_FORMAT.format(at)
+}
+
+/** The weekday of a moment as a post writes it, in Kyiv time, with a capital letter. */
+export function weekdayNameOf(at: Date): string {
   const weekday = WEEKDAY_FORMAT.format(at)
   return weekday.charAt(0).toLocaleUpperCase('uk-UA') + weekday.slice(1)
 }

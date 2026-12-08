@@ -43,6 +43,26 @@ function topicsWithoutFixedItems(folder: string): string {
   return file
 }
 
+/** The template the bot ships, as `POST_TEMPLATE_FILE` names it. */
+export const SHIPPED_TEMPLATE = 'config/post-template.json'
+
+/**
+ * The shipped template with the fallback as fixed words in its generated line (task 6.14), so that a spec of another flow queues no answer for
+ * it; its path in `folder`.
+ */
+function templateWithoutPrompt(folder: string): string {
+  const shipped = JSON.parse(readFileSync(join(PACKAGE_ROOT, SHIPPED_TEMPLATE), 'utf8')) as {
+    footer: { text: string; style: string; fallback?: string }[]
+  }
+  const file = join(folder, 'post-template.json')
+  const footer = shipped.footer.map(({ text, style, fallback }) => ({
+    text: text.replace('{generated}', fallback ?? ''),
+    style
+  }))
+  writeFileSync(file, JSON.stringify({ ...shipped, footer }))
+  return file
+}
+
 /** The world of an end-to-end spec: the stub servers, the database of the worker, and the processes the spec starts. */
 export interface E2eWorld {
   readonly telegram: TelegramStub
@@ -54,7 +74,7 @@ export interface E2eWorld {
   environment(): Record<string, string>
   /**
    * Starts the built process; changes replace variables of the environment. The topics file is the shipped one without its fixed items,
-   * unless the changes name another. Every process still running is stopped after the test.
+   * and the template the shipped one without its prompt, unless the changes name others. Every process still running is stopped after the test.
    */
   startBot(options?: { readonly changes?: Readonly<Record<string, string>>; readonly clockStart?: Date }): BotProcess
 }
@@ -71,6 +91,7 @@ export function useE2eWorld(): E2eWorld {
   const started: BotProcess[] = []
   let folder: string | undefined
   let topicsFile = ''
+  let templateFile = ''
 
   const environment = (): Record<string, string> => {
     const uri = new URL(connectionString())
@@ -88,6 +109,7 @@ export function useE2eWorld(): E2eWorld {
   beforeAll(async () => {
     folder = mkdtempSync(join(tmpdir(), 'news-bot-e2e-world-'))
     topicsFile = topicsWithoutFixedItems(folder)
+    templateFile = templateWithoutPrompt(folder)
     await Promise.all([telegram.start(), tavily.start(), gemini.start()])
   })
 
@@ -113,7 +135,12 @@ export function useE2eWorld(): E2eWorld {
     environment,
     startBot: (options = {}) => {
       const bot = BotProcess.start({
-        environment: { ...environment(), TOPICS_FILE: topicsFile, ...options.changes },
+        environment: {
+          ...environment(),
+          TOPICS_FILE: topicsFile,
+          POST_TEMPLATE_FILE: templateFile,
+          ...options.changes
+        },
         ...(options.clockStart ? { clockStart: options.clockStart } : {})
       })
       started.push(bot)

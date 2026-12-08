@@ -38,24 +38,33 @@ export interface CheckedText<Text> {
   readonly check: TextCheck
 }
 
+/** The check of an optional text that the answer does not check once: it is not used. */
+const NOT_CHECKED = { problems: ['the answer does not check it once'], corrected: null, ukrainian: false } as const
+
 /**
  * The check of every text of the request, in the order of `texts`; a `LanguageModelFailed` when the answer misses a text or checks one
- * twice.
+ * twice, except one that `isOptional`, which then counts as not in Ukrainian.
  */
 export function readLanguageCheck<Text>(
   answer: LanguageCheckAnswer,
-  texts: ReadonlyMap<string, Text>
+  texts: ReadonlyMap<string, Text>,
+  isOptional: (text: Text) => boolean = () => false
 ): CheckedText<Text>[] {
+  const optional = new Set([...texts].filter(([, text]) => isOptional(text)).map(([ref]) => ref))
   const checks = new Map<string, TextCheck>()
   for (const check of answer.texts) {
     if (checks.has(check.ref)) {
+      if (optional.has(check.ref)) {
+        checks.set(check.ref, { ref: check.ref, ...NOT_CHECKED })
+        continue
+      }
       throw new LanguageModelFailed(`the language check answers the text ${check.ref} more than once`)
     }
     checks.set(check.ref, check)
   }
-  const missing = [...texts.keys()].filter((ref) => !checks.has(ref))
+  const missing = [...texts.keys()].filter((ref) => !checks.has(ref) && !optional.has(ref))
   if (missing.length > 0) {
     throw new LanguageModelFailed(`the language check does not answer the texts ${missing.join(', ')}`)
   }
-  return [...texts].map(([ref, text]) => ({ text, check: checks.get(ref) as TextCheck }))
+  return [...texts].map(([ref, text]) => ({ text, check: checks.get(ref) ?? { ref, ...NOT_CHECKED } }))
 }

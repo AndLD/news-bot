@@ -137,4 +137,16 @@ describe('the owner-edited files of the first version', () => {
       new OwnerFileError('config/missing.json', '', 'cannot be read (ENOENT)')
     )
   })
+
+  it('end a post with kind words the model writes by a prompt, hidden as a spoiler, with the fixed words as the fallback (task 6.14)', () => {
+    const [generated, hashtags] = loaded.template.footer ?? []
+    expect(generated).toMatchObject({
+      text: '💬 {generated}',
+      style: 'spoiler',
+      fallback: 'Бережіть себе і перевіряйте графіки свого обленерго',
+      maxLength: 150
+    })
+    expect(generated?.prompt).toContain('підбадьорливих слів')
+    expect(hashtags?.text).toBe('#дайджест #Україна')
+  })
 })

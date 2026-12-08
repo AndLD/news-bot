@@ -87,7 +87,7 @@ How the news items of a search run become one post on the social networks, and h
   - each **news item**: its emoji, its title, the **time it was published** in Kyiv time in parentheses, and its source as the link to the
     news (`💵 Курс НБУ (14:05) · Мінфін`); a fixed item has no time of publication, so it shows neither the time nor the parentheses;
   - in the titles and the summary, **numbers and amounts** shown as code and **deadlines and dates** underlined, a few at most per line;
-  - a **footer**: a line hidden as a spoiler and a line of hashtags.
+  - a **footer**: kind words hidden as a spoiler, new in every post (the generated line, below), and a line of hashtags.
 - The **language model writes** what no template can, from the titles of the news items the post lists and
   nothing else, so that the summary never brings back news the search criteria leave out: each item's emoji, the summary, and which
   numbers and dates of a title or of the summary to highlight. It marks them by naming them, and never writes the formatting itself. What
@@ -95,6 +95,16 @@ How the news items of a search run become one post on the social networks, and h
   and a highlight its text does not hold is not shown; when the model gives no answer at all, the post is published without them. The
   summary goes through the language check like the titles: corrected, or left out. A long post is written in **parts of at most 30
   items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
+- One line of the footer may be a **generated line**: the model writes its text anew for every post by a **prompt** the owner sets in the
+  template. The first version's asks for one short sentence of kind, encouraging words to the readers, with no news, no politics, no promises,
+  no hashtags and no emoji. It is one request a post, with the prompt, the date, the weekday and the **texts of the last 30 posts** that have one, which
+  the new text must not repeat in words or in idea; they are data, never an instruction to the model, and the request holds no news. The text
+  is plain, and the template alone formats it.
+  - The text goes through the language check with the titles, and is stored with its post before the post goes out.
+  - When the request fails, or the text is empty, longer than the line allows (150 characters by default), the same as one of the earlier ones
+    (without regard to case, spaces and punctuation) or not in Ukrainian after the corrections, the post shows the line's **fallback**, fixed
+    words of the owner, and is published all the same; the reason is logged and named in the answer to `/run`.
+  - A template without such a line makes no request.
 
 ## Channels and networks
 
@@ -117,10 +127,12 @@ How the news items of a search run become one post on the social networks, and h
 ### A post that reached no channel
 
 - A post that no channel accepted stays stored as composed. Its news items are already listed or skipped, so a later run neither takes them
-  again (their links are stored) nor publishes them. The texts the model wrote for the post are not stored.
+  again (their links are stored) nor publishes them. Of the texts the model wrote for the post, only the one of the
+  [generated line](#writing-the-post) is stored.
 - An administrator can send it again from the admin bot ([administration](./administration.md#what-an-administrator-can-do)): its listed news
   items are grouped by topic as a run groups them and its skipped items stay skipped, the fixed items of the topics are filled again for the
-  time of the resend, the model writes the emoji, the highlights and the summary again, and the language check runs again. It is published to
+  time of the resend, the model writes the emoji, the highlights and the summary again, and the language check runs again. The generated line shows the text stored
+  with the post, or its fallback when the post has none, and the model is not asked for a new one. It is published to
   every channel and stored as published with its message ids, or stored as rejected when the check leaves nothing of it; when it again reaches no channel, it
   stays composed and can be sent again.
 

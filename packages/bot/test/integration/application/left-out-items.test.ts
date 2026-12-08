@@ -1,5 +1,6 @@
 import { CheckPostLanguage } from '../../../src/application/language/check-post-language'
 import { PublishOutcome, PublishRunPost } from '../../../src/application/post/publish-run-post'
+import { WriteGeneratedText } from '../../../src/application/writing/write-generated-text'
 import { NewsItemState } from '../../../src/domain/news-item-state'
 import { Network } from '../../../src/domain/network'
 import { PostState } from '../../../src/domain/post-state'
@@ -37,6 +38,7 @@ describe('a post with an item that is not in Ukrainian, against the store (I-16)
       posts,
       runs: runsFrom(now),
       writePost: { write: () => Promise.resolve(NO_WRITING) },
+      writeGeneratedText: new WriteGeneratedText(model, posts),
       checkLanguage: new CheckPostLanguage(
         model,
         posts,

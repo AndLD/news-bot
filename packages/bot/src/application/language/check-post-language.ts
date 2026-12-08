@@ -6,6 +6,7 @@ import type { ComposedPost, RejectedPost } from '../../domain/post'
 import { rejectPost } from '../../domain/post'
 import type { PostTemplate } from '../../domain/post-template'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
+import { LanguageModelFailed } from '../errors/language-model-failed'
 import type { Clock } from '../ports/clock'
 import type { LanguageModel } from '../ports/language-model'
 import type { PostRepository } from '../ports/post-repository'
@@ -13,7 +14,7 @@ import { languageCheckInput, languageCheckInstruction } from '../prompts'
 import { languageCheckAnswerSchema, readLanguageCheck } from './language-check-answer'
 
 /**
- * What the language check made of a post: its listed items and its summary as the post may show them, with the ids of the items it must leave
+ * What the language check made of a post: its listed items, its summary and its generated text as the post may show them, with the ids of the items it must leave
  * out, or the post stored as rejected.
  */
 export type LanguageCheck =
@@ -22,6 +23,7 @@ export type LanguageCheck =
       readonly items: readonly NewsItem[]
       readonly leftOut: readonly string[]
       readonly summary?: string
+      readonly generatedText?: string
     }
   | { readonly verdict: typeof LanguageVerdict.Rejected; readonly post: RejectedPost }
 
@@ -34,10 +36,14 @@ export interface LanguageCheckLog {
 const CHECKED_FIELDS = [TemplatePlaceholder.Title, TemplatePlaceholder.Summary] as const
 type CheckedField = (typeof CHECKED_FIELDS)[number]
 
-/** One text of the post: the item and the field it comes from, or the post's summary, and what it says. */
+/** The texts of a post that belong to no item, each checked with the items and left out alone: its summary and its generated text. */
+const SUMMARY = 'summary of the post'
+const GENERATED_TEXT = 'generated text of the footer'
+
+/** One text of the post: the item and the field it comes from, or the post's own text, and what it says. */
 type PostText =
   | { readonly itemIndex: number; readonly field: CheckedField; readonly text: string }
-  | { readonly itemIndex?: undefined; readonly field: 'summary of the post'; readonly text: string }
+  | { readonly itemIndex?: undefined; readonly field: typeof SUMMARY | typeof GENERATED_TEXT; readonly text: string }
 
 /** A text of one request with what the model and the language rules say of it. */
 interface Reading {
@@ -61,7 +67,8 @@ const REASON_LENGTH = 1000
  * 6.11), are checked for the letters the language rules forbid, and by the model for their language and spelling, in a request that also
  * corrects them. A post with a problem is corrected and checked again, and the corrections of the second check are used too: a remark on
  * spelling, punctuation or style never stops a post. Only an item with a text still not in Ukrainian, or with a forbidden letter, is left
- * out, and such a summary alone; the post is rejected, with the reason, only when no item is left. What was corrected and what remained is
+ * out, and such a summary or generated text (task 6.14) alone; the generated text never rejects a post: an answer without it leaves it out, and
+ * when it alone has a problem, the second request reads it alone and costs only it. The post is rejected, with the reason, only when no item is left. What was corrected and what remained is
  * logged. The owner's template and topic names are not checked, and the model never writes a link. Throws `LanguageModelFailed` when the
  * model gives no usable answer, and `StoreFailed` when the rejection cannot be stored.
  */
@@ -75,29 +82,35 @@ export class CheckPostLanguage {
   ) {}
 
   /**
-   * The verdict on `post`, whose listed items are `items` in the order it shows them, and whose summary at the top, if it has one, is
-   * `summary`; at most two requests to the model.
+   * The verdict on `post`, whose listed items are `items` in the order it shows them, and whose summary at the top and generated
+   * text in the footer are those of `written`, if it has them; at most two requests to the model.
    */
   async check(
     post: ComposedPost,
     items: readonly NewsItem[],
     template: PostTemplate,
-    summary?: string
+    written: { readonly summary?: string | undefined; readonly generatedText?: string | undefined } = {}
   ): Promise<LanguageCheck> {
     const shown = placeholdersOf(template.item.text)
     const fields = CHECKED_FIELDS.filter((field) => shown.includes(field))
     const texts: PostText[] = items.flatMap((item, itemIndex) =>
       fields.map((field) => ({ itemIndex, field, text: item[field] }))
     )
-    if (summary !== undefined) {
-      texts.push({ field: SUMMARY, text: summary })
+    if (written.summary !== undefined) {
+      texts.push({ field: SUMMARY, text: written.summary })
+    }
+    if (written.generatedText !== undefined) {
+      texts.push({ field: GENERATED_TEXT, text: written.generatedText })
     }
 
     const first = await this.read(texts)
-    if (first.every((reading) => reading.problems.length === 0 && reading.ukrainian)) {
+    const wrong = first.filter((reading) => reading.problems.length > 0 || !reading.ukrainian)
+    if (wrong.length === 0) {
       return passed(items, texts, [])
     }
-    const second = await this.read(first.map(correctedText))
+    const second = wrong.every((reading) => reading.text.field === GENERATED_TEXT)
+      ? await this.readGeneratedAgain(first)
+      : await this.read(first.map(correctedText))
     const final = second.map(correctedText)
     const foreign = final.filter(
       (text, index) => second[index]?.ukrainian !== true || forbiddenLettersOf(text.text, this.rules).length > 0
@@ -136,6 +149,20 @@ export class CheckPostLanguage {
     return { verdict: LanguageVerdict.Rejected, post: rejected }
   }
 
+  /** The readings with the generated text read again, alone; a request that fails leaves it out. */
+  private async readGeneratedAgain(readings: readonly Reading[]): Promise<Reading[]> {
+    const others = readings.filter((reading) => reading.text.field !== GENERATED_TEXT)
+    const generated = readings.filter((reading) => reading.text.field === GENERATED_TEXT).map(correctedText)
+    try {
+      return [...others, ...(await this.read(generated))]
+    } catch (error) {
+      if (!(error instanceof LanguageModelFailed)) {
+        throw error
+      }
+      return [...others, ...generated.map((text) => ({ text, problems: [error.message], ukrainian: false }))]
+    }
+  }
+
   /** What one request says of each of the texts, in their order. */
   private async read(texts: readonly PostText[]): Promise<Reading[]> {
     if (texts.length === 0) {
@@ -147,7 +174,7 @@ export class CheckPostLanguage {
       input: languageCheckInput(new Map([...byRef].map(([ref, text]) => [ref, text.text]))),
       answer: languageCheckAnswerSchema([...byRef.keys()])
     })
-    return readLanguageCheck(answer, byRef).map(({ text, check }) => {
+    return readLanguageCheck(answer, byRef, (text) => text.field === GENERATED_TEXT).map(({ text, check }) => {
       const letters = forbiddenLettersOf(text.text, this.rules)
       return {
         text,
@@ -162,16 +189,20 @@ export class CheckPostLanguage {
   }
 }
 
-const SUMMARY = 'summary of the post'
-
-/** The passed verdict, with the summary among `texts` if there is one. */
+/** The passed verdict, with the summary and the generated text among `texts` if there are any. */
 function passed(items: readonly NewsItem[], texts: readonly PostText[], leftOut: readonly string[]): LanguageCheck {
-  const summary = texts.find((text) => text.itemIndex === undefined)?.text
-  const verdict = { verdict: LanguageVerdict.Passed, items, leftOut }
-  return summary === undefined ? verdict : { ...verdict, summary }
+  const summary = texts.find((text) => text.field === SUMMARY)?.text
+  const generatedText = texts.find((text) => text.field === GENERATED_TEXT)?.text
+  return {
+    verdict: LanguageVerdict.Passed,
+    items,
+    leftOut,
+    ...(summary === undefined ? {} : { summary }),
+    ...(generatedText === undefined ? {} : { generatedText })
+  }
 }
 
-/** How a problem names its text: the field and the item, or the summary. */
+/** How a problem names its text: the field and the item, or the post's own text. */
 function nameOf(text: PostText): string {
   return text.itemIndex === undefined ? `the ${text.field}` : `the ${text.field} of item ${String(text.itemIndex + 1)}`
 }

@@ -24,12 +24,13 @@ export interface ItemWriting {
 }
 
 /**
- * The parts of a post that the language model writes (task 6.11): each item's emoji and title highlights, by the item's id, and the summary
- * at the top of the post. Every part is optional: the post is written without it.
+ * The parts of a post that the language model writes (task 6.11): each item's emoji and title highlights, by the item's id, the summary
+ * at the top of the post, and the text of the footer's generated line (task 6.14). Every part is optional: the post is written without it.
  */
 export interface PostWriting {
   readonly items: ReadonlyMap<string, ItemWriting>
   readonly summary?: MarkedText
+  readonly generatedText?: string
 }
 
 /** A post with nothing the model wrote. */

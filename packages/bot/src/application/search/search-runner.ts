@@ -116,6 +116,12 @@ function logPost(log: RunnerLog, runId: string, result: PostResult): void {
       "a post goes without the language model's emoji, highlights and summary"
     )
   }
+  if (result.outcome !== PublishOutcome.NoPost && result.generatedTextProblem !== undefined) {
+    log.warn(
+      { runId, postId: result.post.id, reason: result.generatedTextProblem },
+      'the footer of a post shows the fallback instead of a generated text'
+    )
+  }
   switch (result.outcome) {
     case PublishOutcome.NoPost:
       break

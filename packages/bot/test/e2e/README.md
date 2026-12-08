@@ -7,7 +7,8 @@ Each spec starts the built process (`node dist/main.js` in `packages/bot`) as in
 - **The world.** `useE2eWorld()` (`support/e2e-world.ts`), called at the top of a spec file, starts the stub servers of Telegram, Tavily and
   Gemini (`test/support/stubs/`) and connects the database of the worker in the MongoDB container. `startBot()` starts the process with the
   variables of `.env.example`, pointed at the stubs (`TELEGRAM_API_URL`, `TAVILY_API_URL`, `GEMINI_API_URL`) and at that database
-  (`MONGODB_URI`); `changes` replaces variables. After each test the stubs forget their requests, the database is emptied and a process left
+  (`MONGODB_URI`); `changes` replaces variables. The topics file is the shipped one without its fixed items, and the template the shipped
+  one with fixed words instead of its generated line, so that only their own specs queue answers for them. After each test the stubs forget their requests, the database is emptied and a process left
   running is killed.
 - **Telegram.** The stub records every call of both bots (`calls`, `waitForCall`), serves the updates a spec queues for a bot's token to its long
   polling (`queueUpdate`), answers the sending methods with a message of increasing id, and fails the next call of a method on demand

@@ -12,6 +12,7 @@ import { QueryStatistics } from './application/statistics/query-statistics'
 import { DeleteExpiredPosts } from './application/post/delete-expired-posts'
 import { DeletePost } from './application/post/delete-post'
 import { CheckPostLanguage } from './application/language/check-post-language'
+import { WriteGeneratedText } from './application/writing/write-generated-text'
 import { WritePost } from './application/writing/write-post'
 import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
@@ -187,6 +188,7 @@ export async function startApplication(
     posts,
     runs,
     writePost: new WritePost(model, logger),
+    writeGeneratedText: new WriteGeneratedText(model, posts),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules, logger),
     publisher: new TelegramPublisher({
       token: config.telegram.publisherToken,

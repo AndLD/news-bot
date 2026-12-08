@@ -4,6 +4,7 @@ import { MediaKind } from '../../../src/domain/media-kind'
 import type { PostTemplate } from '../../../src/domain/post-template'
 import { HighlightKind } from '../../../src/domain/post-writing'
 import { escapeHtml, PostBlockKind, renderPost } from '../../../src/domain/render-post'
+import { splitPost, visibleLength } from '../../../src/domain/split-post'
 import type { Topic } from '../../../src/domain/topic'
 import { aFilledFixedItem } from '../../support/builders/fixed-item'
 import { aNewsItem } from '../../support/builders/news-item'
@@ -112,6 +113,42 @@ describe('renderPost', () => {
           lines: ['<tg-spoiler>💬 Бережіть себе</tg-spoiler>', '#дайджест #Україна']
         }
       ]
+    })
+  })
+
+  describe('with a generated line in the footer (task 6.14)', () => {
+    const generated: PostTemplate = {
+      ...template,
+      footer: [
+        { text: '💬 {generated} · {date}', style: 'spoiler', prompt: 'Добрі слова', fallback: 'Бережіть <себе>' },
+        { text: '#дайджест', style: 'plain' }
+      ]
+    }
+    const footerOf = (writing?: Parameters<typeof renderPost>[3]): unknown =>
+      renderPost(fixtureDigest(), generated, times, writing).blocks.at(-1)
+
+    it('shows the text the model wrote, escaped and with no placeholder of its own', () => {
+      expect(footerOf({ items: new Map(), generatedText: 'Ви <b>сильні</b> {date}' })).toEqual({
+        kind: PostBlockKind.Lines,
+        lines: ['<tg-spoiler>💬 Ви &lt;b&gt;сильні&lt;/b&gt; {date} · 2 грудня</tg-spoiler>', '#дайджест']
+      })
+    })
+
+    it('shows the fallback without one', () => {
+      expect(footerOf()).toMatchObject({
+        lines: ['<tg-spoiler>💬 Бережіть &lt;себе&gt; · 2 грудня</tg-spoiler>', '#дайджест']
+      })
+    })
+
+    it('counts the line with its real text in the split of a long post', () => {
+      const short = renderPost(fixtureDigest(), generated, times, { items: new Map(), generatedText: 'Ви' })
+      const limit = visibleLength(splitPost(short.blocks).join(''))
+      const long = renderPost(fixtureDigest(), generated, times, { items: new Map(), generatedText: 'Ви сильні' })
+
+      expect(splitPost(short.blocks, limit)).toHaveLength(1)
+      const messages = splitPost(long.blocks, limit)
+      expect(messages).toHaveLength(2)
+      expect(messages[1]).toContain('Ви сильні')
     })
   })
 

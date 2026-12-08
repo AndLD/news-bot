@@ -1,5 +1,6 @@
 import { MediaKind } from '../../../../src/domain/media-kind'
 import { SourceKind } from '../../../../src/domain/news-source'
+import { generatedLineOf, type PostTemplate } from '../../../../src/domain/post-template'
 import { TextStyle } from '../../../../src/domain/text-style'
 import { loadOwnerFiles, type ReadText } from '../../../../src/infrastructure/owner-files/load-owner-files'
 import { OwnerFileError } from '../../../../src/infrastructure/owner-files/owner-file-error'
@@ -66,6 +67,12 @@ function failure(changes: Record<string, unknown>): OwnerFileError {
 }
 
 const template = valid['template.json'] as Record<string, unknown>
+const generatedLine = {
+  text: '💬 {generated}',
+  style: 'spoiler',
+  prompt: 'Напиши добрі слова.',
+  fallback: 'Бережіть себе'
+}
 
 describe('loadOwnerFiles', () => {
   it('loads the five files, with the parts of a topic defaulting to none', () => {
@@ -421,6 +428,50 @@ describe('loadOwnerFiles', () => {
       'footer.1.text',
       '{dat}'
     ],
+    [
+      'a generated line with no prompt',
+      { ...template, footer: [{ text: '{generated}', style: 'spoiler', fallback: 'Бережіть себе' }] },
+      'footer.0.prompt',
+      'is needed by the {generated}'
+    ],
+    [
+      'a prompt whose line does not show its text',
+      { ...template, footer: [{ ...generatedLine, text: '💬' }] },
+      'footer.0.text',
+      'must hold {generated}'
+    ],
+    [
+      'a prompt with no fallback',
+      { ...template, footer: [{ ...generatedLine, fallback: undefined }] },
+      'footer.0.fallback',
+      'is needed by a line that has a prompt'
+    ],
+    [
+      'a second generated line',
+      { ...template, footer: [generatedLine, { text: '#дайджест', style: 'plain' }, generatedLine] },
+      'footer.2.prompt',
+      'at most one line with a prompt'
+    ],
+    ['an empty prompt', { ...template, footer: [{ ...generatedLine, prompt: ' ' }] }, 'footer.0.prompt', 'empty'],
+    [
+      'a generated text of no length',
+      { ...template, footer: [{ ...generatedLine, maxLength: 0 }] },
+      'footer.0.maxLength',
+      'must be more than 0'
+    ],
+    [
+      'a generated text too long for a message',
+      { ...template, footer: [{ ...generatedLine, maxLength: 1001 }] },
+      'footer.0.maxLength',
+      'must be at most 1000'
+    ],
+    [
+      'a generated text outside the footer',
+      { ...template, header: { text: '{generated}', style: 'bold' } },
+      'header.text',
+      'has the placeholder {generated}'
+    ],
+    ['a prompt outside the footer', { ...template, header: { ...generatedLine, text: 'x' } }, 'header', ''],
     ['a footer that is one line, not a list', { ...template, footer: { text: 'x', style: 'plain' } }, 'footer', ''],
     [
       'a topic note with the name of the topic',
@@ -485,6 +536,15 @@ describe('loadOwnerFiles', () => {
     )
     expect(loaded.template).toMatchObject(draft)
     expect(loaded.topics[0]).toMatchObject({ icon: '💰', note: 'примітка' })
+  })
+
+  it('loads a generated line of the footer, whose text has at most 150 characters unless the line says otherwise (task 6.14)', () => {
+    const load = (line: object): PostTemplate =>
+      loadOwnerFiles(files, reader({ 'template.json': { ...template, footer: [line] } })).template
+    expect(load(generatedLine).footer).toEqual([generatedLine])
+    expect(generatedLineOf(load(generatedLine))).toEqual({ prompt: generatedLine.prompt, maxLength: 150 })
+    expect(generatedLineOf(load({ ...generatedLine, maxLength: 80 }))).toMatchObject({ maxLength: 80 })
+    expect(generatedLineOf(load({ text: '#дайджест', style: 'plain' }))).toBeUndefined()
   })
 
   it('names the file alone when its content is not an object', () => {

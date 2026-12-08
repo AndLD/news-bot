@@ -1,6 +1,7 @@
 import { CheckPostLanguage } from '../../../src/application/language/check-post-language'
 import { PublishOutcome, PublishRunPost } from '../../../src/application/post/publish-run-post'
 import { ResendOutcome, ResendPost } from '../../../src/application/post/resend-post'
+import { WriteGeneratedText } from '../../../src/application/writing/write-generated-text'
 import { NewsItemState } from '../../../src/domain/news-item-state'
 import { PostState } from '../../../src/domain/post-state'
 import { RunTrigger } from '../../../src/domain/run-trigger'
@@ -56,6 +57,7 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
       posts,
       runs,
       writePost: { write: () => Promise.resolve(NO_WRITING) },
+      writeGeneratedText: new WriteGeneratedText(model, posts),
       checkLanguage: new CheckPostLanguage(
         model,
         posts,

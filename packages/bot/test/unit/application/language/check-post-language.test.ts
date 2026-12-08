@@ -41,6 +41,9 @@ class RecordingPosts implements PostRepository {
   findById(): never {
     throw new Error('not used')
   }
+  lastGeneratedTexts(): never {
+    throw new Error('not used')
+  }
   publishedBefore(): never {
     throw new Error('not used')
   }
@@ -246,7 +249,7 @@ describe('CheckPostLanguage', () => {
       { answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } }
     )
 
-    const result = await check.check(post, [rate, metro], template, 'Ставку сохранили')
+    const result = await check.check(post, [rate, metro], template, { summary: 'Ставку сохранили' })
 
     expect((JSON.parse(model.requests[0]?.input ?? '') as { texts: unknown[] }).texts[2]).toEqual({
       ref: 't3',
@@ -263,7 +266,7 @@ describe('CheckPostLanguage', () => {
   it('passes the summary as it is when it has no problem, and leaves out alone one that stays Russian', async () => {
     const passing = setUp()
     passing.model.reply({ answer: { texts: [ok('t1'), ok('t2')] } })
-    expect(await passing.check.check(post, [rate], template, 'Ставку збережено')).toEqual({
+    expect(await passing.check.check(post, [rate], template, { summary: 'Ставку збережено' })).toEqual({
       verdict: LanguageVerdict.Passed,
       items: [rate],
       leftOut: [],
@@ -273,12 +276,94 @@ describe('CheckPostLanguage', () => {
     const failing = setUp()
     const wrong = { texts: [ok('t1'), checked('t2', ['російською'], null, false)] }
     failing.model.reply({ answer: wrong }, { answer: wrong })
-    expect(await failing.check.check(post, [rate], template, 'Ставку сохранили')).toEqual({
+    expect(await failing.check.check(post, [rate], template, { summary: 'Ставку сохранили' })).toEqual({
       verdict: LanguageVerdict.Passed,
       items: [rate],
       leftOut: []
     })
     expect(failing.posts.saved).toEqual([])
+  })
+
+  describe('with the generated text of the footer (task 6.14)', () => {
+    const generatedText = 'Бережіть тих хто поруч'
+
+    it('checks it with the items in the same request, and passes it as it is', async () => {
+      const { model, check } = setUp()
+      model.reply({ answer: { texts: [ok('t1'), ok('t2'), ok('t3')] } })
+
+      const result = await check.check(post, [rate], template, { summary: 'Ставку збережено', generatedText })
+
+      expect(JSON.parse(model.requests[0]?.input ?? '')).toMatchObject({ texts: [{}, {}, { text: generatedText }] })
+      expect(result).toEqual({
+        verdict: LanguageVerdict.Passed,
+        items: [rate],
+        leftOut: [],
+        summary: 'Ставку збережено',
+        generatedText
+      })
+    })
+
+    it('reads it again alone when it alone has a problem, and passes it corrected', async () => {
+      const { model, check } = setUp()
+      model.reply(
+        { answer: { texts: [ok('t1'), checked('t2', ['кома'], 'Бережіть тих, хто поруч')] } },
+        { answer: { texts: [ok('t1')] } }
+      )
+
+      const result = await check.check(post, [rate], template, { generatedText })
+
+      expect(JSON.parse(model.requests[1]?.input ?? '')).toEqual({
+        texts: [{ ref: 't1', text: 'Бережіть тих, хто поруч' }]
+      })
+      expect(result).toMatchObject({ items: [rate], leftOut: [], generatedText: 'Бережіть тих, хто поруч' })
+    })
+
+    it('reads it again with the others when an item has a problem too, and leaves it out alone when it stays Russian', async () => {
+      const { model, posts, check } = setUp()
+      const russian = checked('t2', ['російською'], null, false)
+      model.reply(
+        { answer: { texts: [checked('t1', ['тире'], 'НБУ зберіг ставку'), russian] } },
+        { answer: { texts: [ok('t1'), russian] } }
+      )
+
+      const result = await check.check(post, [rate], template, { generatedText })
+
+      expect(result).toEqual({
+        verdict: LanguageVerdict.Passed,
+        items: [{ ...rate, title: 'НБУ зберіг ставку' }],
+        leftOut: []
+      })
+      expect(posts.saved).toEqual([])
+    })
+
+    it.each([
+      ['misses it', [ok('t1')]],
+      ['checks it twice', [ok('t1'), ok('t2'), ok('t2')]]
+    ])('leaves it out alone, with no failure, when each answer %s', async (_case, texts) => {
+      const { model, check } = setUp()
+      model.reply({ answer: { texts } }, { answer: { texts: [] } })
+
+      expect(await check.check(post, [rate], template, { generatedText })).toEqual({
+        verdict: LanguageVerdict.Passed,
+        items: [rate],
+        leftOut: []
+      })
+    })
+
+    it('leaves it out alone when the request that reads it again fails, and does not hide an unexpected error', async () => {
+      const wrong = { answer: { texts: [ok('t1'), checked('t2', ['кома'])] } }
+      const failing = setUp()
+      failing.model.reply(wrong, { failure: new LanguageModelFailed('overloaded') })
+      expect(await failing.check.check(post, [rate], template, { generatedText })).toEqual({
+        verdict: LanguageVerdict.Passed,
+        items: [rate],
+        leftOut: []
+      })
+
+      const broken = setUp()
+      broken.model.reply(wrong, { failure: new Error('a bug') })
+      await expect(broken.check.check(post, [rate], template, { generatedText })).rejects.toThrow('a bug')
+    })
   })
 
   it('asks the model nothing when the template shows no text of an item', async () => {

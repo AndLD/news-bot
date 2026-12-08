@@ -56,6 +56,7 @@ const posts: PostRepository = {
   add: () => Promise.reject(new Error('not used')),
   save: () => Promise.resolve(),
   findById: () => Promise.reject(new Error('not used')),
+  lastGeneratedTexts: () => Promise.reject(new Error('not used')),
   publishedBefore: () => Promise.reject(new Error('not used'))
 }
 

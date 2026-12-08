@@ -31,7 +31,8 @@ export class MongoPostRepository implements PostRepository {
     await storeCall('create the indexes of the posts', () =>
       this.posts.createIndexes([
         { key: { id: 1 }, name: 'unique_id', unique: true },
-        { key: { state: 1, publishedAt: 1 }, name: 'state_published_at' }
+        { key: { state: 1, publishedAt: 1 }, name: 'state_published_at' },
+        { key: { composedAt: -1 }, name: 'composed_at' }
       ])
     )
   }
@@ -69,6 +70,18 @@ export class MongoPostRepository implements PostRepository {
       this.posts.findOne({ id }, { projection: DOMAIN_PROJECTION })
     )
     return post ?? undefined
+  }
+
+  async lastGeneratedTexts(limit: number): Promise<readonly string[]> {
+    const posts = await storeCall('read the generated texts of the last posts', () =>
+      this.posts
+        .find<{ generatedText: string }>(
+          { generatedText: { $exists: true } },
+          { sort: { composedAt: -1, _id: -1 }, limit, projection: { _id: 0, generatedText: 1 } }
+        )
+        .toArray()
+    )
+    return posts.map((post) => post.generatedText)
   }
 
   async publishedBefore(cutoff: Date): Promise<readonly PublishedPost[]> {

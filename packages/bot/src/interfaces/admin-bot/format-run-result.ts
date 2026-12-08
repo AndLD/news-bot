@@ -10,7 +10,7 @@ const REASON_LENGTH = 200
 
 /**
  * The answer to `/run` once the run ends: the news items found and taken, then the post id, or why nothing was published, then the sources
- * that failed in the run and the fixed items it left out (task 8.6), if any.
+ * that failed in the run, the fixed items it left out (task 8.6) and why the footer shows its fallback (task 6.14), if any.
  */
 export function formatRunResult({ run, post }: RunResult): string {
   const failed = failedSourcesLine(run.failedSources, REASON_LENGTH)
@@ -19,8 +19,16 @@ export function formatRunResult({ run, post }: RunResult): string {
     AdminBotText.RunFinished(run.counts.found, run.counts.taken),
     postLine({ run, post }),
     ...(failed === undefined ? [] : [failed]),
-    ...(leftOut === undefined ? [] : [leftOut])
+    ...(leftOut === undefined ? [] : [leftOut]),
+    ...fallbackLine(post)
   ].join('\n')
+}
+
+/** Why the footer of the post shows its fallback instead of a generated text, when it does. */
+function fallbackLine(post: RunResult['post']): string[] {
+  return post.outcome === PublishOutcome.NoPost || post.generatedTextProblem === undefined
+    ? []
+    : [AdminBotText.GeneratedTextFailed(post.generatedTextProblem.slice(0, REASON_LENGTH))]
 }
 
 function postLine({ run, post }: RunResult): string {

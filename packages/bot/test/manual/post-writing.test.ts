@@ -58,6 +58,7 @@ const posts: PostRepository = {
   add: () => Promise.reject(new Error('not used')),
   save: () => Promise.resolve(),
   findById: () => Promise.reject(new Error('not used')),
+  lastGeneratedTexts: () => Promise.reject(new Error('not used')),
   publishedBefore: () => Promise.reject(new Error('not used'))
 }
 
@@ -102,7 +103,7 @@ describeWithKey(`the writing of a post by ${model}`, () => {
     const rules = { nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }
     const checked = await new CheckPostLanguage(language, posts, { now: () => new Date() }, rules, {
       info: () => undefined
-    }).check(post, digest?.listed ?? [], template, summary)
+    }).check(post, digest?.listed ?? [], template, { summary })
     expect(checked.verdict).toBe(LanguageVerdict.Passed)
 
     // For the reader: the post as Telegram would receive it

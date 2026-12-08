@@ -1,4 +1,5 @@
 import { LanguageModelFailed } from '../../../../src/application/errors/language-model-failed'
+import { StoreFailed } from '../../../../src/application/errors/store-failed'
 import { CheckPostLanguage } from '../../../../src/application/language/check-post-language'
 import type { NewsItemRepository } from '../../../../src/application/ports/news-item-repository'
 import type { PostRepository } from '../../../../src/application/ports/post-repository'
@@ -8,6 +9,7 @@ import {
   PublishRunPost,
   type PublishRunPostDependencies
 } from '../../../../src/application/post/publish-run-post'
+import { WriteGeneratedText } from '../../../../src/application/writing/write-generated-text'
 import { WritePost } from '../../../../src/application/writing/write-post'
 import type { Channel } from '../../../../src/domain/channel'
 import type { NewsItem } from '../../../../src/domain/news-item'
@@ -55,6 +57,7 @@ class MemoryItems implements Pick<NewsItemRepository, 'ofRun' | 'saveStates'> {
 
 class MemoryPosts implements PostRepository {
   readonly stored = new Map<string, Post>()
+  earlierTexts: readonly string[] = []
   add(fields: Omit<PostFields, 'id'>): Promise<ReturnType<typeof composePost>> {
     const post = composePost({ ...fields, id: 'POST01' })
     this.stored.set(post.id, post)
@@ -66,6 +69,9 @@ class MemoryPosts implements PostRepository {
   }
   findById(): never {
     throw new Error('not used')
+  }
+  lastGeneratedTexts(): Promise<readonly string[]> {
+    return Promise.resolve(this.earlierTexts)
   }
   publishedBefore(): never {
     throw new Error('not used')
@@ -124,6 +130,7 @@ function setUp(
     runs,
     posts,
     writePost: options.writes === true ? new WritePost(model, silent) : writesNothing,
+    writeGeneratedText: new WriteGeneratedText(model, posts),
     checkLanguage: new CheckPostLanguage(model, posts, clock, rules, { info: () => undefined }),
     publisher,
     clock,
@@ -312,6 +319,125 @@ describe('PublishRunPost', () => {
 
     expect(result).toMatchObject({ outcome: PublishOutcome.NotDelivered, failed: [failure] })
     expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Composed })
+  })
+
+  describe('with the generated line of the footer (task 6.14)', () => {
+    const generatedTemplate: PostTemplate = {
+      ...template,
+      footer: [
+        { text: '💬 {generated}', style: 'spoiler', prompt: 'Добрі слова', fallback: 'Бережіть себе', maxLength: 30 },
+        { text: '#дайджест', style: 'plain' }
+      ]
+    }
+    const footerOf = (publisher: FakePublisher): unknown => publisher.published[0]?.blocks.at(-1)
+    const footer = (text: string): object => ({
+      kind: PostBlockKind.Lines,
+      lines: [`<tg-spoiler>💬 ${text}</tg-spoiler>`, '#дайджест']
+    })
+    const set = (publication?: Publication): ReturnType<typeof setUp> =>
+      setUp({ items: [drones], template: generatedTemplate, ...(publication === undefined ? {} : { publication }) })
+
+    it('shows the text the model wrote, checked with the titles, and stores it with the post', async () => {
+      const { useCase, publisher, posts, model } = set()
+      model.reply({ answer: { text: ' Ви —  сильні & добрі ' } }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+      const result = await useCase.publish('run-1')
+
+      expect(result).not.toHaveProperty('generatedTextProblem')
+      expect(footerOf(publisher)).toEqual(footer('Ви — сильні &amp; добрі'))
+      expect(posts.stored.get('POST01')).toMatchObject({
+        state: PostState.Published,
+        generatedText: 'Ви — сильні & добрі'
+      })
+      expect(model.requests[1]?.input).toContain('Ви — сильні & добрі')
+    })
+
+    it('stores the text of a post that reaches no channel, for its resend', async () => {
+      const failure = { channel: telegram('@a'), reason: 'Forbidden', messageIds: [] }
+      const { useCase, posts, model } = set({ delivered: [], failed: [failure] })
+      model.reply({ answer: { text: 'Ви сильні' } }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+      expect(await useCase.publish('run-1')).toMatchObject({ outcome: PublishOutcome.NotDelivered })
+
+      expect(posts.stored.get('POST01')).toMatchObject({ state: PostState.Composed, generatedText: 'Ви сильні' })
+    })
+
+    it.each([
+      [
+        'the request fails',
+        [{ failure: new LanguageModelFailed('overloaded') }, { answer: { texts: [ok('t1')] } }],
+        'the language model failed: overloaded'
+      ],
+      ['the text is empty', [{ answer: { text: ' … ' } }, { answer: { texts: [ok('t1')] } }], 'the text is empty'],
+      [
+        'the text is too long',
+        [{ answer: { text: 'я'.repeat(31) } }, { answer: { texts: [ok('t1')] } }],
+        'the text has 31 characters, over the limit of 30'
+      ],
+      [
+        'the text repeats an earlier one',
+        [{ answer: { text: 'Обійміть, близьких' } }, { answer: { texts: [ok('t1')] } }],
+        'the text repeats the one of an earlier post'
+      ],
+      [
+        'the text fails the language check',
+        [
+          { answer: { text: 'Берегите себя' } },
+          { answer: { texts: [ok('t1'), { ref: 't2', problems: ['російською'], corrected: null, ukrainian: false }] } },
+          { answer: { texts: [{ ref: 't1', problems: ['російською'], corrected: null, ukrainian: false }] } }
+        ],
+        'the text did not pass the language check'
+      ],
+      [
+        'the correction repeats an earlier text',
+        [
+          { answer: { text: 'Обійміть близкіх' } },
+          {
+            answer: {
+              texts: [ok('t1'), { ref: 't2', problems: ['слово'], corrected: 'Обійміть близьких', ukrainian: true }]
+            }
+          },
+          { answer: { texts: [ok('t1')] } }
+        ],
+        'the text repeats the one of an earlier post'
+      ]
+    ])('publishes the post with the fallback and says why when %s', async (_case, replies, problem) => {
+      const { useCase, publisher, posts, model } = set()
+      posts.earlierTexts = ['Обійміть близьких!']
+      model.reply(...replies)
+
+      expect(await useCase.publish('run-1')).toMatchObject({
+        outcome: PublishOutcome.Published,
+        generatedTextProblem: problem
+      })
+
+      expect(footerOf(publisher)).toEqual(footer('Бережіть себе'))
+      expect(posts.stored.get('POST01')).not.toHaveProperty('generatedText')
+    })
+
+    it('publishes the post with the fallback when the store cannot keep the text', async () => {
+      const { useCase, publisher, posts, model } = set()
+      const save = posts.save.bind(posts)
+      jest
+        .spyOn(posts, 'save')
+        .mockRejectedValueOnce(new StoreFailed('save the post POST01', new Error('down')))
+        .mockImplementation(save)
+      model.reply({ answer: { text: 'Ви сильні' } }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+      expect(await useCase.publish('run-1')).toMatchObject({
+        outcome: PublishOutcome.Published,
+        generatedTextProblem: 'the store failed to save the post POST01'
+      })
+      expect(footerOf(publisher)).toEqual(footer('Бережіть себе'))
+    })
+
+    it('does not hide an unexpected error while the text is kept', async () => {
+      const { useCase, posts, model } = set()
+      jest.spyOn(posts, 'save').mockRejectedValueOnce(new Error('a bug'))
+      model.reply({ answer: { text: 'Ви сильні' } }, { answer: { texts: [ok('t1'), ok('t2')] } })
+
+      await expect(useCase.publish('run-1')).rejects.toThrow('a bug')
+    })
   })
 
   describe('with what the model writes (task 6.11)', () => {

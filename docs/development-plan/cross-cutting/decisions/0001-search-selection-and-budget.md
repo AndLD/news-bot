@@ -132,6 +132,9 @@ prefer`, so **the owner's domains are preferred, no longer the only ones searche
   for each 30 items that came back without a valid emoji. A post of 58 items: 2, at most 4. At the news limit the VM sets (333): 12, at most
   24, so 2 runs a day stay under 60 requests with the search and the check, far within the Flash-Lite quota of 500; a Flash model as the
   second one (about 20 a day) covers no such post. The requests go one after another, and a rate limit is retried with backoff.
+- (Added by [6.14](../../phases/phase-6-deployment/6.14.md), 2026-12-08) **The generated line of the footer** is one more request a post, small: the
+  prompt and at most 30 earlier texts. Its language check is part of the post's; when the text alone needs a correction, the second check reads it
+  alone. So 2 runs a day add 2 requests; a template without the line adds none.
 - **Tokens:** 180 candidates × about 150 tokens plus the criteria: under 30,000 input tokens and about 5,000 output tokens for the
   selection; well under the reported 250,000 tokens a minute.
 

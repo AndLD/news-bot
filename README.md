@@ -91,6 +91,15 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   to the news, and its `emoji` is the emoji an item shows when the language model writes none for it. A post shows each topic's heading, then its items in one collapsed quote,
   a line each with no empty line between two items or two topics, and for a topic in parts each part's name before its items. The optional `media` (`kind` `photo`
   or `video`, and an `https` `url`) is sent before the text of every post.
+  One line of the footer may hold `{generated}`, a text the language model writes anew for every post. Such a line needs a `prompt`, what
+  to write, in your own words (in Ukrainian: the text, its tone, what to leave out), and a `fallback`, the fixed words shown when there is no
+  usable text; its optional `maxLength` is the most characters of the text (150 by default, at most 1000). To change the words at the end of
+  the posts, edit the `prompt` and restart; the model is also given the date, the weekday and the texts of the last 30 posts, so the prompt need
+  not ask for a new text each time. To have fixed words instead, write them in the `text` and remove `prompt`, `fallback` and `maxLength`:
+
+  ```json
+  { "text": "💬 {generated}", "style": "spoiler", "prompt": "Напиши читачам одне коротке речення добрих слів, без новин і без емодзі.", "fallback": "Бережіть себе", "maxLength": 150 }
+  ```
 - **Language rules** (`language-rules.json`): `nonUkrainianLetters`, the letters a Ukrainian post must not hold (each one letter), and the
   optional `notes`, sentences added to the instruction of the model that checks the post's language.
 - **Sources** (`sources.json`): `sources`, the sources of the search, each with an `id` (lower-case letters, digits and hyphens), its `kind`

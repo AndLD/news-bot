@@ -29,13 +29,13 @@ is updated in the change that starts or finishes it.
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [5 open](./issues/README.md), 8 SP; 19 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [7 open](./issues/README.md), 11 SP; 19 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.
 
 <!-- plan-releases:start -->
-Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.10` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
+Current release: `0.1.0-dev.1` (🏷 a development version cut). Next: `0.1.0-dev.11` (⬜ planned). The order of the releases and of their tasks: [releases](./releases.md). The flows that run them: [flows](./flows/README.md).
 <!-- plan-releases:end -->
 
 ---

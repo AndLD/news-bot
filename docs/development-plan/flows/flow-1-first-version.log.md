@@ -996,3 +996,41 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-08 18:58 — decision D0: step 9l goes to a fresh session that the owner starts
 - **Why:** worker 1's context is 45%, over the limit of 40% for a reuse; the app starts no session on a turn that a worker's end began, and the command line is signed out
 - **Own analysis of what the note must say,** before it is written: no new variable in `.env.example`, no change to `deploy/` and the workflows; three of the owner's files change, `post-template.json` (the span, the time, the generated line with its prompt), `topics.json` (two names, `weekdays` of the NBU's rates) and `search-criteria.json` (the words and the query of IT), and an edited copy on the VM keeps the old ones; an old template still loads; posts get a new stored text and need no migration; one more request to Gemini a post for the text, and more for a long post's emoji; secrets are removed from the log. The check is a post that shows all of it. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:01 — step 9l started
+- **Executor:** session, started by the owner's click · **Worker:** local_2203fb36 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · cold start
+
+### 2026-12-08 19:12 — step 9l ended: done
+- **Report:** `develop` merged into `release/0.1.0` (49ff28b), the note written (cb20dca), the version `0.1.0-dev.10` at 0dad127; #25 stays open, its 7 checks green on 0dad127. The worker ended its turn while the checks ran, so the orchestrator read them itself and did not wait for the final report
+- **Usage after:** 5-hour 61% (resets 2026-12-08T20:40:00Z) · weekly 13% (resets 2026-12-15T07:00:00Z) · measured 5-hour +8%, weekly +1%, with the orchestrator's own use in the same account
+
+### 2026-12-08 19:12 — decision D1: cut `0.1.0-dev.10`
+- **Options:** tag 0dad127 on `release/0.1.0`; send the note back
+- **Own analysis** (the decision on step 9l above, before the note was written): each point is in the note, with its check; no `TODO`. The note adds the way back to `0.1.0-dev.9`, which refuses the new files, and the number of requests a post makes
+- **Choice:** the annotated tag `0.1.0-dev.10` on 0dad127, pushed; #25 stays open; the releases file marks it ✅ · **Decided by:** orchestrator, D1
+
+### 2026-12-08 19:13 — decision D0: the first run of `0.1.0-dev.9` on the VM
+- **Result:** the scheduled run of 19:00 published post `JESE5B` at 19:12 with no failed channel, 334 found and 104 taken, the first post since 2026-12-06 19:00. No status 400 (I-14). The first model answered 503 to three requests and the second one answered them (I-15); the field `scheduledAt` is in the log (I-22)
+- **Failed:** the message "works again" (6.16), a network error of `sendMessage`; eight `getMe` requests of the same bot from the VM succeeded at 19:16, so it is not lasting. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:15 — decision D0: `0.1.0-dev.10` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** after the run had ended: the owner's files copied to `/opt/news-bot/config.dev9`, the old log kept in `~/news-bot-dev9.log` (no token in it), the clone at the tag, `deploy/update.sh 0.1.0-dev.10`; it replaced `post-template.json`, `topics.json` and `search-criteria.json`, all unedited
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.10`, and the note's four checks of the files pass. **Not checked yet:** a run; the next one is at 22:00. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:17 — decision D2: I-26 and I-27 join step 9m
+- **Question:** what to do with the two gaps of the run of 19:00. **Options:** in `0.1.0-dev.11`; after `0.1.0`
+- **Choice:** [I-26](../issues/I-26.md), 1 SP, a message to the admin chat tried again; [I-27](../issues/I-27.md), 2 SP, a shorter run in an overload. Both in step 9m, 18 SP instead of 15: the owner relies on these messages, and a post of `0.1.0-dev.10` makes more requests, so an overload costs more. **Decided by:** orchestrator, D2
+
+### 2026-12-08 19:17 — decision D0: step 9m in two parts, around the usage reset
+- **Why:** step 9k's 19 SP used 43% of the 5-hour window, which is at 61% with a threshold of 85%
+- **Choice:** part 1 now, I-20, 6.15, I-26, I-27 (8 SP); part 2, I-21, 8.8, I-23 (10 SP), by the same worker after the reset at 22:40, at the orchestrator's message. **Decided by:** orchestrator, D0
+
+### 2026-12-08 19:17 — step 9m started
+- **Owner's word:** "Why are you waiting so long?", on a turn the owner began · **Tasks:** part 1 · **Executor:** session · **Worker:** local_ad766ce2 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 18 SP, 4.5% (the whole step) · cold start
+- **Usage before:** 5-hour 61% (resets 2026-12-08T20:40:00Z) · weekly 13% (resets 2026-12-15T07:00:00Z) · **Gate:** GO
+
+### 2026-12-08 19:17 — handoff: the orchestrator's context at 53%, over its limit of 50%
+- **State:** steps 9i to 9l done; `0.1.0-dev.10` on 0dad127 and on the VM; step 9m part 1 runs in local_ad766ce2; #25 open
+- **Decisions:** the entries of 2026-12-08 from 17:44 on
+- **Next step:** check the run of 22:00 by the note of `0.1.0-dev.10`; read part 1's report; after 22:40 tell the same worker to start part 2 (a fresh one if its context is over 40%); then the cut of step 9n
+- **Waiting for:** the worker, the run of 22:00 and the reset. The orchestrator goes on in this session, compacted when the owner does it

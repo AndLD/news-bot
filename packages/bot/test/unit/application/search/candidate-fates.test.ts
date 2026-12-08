@@ -53,7 +53,8 @@ describe('the fates of the candidates of a run', () => {
     fates.selected({
       kept: [keptE, keptF, keptG],
       excluded: [{ candidate: b, group: 'crime' }],
-      outOfScope: [c]
+      outOfScope: [c],
+      unjudged: [d]
     })
     fates.deduplicated([keptE, keptF, keptG], [keptF, keptG])
     fates.stored(keptF, true)
@@ -63,7 +64,7 @@ describe('the fates of the candidates of a run', () => {
       { link: 'a', fate: CandidateFate.SameLink },
       { link: 'b', fate: CandidateFate.Excluded },
       { link: 'c', fate: CandidateFate.OutOfScope },
-      { link: 'd', fate: CandidateFate.Found },
+      { link: 'd', fate: CandidateFate.Unjudged },
       { link: 'e', fate: CandidateFate.SameEvent },
       { link: 'f', fate: CandidateFate.Taken },
       { link: 'g', fate: CandidateFate.SameLink }
@@ -78,7 +79,12 @@ describe('the fates of the candidates of a run', () => {
     const fates = new CandidateFates()
     fates.found(economy, [a])
     fates.linksMatched([a])
-    fates.selected({ kept: [{ candidate: a, placement: economy, importance: 3 }], excluded: [], outOfScope: [] })
+    fates.selected({
+      kept: [{ candidate: a, placement: economy, importance: 3 }],
+      excluded: [],
+      outOfScope: [],
+      unjudged: []
+    })
 
     expect(fates.records('run-1', AT)).toEqual([
       expect.objectContaining({ fate: CandidateFate.Kept, placement: economy, importance: 3 })
@@ -88,7 +94,7 @@ describe('the fates of the candidates of a run', () => {
   it('ignores a candidate that no search of the run found', () => {
     const fates = new CandidateFates()
     fates.found(economy, [a])
-    fates.selected({ kept: [], excluded: [], outOfScope: [b] })
+    fates.selected({ kept: [], excluded: [], outOfScope: [b], unjudged: [] })
 
     expect(fatesOf(fates)).toEqual([{ link: 'a', fate: CandidateFate.Found }])
   })

@@ -1,6 +1,7 @@
 import type { SelectedCandidate } from '../../domain/selected-candidate'
 import { storyItemOf } from '../../domain/story-item'
 import type { TimeWindow } from '../../domain/time-window'
+import { summaryOfCorrections } from '../answer-corrections'
 import { LanguageModelFailed } from '../errors/language-model-failed'
 import type { LanguageModel } from '../ports/language-model'
 import type { NewsItemRepository } from '../ports/news-item-repository'
@@ -10,6 +11,11 @@ import { eventAnswerSchema, readEventAnswer } from './event-answer'
 /** How far before the window's start the stored items are compared with the new ones: three times the look-back limit (design record 0001). */
 const STORED_LOOK_BACK_MS = 72 * 60 * 60 * 1000
 
+/** The part of the logger the grouping writes to. */
+export interface DeduplicateEventsLog {
+  warn(fields: object, message: string): void
+}
+
 /**
  * Takes each event once (task 3.5, design record 0001): one request to the model groups the kept candidates by the event they report, and
  * names the stored item of the same event when there is one. An event with a stored item takes nothing; any other event becomes one story,
@@ -18,7 +24,8 @@ const STORED_LOOK_BACK_MS = 72 * 60 * 60 * 1000
 export class DeduplicateEvents {
   constructor(
     private readonly model: LanguageModel,
-    private readonly items: Pick<NewsItemRepository, 'publishedSince'>
+    private readonly items: Pick<NewsItemRepository, 'publishedSince'>,
+    private readonly log: DeduplicateEventsLog
   ) {}
 
   /**
@@ -39,11 +46,18 @@ export class DeduplicateEvents {
     const answer = await this.model.generateStructured({
       instruction: EVENT_INSTRUCTION,
       input: eventInput(byRef, storedByRef),
-      answer: eventAnswerSchema(byRef, storedRefs)
+      answer: eventAnswerSchema(byRef, storedRefs),
+      secondModelOnRefusal: true
     })
-    const { events, problems } = readEventAnswer(answer, byRef, storedRefs)
-    if (problems.length > 0) {
-      throw new LanguageModelFailed(`the answer of the events is malformed: ${problems.join('; ')}`)
+    const { events, corrections, refusal } = readEventAnswer(answer, byRef, storedRefs)
+    if (refusal !== undefined) {
+      throw new LanguageModelFailed(`the answer of the events is refused: ${refusal}`)
+    }
+    if (corrections.length > 0) {
+      this.log.warn(
+        { newItems: byRef.size, storedItems: storedByRef.size, ...summaryOfCorrections(corrections) },
+        'the answer of the events was corrected'
+      )
     }
     return events
       .filter((event) => event.storedRef === null)

@@ -57,6 +57,9 @@ export class CandidateFates {
     for (const candidate of selection.outOfScope) {
       this.judge(candidate, { fate: CandidateFate.OutOfScope })
     }
+    for (const candidate of selection.unjudged) {
+      this.judge(candidate, { fate: CandidateFate.Unjudged })
+    }
   }
 
   /** The kept candidates that are not among `stories` report an event that another candidate or a stored news item reports. */

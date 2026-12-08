@@ -1,4 +1,7 @@
-import { createOutletFeedStub } from '../support/stubs/replay-stub'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { createOutletFeedStub, FIXTURES, OutletFeedRoute } from '../support/stubs/replay-stub'
 import { TelegramMethod } from '../support/stubs/telegram-stub'
 import { useE2eWorld } from './support/e2e-world'
 
@@ -67,6 +70,12 @@ describe('the feeds in the admin bot', () => {
     await world.telegram.waitForCall(() => answers().length >= 3, ANSWER_WAIT_MS)
     expect(answers()[2]).toBe('Перевірено видань: 1. Нових стрічок не знайдено.')
 
+    // The site's cache plugin adds a comment after the end of the feed, which is still one (I-30)
+    feed.queueReply(OutletFeedRoute.Rss, {
+      status: 200,
+      body: `${readFileSync(join(FIXTURES, 'rss/outlet-feed.xml'), 'utf8')}\n<!--\nPerformance optimized by W3 Total Cache.\n-->\n`,
+      contentType: 'application/xml; charset=utf-8'
+    })
     expect(await ask(`/feeds add ${feed.url}/rss/`, 4)).toMatch(
       /^Стрічку видання 127\.0\.0\.1 додано, новин у ній: 6\./
     )

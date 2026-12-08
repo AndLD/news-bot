@@ -73,6 +73,15 @@ describe('HomepageFeedFinder', () => {
     ])
   })
 
+  it('finds and reads a feed that a cache plugin adds a comment to, after its end (I-30)', async () => {
+    const body = `${FEED.body as string}\n<!-- Performance optimized by W3 Total Cache. -->\n`
+    site.pages.set('/', fixtureReply('rss/homepage-plain.html'))
+    site.pages.set('/feed', { ...FEED, body })
+
+    expect(await finder.find('media.example.ua')).toEqual({ feedUrl: `${site.url}/feed` })
+    expect(await finder.read(`${site.url}/feed`)).toEqual({ items: 6 })
+  })
+
   it('says what an address an administrator adds gives (task 8.8)', async () => {
     site.pages.set('/feed', FEED)
     site.pages.set('/page', fixtureReply('rss/homepage-plain.html'))

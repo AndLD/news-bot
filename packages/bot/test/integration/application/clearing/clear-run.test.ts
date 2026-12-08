@@ -98,9 +98,9 @@ describe('clearing a run against the store and the stub Telegram (task 6.17)', (
             }
           })
         ]),
-        selectNews: new SelectNews(model),
+        selectNews: new SelectNews(model, silent),
         dropKnownLinks: new DropKnownLinks(items),
-        deduplicateEvents: new DeduplicateEvents(model, items),
+        deduplicateEvents: new DeduplicateEvents(model, items, silent),
         items,
         runs,
         clock,
@@ -131,13 +131,7 @@ describe('clearing a run against the store and the stub Telegram (task 6.17)', (
         runs,
         writePost: { write: () => Promise.resolve(NO_WRITING) },
         writeGeneratedText: { write: () => Promise.resolve({ text: 'Гарного дня', problemOf: () => undefined }) },
-        checkLanguage: new CheckPostLanguage(
-          model,
-          posts,
-          clock,
-          { nonUkrainianLetters: [], notes: [] },
-          { info: () => undefined }
-        ),
+        checkLanguage: new CheckPostLanguage(model, posts, clock, { nonUkrainianLetters: [], notes: [] }, silent),
         publisher: new TelegramPublisher({
           token: TOKEN,
           apiUrl: stub.url,

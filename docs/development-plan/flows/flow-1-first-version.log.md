@@ -1142,3 +1142,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Decisions:** the entries of 2026-12-09
 - **Next step:** after a run, close I-29, I-30, 8.8 and I-23 in their logs by `/feeds`, `/breakdown` and the log, and mark 9m and 9o ✅; read 9q's report (local_da892cf5) and see #173 merged; then the cut of `0.1.0-dev.13` (step 9r). File the issue of the pull requests that stop at `action_required` after the bot's update (#157, #174)
 - **Waiting for:** a run on the VM, and the merge of #173
+
+### 2026-12-09 00:25 — step 9q ended: done
+- **Report:** 6.17 (`/clear`) merged as #173. On a replica set the store after `/clear` of the newest run equals the store before it, except the feed states. **Not verified:** Atlas and a real chat
+- **Deviations:** `/delete` and the retention job go through `SearchRunner`; a run or a retention pass that falls due during a clearing is skipped and logged. **Usage after:** 5-hour 61% · weekly 27%; no sample at its start, so no measured use
+
+### 2026-12-09 00:25 — decision D1: which outlets go with a cleared run
+- **Options:** an outlet stays when enough other runs found it; or when the other runs would have added it by the full rule, with the cap and the blocked domains. The worker's pick was read before this entry
+- **Choice:** the full rule, as built: the owner asked for a clearing without deviations, and only the full rule gives the list as if the run had not been. **Decided by:** orchestrator, D1
+
+### 2026-12-09 00:25 — decision D0: 9p's worker continues with 9r
+- **Why:** the same repository, model and kind of step, 19% of its context, one step done, its cache alive. `dispatch` compares only with 9q's worker, which is on another model. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:25 — step 9r started
+- **Executor:** session · **Worker:** local_e1bafbef · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9p
+- **Usage before:** 5-hour 61% (resets 2026-12-09T02:10:00Z) · weekly 27% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 00:25 — decision D0: the pull requests that stay open after the workflow's update become I-31
+- **Why:** seen on #157 and #174. It is in the queue and in no release; its fix may need a token that only the owner can add. **Decided by:** orchestrator, D0

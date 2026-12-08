@@ -74,7 +74,9 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
 
 - **Topic list** (`topics.json`): `topics`, in the order a post shows them, each with an `id` (lower-case letters, digits and hyphens),
   the `name` a post shows, its optional `icon` and `note` (shown after the topic's heading) and, for a topic a post shows in parts, its
-  `parts` (each an `id` and a `name`).
+  `parts` (each an `id` and a `name`). A topic without parts may have `fixedItems`, lines filled by an API or a search
+  ([fixed items](./docs/product/publishing.md#fixed-items)); a fixed item's optional `weekdays` (`mon`, `tue`, `wed`, `thu`, `fri`, `sat`,
+  `sun`, each once) are the days it is filled on, by the post's date in Kyiv time; without it, every day.
 - **Search criteria** (`search-criteria.json`): the geographic `scope`; `include`, the words of each topic of the list (`topicId`, and
   `partId` for each part of a topic in parts), every topic and part once; `exclude`, groups of words (`group`, `words`) that exclude an
   item about them, judged by meaning.

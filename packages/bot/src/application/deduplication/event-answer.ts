@@ -22,9 +22,13 @@ export interface ReadEvents<Candidate> {
   readonly problems: readonly string[]
 }
 
+/** The text Gemini writes at times where the schema allows a string or null and it means null (seen with 500 stored items, I-14). */
+const NULL_AS_TEXT = 'null'
+
 /**
  * The events of `answer` for the new candidates of the request, by reference. The answer is malformed when an event names no candidate, when a
- * reference is unknown or in more than one event, when a candidate is in no event, or when a stored reference is not one of the request.
+ * reference is unknown or in more than one event, when a candidate is in no event, or when a stored reference is not one of the request;
+ * the text "null" for a stored reference, which is no reference, is read as null.
  */
 export function readEventAnswer<Candidate>(
   answer: EventAnswer,
@@ -48,12 +52,13 @@ export function readEventAnswer<Candidate>(
       }
     }
     const [first, ...rest] = members
-    if (event.storedRef !== null && !storedRefs.has(event.storedRef)) {
-      problems.push(`the event ${String(index + 1)} names "${event.storedRef}", which is no stored item of the request`)
+    const storedRef = event.storedRef === NULL_AS_TEXT ? null : event.storedRef
+    if (storedRef !== null && !storedRefs.has(storedRef)) {
+      problems.push(`the event ${String(index + 1)} names "${storedRef}", which is no stored item of the request`)
     } else if (first === undefined) {
       problems.push(`the event ${String(index + 1)} names no new candidate`)
     } else {
-      events.push({ members: [first, ...rest], storedRef: event.storedRef })
+      events.push({ members: [first, ...rest], storedRef })
     }
   })
   for (const ref of candidates.keys()) {

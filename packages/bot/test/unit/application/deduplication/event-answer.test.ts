@@ -27,6 +27,16 @@ describe('readEventAnswer', () => {
     })
   })
 
+  it('reads the text "null" for the stored item as none, as the model writes it at times', () => {
+    const answer = { events: [{ refs: ['n1', 'n2', 'n3'], storedRef: 'null' }] }
+
+    expect(readEventAnswer(answer, candidates, storedRefs)).toEqual({
+      events: [{ members: ['first', 'second', 'third'], storedRef: null }],
+      problems: []
+    })
+    expect(eventAnswerSchema(candidates, storedRefs).safeParse(answer).success).toBe(true)
+  })
+
   it.each([
     [
       'an unknown reference',

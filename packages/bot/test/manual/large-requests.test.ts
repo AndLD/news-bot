@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto'
 
 import { DeduplicateEvents } from '../../src/application/deduplication/deduplicate-events'
+import { languageCheckAnswerSchema, readLanguageCheck } from '../../src/application/language/language-check-answer'
+import {
+  languageCheckInput,
+  languageCheckInstruction,
+  writingInput,
+  writingInstruction
+} from '../../src/application/prompts'
+import type { LanguageModel } from '../../src/application/ports/language-model'
 import { SelectNews } from '../../src/application/selection/select-news'
+import { readWriting, SUMMARY_LENGTH, writingAnswerSchema } from '../../src/application/writing/writing-answer'
+import { HIGHLIGHT_LIMIT } from '../../src/domain/post-writing'
 import type { SelectedCandidate } from '../../src/domain/selected-candidate'
 import { createTimeWindow } from '../../src/domain/time-window'
 import { GeminiLanguageModel } from '../../src/infrastructure/gemini/gemini-language-model'
@@ -16,21 +26,79 @@ const modelName = process.env.GEMINI_MODEL ?? 'gemini-flash-lite-latest'
 const apiUrl = process.env.GEMINI_API_URL ?? 'https://generativelanguage.googleapis.com'
 const describeWithKey = apiKey === '' ? describe.skip : describe
 
+// A request may take its five tries of at most 60 s each, and the 75 s between them
+jest.setTimeout(400_000)
+
 const window = createTimeWindow(new Date('2026-12-01T05:00:00Z'), new Date('2026-12-01T14:00:00Z'))
-const CITIES = ['Києві', 'Львові', 'Одесі', 'Дніпрі', 'Харкові', 'Полтаві', 'Луцьку', 'Сумах', 'Рівному', 'Чернігові']
+const CITIES = [
+  ...[
+    'Києві',
+    'Львові',
+    'Одесі',
+    'Дніпрі',
+    'Харкові',
+    'Полтаві',
+    'Луцьку',
+    'Сумах',
+    'Рівному',
+    'Чернігові',
+    'Вінниці',
+    'Житомирі'
+  ],
+  ...[
+    'Ужгороді',
+    'Чернівцях',
+    'Тернополі',
+    'Хмельницькому',
+    'Черкасах',
+    'Кропивницькому',
+    'Миколаєві',
+    'Запоріжжі',
+    'Умані',
+    'Бродах'
+  ],
+  ...[
+    'Ковелі',
+    'Калуші',
+    'Стрию',
+    'Дрогобичі',
+    'Мукачеві',
+    'Білій Церкві',
+    'Броварах',
+    'Ірпені',
+    'Бучі',
+    'Фастові',
+    'Ніжині',
+    'Лубнах',
+    'Коломиї'
+  ]
+]
 const HAPPENINGS = [
   'відкрили нову школу',
-  'подорожчав проїзд у метро',
+  'подорожчав проїзд в автобусах',
   'запустили новий маршрут тролейбуса',
-  'відремонтували міст',
+  'завершили ремонт мосту',
   'відкрили центр для переселенців',
-  'змінили графік відключень світла',
-  'почали виплати ветеранам'
+  'запровадили електронну чергу до лікарів',
+  'почали виплати ветеранам',
+  'обрали нового ректора університету',
+  'побудували сонячну електростанцію',
+  'відкрили музей вишиванки',
+  'оголосили конкурс на забудову ринку',
+  'закрили на ремонт басейн',
+  'висадили тисячу дерев у парку',
+  'створили раду підприємців',
+  'купили десять карет швидкої допомоги',
+  'провели марафон на підтримку бібліотек',
+  'знизили податок для пекарень',
+  'знайшли давнє городище під час розкопок',
+  'відкрили притулок для тварин',
+  'перейменували центральну площу'
 ]
 
-/** A made-up headline; the numbers make each one an event of its own. */
+/** The made-up headline number `index`: a city and a happening, each pair once in `CITIES.length * HAPPENINGS.length` headlines. */
 const headline = (index: number): string =>
-  `У ${CITIES[index % CITIES.length] ?? ''} ${HAPPENINGS[index % HAPPENINGS.length] ?? ''}: рішення №${String(index + 1)}`
+  `У ${CITIES[index % CITIES.length] ?? ''} ${HAPPENINGS[Math.floor(index / CITIES.length)] ?? ''}`
 const summary = (index: number): string => `${headline(index)}. Про це повідомила міська рада. `.repeat(3)
 
 /** Made-up news: `count` candidates, from the headline `first` on. */
@@ -39,8 +107,22 @@ const candidates = (count: number, first = 0): SelectedCandidate[] =>
     aSelected(`new-${String(index)}`, 3, { title: headline(first + index), summary: summary(first + index) })
   )
 
+const listed = candidates(400).map(({ candidate }, index) => ({ id: `item-${String(index)}`, title: candidate.title }))
+
+/** The messages of an error and of its causes, the outermost first. */
+function causesOf(error: unknown): string[] {
+  return error instanceof Error ? [error.message, ...causesOf(error.cause)] : []
+}
+
 describeWithKey(`the largest requests against ${modelName}`, () => {
-  const model = new GeminiLanguageModel({ apiKey, apiUrl, model: modelName })
+  const gemini = new GeminiLanguageModel({ apiKey, apiUrl, model: modelName })
+  // The reason of a failure is in its causes, which Jest does not print
+  const model: LanguageModel = {
+    generateStructured: (request) =>
+      gemini.generateStructured(request).catch((error: unknown) => {
+        throw new Error(causesOf(error).join(' <- ').slice(0, 2000))
+      })
+  }
 
   it.each([
     { stored: 216, fresh: 50 },
@@ -54,8 +136,10 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
     // The first new item repeats the last stored one; the others are new
     const stories = await new DeduplicateEvents(model, store).deduplicate(candidates(fresh, stored - 1), window)
 
-    expect(stories.length).toBeGreaterThan(0)
-    expect(stories.map(({ candidate }) => candidate.title)).not.toContain(headline(stored - 1))
+    const taken = stories.map(({ candidate }) => candidate.title)
+    expect(taken).not.toContain(headline(stored - 1))
+    // The others are events of their own: a model that calls them stored, or groups them, would lose news
+    expect(taken.length).toBeGreaterThanOrEqual((fresh - 1) * 0.9)
   })
 
   it('selects among 400 candidates', async () => {
@@ -64,5 +148,29 @@ describeWithKey(`the largest requests against ${modelName}`, () => {
     const { kept, excluded, outOfScope } = await new SelectNews(model).select(found, ownerCriteria())
 
     expect(kept.length + excluded.length + outOfScope.length).toBe(found.length)
+  })
+
+  it('checks the language of 400 texts', async () => {
+    const texts = new Map(listed.map((item, index) => [`t${String(index + 1)}`, item.title]))
+
+    const answer = await model.generateStructured({
+      instruction: languageCheckInstruction({ nonUkrainianLetters: ['ё', 'ы', 'э', 'ъ'], notes: [] }),
+      input: languageCheckInput(texts),
+      answer: languageCheckAnswerSchema([...texts.keys()])
+    })
+
+    expect(readLanguageCheck(answer, texts)).toHaveLength(texts.size)
+  })
+
+  it('writes the emoji and the highlights of 400 items', async () => {
+    const titles = new Map(listed.map((item, index) => [`i${String(index + 1)}`, item]))
+
+    const answer = await model.generateStructured({
+      instruction: writingInstruction(HIGHLIGHT_LIMIT, SUMMARY_LENGTH),
+      input: writingInput(new Map([...titles].map(([ref, { title }]) => [ref, { topic: 'Міста', title }]))),
+      answer: writingAnswerSchema([...titles.keys()])
+    })
+
+    expect(readWriting(answer, titles, true).items.size).toBeGreaterThanOrEqual(titles.size * 0.9)
   })
 })

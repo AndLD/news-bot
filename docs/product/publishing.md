@@ -63,8 +63,12 @@ How the news items of a search run become one post on the social networks, and h
 
 ## Writing the post
 
-- A post is written **strictly in Ukrainian**, and its language and spelling are checked before it is published. A post that fails the check is
-  corrected once and checked again; if it fails again, it is not published, and it stays in news-bot's store as rejected, with the reason.
+- A post is written **strictly in Ukrainian**, and its language and spelling are checked before it is published. Its texts are corrected and
+  checked again, and the corrections of the second check are used too: a remark on spelling, punctuation or style never stops a post and
+  never drops a news item. The correction also removes what a site adds to its titles (the site's name, "Читайте на UKR.NET"). Only an item
+  with a title that is still not in Ukrainian after both corrections, or that keeps a letter Ukrainian does not use, is left out and stored as
+  skipped, and the rest is published; a summary like that is left out alone. A post is rejected, and stays in news-bot's store with the
+  reason, only when no news item of it is left, or when the check could not be made. What was corrected and what remained is logged.
 - The post is written by the **template**: a description the owner edits (for example a JSON file) that sets the post's header, how a topic
   and each news item in it are shown, the text formatting (bold, italics, underline, a spoiler, links), the footer, and the media of the post
   (a photo or a video). The template, like the language rules, is configurable without a change of the product.
@@ -81,12 +85,13 @@ How the news items of a search run become one post on the social networks, and h
     news (`💵 Курс НБУ (14:05) · Мінфін`); a fixed item has no time of publication, so it shows neither the time nor the parentheses;
   - in the titles and the summary, **numbers and amounts** shown as code and **deadlines and dates** underlined, a few at most per line;
   - a **footer**: a line hidden as a spoiler and a line of hashtags.
-- The **language model writes** what no template can, in one request per post, from the titles of the news items the post lists and
+- The **language model writes** what no template can, from the titles of the news items the post lists and
   nothing else, so that the summary never brings back news the search criteria leave out: each item's emoji, the summary, and which
   numbers and dates of a title or of the summary to highlight. It marks them by naming them, and never writes the formatting itself. What
-  it does not give, or gives wrong, is left out: an item without a valid emoji shows the template's, a post without a summary has none,
+  it does not give, or gives wrong, is left out: an item without a valid emoji, asked for once more, shows the template's, a post without a summary has none,
   and a highlight its text does not hold is not shown; when the model gives no answer at all, the post is published without them. The
-  summary goes through the language check like the titles: corrected, or the post rejected.
+  summary goes through the language check like the titles: corrected, or left out. A long post is written in **parts of at most 30
+  items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
 
 ## Channels and networks
 
@@ -113,7 +118,7 @@ How the news items of a search run become one post on the social networks, and h
 - An administrator can send it again from the admin bot ([administration](./administration.md#what-an-administrator-can-do)): its listed news
   items are grouped by topic as a run groups them and its skipped items stay skipped, the fixed items of the topics are filled again for the
   time of the resend, the model writes the emoji, the highlights and the summary again, and the language check runs again. It is published to
-  every channel and stored as published with its message ids, or stored as rejected when the check fails; when it again reaches no channel, it
+  every channel and stored as published with its message ids, or stored as rejected when the check leaves nothing of it; when it again reaches no channel, it
   stays composed and can be sent again.
 
 ## Deletion after the retention period

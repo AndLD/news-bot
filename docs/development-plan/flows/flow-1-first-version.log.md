@@ -1160,3 +1160,18 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-09 00:25 — decision D0: the pull requests that stay open after the workflow's update become I-31
 - **Why:** seen on #157 and #174. It is in the queue and in no release; its fix may need a token that only the owner can add. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:34 — step 9r ended: done
+- **Report:** the version `0.1.0-dev.13` with 6.17 at 85687d6, its note written; #25 stays open, its 7 checks green on 85687d6. **Recommended:** the log line of a scheduled run skipped during a clearing says that a run is still working; to reword later
+
+### 2026-12-09 00:34 — decision D1: cut `0.1.0-dev.13`
+- **Options:** tag 85687d6 on `release/0.1.0`; send the note back. The note was read whole: no setting, file or stored data to change, the replica set with its check, what `/clear` deletes and leaves, the runs from before, the way back
+- **Choice:** the annotated tag `0.1.0-dev.13` on 85687d6, pushed; the releases file marks it ✅. **Decided by:** orchestrator, D1
+
+### 2026-12-09 00:34 — decision D0: `0.1.0-dev.13` deployed on the VM by the orchestrator
+- **Owner's standing word:** "Update VM yourself" (2026-12-05). **Done,** with no run in progress: the log kept in `~/news-bot-dev12.log`, the files in `/opt/news-bot/config.dev12`, the clone at the tag, `deploy/update.sh 0.1.0-dev.13`; no run was made on `0.1.0-dev.12`
+- **Checked:** the service is active, `started` and `admin bot polling`, `git describe --tags` prints `0.1.0-dev.13`, the owner's files are the same, both models are set, the database is a replica set. **Not checked yet:** a run (I-29, I-30, 8.8, I-23) and `/clear`. **Decided by:** orchestrator, D0
+
+### 2026-12-09 00:34 — stop: the flow waits for a run on the VM
+- **Done:** steps 9p, 9q and 9r. **Decided alone:** the entries of 2026-12-09, none above D1
+- **Next step:** the owner sends `/run`, `/feeds` and `/breakdown`, then tries `/clear` on that run; the results go into the logs of I-29, I-30, 8.8, I-23 and 6.17, 9m and 9o become ✅, then the acceptance run (9s) and the cut of `0.1.0` (10)

@@ -2,7 +2,7 @@
 
 # Phase 6 — Run the first version and accept it (45 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 news-bot runs against the hosted MongoDB, publishing to Telegram, with the guides the owner needs to set it up, all within free tiers ([versions of the product](../../../product/README.md#versions-of-the-product), [stack §1](../../../engineering/stack.md#1-tech-stack-and-test-tooling)). The hosting on the Oracle Cloud VM moved to [phase 7](../phase-7-hosting/README.md) on 2026-12-03 (the owner's decision D3); the same day the owner moved the acceptance run (6.4) from their machine to the bot hosted on the VM (D2), so 6.4 needs 6.2 of phase 7.
 
@@ -14,7 +14,7 @@ news-bot runs against the hosted MongoDB, publishing to Telegram, with the guide
 | [6.1](./6.1.md) | Build the container image of the process and check it in CI | C2 | 2 | ✅ |
 | [6.2a](./6.2a.md) | Provision the VM by an agent through the OCI CLI, after a one-time setup by the owner | C2 | 2 | ✅ |
 | [6.3](./6.3.md) | Write the setup guide of the bots, the channels, the admin chat and the owner-edited files | C1 | 2 | ✅ |
-| [6.4](./6.4.md) | Run the acceptance of the first version on a test channel with the bot hosted on the VM and measure the use of the free tiers | C2 | 3 | ⬜ |
+| [6.4](./6.4.md) | Run the acceptance of the first version on a test channel with the bot hosted on the VM and measure the use of the free tiers | C2 | 3 | ✅ |
 | [6.5](./6.5.md) | Pause and resume the scheduled search runs, and start one now, from the admin bot | C2 | 3 | ✅ |
 | [6.6](./6.6.md) | Keep one environment file per environment: `.env.development` on the owner's machine, `.env.production` for the hosted process | C1 | 2 | ✅ |
 | [6.9](./6.9.md) | Show and change the times of the search schedule from the admin bot, without a restart | C2 | 3 | ✅ |

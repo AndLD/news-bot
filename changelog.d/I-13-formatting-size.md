@@ -1,1 +1,0 @@
-Fixed: a long post is also split into messages by the size of its formatting data, at most 8,000 a message (the UTF-8 bytes of its links' addresses plus 20 for each formatting entity, 20% under the about 10,000 bytes Telegram was measured to take), so a digest of 30 long Google News links is no longer refused whole with `ENTITIES_TOO_LONG`.

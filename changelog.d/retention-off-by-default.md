@@ -1,1 +1,0 @@
-Changed: deletion after the retention period is off by default (`RETENTION_ENABLED` defaults to `false`); set `RETENTION_ENABLED=true` to delete published posts older than `RETENTION_DAYS` from every channel.

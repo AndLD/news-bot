@@ -1,1 +1,0 @@
-Fixed: the search of a new outlet's RSS feed also finds feeds named only by an ordinary link or at a usual path, takes the Ukrainian one over the Russian one, and `/outlets` says when a site refuses the request.

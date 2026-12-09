@@ -1,1 +1,0 @@
-Fixed: `deploy/update.sh <branch>` deploys the tip of that branch on `origin` (it fast-forwards the VM's copy, and fails when it cannot), where it used to rebuild the VM's stale local branch and report success.

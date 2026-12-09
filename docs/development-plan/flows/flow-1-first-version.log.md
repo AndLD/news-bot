@@ -1248,3 +1248,13 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 02:10 — stop: usage
 - **Usage:** 5-hour 85%, the limit of the settings; it resets 2026-12-09 04:10 (Kyiv time); weekly 30%. The gate of step 10 says WAIT
 - **Done:** the steps up to 9u. **Next step:** 10, the cut of `0.1.0`: the release commit and the final note on `release/0.1.0`, the note read whole, the merge of #25 into `main` by merge commit on green checks, the tag `v0.1.0`, the first run of Deploy (6.8, step 11), the merge back into `develop`; not at the time of a scheduled run
+
+### 2026-12-09 02:12 — decision D2: the release starts before the usage reset
+- **Options:** wait for the reset at 04:10 (the orchestrator's pick, by the limit of the settings); start now, at 86% of the 5-hour window. **Choice:** "Start now". **Decided by:** the owner, D2
+
+### 2026-12-09 02:12 — decision D0: 9u's worker continues with step 10
+- **Why:** `dispatch` asks for a fresh one because of the stop for usage, but nothing was waited for: the cache lives, the context is at 19%, two steps done, and a fresh one would cost more of the window. **Decided by:** orchestrator, D0
+
+### 2026-12-09 02:12 — step 10 started
+- **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9u
+- **Usage before:** 5-hour 86% (resets 2026-12-09T02:10:00Z) · weekly 30% (resets 2026-12-15T07:00:00Z)

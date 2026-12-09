@@ -1234,3 +1234,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-09 01:54 — stop: the flow waits for the scheduled runs
 - **Done:** steps 9t and 9u. **Next step:** the post of 2026-12-09 07:00 (one day, from 00:46) and the first post of 2026-12-10 (two days) close I-32 and step 9t; a day of scheduled runs gives 6.4's measurement of Gemini and Tavily; then the owner's acceptance (9s) and the cut of `0.1.0` (10)
+
+### 2026-12-09 02:10 — decision D3: the owner accepts `0.1.0`
+- **The owner's words:** "Let's skip waiting for 07:00. We will check it manually probably"; on the measurement "I will ask you to do it when needed. Probably not today"; "Now I accepted the 0.1.0 version"
+- **So:** 6.4, I-32 and phase 6 are ✅ with what was left out in their logs; nothing but the cut stands before `0.1.0`. **Decided by:** the owner, D3
+
+### 2026-12-09 02:10 — step 9s ended: done
+- **Report:** the owner's acceptance, in 6.4's log; I-32 is closed with it, and so is step 9t
+
+### 2026-12-09 02:10 — decision D0: what the first deployment by the merge into `main` needs is in place
+- **Checked, names only:** the environment `production` has every name of `.env.example`, `VM_PLATFORM` and the four secrets of the VM, and is open to its named branches only; the VM has the key's forced command. **Not checked:** the workflow Deploy itself, which has never run. **Decided by:** orchestrator, D0
+
+### 2026-12-09 02:10 — stop: usage
+- **Usage:** 5-hour 85%, the limit of the settings; it resets 2026-12-09 04:10 (Kyiv time); weekly 30%. The gate of step 10 says WAIT
+- **Done:** the steps up to 9u. **Next step:** 10, the cut of `0.1.0`: the release commit and the final note on `release/0.1.0`, the note read whole, the merge of #25 into `main` by merge commit on green checks, the tag `v0.1.0`, the first run of Deploy (6.8, step 11), the merge back into `develop`; not at the time of a scheduled run

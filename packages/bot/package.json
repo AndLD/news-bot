@@ -1,0 +1,40 @@
+{
+  "name": "@news-bot/bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The process of news-bot: the scheduled search runs, the publisher, the retention job and the admin bot",
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:boundaries": "depcruise src --config .dependency-cruiser.js --output-type err",
+    "start": "node dist/main.js",
+    "lint": "eslint . && prettier --check . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
+    "format": "prettier --write . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "e2e": "npm run build && jest -c jest.e2e.config.js",
+    "test:manual": "node --env-file-if-exists=../../.env.manual ../../node_modules/jest/bin/jest.js -c jest.manual.config.js"
+  },
+  "devDependencies": {
+    "@testcontainers/mongodb": "^12.2.2",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.7",
+    "dependency-cruiser": "^18.9.0",
+    "jest": "^30.5.2",
+    "testcontainers": "^12.2.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~6.0.3"
+  },
+  "dependencies": {
+    "croner": "^11.0.1",
+    "grammy": "^1.48.0",
+    "mongodb": "^6.22.0",
+    "pino": "^10.4.0",
+    "tldts": "^7.5.5",
+    "zod": "^4.6.7"
+  }
+}

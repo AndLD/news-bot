@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"events\":[{\"refs\":[\"n1\",\"n2\"],\"storedRef\":null},{\"refs\":[\"n3\"],\"storedRef\":null}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 900,
+    "candidatesTokenCount": 150,
+    "totalTokenCount": 1050
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

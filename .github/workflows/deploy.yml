@@ -1,0 +1,123 @@
+name: Deploy
+
+# Deploys every push to main to the VM, and redeploys the tip of main when started by hand (guide: docs/operations/deployment.md, section 7).
+# It builds the image once for the VM's platform and pushes it to the GitHub container registry, then deploy/update.sh --pull on the VM
+# (through the forced command deploy/ssh-gate.sh) writes the environment file, pulls the image and replaces the container. A held process
+# (deploy/hold.sh) is updated but not started; a version that does not log its start is replaced by the previous one, and the job fails.
+# The push trigger lists the protected branches (harness check values); the job runs only on the default branch, main
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment: production
+    # One deployment at a time, in a group of its own so it never drops a queued stop or start of the workflow Hosted process; on the VM,
+    # update.sh and hold.sh wait for each other (the lock). On the job, so a skipped run never waits in it
+    concurrency:
+      group: vm-deployment
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The names come from .env.example: a name the environment lacks fails the run here, before anything is built
+      - name: Write the environment file of the VM from the environment production
+        env:
+          PUBLISHER_BOT_TOKEN: ${{ secrets.PUBLISHER_BOT_TOKEN }}
+          ADMIN_BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN }}
+          ADMIN_CHAT_ID: ${{ vars.ADMIN_CHAT_ID }}
+          TELEGRAM_CHANNELS: ${{ vars.TELEGRAM_CHANNELS }}
+          TELEGRAM_API_URL: ${{ vars.TELEGRAM_API_URL }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
+          TAVILY_API_URL: ${{ vars.TAVILY_API_URL }}
+          GEMINI_API_URL: ${{ vars.GEMINI_API_URL }}
+          SEARCH_SCHEDULE: ${{ vars.SEARCH_SCHEDULE }}
+          LOOK_BACK_HOURS: ${{ vars.LOOK_BACK_HOURS }}
+          NEWS_LIMIT: ${{ vars.NEWS_LIMIT }}
+          RETENTION_ENABLED: ${{ vars.RETENTION_ENABLED }}
+          RETENTION_DAYS: ${{ vars.RETENTION_DAYS }}
+          RECORD_CANDIDATES: ${{ vars.RECORD_CANDIDATES }}
+          CANDIDATES_CLEANUP_ENABLED: ${{ vars.CANDIDATES_CLEANUP_ENABLED }}
+          CANDIDATES_CLEANUP_DAYS: ${{ vars.CANDIDATES_CLEANUP_DAYS }}
+          SEARCH_CRITERIA_FILE: ${{ vars.SEARCH_CRITERIA_FILE }}
+          TOPICS_FILE: ${{ vars.TOPICS_FILE }}
+          POST_TEMPLATE_FILE: ${{ vars.POST_TEMPLATE_FILE }}
+          LANGUAGE_RULES_FILE: ${{ vars.LANGUAGE_RULES_FILE }}
+          SOURCES_FILE: ${{ vars.SOURCES_FILE }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+        run: node deploy/env-file.mjs "$RUNNER_TEMP/news-bot.env"
+
+      - name: Build the image for the VM's platform and push it to the registry
+        env:
+          VM_PLATFORM: ${{ vars.VM_PLATFORM }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$VM_PLATFORM" ] || { echo "::error::the environment production lacks the variable VM_PLATFORM (deployment guide, section 7)"; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="$(node -p "require('./package.json').version")"
+          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          # Another architecture than the runner's is built under emulation
+          if [ "$VM_PLATFORM" != "linux/$(dpkg --print-architecture)" ]; then
+            sudo apt-get install -y -qq qemu-user-static
+          fi
+          docker buildx build --platform "$VM_PLATFORM" --push \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$version" \
+            --tag "$image:$GITHUB_SHA" --tag "$image:$version" .
+          echo "Image: \`$image:$GITHUB_SHA\` (\`$version\`, $VM_PLATFORM)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: deploy/update.sh on the VM
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_HOST_KEY: ${{ secrets.VM_HOST_KEY }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          for name in VM_SSH_KEY VM_HOST VM_USER VM_HOST_KEY; do
+            [ -n "${!name}" ] || { echo "::error::the environment production lacks the secret $name (deployment guide, section 9)"; exit 1; }
+          done
+          dir="$RUNNER_TEMP/ssh"
+          install -m 700 -d "$dir"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$VM_SSH_KEY" > "$dir/key"
+          chmod 600 "$dir/key"
+          # The host is checked against its public key: a connection to any other host fails
+          printf '%s\n' "$VM_HOST_KEY" > "$dir/known_hosts"
+          # Standard input: the registry user and the job's own token (it expires with the job), then the environment file
+          status=0
+          { printf '%s\n' "$GITHUB_ACTOR" "$REGISTRY_TOKEN"; cat "$RUNNER_TEMP/news-bot.env"; } |
+            ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+              "$VM_USER@$VM_HOST" update.sh "$GITHUB_SHA" | tee "$dir/output" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "**Failed** (exit $status): when the new version did not start, the previous one is back; the run's log says which." >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          elif grep -q '^news-bot is held' "$dir/output"; then
+            echo "**Held:** the new version is installed but not started; \`hold.sh start\` (the workflow Hosted process) starts it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "**Deployed:** \`$GITHUB_SHA\` started on the VM." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Delete the environment file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/news-bot.env"

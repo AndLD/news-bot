@@ -1,0 +1,37 @@
+[← Issue queue](../README.md)
+
+# Archived issues
+
+The issues that are done, moved here by `harness plan summary`. Do not read this index to find work: the open issues are in the [issue queue](../README.md).
+It is read to find out whether a new report is a problem that was fixed already.
+
+<!-- issue-queue:start -->
+| Issue | Title | Area | SP | Reported |
+| ----- | ----- | ---- | -- | -------- |
+| [I-1](./I-1.md) | Give the manual tests and the workers' worktrees the API keys, without letting an agent read them | Unclassified | 2 | — |
+| [I-2](./I-2.md) | Store the channels that missed a post, and the media left behind when its text failed | Unclassified | 3 | — |
+| [I-3](./I-3.md) | Publish into a topic of a forum group | Unclassified | 2 | — |
+| [I-6](./I-6.md) | Retry the transient server errors of Gemini and Tavily (500, 502, 503, 504, 408) with backoff | Unclassified | 1 | — |
+| [I-7](./I-7.md) | `deploy/update.sh <branch>` builds the VM's stale local branch: it fetches but never fast-forwards a named branch | Unclassified | 1 | — |
+| [I-9](./I-9.md) | The news search returns mostly news that is not about Ukraine, so the selection keeps a few items of a run | Unclassified | 5 | — |
+| [I-10](./I-10.md) | A deployment never updates the owner-edited files on the VM, so a version that changes them runs with the old ones | Unclassified | 3 | — |
+| [I-11](./I-11.md) | Record every candidate of a search run and what became of it, and show a run's breakdown by topic in the admin bot | Unclassified | 3 | — |
+| [I-12](./I-12.md) | A long post fails whole with `ENTITIES_TOO_LONG`: the split of a post counts characters, never formatting entities | Unclassified | 2 | — |
+| [I-13](./I-13.md) | A post with long links still fails whole with `ENTITIES_TOO_LONG`: the split does not count the size of a message's formatting data | Unclassified | 2 | — |
+| [I-14](./I-14.md) | Every run fails with Gemini's status 400 once about 200 news items are stored: the grouping by event lists every stored id in its answer schema | Unclassified | 3 | — |
+| [I-15](./I-15.md) | A run is lost when Gemini is overloaded for more than a minute (status 503) | Unclassified | 3 | — |
+| [I-16](./I-16.md) | The language check rejects a whole post for a few titles instead of correcting them | Unclassified | 3 | — |
+| [I-17](./I-17.md) | Many news items of a long post show "▪️" instead of their own emoji | Unclassified | 2 | — |
+| [I-18](./I-18.md) | Remove the empty lines between the topics and between the news items of a post | Unclassified | 1 | — |
+| [I-19](./I-19.md) | Move IT from the culture and sport topic to the economy topic | Unclassified | 1 | — |
+| [I-20](./I-20.md) | The search of an outlet's RSS feed misses feeds that exist, and takes the Russian one | Unclassified | 3 | — |
+| [I-21](./I-21.md) | Subdomains and mirrors of one outlet take several of the 30 places of the found outlets | Unclassified | 3 | — |
+| [I-22](./I-22.md) | The log lines of the schedule lose their time: the field "time" of the run replaces the time of the line | Unclassified | 1 | — |
+| [I-23](./I-23.md) | The selection keeps match listings, rankings, promotional and undated advice articles | Unclassified | 2 | — |
+| [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
+| [I-26](./I-26.md) | A message to the admin chat is lost when one request to Telegram fails on the network | Unclassified | 1 | — |
+| [I-27](./I-27.md) | In an overload every request of a run spends all the tries of the first model again | Unclassified | 2 | — |
+| [I-29](./I-29.md) | A few wrong references in the model's answer fail the whole run | Unclassified | 3 | — |
+| [I-30](./I-30.md) | A feed with a comment after its end is refused as cut off | Unclassified | 1 | — |
+| [I-32](./I-32.md) | The post's header shows where the news starts and not where it ends, so its two dates look wrong | Unclassified | 2 | — |
+<!-- issue-queue:end -->

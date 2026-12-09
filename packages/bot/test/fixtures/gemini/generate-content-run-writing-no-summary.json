@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"items\":[{\"ref\":\"i1\",\"emoji\":\"🧾\",\"numbers\":[],\"dates\":[]},{\"ref\":\"i2\",\"emoji\":\"🪖\",\"numbers\":[],\"dates\":[]}],\"summary\":null}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 300,
+    "candidatesTokenCount": 80,
+    "totalTokenCount": 380
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

@@ -1,0 +1,15 @@
+[← Development plan index](../README.md)
+
+# Flows of news-bot
+
+A flow is an ordered chain of steps that delivers one or more releases; an orchestrator runs it with the procedure `run-flow` and keeps its log. One file
+per flow, `flow-<n>-<slug>.md` from the flow template of the plan method, and its log `flow-<n>-<slug>.log.md` from the flow-log template. Numbers are
+identities; the order between flows is the `Needs:` line of a flow, else the number. A finished flow stays here.
+
+The table is written from the flow files by `harness plan summary`; edit a flow file, not this table.
+
+<!-- flows-index:start -->
+| Flow | Releases | Mode | Size | Est. usage | Status |
+| ---- | -------- | ---- | ---- | ---------- | ------ |
+| [1 — First version](./flow-1-first-version.md) | `0.1.0-dev.1`, `0.1.0-dev.2`, `0.1.0-dev.3`, `0.1.0-dev.4`, `0.1.0-dev.5`, `0.1.0-dev.6`, `0.1.0-dev.7`, `0.1.0-dev.8`, `0.1.0-dev.9`, `0.1.0-dev.10`, `0.1.0-dev.11`, `0.1.0-dev.12`, `0.1.0-dev.13`, `0.1.0-dev.14`, `0.1.0` | seamless | 259 SP | 71.1% (some steps not estimated) | ⏸ |
+<!-- flows-index:end -->

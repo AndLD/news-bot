@@ -1,0 +1,29 @@
+# Runs news-bot under rootless Podman on the VM, the default runtime (guide: docs/operations/deployment.md); deploy/compose.yaml is the Docker alternative.
+# A Quadlet unit: deploy/prepare-vm.sh and deploy/update.sh copy it to ~/.config/containers/systemd/, and systemd makes the user service news-bot.service of it.
+# It starts at boot without a login (lingering is on for the user), comes back after a crash, and stays stopped after `systemctl --user stop news-bot` (until the next boot) or `deploy/hold.sh stop` (until `deploy/hold.sh start`).
+[Unit]
+Description=news-bot
+Wants=network-online.target
+After=network-online.target
+# The hold of deploy/hold.sh: while /opt/news-bot/hold exists the service does not start, not even at boot
+ConditionPathExists=!/opt/news-bot/hold
+
+[Container]
+ContainerName=news-bot
+# The image of the version deployed: pulled from the registry and tagged so by the workflow Deploy (deploy/update.sh --pull), or built on the VM by deploy/update.sh; the unit never pulls
+Image=localhost/news-bot:local
+# The environment file lives on the VM only and is never committed (the guide, step 5)
+EnvironmentFile=/opt/news-bot/news-bot.env
+# The owner-edited files, copied from packages/bot/config and edited on the VM; deploy/update.sh replaces only an unedited copy of an earlier version (I-10); a change takes effect at the next restart
+Volume=/opt/news-bot/config:/app/packages/bot/config:ro
+# The logs are JSON lines on standard output, kept in one file that starts again at 10 MB (podman logs news-bot reads it)
+LogDriver=k8s-file
+PodmanArgs=--pull=never --log-opt max-size=10m
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

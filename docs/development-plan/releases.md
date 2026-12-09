@@ -1,0 +1,30 @@
+[← Development plan index](./README.md)
+
+# Releases of news-bot
+
+The order of the releases and of the tasks in each. The tools read it to choose the next task and to check the plan; the plan index links to it and shows the
+current release in a block that `harness plan summary` writes.
+
+**Status:** ⬜ planned · 🟡 developing · 🏷 a development version cut (`dev.N`) · ✅ released · ⏭ skipped on purpose (a release the project does not take; it is never the next one).
+
+| Release | Status | Tasks, in order | Consumers | Notes |
+| ------- | ------ | --------------- | --------- | ----- |
+| `0.1.0-dev.1` | 🏷 | Phase 1, Phase 2 | none: a checkpoint of the development | the quality gates, the domain and the store; 2026-12-02 |
+| `0.1.0-dev.2` | 🏷 | Phase 3 | none: a checkpoint of the development | the news search runs on the schedule; 2026-12-02 |
+| `0.1.0-dev.3` | 🏷 | Phase 4 | none: a checkpoint of the development | posts are published to Telegram; 2026-12-02 |
+| `0.1.0-dev.4` | 🏷 | Phase 5 | none: a checkpoint of the development | the retention and the admin bot; 2026-12-02 |
+| `0.1.0-dev.5` | ✅ | I-11, 8.1, I-9, I-10 | none: a checkpoint of the development | the fixes found in the first runs of the acceptance (6.4) and the base of several sources: a record of every candidate of a run, the sources switched on and off with what found each item, Tavily's short queries with optional outlets and language, the owner-edited files updated by a deployment; added 2026-12-04 |
+| `0.1.0-dev.6` | ✅ | 8.2, 8.3, 8.5, 8.6, 8.7 | none: a checkpoint of the development | the new sources: Google News RSS, the outlets' RSS feeds, the outlets found by the runs; the fixed items of a topic filled by an API, the NBU's rates first, or by a search; added 2026-12-04; 8.4, the Google links resolved on request with each kept item's description, moved to the product backlog on 2026-12-04 (the owner's decision D3) |
+| `0.1.0-dev.7` | ✅ | I-12, 6.12 | none: a checkpoint of the development | the fix found in the acceptance run on `0.1.0-dev.6` (6.4): a long post split also by Telegram's limit of 100 formatting entities a message; and the resend of a post that reached no channel from the admin bot (`/resend`, 6.12, the owner's request); added 2026-12-05 |
+| `0.1.0-dev.8` | ✅ | I-13 | none: a checkpoint of the development | the fix found in the acceptance run on `0.1.0-dev.7` (6.4): a post split also by the size of a message's formatting data, its links' addresses and 20 a formatting entity, at most 8,000; added 2026-12-05 |
+| `0.1.0-dev.9` | ✅ | I-14, I-15, 6.16, I-22 | none: a checkpoint of the development | the runs publish again: the fixes of what stopped every run from 2026-12-06 22:00 on (Gemini's 400 with many stored items, its overload), and the admin chat told of a failed run; from the analysis of the runs since 2026-12-05 that the owner asked for; added 2026-12-08 |
+| `0.1.0-dev.10` | ✅ | I-25, I-18, I-19, 6.13, I-17, I-16, 8.9, 6.14 | none: a checkpoint of the development | the bot's token kept out of the log (I-25, found by 6.16's worker); the post by the owner's findings: no empty lines, IT in the economy topic, the span and the times of the news, every item's emoji, titles corrected instead of a post rejected, the NBU's rates from Monday to Friday, new kind words in the footer of every post, by the owner's prompt; added 2026-12-08 |
+| `0.1.0-dev.11` | ✅ | I-20, 6.15, I-26, I-27, I-21, 8.8, I-23 | none: a checkpoint of the development | the search by the owner's findings: the feeds that were missed, one outlet a domain, the feeds searched and listed in one place, `/breakdown` explained, less noise in the selection; from the first run of `0.1.0-dev.9` on the VM: the messages to the admin chat tried again, a shorter run in an overload; added 2026-12-08 |
+| `0.1.0-dev.12` | ✅ | I-29, I-30 | none: a checkpoint of the development | the fixes of the first run of `0.1.0-dev.11` on the VM: a few wrong references in the model's answer no longer fail a run, a feed with a comment after its end is read; added 2026-12-08 |
+| `0.1.0-dev.13` | ✅ | 6.17 | none: a checkpoint of the development | a run cleared from the admin bot with everything it left (`/clear`), at the owner's request, for the acceptance run; added 2026-12-09 |
+| `0.1.0-dev.14` | ✅ | I-32 | none: a checkpoint of the development | the line under the post's header with both ends of the span of the news, at the owner's request in the acceptance; added 2026-12-09 |
+| `0.1.0` | ⬜ | Phase 6, Phase 7, Phase 8 | the owner, who runs it on the Oracle Cloud Always Free VM (from `develop` until this release's merge deploys `main`) | the first version of the product, hosted on the Oracle Cloud Always Free VM and accepted on a test channel with the bot hosted there (the owner's decision D2 of 2026-12-03; it was a local run); with the admin bot's pause, resume and run now of the search runs (6.5) and its change of the schedule's times (6.9), and the post laid out as the owner's draft (6.10, 6.11), added 2026-12-03, an environment file per environment (6.6) and the tooling to provision the VM by an agent (6.2a), added 2026-12-03; the hosting (phase 7: 7.1, 7.2, 6.2, 6.7, 6.8, on the 1 GB micro VM with Podman) moved to `0.2.0` on 2026-12-03 (the owner's decision D3: no Always Free capacity) and came back on 2026-12-04 (the owner's decision D3), so this release's merge into `main` is the first deployment of 6.8; phase 8 without 8.4, which moved to the product backlog on 2026-12-04 (the owner's decision D3); 2026-12-02 |
+
+## Not scheduled
+
+- none: every task of the plan is in a release.

@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"items\":[{\"ref\":\"c1\",\"verdict\":\"excluded\",\"topicId\":null,\"partId\":null,\"importance\":null,\"excludedGroup\":\"Обстріли та тривоги\"},{\"ref\":\"c1\",\"verdict\":\"excluded\",\"topicId\":null,\"partId\":null,\"importance\":null,\"excludedGroup\":\"Обстріли та тривоги\"},{\"ref\":\"c3\",\"verdict\":\"keep\",\"topicId\":\"armed-forces\",\"partId\":null,\"importance\":4,\"excludedGroup\":null},{\"ref\":\"c4\",\"verdict\":\"excluded\",\"topicId\":null,\"partId\":null,\"importance\":null,\"excludedGroup\":\"Фронт і бойові дії\"},{\"ref\":\"c7\",\"verdict\":\"keep\",\"topicId\":\"local\",\"partId\":\"systemic\",\"importance\":4,\"excludedGroup\":null},{\"ref\":\"c8\",\"verdict\":\"keep\",\"topicId\":\"mobilisation\",\"partId\":null,\"importance\":4,\"excludedGroup\":null}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 2400,
+    "candidatesTokenCount": 420,
+    "totalTokenCount": 2820
+  },
+  "modelVersion": "gemini-flash-lite-latest",
+  "responseId": "example-response-id"
+}

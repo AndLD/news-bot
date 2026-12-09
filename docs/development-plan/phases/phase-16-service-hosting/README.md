@@ -1,0 +1,30 @@
+[← Development plan](../../README.md)
+
+# Phase 16 — Hosting the service: the capacity, the reverse proxy and TLS, the deployment of every service, backups and monitoring, the move of production from 0.1.0, and the owner's acceptance (20 SP)
+
+**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+
+The service goes to production by record 0006, and the owner's channel moves from `packages/bot` to the service without a gap or a doubled post.
+Each creation in a cloud console waits for the owner's confirmation, as in phase 7. Release: `0.2.0` ([releases](../../releases.md)).
+
+<!-- phase-tasks:start -->
+| # | Task | Agent | SP | Status |
+| - | ---- | ----- | -- | ------ |
+| [16.1](./16.1.md) | Provide the capacity of record 0006: the VM or VMs provisioned or resized, and the services placed on them | C3 | 3 | ⬜ |
+| [16.2](./16.2.md) | Serve the website over HTTPS: the reverse proxy of record 0006 on the production domain, certificates renewed automatically, HTTP sent to HTTPS, and WebSocket passed through | C2 | 3 | ⬜ |
+| [16.3](./16.3.md) | Deploy every service on a merge into `main`: an image per deployable, the compose files on the VM under Podman (Docker the alternative), migrations, and a rollback to the previous images | C2 | 5 | ⬜ |
+| [16.4](./16.4.md) | Back up the database every day and watch the service: a restore tried once, the logs kept, and an alarm to the owner when a service is down | C2 | 3 | ⬜ |
+| [16.5](./16.5.md) | Move production from 0.1.0 to the service: the migration of 11.8 run on production, the process of `packages/bot` stopped, and the owner's channel published by the service | C3 | 3 | ⬜ |
+| [16.6](./16.6.md) | The owner accepts 0.2.0 on production: sign-up, a bot, its runs and posts, the admin area, the notifications and the website, on a phone and a desktop | C1 | 3 | ⬜ |
+<!-- phase-tasks:end -->
+
+Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).
+
+**Exit criteria:** The website answers over HTTPS on the production domain with a certificate that renews by itself; a merge into `main` deploys every service
+under Podman; the database is backed up every day and a restore is tried once; the owner's channel is published by the service, and the
+process of 0.1.0 is stopped; the owner accepts `0.2.0` on production (16.6).
+
+## Implementation log
+
+Printed from the merged pull requests: the plan-log command of the profile (every squash commit carries a `Plan: <task id>` line). Each task writes
+its own log, `<id>.log.md`, beside its task file.

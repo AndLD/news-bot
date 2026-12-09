@@ -1,0 +1,32 @@
+[← Development plan](../../README.md)
+
+# Phase 13 — Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds, a dashboard and an audit log (30 SP)
+
+**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+
+What the admin bot does for the owner, and more, in the web app for the admins of the service, each allowed by a role. The pages are the
+product specification's answer to Q19 and the permissions its answer to Q20. Where the admin bot of 0.1.0 goes is Q16. Release: `0.2.0-dev.4` ([releases](../../releases.md)).
+
+<!-- phase-tasks:start -->
+| # | Task | Agent | SP | Status |
+| - | ---- | ----- | -- | ------ |
+| [13.1](./13.1.md) | Add role-based access to the API by record 0005: the static catalog of permissions, roles made from it at run time, roles given to admins, a guard per endpoint, and the first super-admin | C3 | 5 | ⬜ |
+| [13.2](./13.2.md) | Build the shell of the admin area: its sign-in by record 0005, the navigation shown by permissions, and the pages of roles and admins | C2 | 3 | ⬜ |
+| [13.3](./13.3.md) | Manage the users: the list with search, a user's page with their bots and usage, block and unblock, and raise their limits | C2 | 3 | ⬜ |
+| [13.4](./13.4.md) | See and control every bot and run: pause, resume and run any bot, the runs with their breakdown and stages, and clear a run | C2 | 5 | ⬜ |
+| [13.5](./13.5.md) | See and control every post: the recent posts of all bots, the take-down, the resend, and the statistics per channel and period | C2 | 3 | ⬜ |
+| [13.6](./13.6.md) | Administer the search: the sources switched on and off, the outlets the runs find, and the feeds listed, searched, added and removed | C2 | 5 | ⬜ |
+| [13.7](./13.7.md) | Build the dashboard: the health of every service, the runs of today and their failures, the queues and their dead letters, and the use of the free tiers | C2 | 3 | ⬜ |
+| [13.8](./13.8.md) | Keep an audit log of the admins' actions, read on its own page by permission | C2 | 3 | ⬜ |
+<!-- phase-tasks:end -->
+
+Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).
+
+**Exit criteria:** A super-admin creates a role from permissions and gives it to another admin, who sees only the pages it allows (end-to-end specs per
+permission); an admin raises a user's limits, pauses any bot, clears a run, takes a post down and switches a source off; every such action is in
+the audit log with who, when and what; the dashboard shows the runs of today, the failures, the dead letters and the use of the free tiers.
+
+## Implementation log
+
+Printed from the merged pull requests: the plan-log command of the profile (every squash commit carries a `Plan: <task id>` line). Each task writes
+its own log, `<id>.log.md`, beside its task file.

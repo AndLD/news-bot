@@ -1258,3 +1258,19 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-09 02:12 — step 10 started
 - **Executor:** session · **Worker:** local_48e95578 · **Account:** 1 · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% · warm start, continued after 9u
 - **Usage before:** 5-hour 86% (resets 2026-12-09T02:10:00Z) · weekly 30% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-09 02:24 — step 10 ended: done
+- **Report:** `0.1.0` prepared at 629c2c8: the versions, the changelog from the fragments and the final note; the program is the same as in `0.1.0-dev.14`
+
+### 2026-12-09 02:24 — decision D3: cut `0.1.0`
+- **Options:** merge and tag 629c2c8; send the note back. The orchestrator's list was written before the note was read, and the note has all of it: the first run of Deploy, the environment file, the owner's files, the hold, both ways back, the copies, the checks, the known limits
+- **Checks seen:** 7 of 7 green on 629c2c8; the 21 variables of `production` equal the VM's; the copies in `~/backup-dev14`; no run in progress
+- **Choice:** #25 merged into `main` by merge commit (0dc058b) at the owner's "Start now", the annotated tag `v0.1.0` on it, the release published by its workflow, `main` merged back into `develop` by #186. **Decided by:** orchestrator, D3, after the owner's acceptance
+
+### 2026-12-09 02:24 — step 11 ended: done
+- **Report:** the first deployment by the merge into `main` succeeded, so 6.8 and phase 7 are ✅ (their logs have the checks). `flow status` still shows this step 🟡, because 7.1 was live work on the VM with no pull request of its own
+
+### 2026-12-09 02:24 — stop: the flow is done
+- **Done:** every step; `0.1.0` runs on the VM and is accepted. **Usage:** 5-hour about 91%, weekly 31%
+- **Left for later:** the open issues of the queue, the product backlog, and the measurement of Gemini and Tavily per day when the owner asks for it; `harness flow calibrate` was not run, to save the usage
+- **Next step:** none in this flow

@@ -1,1 +1,0 @@
-Fixed: the search runs no longer fail with Gemini's status 400 once about 200 news items are stored: the requests to the model no longer list every reference in the schema of the answer. When Gemini refuses a request, its own message is in the run's error and in the log.

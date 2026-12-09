@@ -1,1 +1,0 @@
-Changed: the language check corrects a post's titles instead of rejecting the whole post for a few of them, and removes what sites add to titles; only a title still not in Ukrainian is left out, and a post is rejected only when no news item is left.

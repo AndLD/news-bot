@@ -117,7 +117,8 @@
   "release": {
     "versionFiles": [
       "package.json"
-    ]
+    ],
+    "migrations": "docs/migrations"
   },
   "checks": {
     "documentationPaths": [

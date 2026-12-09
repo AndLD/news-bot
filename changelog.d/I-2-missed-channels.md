@@ -1,1 +1,0 @@
-Fixed: a post now stores the channels that missed it and the media that went out in a channel whose text then failed, so the deletion removes every message that exists and the statistics can show the misses.

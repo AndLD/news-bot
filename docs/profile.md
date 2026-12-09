@@ -93,6 +93,7 @@ Run from the repository root unless a package is named.
 | Take the framework again from its source into `harness/`; regenerate the managed files only; show a local change of `harness/` | `npm run harness -- sync`; `npm run harness -- sync --local`; `npm run harness -- diff` |
 | End-to-end tests | `npm run e2e` |
 
+A release, a development version included, is refused without the migration note of its version in `docs/migrations/`.
 
 ## 9. Review values
 

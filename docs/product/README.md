@@ -28,6 +28,11 @@ This folder is the decided form of the owner's original requirements, which are 
 
 - **First version:** the news search, publishing to Telegram channels only, the deletion after the retention period, and the admin bot. Every
   external service the first version uses must be free of charge.
+- **The service for many users** (the owner's [draft](./archived/draft-release-0.2.0-0.4.0.txt) of 2026-12-09): a website in Ukrainian and
+  English where a person signs up and runs bots of their own, each with its own criteria, template and channels, within the limits of a plan
+  (one bot and five runs in 24 hours, raised for one user by an admin); an admin area whose admins hold roles made of permissions;
+  notifications in the website; a maintenance page; legal pages; payments as stub pages, then real subscriptions with a trial and promo codes, a
+  support system and a development environment, then a referral program. Open: Q9–Q35.
 - **Later versions,** one network at a time: Instagram, Facebook, Threads, X. Video for YouTube and TikTok is in the [backlog](./backlog.md).
 
 ## Writing the specification

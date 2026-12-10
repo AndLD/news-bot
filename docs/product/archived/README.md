@@ -9,6 +9,7 @@ form; where the two differ, the specification holds.
 | ---- | ------------- |
 | [Initial product requirements](./initial-product-requirements/README.md) | the owner's original requirement files: the task, the versions, the search criteria and the topics |
 | [draft-post-template.html](./draft-post-template.html) | the owner's draft of a Telegram post (2026-12-03), in Telegram HTML (`parse_mode` HTML): the look of a post |
+| [draft-release-0.2.0-0.4.0.txt](./draft-release-0.2.0-0.4.0.txt) | the owner's draft of releases `0.2.0` to `0.4.0` (2026-12-09): the service for many users, its website and admin area, payments, support, a development environment and a referral program; its open points are the questions Q9–Q35 |
 
 ## The draft of a post
 

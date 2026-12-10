@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial (43 SP)
+# Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial (46 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -22,6 +22,7 @@ cabinet's features are the product specification's answer to Q15. Release: `0.2.
 | [12.9](./12.9.md) | Show a bot's runs and posts: the runs with their breakdown, the posts with their state, the take-down and the resend | C2 | 5 | ⬜ |
 | [12.10](./12.10.md) | Guide a new user: an onboarding that makes the first bot in a few steps, and a tutorial tour of the cabinet that can be started again | C2 | 3 | ⬜ |
 | [12.11](./12.11.md) | Preview a bot's post without publishing it (a dry run), counted against the limit by Q15 | C2 | 3 | ⬜ |
+| [12.12](./12.12.md) | Sign in with Google beside email and password: Google as an identity provider of the user pool, its button on the account pages, and an account that signs in both ways linked into one user | C3 | 3 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

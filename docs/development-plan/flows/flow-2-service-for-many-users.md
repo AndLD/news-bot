@@ -38,9 +38,9 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 1 | tasks | `9.1`, `9.2`, `9.3`, `9.4`, `9.5`, `9.6`, `9.7`, `9.8` | — | the owner's answers to the open questions and the acceptance of each design record (9.1–9.8) | 25 | 6.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
 | 2 | tasks | `10.1`, `10.2`, `10.3`, `10.4`, `10.5`, `10.6`, `10.7`, `10.8` | 1 | — | 25 | 6.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 3 | cut | `0.2.0-dev.1` | 2 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 4 | tasks | `0.2.0-dev.2` | 3 | — | 34 | 8.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 4 | tasks | `0.2.0-dev.2` | 3 | — | 36 | 9% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 5 | cut | `0.2.0-dev.2` | 4 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 6 | tasks | `12.1`, `12.2`, `12.3`, `12.4`, `12.5` | 5 | the owner's sign-up against the real user pool (12.2) | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 6 | tasks | `12.1`, `12.2`, `12.3`, `12.4`, `12.5`, `12.12` | 5 | the owner's sign-up against the real user pool (12.2) | 22 | 5.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 7 | tasks | `12.6`, `12.7`, `12.8`, `12.9`, `12.10`, `12.11` | 6 | — | 24 | 6% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 8 | cut | `0.2.0-dev.3` | 7 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 9 | tasks | `0.2.0-dev.4` | 8 | — | 39 | 9.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
@@ -52,4 +52,4 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
-Release `0.2.0-dev.3` takes two tasks steps (6 and 7), since its 43 SP would not fit one 5-hour window of the Pro subscription with the safety factor (`harness flow estimate 2 --plan pro`). The open issues of the queue (I-4, I-5, I-8, I-28, I-31) are not in this flow: they touch `packages/bot` and its deployment, which this release retires, and are triaged when production moves (16.5).
+Release `0.2.0-dev.3` takes two tasks steps (6 and 7), since its 46 SP would not fit one 5-hour window of the Pro subscription with the safety factor (`harness flow estimate 2 --plan pro`). The open issues of the queue (I-4, I-5, I-8, I-28, I-31) are not in this flow: they touch `packages/bot` and its deployment, which this release retires, and are triaged when production moves (16.5).

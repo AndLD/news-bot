@@ -53,3 +53,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-10 13:40 — stop: waits for the owner
 - **Digest:** done: PR #188 merged at the owner's request, the flow claimed, the gate GO for step 1 (5-hour 8% + 54%, weekly 36% + 7.6%); decided alone: no D2–D4 decision; usage 5-hour 8%, weekly 36%; next: the owner answers the open questions in this session, then step 1 is dispatched (`harness flow dispatch 2 1`) with the answers in its prompt
+
+### 2026-12-10 16:30 — decision D2: the tasks take the owner's answers to the engineering questions
+- **Options:** write the answers into the tasks now; leave them to the design records of step 1
+- **Own analysis:** now, at the owner's request ("record the risks and solutions to relevant tasks"), so that the records of step 1 and the tasks agree
+- **Choice:** the rules of T2 into 9.2, 10.4, 11.1, 11.3 and 11.6; the `JobQueue` port and the schedules in the store (T7) into 10.5 and 11.3; the hybrid encryption of the secrets (T13) into 11.2, 3 to 5 SP; the `FileStorage` port (T16) into 12.3; sign-in with Google with linked accounts (T12) as the new task 12.12, 3 SP, in step 6 (19 to 22 SP); step 4 34 to 36 SP · **Decided by:** owner

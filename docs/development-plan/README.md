@@ -29,8 +29,8 @@ is updated in the change that starts or finishes it.
 | 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
 | 9 | Service design: the product specification of the service for many users and its design records | 25 | C3 | ⬜ Not started |
 | 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, and the CI | 25 | C2 | ⬜ Not started |
-| 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues | 34 | C1–C3 | ⬜ Not started |
-| 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial | 43 | C2–C3 | ⬜ Not started |
+| 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues | 36 | C1–C3 | ⬜ Not started |
+| 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial | 46 | C2–C3 | ⬜ Not started |
 | 13 | Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds, a dashboard and an audit log | 30 | C2–C3 | ⬜ Not started |
 | 14 | Website: the landing page, the organization's page, testimonials, documentation, legal pages, the maintenance mode, payment stubs, "Support us", and every page checked on a phone | 19 | C1–C2 | ⬜ Not started |
 | 15 | Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area | 9 | C2–C3 | ⬜ Not started |
@@ -39,7 +39,7 @@ is updated in the change that starts or finishes it.
 | 18 | Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, and the alarm in Telegram | 16 | C1–C3 | ⬜ Not started |
 | 19 | Environments and domains: a hosted development environment identical to production, a deployment per environment, and free domains for both | 10 | C2–C3 | ⬜ Not started |
 | 20 | Referral program: partners, their links carrying a promo code, the tracking of clicks, sign-ups and payments, and the partners' rewards | 14 | C2–C3 | ⬜ Not started |
-|  | **Total of Phases 1–20** | **465** | | |
+|  | **Total of Phases 1–20** | **470** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -119,8 +119,8 @@ Before the service takes a payment (`0.3.0`): the gateway's record is accepted (
 - [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (33 SP)](./phases/phase-8-news-sources/README.md)
 - [Phase 9 — Service design: the product specification of the service for many users and its design records (25 SP)](./phases/phase-9-service-design/README.md)
 - [Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, and the CI (25 SP)](./phases/phase-10-service-foundation/README.md)
-- [Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues (34 SP)](./phases/phase-11-bots-on-the-service/README.md)
-- [Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial (43 SP)](./phases/phase-12-accounts-and-cabinet/README.md)
+- [Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues (36 SP)](./phases/phase-11-bots-on-the-service/README.md)
+- [Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial (46 SP)](./phases/phase-12-accounts-and-cabinet/README.md)
 - [Phase 13 — Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds, a dashboard and an audit log (30 SP)](./phases/phase-13-admin-area/README.md)
 - [Phase 14 — Website: the landing page, the organization's page, testimonials, documentation, legal pages, the maintenance mode, payment stubs, "Support us", and every page checked on a phone (19 SP)](./phases/phase-14-website/README.md)
 - [Phase 15 — Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area (9 SP)](./phases/phase-15-notifications/README.md)

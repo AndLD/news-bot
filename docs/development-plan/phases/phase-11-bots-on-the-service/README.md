@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues (34 SP)
+# Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues (36 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -14,7 +14,7 @@ reference (record 0002). Release: `0.2.0-dev.2` ([releases](../../releases.md)).
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
 | [11.1](./11.1.md) | Store a user's bot and its configuration: topics and queries, include and exclude words, the template, the fixed items, the sources, the channels, the schedule and the retention, validated as the owner-edited files of 0.1.0 | C3 | 5 | ⬜ |
-| [11.2](./11.2.md) | Keep a bot's Telegram token encrypted at rest by record 0008: never returned by the API, never logged, the key rotated by its id | C3 | 3 | ⬜ |
+| [11.2](./11.2.md) | Keep a bot's Telegram token and the user's API keys encrypted at rest by record 0008: a hybrid post-quantum scheme that only the runners decrypt, never returned by the API, never logged, the keys rotated by their id | C3 | 5 | ⬜ |
 | [11.3](./11.3.md) | Orchestrate the runs in the API: each bot's schedule, run now, pause and resume, the limit of runs in 24 hours, and the run's record with its stages | C3 | 5 | ⬜ |
 | [11.4](./11.4.md) | Move the search stage into the runner: every enabled source, the outlets and feeds, the candidates' records, as a consumer of its queue | C3 | 5 | ⬜ |
 | [11.5](./11.5.md) | Move the AI stage into the runner: the selection, the deduplication, the writing, the language check and its correction, and the fixed items | C3 | 5 | ⬜ |

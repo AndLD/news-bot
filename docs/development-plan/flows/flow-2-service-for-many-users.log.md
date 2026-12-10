@@ -36,3 +36,20 @@ session that continues the flow reads the flow file, the tail of this log and th
 ```
 
 ## Entries
+
+### 2026-12-10 13:40 — running
+- **Orchestrator:** the owner's desktop-app session that planned the flow (PR #188) · **Mode:** brainstorm · **Steps:** 1 only, at the owner's request ("complete step 1 and stop")
+- **Usage:** 5-hour 8% (resets 2026-12-10T18:20Z) · weekly 36% (resets 2026-12-15T07:00Z)
+
+### 2026-12-10 13:40 — decision D0: flow 1 counts as finished
+- **Options:** treat flow 1 as finished; wait until `flow status 1` shows step 11 ✅
+- **Own analysis:** `flow status 2` says flow 2 waits for flow 1, but only because task 7.1 was live work on the VM with no pull request of its own. Flow 1's log closes step 11 as done and stops the flow as finished
+- **Choice:** treat flow 1 as finished · **Decided by:** orchestrator
+
+### 2026-12-10 13:40 — decision D2: where the answers of step 1 come from
+- **Options:** the owner answers Q9–Q35 and T1–T16 with the orchestrator before the worker starts; the worker drafts the specification and the records from the suggestions of the registers, as `proposed`, for the owner to correct
+- **Own analysis:** the owner answers first. Every task of phase 9 is accepted by the owner, and a draft that answers these questions for them would mostly be rework
+- **Choice:** the owner answers first · **Decided by:** owner (2026-12-10)
+
+### 2026-12-10 13:40 — stop: waits for the owner
+- **Digest:** done: PR #188 merged at the owner's request, the flow claimed, the gate GO for step 1 (5-hour 8% + 54%, weekly 36% + 7.6%); decided alone: no D2–D4 decision; usage 5-hour 8%, weekly 36%; next: the owner answers the open questions in this session, then step 1 is dispatched (`harness flow dispatch 2 1`) with the answers in its prompt

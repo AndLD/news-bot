@@ -61,6 +61,27 @@ describe('WriteGeneratedText', () => {
     })
   })
 
+  it('asks with the prompt filled with the moment of the post, so a morning post is asked for the morning (I-36)', async () => {
+    const { useCase, model } = setUp()
+    model.reply({ answer: { text: 'Гарного ранку' } })
+    const timed: PostTemplate = {
+      ...plain,
+      footer: [
+        {
+          text: '{generated}',
+          style: 'spoiler',
+          prompt: 'Пост виходить: {weekday}, {date}, о {time}; пора доби: {partOfDay}.',
+          fallback: 'Бережіть себе'
+        }
+      ]
+    }
+
+    // 05:00 UTC on Wednesday the 2nd is 07:00 in Kyiv
+    await useCase.write(timed, new Date('2026-12-02T05:00:00Z'))
+
+    expect(model.requests[0]?.instruction).toContain('Пост виходить: Середа, 2 грудня, о 07:00; пора доби: ранок.')
+  })
+
   it('gives the problem of an unusable text, and checks a correction by the same rules', async () => {
     const { useCase, model } = setUp(() => Promise.resolve(['Ви сильні']))
     model.reply({ answer: { text: 'ви, сильні!' } }, { answer: { text: 'Обійміть близьких' } })

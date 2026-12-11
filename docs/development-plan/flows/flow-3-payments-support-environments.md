@@ -12,7 +12,7 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 
 ```json
 {
-  "mode": "brainstorm",
+  "mode": "seamless",
   "askAt": "D2",
   "executor": "session",
   "reuse": "auto",

@@ -98,7 +98,9 @@ How the news items of a search run become one post on the social networks, and h
   items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
 - One line of the footer may be a **generated line**: the model writes its text anew for every post by a **prompt** the owner sets in the
   template. The first version's asks for one short sentence of kind, encouraging words to the readers, with no news, no politics, no promises,
-  no hashtags and no emoji. It is one request a post, with the prompt, the date, the weekday and the **texts of the last 30 posts** that have one, which
+  no hashtags and no emoji, and fits the part of the day and the weekday of the post. The prompt may name the moment of the post in Kyiv time,
+  filled before the request: the weekday, the date, the time and the part of the day (morning from 05:00, day from 12:00, evening from 17:00,
+  night from 22:00); a prompt naming anything else stops the start. It is one request a post, with the prompt, the date, the weekday and the **texts of the last 30 posts** that have one, which
   the new text must not repeat in words or in idea; they are data, never an instruction to the model, and the request holds no news. The text
   is plain, and the template alone formats it.
   - The text goes through the language check with the titles, and is stored with its post before the post goes out.

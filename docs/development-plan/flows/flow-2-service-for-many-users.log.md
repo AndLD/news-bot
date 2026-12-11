@@ -63,3 +63,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** add the tasks of the new scope now; leave them to the specification of step 1
 - **Own analysis:** now, at the owner's request ("update plan"), so that step 1's specification and the tasks agree and the flow's estimates count the real scope
 - **Choice:** 25 new tasks: 10.9 (the ports of outside services), 10.10 (the brand); 11.10 (users' data requests), 11.11 (the library of sources); 12.13 to 12.18 (keys, fixed items, library, sign-up's gate, account security, export and deletion); 13.9 to 13.13 (sign-up, data requests, user security and deletions, queues and runners, the library's review); 14.10 to 14.13 (content, legal versions, Umami with the cookie notice, Search Console); 15.4, 15.5 (notification settings, email); 17.9, 17.10 (what stays active, "Contact sales"); 18.7 (Sentry); 19.5 (development closed). 9.1 5 to 8 SP, 14.6 3 to 5 SP, 17.2 3 to 5 SP. Steps 4 and 9 split in two (46 and 60 SP would not fit one 5-hour window), so flow 2 has 16 steps: step 1 28 SP, step 2 29 SP. Flow 3: steps 1, 3 and 5 at 11, 31 and 18 SP. T17 (the hosting when Ampere has no capacity) stays open for record 0006 · **Decided by:** owner
+
+### 2026-12-12 10:00 — decision D2: flow 2 waits for release `0.1.1`
+- **Options:** flow 2 needs the new flow 5 (release `0.1.1`); flow 2 runs beside it
+- **Own analysis:** the owner wants `0.1.1` implemented and deployed before the development of `0.2.0` starts, so flow 2 needs flow 5, and step 1 is dispatched after flow 5's cut
+- **Choice:** flow 2 needs flow 5 · **Decided by:** owner (2026-12-12)

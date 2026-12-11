@@ -1,6 +1,6 @@
 import type { FeedState } from '../../domain/feed-state'
 import { isBlockedDomain, type RssFeed } from '../../domain/news-source'
-import { FeedMissing, type Outlet, outletDomainOf, OutletState } from '../../domain/outlet'
+import { FeedMissing, fileFeedOutletsOf, type Outlet, outletDomainOf, OutletState } from '../../domain/outlet'
 import type { Clock } from '../ports/clock'
 import type { FeedReader } from '../ports/feed-reader'
 import type { FeedStateRepository } from '../ports/feed-state-repository'
@@ -174,8 +174,8 @@ export class ManageFeeds {
     return { outcome: FeedChangeOutcome.Removed, domain }
   }
 
-  private fileDomains(): Set<string> {
-    return new Set(this.deps.owner.map(({ domain }) => outletDomainOf(domain)))
+  private fileDomains(): ReadonlySet<string> {
+    return fileFeedOutletsOf(this.deps.owner)
   }
 
   private async outletOf(domain: string): Promise<Outlet | undefined> {

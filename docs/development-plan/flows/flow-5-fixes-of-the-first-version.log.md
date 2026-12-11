@@ -41,3 +41,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** brainstorm (the orchestrator asks the owner from `askAt` up); seamless (it decides every level and keeps a "review later" digest of its D2 to D4 decisions)
 - **Own analysis:** the owner's choice; the stops of the Steps table hold whatever the mode, and so do the hard limits of the procedure `run-flow`
 - **Choice:** seamless · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 00:45 — running
+- **Orchestrator:** local_d9fa96e1 (the desktop app's session "Run flow 5"), account 1, Opus 5.5 · **Mode:** seamless · **Steps:** 1 to 2
+- **Usage:** 5-hour 19% (resets 2026-12-12T01:39:59Z) · weekly 45% (resets 2026-12-15T06:59:59Z)
+
+### 2026-12-12 00:45 — decision D0: flow 1 counts as finished
+- **Why:** `flow status 5` says it waits for flow 1, whose step 11 the repository shows 🟡 only because 7.1 was live work on the VM with no pull request of its own; flow 1's log ends with "stop: the flow is done" and `v0.1.0` is tagged and deployed. **Decided by:** orchestrator, D0
+
+### 2026-12-12 00:45 — decision D1: the order of step 1 around its stop
+- **Options:** the analyses of I-35 and I-33, then stop until the owner reads them; the analyses first, then I-34, I-36 and I-28 built while the owner reads, then stop
+- **Own analysis:** the second: the stop holds only the fixes of I-35 and I-33, and the three others need neither of them, so the owner's reading costs no idle time. **Choice:** the second · **Decided by:** orchestrator, D1
+
+### 2026-12-12 00:45 — decision D0: one worker on Opus 5.5 for the whole step
+- **Why:** the step starts with the two C3 analyses; the C1 and C2 issues keep its model to stay warm, rather than a second cold worker. The model of `dispatch`'s start was malformed (the column's two models joined), so the start names Opus 5.5 itself. **Decided by:** orchestrator, D0
+
+### 2026-12-12 00:45 — step 1 started
+- **Executor:** session · **Worker:** local_4aa4f6a2 · **Account:** 1 · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 13 SP, 3.3% of the weekly window (23.4% of the 5-hour) · cold start
+- **Usage before:** 5-hour 19% (resets 2026-12-12T01:39:59Z) · weekly 45% (resets 2026-12-15T06:59:59Z)

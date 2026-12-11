@@ -59,3 +59,20 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 00:45 — step 1 started
 - **Executor:** session · **Worker:** local_4aa4f6a2 · **Account:** 1 · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 13 SP, 3.3% of the weekly window (23.4% of the 5-hour) · cold start
 - **Usage before:** 5-hour 19% (resets 2026-12-12T01:39:59Z) · weekly 45% (resets 2026-12-15T06:59:59Z)
+
+### 2026-12-12 01:00 — step 1 ended: partial
+- **Usage after:** 5-hour 46% (resets 2026-12-12T01:40:00Z) · weekly 49% (resets 2026-12-15T07:00:00Z) · **Measured:** 5-hour +27%, weekly +4%, against 23.4% and 3.3% for the whole step · **Pull requests merged:** #196 (I-34), #197 (I-36); #198 (I-28) green with auto-merge on · **Ids done:** I-28; I-34 and I-36 stay 🟡 until a post on the VM after `0.1.1`
+- **Report:** the analyses of I-35 (#193) and I-33 (#194) are in their logs, and their fixes wait for the owner's reading, the step's stop. Deviations: none; I-34's title states the change the other way round from its body, and the body was followed. Worker's context 56%, so the fixes take a fresh worker
+
+### 2026-12-12 01:00 — decision D2: the fix of I-35
+- **Options:** A retry the run's model stages later inside its slot when both models answer 503, and log each request's tokens; B the issue's split under a budget of tokens a minute; C A, and the deduplication sends only the stored items of a bounded span; D other models or hours
+- **Own analysis** (the worker's recommendations were seen in the same reading as the report): A. The log has only 503s and no 429, no minute over about 110k tokens, and the failures cluster at 11–17 UTC on both models, so B guards against what the evidence does not show; the tokens logged by A settle the 367.21k figure next time. C's bounded deduplication is worth an issue of its own, outside `0.1.1`
+- **Worker's recommendation:** A, and C as an issue of its own. **Choice:** waits for the owner (the step's stop)
+
+### 2026-12-12 01:00 — decision D2: the fix of I-33
+- **Options:** A retry a network failure of a send up to 3 times and tell the admin chat of a partial delivery; B A, and delete what was sent on a partial delivery; C A, and send the rest later; timeouts retried or not
+- **Own analysis:** A, timeouts not retried: a reset connection is the evident cause, and a duplicate message is worse than a partial post the admin is told of; B and C add behaviour no run has needed yet
+- **Worker's recommendation:** A, timeouts not retried. **Choice:** waits for the owner (the step's stop)
+
+### 2026-12-12 01:00 — stop: waits for the owner
+- **Digest:** done I-34 (#196), I-36 (#197), I-28 (#198, merging); decided alone the D1 order of step 1 ([entry](#2026-12-12-0045--decision-d1-the-order-of-step-1-around-its-stop)); usage 5-hour 46%, weekly 49%; next: the owner reads `I-35.log.md` (#193) and `I-33.log.md` (#194) and picks their fixes, then step 1 continues with a fresh worker for the fixes of I-35 and I-33

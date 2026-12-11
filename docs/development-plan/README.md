@@ -68,7 +68,7 @@ The service for many users ([product versions](../product/README.md#versions-of-
 website with accounts, a user's own bots, an admin area with roles, notifications, the legal and maintenance pages and payment stubs, hosted
 with TLS, and production moved from `packages/bot` to the service; `0.3.0`, payments, support and incidents, and a development environment;
 `0.4.0`, the referral program. Its open questions are the product register's Q9–Q35 and the
-[engineering questions](./cross-cutting/open-questions.md) T1–T16, answered in the design records of phase 9 (and 17.1, 18.1, 19.1, 20.1)
+[engineering questions](./cross-cutting/open-questions.md) T1–T17, answered in the design records of phase 9 (and 17.1, 18.1, 19.1, 20.1)
 before the work they shape. Excluded: the other networks and video (the backlog), and an agent that writes the configuration of a fixed item.
 
 ---

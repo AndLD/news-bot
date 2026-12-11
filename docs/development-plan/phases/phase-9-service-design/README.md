@@ -6,7 +6,7 @@
 
 Release `0.2.0` turns news-bot into a service for many users: a website where a person signs up and runs bots of their own, an admin
 area, and a backend that runs the bots ([the owner's draft](../../../product/archived/draft-release-0.2.0-0.4.0.txt), 2026-12-09). Almost every
-choice it needs is still open: the [product questions](../../../product/open-questions.md) Q9–Q27 and the [engineering questions](../../cross-cutting/open-questions.md) T1–T16. This phase records the
+choice it needs is still open: the [product questions](../../../product/open-questions.md) Q9–Q27 and the [engineering questions](../../cross-cutting/open-questions.md) T1–T17. This phase records the
 owner's answers before any code: the product specification of the service, and one [design record](../../cross-cutting/decisions/README.md) for each costly choice. Every
 later phase of `0.2.0` builds on these records, so each task here is accepted by the owner, not by an orchestrator. Release: `0.2.0-dev.1` ([releases](../../releases.md)).
 
@@ -29,7 +29,7 @@ Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log
 
 **Exit criteria:** The product specification describes the service (accounts, bots, limits, the cabinet, the admin area with its roles, the notifications, the
 website, the maintenance mode and the legal pages) with no open question of releases `0.2.0` left in the register; design records 0002 to 0008
-are `accepted` by the owner; the [engineering questions](../../cross-cutting/open-questions.md) T1–T16 are answered and deleted from it; the stack file names the tools chosen.
+are `accepted` by the owner; the [engineering questions](../../cross-cutting/open-questions.md) T1–T17 are answered and deleted from it; the stack file names the tools chosen.
 
 ## Implementation log
 

@@ -35,21 +35,23 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 
 | # | Kind | Scope | Needs | Stops for | SP | Est. usage | Model | State |
 | - | ---- | ----- | ----- | --------- | -- | ---------- | ----- | ----- |
-| 1 | tasks | `9.1`, `9.2`, `9.3`, `9.4`, `9.5`, `9.6`, `9.7`, `9.8` | — | the owner's answers to the open questions and the acceptance of each design record (9.1–9.8) | 25 | 6.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
-| 2 | tasks | `10.1`, `10.2`, `10.3`, `10.4`, `10.5`, `10.6`, `10.7`, `10.8` | 1 | — | 25 | 6.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 1 | tasks | `9.1`, `9.2`, `9.3`, `9.4`, `9.5`, `9.6`, `9.7`, `9.8` | — | the owner's answers to the open questions and the acceptance of each design record (9.1–9.8) | 28 | 7% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
+| 2 | tasks | `10.1`, `10.2`, `10.3`, `10.4`, `10.5`, `10.6`, `10.7`, `10.8`, `10.9`, `10.10` | 1 | — | 29 | 7.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 3 | cut | `0.2.0-dev.1` | 2 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 4 | tasks | `0.2.0-dev.2` | 3 | — | 34 | 8.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 5 | cut | `0.2.0-dev.2` | 4 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 6 | tasks | `12.1`, `12.2`, `12.3`, `12.4`, `12.5` | 5 | the owner's sign-up against the real user pool (12.2) | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 7 | tasks | `12.6`, `12.7`, `12.8`, `12.9`, `12.10`, `12.11` | 6 | — | 24 | 6% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 8 | cut | `0.2.0-dev.3` | 7 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 9 | tasks | `0.2.0-dev.4` | 8 | — | 39 | 9.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 10 | cut | `0.2.0-dev.4` | 9 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 11 | tasks | `0.2.0-dev.5` | 10 | the owner's texts of the landing, the organization's and the legal pages (14.1, 14.2, 14.5) | 19 | 4.8% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 12 | cut | `0.2.0-dev.5` | 11 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
-| 13 | tasks | `0.2.0` | 12 | the owner's confirmations in the clouds, the move of production (16.5) and the acceptance (16.6) | 20 | 5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 14 | cut | `0.2.0` | 13 | D3: the final cut | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 4 | tasks | `11.1`, `11.2`, `11.3`, `11.4`, `11.5`, `11.6` | 3 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 5 | tasks | `11.7`, `11.8`, `11.9`, `11.10`, `11.11` | 4 | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 6 | cut | `0.2.0-dev.2` | 5 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 7 | tasks | `12.1`, `12.2`, `12.3`, `12.4`, `12.5`, `12.12`, `12.16`, `12.17`, `12.18` | 6 | the owner's sign-up against the real user pool (12.2) | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 8 | tasks | `12.6`, `12.7`, `12.8`, `12.9`, `12.10`, `12.11`, `12.13`, `12.14`, `12.15` | 7 | — | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 9 | cut | `0.2.0-dev.3` | 8 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 10 | tasks | `13.1`, `13.2`, `13.3`, `13.4`, `13.5`, `13.6`, `13.7`, `13.8` | 9 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 11 | tasks | `13.9`, `13.10`, `13.11`, `13.12`, `13.13`, `15.1`, `15.2`, `15.3`, `15.4`, `15.5` | 10 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 12 | cut | `0.2.0-dev.4` | 11 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 13 | tasks | `0.2.0-dev.5` | 12 | the owner's texts of the landing, the social project's and the legal pages (14.1, 14.2, 14.5), and the domain's verification in Search Console (14.13) | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 14 | cut | `0.2.0-dev.5` | 13 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 15 | tasks | `0.2.0` | 14 | the owner's confirmations in the clouds, the move of production (16.5) and the acceptance (16.6) | 20 | 5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
+| 16 | cut | `0.2.0` | 15 | D3: the final cut | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 
-Release `0.2.0-dev.3` takes two tasks steps (6 and 7), since its 43 SP would not fit one 5-hour window of the Pro subscription with the safety factor (`harness flow estimate 2 --plan pro`). The open issues of the queue (I-4, I-5, I-8, I-28, I-31) are not in this flow: they touch `packages/bot` and its deployment, which this release retires, and are triaged when production moves (16.5).
+Releases `0.2.0-dev.2`, `0.2.0-dev.3` and `0.2.0-dev.4` take two tasks steps each (4 and 5, 7 and 8, 10 and 11), since their 46, 66 and 60 SP would not fit one 5-hour window of the Pro subscription with the safety factor (`harness flow estimate 2 --plan pro`). The open issues of the queue (I-4, I-5, I-8, I-28, I-31) are not in this flow: they touch `packages/bot` and its deployment, which this release retires, and are triaged when production moves (16.5).

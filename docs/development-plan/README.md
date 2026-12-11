@@ -27,19 +27,19 @@ is updated in the change that starts or finishes it.
 | 6 | Run the first version and accept it | 45 | C1–C3 | ✅ Done |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | ✅ Done |
 | 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
-| 9 | Service design: the product specification of the service for many users and its design records | 25 | C3 | ⬜ Not started |
-| 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, and the CI | 25 | C2 | ⬜ Not started |
-| 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues | 34 | C1–C3 | ⬜ Not started |
-| 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial | 43 | C2–C3 | ⬜ Not started |
-| 13 | Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds, a dashboard and an audit log | 30 | C2–C3 | ⬜ Not started |
-| 14 | Website: the landing page, the organization's page, testimonials, documentation, legal pages, the maintenance mode, payment stubs, "Support us", and every page checked on a phone | 19 | C1–C2 | ⬜ Not started |
-| 15 | Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area | 9 | C2–C3 | ⬜ Not started |
+| 9 | Service design: the product specification of the service for many users and its design records | 28 | C3 | ⬜ Not started |
+| 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand | 29 | C2 | ⬜ Not started |
+| 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources | 46 | C1–C3 | ⬜ Not started |
+| 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial | 66 | C2–C3 | ⬜ Not started |
+| 13 | Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds with the library's review, the sign-up, data requests, queues and runners, a dashboard and an audit log | 45 | C2–C3 | ⬜ Not started |
+| 14 | Website: the landing page, the social project's page, testimonials, documentation, legal pages and their versions, content edited by admins, analytics and the cookie notice, the maintenance mode, payment stubs, "Support us", and every page checked on a phone | 33 | C1–C3 | ⬜ Not started |
+| 15 | Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area, by email, and chosen by each person | 15 | C2–C3 | ⬜ Not started |
 | 16 | Hosting the service: the capacity, the reverse proxy and TLS, the deployment of every service, backups and monitoring, the move of production from 0.1.0, and the owner's acceptance | 20 | C1–C3 | ⬜ Not started |
-| 17 | Payments and subscriptions: a gateway for a private person, monthly and yearly plans, the trial, promo codes, free subscriptions, and billing in the cabinet | 24 | C2–C3 | ⬜ Not started |
-| 18 | Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, and the alarm in Telegram | 16 | C1–C3 | ⬜ Not started |
-| 19 | Environments and domains: a hosted development environment identical to production, a deployment per environment, and free domains for both | 10 | C2–C3 | ⬜ Not started |
+| 17 | Payments and subscriptions: a gateway for a private person, monthly and yearly plans, the trial, promo codes, free subscriptions, the "Contact sales" plan, and billing in the cabinet | 31 | C2–C3 | ⬜ Not started |
+| 18 | Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, the alarm in Telegram, and Sentry | 18 | C1–C3 | ⬜ Not started |
+| 19 | Environments and domains: a hosted development environment identical to production, a deployment per environment, free domains for both, and development closed to the public | 11 | C1–C3 | ⬜ Not started |
 | 20 | Referral program: partners, their links carrying a promo code, the tracking of clicks, sign-ups and payments, and the partners' rewards | 14 | C2–C3 | ⬜ Not started |
-|  | **Total of Phases 1–20** | **465** | | |
+|  | **Total of Phases 1–20** | **552** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -68,7 +68,7 @@ The service for many users ([product versions](../product/README.md#versions-of-
 website with accounts, a user's own bots, an admin area with roles, notifications, the legal and maintenance pages and payment stubs, hosted
 with TLS, and production moved from `packages/bot` to the service; `0.3.0`, payments, support and incidents, and a development environment;
 `0.4.0`, the referral program. Its open questions are the product register's Q9–Q35 and the
-[engineering questions](./cross-cutting/open-questions.md) T1–T16, answered in the design records of phase 9 (and 17.1, 18.1, 19.1, 20.1)
+[engineering questions](./cross-cutting/open-questions.md) T1–T17, answered in the design records of phase 9 (and 17.1, 18.1, 19.1, 20.1)
 before the work they shape. Excluded: the other networks and video (the backlog), and an agent that writes the configuration of a fixed item.
 
 ---
@@ -117,16 +117,16 @@ Before the service takes a payment (`0.3.0`): the gateway's record is accepted (
 - [Phase 6 — Run the first version and accept it (45 SP)](./phases/phase-6-deployment/README.md)
 - [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
 - [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (33 SP)](./phases/phase-8-news-sources/README.md)
-- [Phase 9 — Service design: the product specification of the service for many users and its design records (25 SP)](./phases/phase-9-service-design/README.md)
-- [Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, and the CI (25 SP)](./phases/phase-10-service-foundation/README.md)
-- [Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues (34 SP)](./phases/phase-11-bots-on-the-service/README.md)
-- [Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, limits, a user's bots and their editors, runs and posts, onboarding and the tutorial (43 SP)](./phases/phase-12-accounts-and-cabinet/README.md)
-- [Phase 13 — Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds, a dashboard and an audit log (30 SP)](./phases/phase-13-admin-area/README.md)
-- [Phase 14 — Website: the landing page, the organization's page, testimonials, documentation, legal pages, the maintenance mode, payment stubs, "Support us", and every page checked on a phone (19 SP)](./phases/phase-14-website/README.md)
-- [Phase 15 — Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area (9 SP)](./phases/phase-15-notifications/README.md)
+- [Phase 9 — Service design: the product specification of the service for many users and its design records (28 SP)](./phases/phase-9-service-design/README.md)
+- [Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand (29 SP)](./phases/phase-10-service-foundation/README.md)
+- [Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources (46 SP)](./phases/phase-11-bots-on-the-service/README.md)
+- [Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial (66 SP)](./phases/phase-12-accounts-and-cabinet/README.md)
+- [Phase 13 — Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds with the library's review, the sign-up, data requests, queues and runners, a dashboard and an audit log (45 SP)](./phases/phase-13-admin-area/README.md)
+- [Phase 14 — Website: the landing page, the social project's page, testimonials, documentation, legal pages and their versions, content edited by admins, analytics and the cookie notice, the maintenance mode, payment stubs, "Support us", and every page checked on a phone (33 SP)](./phases/phase-14-website/README.md)
+- [Phase 15 — Notifications: their kinds by the product specification, stored per person, delivered live over WebSocket to the cabinet and the admin area, by email, and chosen by each person (15 SP)](./phases/phase-15-notifications/README.md)
 - [Phase 16 — Hosting the service: the capacity, the reverse proxy and TLS, the deployment of every service, backups and monitoring, the move of production from 0.1.0, and the owner's acceptance (20 SP)](./phases/phase-16-service-hosting/README.md)
-- [Phase 17 — Payments and subscriptions: a gateway for a private person, monthly and yearly plans, the trial, promo codes, free subscriptions, and billing in the cabinet (24 SP)](./phases/phase-17-payments/README.md)
-- [Phase 18 — Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, and the alarm in Telegram (16 SP)](./phases/phase-18-support-and-incidents/README.md)
-- [Phase 19 — Environments and domains: a hosted development environment identical to production, a deployment per environment, and free domains for both (10 SP)](./phases/phase-19-environments-and-domains/README.md)
+- [Phase 17 — Payments and subscriptions: a gateway for a private person, monthly and yearly plans, the trial, promo codes, free subscriptions, the "Contact sales" plan, and billing in the cabinet (31 SP)](./phases/phase-17-payments/README.md)
+- [Phase 18 — Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, the alarm in Telegram, and Sentry (18 SP)](./phases/phase-18-support-and-incidents/README.md)
+- [Phase 19 — Environments and domains: a hosted development environment identical to production, a deployment per environment, free domains for both, and development closed to the public (11 SP)](./phases/phase-19-environments-and-domains/README.md)
 - [Phase 20 — Referral program: partners, their links carrying a promo code, the tracking of clicks, sign-ups and payments, and the partners' rewards (14 SP)](./phases/phase-20-referral-program/README.md)
 <!-- plan-contents:end -->

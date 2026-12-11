@@ -11,7 +11,7 @@ what the partner earns. Who a partner is, what they earn and how long a link cou
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
 | [20.1](./20.1.md) | Design record 0012 — the referral program: who is a partner, the rewards of both sides, the window and model of attribution, the payouts, and the guards against abuse | C3 | 2 | ⬜ |
-| [20.2](./20.2.md) | Create partners and their links: a link that carries a promo code, made by an admin (or by the partner, by Q35) | C2 | 3 | ⬜ |
+| [20.2](./20.2.md) | Create partners and their links: a link that carries a promo code, made by an admin, or by the partner when the admin's switch makes the program public (Q35) | C2 | 3 | ⬜ |
 | [20.3](./20.3.md) | Track what a link brings: the click, the sign-up, the trial and the payments, within the window of record 0012 | C3 | 3 | ⬜ |
 | [20.4](./20.4.md) | Show a partner their links and results in the cabinet: clicks, sign-ups, payments and rewards | C2 | 3 | ⬜ |
 | [20.5](./20.5.md) | Give and report the rewards: each partner's rewards by record 0012, and the program's figures for admins | C2 | 3 | ⬜ |

@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 19 — Environments and domains: a hosted development environment identical to production, a deployment per environment, and free domains for both (10 SP)
+# Phase 19 — Environments and domains: a hosted development environment identical to production, a deployment per environment, free domains for both, and development closed to the public (11 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -15,6 +15,7 @@ while the project is not launched (Q34); a domain for production is already need
 | [19.2](./19.2.md) | Provision the development environment by record 0011: the host, its user pool, database, queue, keys and Telegram bots | C2 | 3 | ⬜ |
 | [19.3](./19.3.md) | Deploy per environment: `develop` to development and `main` to production, each with the secrets of its GitHub environment | C2 | 3 | ⬜ |
 | [19.4](./19.4.md) | Serve the development environment over HTTPS on its domain, with the reverse proxy and certificates of production | C2 | 2 | ⬜ |
+| [19.5](./19.5.md) | Close the development environment to the public: sign-up off, the admins and invited testers only, `noindex` on every page, a `robots.txt` that disallows everything, and no analytics | C1 | 1 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

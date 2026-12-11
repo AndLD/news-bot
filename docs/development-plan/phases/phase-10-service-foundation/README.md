@@ -1,6 +1,6 @@
 [← Development plan](../../README.md)
 
-# Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, and the CI (25 SP)
+# Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand (29 SP)
 
 **Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
@@ -20,6 +20,8 @@ production untouched. Release: `0.2.0-dev.1` ([releases](../../releases.md)).
 | [10.6](./10.6.md) | Run every service with one command under Podman and under Docker: compose files, the environment files per service, and the guide | C2 | 3 | ⬜ |
 | [10.7](./10.7.md) | Update the CI and the harness for several workspaces: a job per workspace, the coverage gate of each, the images built, and the profile's required checks | C2 | 3 | ⬜ |
 | [10.8](./10.8.md) | Share the configuration, the logger and the health checks across the service: validated environment, pino with a correlation id through the queues, and health and readiness endpoints | C2 | 2 | ⬜ |
+| [10.9](./10.9.md) | Keep every outside service behind a port: the catalog of ports and their adapters, and a lint rule that refuses an outside SDK imported anywhere but its adapter | C2 | 2 | ⬜ |
+| [10.10](./10.10.md) | Apply the brand of Q27 to the web app: the palette and gradient, the light and dark themes, the status colours, the fonts, the logo and the favicons from the owner's archives | C2 | 2 | ⬜ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

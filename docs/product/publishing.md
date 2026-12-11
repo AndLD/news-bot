@@ -78,8 +78,8 @@ How the news items of a search run become one post on the social networks, and h
 - The first version's post follows the owner's draft ([the archive](./archived/README.md#the-draft-of-a-post)), with **no empty line** between
   two topics, between two news items or before a part of a topic; one sets the header, the summary and the footer apart from the topics:
   - a **header** in bold with the date in capitals (`🇺🇦 ГОЛОВНЕ ЗА 6 ГРУДНЯ`), and under it in italics the weekday and **the span of the
-    news**: both ends of the search run's time window in Kyiv time (`Середа · новини з 19:00 8 грудня до 00:46 9 грудня`), their dates left
-    out when both fall on the day of the post (`Середа · новини з 07:00 до 10:00`); a post sent again shows the window of its own run;
+    news**: both ends of the search run's time window in Kyiv time (`Середа · з 19:00 8 грудня до 00:46 9 грудня, новини, що стосуються кожного`), their dates left
+    out when both fall on the day of the post (`Середа · з 07:00 до 10:00, новини, що стосуються кожного`); a post sent again shows the window of its own run;
   - each **topic**: its icon and name in bold, with its note in italics when it has one, then its news items in one **collapsed quote**
     that a reader expands; a topic in parts shows each part's name underlined before its items;
   - after the header, a **short summary** in a quote, behind the template's label (`⚠️ Коротко:`): one or two sentences on the most

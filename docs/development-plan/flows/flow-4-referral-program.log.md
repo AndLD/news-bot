@@ -36,3 +36,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 ```
 
 ## Entries
+
+### 2026-12-12 11:00 — decision D2: the mode is seamless
+- **Options:** brainstorm (the orchestrator asks the owner from `askAt` up); seamless (it decides every level and keeps a "review later" digest of its D2 to D4 decisions)
+- **Own analysis:** the owner's choice; the stops of the Steps table hold whatever the mode, and so do the hard limits of the procedure `run-flow`
+- **Choice:** seamless · **Decided by:** owner (2026-12-12)

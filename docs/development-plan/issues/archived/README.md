@@ -31,6 +31,7 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-25](./I-25.md) | A network error of Telegram writes the bot's token into the log | Unclassified | 2 | — |
 | [I-26](./I-26.md) | A message to the admin chat is lost when one request to Telegram fails on the network | Unclassified | 1 | — |
 | [I-27](./I-27.md) | In an overload every request of a run spends all the tries of the first model again | Unclassified | 2 | — |
+| [I-28](./I-28.md) | The search of the feeds also asks sites whose feed is already in the sources file | Unclassified | 1 | — |
 | [I-29](./I-29.md) | A few wrong references in the model's answer fail the whole run | Unclassified | 3 | — |
 | [I-30](./I-30.md) | A feed with a comment after its end is refused as cut off | Unclassified | 1 | — |
 | [I-32](./I-32.md) | The post's header shows where the news starts and not where it ends, so its two dates look wrong | Unclassified | 2 | — |

@@ -71,6 +71,11 @@ export function outletDomainOf(host: string): string {
   return getDomain(name, { allowPrivateDomains: true }) ?? name
 }
 
+/** The outlets whose feed the sources file lists (I-28): only the file changes those feeds, so no search looks for them. */
+export function fileFeedOutletsOf(feeds: readonly { readonly domain: string }[]): ReadonlySet<string> {
+  return new Set(feeds.map(({ domain }) => outletDomainOf(domain)))
+}
+
 /** One entry for each outlet, the hosts of its domain taken as one: the runs and topics of each added up. */
 export function mergeKeptOutlets(kept: readonly KeptHost[]): KeptOutlet[] {
   const byDomain = new Map<string, { runIds: Set<string>; topics: Set<string> }>()

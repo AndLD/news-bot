@@ -1,0 +1,1 @@
+Changed: the line under the post's header reads `<weekday> · з <since> до <until>, новини, що стосуються кожного` (it read `<weekday> · новини з <since> до <until>`): the shipped `post-template.json` changed its `subheader.text`; an owner-edited copy that `update.sh` keeps needs the same text set by hand.

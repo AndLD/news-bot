@@ -96,7 +96,9 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   to write, in your own words (in Ukrainian: the text, its tone, what to leave out), and a `fallback`, the fixed words shown when there is no
   usable text; its optional `maxLength` is the most characters of the text (150 by default, at most 1000). To change the words at the end of
   the posts, edit the `prompt` and restart; the model is also given the date, the weekday and the texts of the last 30 posts, so the prompt need
-  not ask for a new text each time. To have fixed words instead, write them in the `text` and remove `prompt`, `fallback` and `maxLength`:
+  not ask for a new text each time. The `prompt` may name the moment of the post in Kyiv time, filled before the model is asked: `{weekday}`,
+  `{date}`, `{time}` and `{partOfDay}` (`ранок` from 05:00, `день` from 12:00, `вечір` from 17:00, `ніч` from 22:00), so the words can fit
+  the morning or the evening; any other placeholder in a prompt stops the start. To have fixed words instead, write them in the `text` and remove `prompt`, `fallback` and `maxLength`:
 
   ```json
   { "text": "💬 {generated}", "style": "spoiler", "prompt": "Напиши читачам одне коротке речення добрих слів, без новин і без емодзі.", "fallback": "Бережіть себе", "maxLength": 150 }

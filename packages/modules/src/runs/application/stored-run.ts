@@ -8,6 +8,8 @@ export interface StoredRun {
   readonly botId: string
   readonly userId: string
   readonly botVersion: number
+  /** The runner group the run started in: its stages' jobs go to that group's queues. */
+  readonly runnerGroup: string
   readonly trigger: RunTrigger
   readonly state: RunState
   readonly skipReason?: SkipReason

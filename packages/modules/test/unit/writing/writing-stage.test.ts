@@ -266,7 +266,7 @@ describe('the writing stage', () => {
 
   it("takes its group's writing jobs from the queue", async () => {
     const { stage, runs, runId, queue } = await setUp(KEPT)
-    await new WritingStageConsumer(queue, stage).onApplicationBootstrap()
+    await new WritingStageConsumer(queue, stage, 'default').onApplicationBootstrap()
 
     await queue.runPending()
 

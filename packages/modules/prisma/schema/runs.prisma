@@ -16,6 +16,8 @@ model Run {
   skipReason    String?        @map("skip_reason")
   windowFrom    DateTime?      @map("window_from") @db.Timestamptz(3)
   windowTo      DateTime?      @map("window_to") @db.Timestamptz(3)
+  /// The runner group the run started in: its stages' jobs go to that group's queues, whatever the bot's group becomes later
+  runnerGroup   String         @default("default") @map("runner_group")
   /// Each stage's state, tries, error and times
   stages        Json
   createdAt     DateTime       @map("created_at") @db.Timestamptz(3)

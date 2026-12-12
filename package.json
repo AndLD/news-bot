@@ -30,7 +30,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

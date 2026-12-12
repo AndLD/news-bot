@@ -2,7 +2,7 @@
 
 ## Running the process
 
-The process is the workspace `packages/bot` (Node.js 22). It reads its configuration from the environment: every variable, its example value
+The process is the workspace `packages/bot` (Node.js 22; the rest of the repository needs Node.js 24.7 or later, which `nvm use` picks from `.nvmrc`). It reads its configuration from the environment: every variable, its example value
 and its default are in [`.env.example`](.env.example). Each environment keeps its values in its own file at the root, which Git ignores:
 
 - `.env.development` for the process on your machine: copy `.env.example` to it and fill in the real values, with the database `news-bot` in `MONGODB_URI`;

@@ -6,6 +6,7 @@ import {
   JOB_QUEUE,
   LOGGER,
   RUN_SETTINGS,
+  RUNNER_GROUP,
   SECRET_CIPHER,
   TAVILY_API_URL,
   TELEGRAM_API_URL
@@ -21,13 +22,15 @@ import type { RunnerServices } from './services.js'
 export class AppModule {
   /** The services of the process, given to every module. */
   static register(services: RunnerServices): DynamicModule {
-    const { database, queue, clock, cipher, runSettings, logger, tavilyApiUrl, gemini, telegramApiUrl } = services
+    const { database, queue, clock, cipher, runSettings, runnerGroup, logger, tavilyApiUrl, gemini, telegramApiUrl } =
+      services
     const providers = [
       { provide: DATABASE, useValue: database },
       { provide: JOB_QUEUE, useValue: queue },
       { provide: CLOCK, useValue: clock },
       { provide: SECRET_CIPHER, useValue: cipher },
       { provide: RUN_SETTINGS, useValue: runSettings },
+      { provide: RUNNER_GROUP, useValue: runnerGroup },
       { provide: LOGGER, useValue: logger },
       { provide: TAVILY_API_URL, useValue: tavilyApiUrl },
       { provide: GEMINI_SETTINGS, useValue: gemini },

@@ -21,6 +21,7 @@ export {
   logLevelSchema,
   portSchema,
   readEnvironment,
+  runnerGroupSchema,
   type LogLevel
 } from './environment.js'
 export { currentContext, runInContext, type LogContext } from './log-context.js'

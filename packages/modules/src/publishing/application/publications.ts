@@ -43,9 +43,10 @@ export class Publications {
     runId: string,
     action: typeof PUBLISHING_ACTION.Resend | typeof PUBLISHING_ACTION.TakeDown
   ): Promise<boolean> {
-    if ((await this.runs.ofBot(owner, botId, runId)) === null) return false
+    const run = await this.runs.ofBot(owner, botId, runId)
+    if (run === null) return false
     await this.queue.send(
-      stageQueue(STAGE.Publishing),
+      stageQueue(STAGE.Publishing, run.runnerGroup),
       { runId, action },
       { id: `${runId}-${action}-${String(this.clock.now().getTime())}`, retry: STAGE_RETRY[STAGE.Publishing] }
     )

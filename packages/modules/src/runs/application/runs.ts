@@ -97,7 +97,11 @@ export class Runs {
       throw new Error(`The ${stage} stage ends a run in ${FINAL_STATES[stage].join(' or ')}`)
     const run = await this.finishStage(runId, stage, ending ?? STAGE_FLOW[stage].during, STAGE_STATE.Done)
     if (run !== null && ending === null && next !== null) {
-      await this.queue.send(stageQueue(next), { runId }, { id: `${runId}-${next}`, retry: STAGE_RETRY[next] })
+      await this.queue.send(
+        stageQueue(next, run.runnerGroup),
+        { runId },
+        { id: `${runId}-${next}`, retry: STAGE_RETRY[next] }
+      )
     }
     return run !== null
   }
@@ -159,7 +163,7 @@ export class Runs {
     if ('refused' in outcome) return failed(outcome.refused)
     const { id } = outcome.run
     await this.queue.send(
-      stageQueue(STAGE.Search),
+      stageQueue(STAGE.Search, outcome.run.runnerGroup),
       { runId: id },
       { id: `${id}-${STAGE.Search}`, retry: STAGE_RETRY[STAGE.Search] }
     )

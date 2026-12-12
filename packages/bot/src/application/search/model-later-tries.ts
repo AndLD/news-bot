@@ -32,15 +32,15 @@ export type ModelStage = (typeof ModelStage)[keyof typeof ModelStage]
  * The later tries of one run's model stages (I-35). A stage that fails because no model was available (`LanguageModelUnavailable`, an
  * overload on both models) is tried again after the next wait, with the candidates the run has already found; the waits are shared by the
  * stages of the run. When the waits are spent, or the next try would start after the next scheduled run, the failure stands and fails the run,
- * its error saying how many later tries were made. Any other failure passes through at once.
+ * its error saying how many later tries were made. Any other failure passes through at once. Without settings, no later try is made.
  */
 export class ModelLaterTries {
   private made = 0
 
   constructor(
-    private readonly settings: ModelLaterTriesSettings,
+    private readonly settings: ModelLaterTriesSettings | undefined,
     private readonly clock: Clock,
-    private readonly log: ModelLaterTriesLog,
+    private readonly log: ModelLaterTriesLog | undefined,
     private readonly runId: string,
     private readonly runStartedAt: Date
   ) {}
@@ -60,22 +60,22 @@ export class ModelLaterTries {
             : new LanguageModelUnavailable(`${error.reason}, later tries made: ${String(this.made)}`, error)
         }
         this.made += 1
-        this.log.warn(
+        this.log?.warn(
           { runId: this.runId, stage, waitMinutes: waitMs / MINUTE_MS, laterTry: this.made, reason: error.reason },
           'no language model is available, the stage is tried again later'
         )
-        await this.settings.sleep(waitMs)
+        await this.settings?.sleep(waitMs)
       }
     }
   }
 
   /** The wait before the next later try, or undefined when there is none left or it would start after the next scheduled run. */
   private nextWait(): number | undefined {
-    const waitMs = this.settings.waitsMs[this.made]
+    const waitMs = this.settings?.waitsMs[this.made]
     if (waitMs === undefined) {
       return undefined
     }
-    const nextRun = this.settings.nextRunAfter?.(this.runStartedAt)
+    const nextRun = this.settings?.nextRunAfter?.(this.runStartedAt)
     const tryAt = this.clock.now().getTime() + waitMs
     return nextRun !== undefined && tryAt >= nextRun.getTime() ? undefined : waitMs
   }

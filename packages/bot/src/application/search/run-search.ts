@@ -47,9 +47,6 @@ export interface RunSearchDependencies {
   readonly log?: ModelLaterTriesLog
 }
 
-const NO_LATER_TRIES: ModelLaterTriesSettings = { waitsMs: [], sleep: () => Promise.resolve() }
-const NO_LOG: ModelLaterTriesLog = { warn: () => undefined }
-
 /**
  * One search run (record 0001 gives the order): the window from the last successful run, a search of every enabled source for every
  * short query of every placement (issue I-9), merged so that each link is one candidate with the sources that found it (task 8.1), the links
@@ -81,13 +78,7 @@ export class RunSearch {
       )
       sources = runSources
       fixed = (await this.deps.fixedItems?.fill(startedAt, runSources)) ?? NO_FIXED_ITEMS
-      const laterTries = new ModelLaterTries(
-        this.deps.modelLaterTries ?? NO_LATER_TRIES,
-        clock,
-        this.deps.log ?? NO_LOG,
-        started.id,
-        startedAt
-      )
+      const laterTries = new ModelLaterTries(this.deps.modelLaterTries, clock, this.deps.log, started.id, startedAt)
       const taken = await this.search(
         runSources,
         laterTries,

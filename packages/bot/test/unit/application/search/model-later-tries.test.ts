@@ -128,6 +128,13 @@ describe('ModelLaterTries (I-35)', () => {
     await expect(triesOf({ nextRunAfter: () => undefined }).run(ModelStage.Selection, work)).resolves.toBe('answer')
   })
 
+  it('makes no later try and logs nothing without settings', async () => {
+    const failure = unavailable()
+    const tries = new ModelLaterTries(undefined, clock, undefined, 'run-1', START)
+
+    await expect(tries.run(ModelStage.Selection, failingFirst(failure))).rejects.toBe(failure)
+  })
+
   it('passes any other failure through at once', async () => {
     const failure = new LanguageModelFailed('Gemini answered with status 400')
 

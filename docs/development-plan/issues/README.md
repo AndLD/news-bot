@@ -24,5 +24,4 @@ the `Reported:` line of the issue that holds it.
 | [I-37](./I-37.md) | The deduplication's request grows with the stored news items, so it should send only those of a bounded span | Unclassified | C2 | 2 | ⬜ | — |
 | [I-38](./I-38.md) | `npm audit` reports a critical advisory in the MongoDB driver 6 of `packages/bot` | Unclassified | C2 | 2 | ⬜ | — |
 | [I-39](./I-39.md) | `.nvmrc` and the root `engines` still name Node.js 22, while the service's workspaces need 24.7 or later | Unclassified | C1 | 1 | ⬜ | — |
-| [I-40](./I-40.md) | After the repository's rename, the workflow Deploy pushes the image to `ghcr.io/andld/quaerentor-flow` while the VM pulls it from `ghcr.io/andld/news-bot` | Unclassified | C1 | 1 | 🟡 | — |
 <!-- issue-queue:end -->

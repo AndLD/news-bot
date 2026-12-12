@@ -35,4 +35,5 @@ It is read to find out whether a new report is a problem that was fixed already.
 | [I-29](./I-29.md) | A few wrong references in the model's answer fail the whole run | Unclassified | 3 | — |
 | [I-30](./I-30.md) | A feed with a comment after its end is refused as cut off | Unclassified | 1 | — |
 | [I-32](./I-32.md) | The post's header shows where the news starts and not where it ends, so its two dates look wrong | Unclassified | 2 | — |
+| [I-40](./I-40.md) | After the repository's rename, the workflow Deploy pushes the image to `ghcr.io/andld/quaerentor-flow` while the VM pulls it from `ghcr.io/andld/news-bot` | Unclassified | 1 | — |
 <!-- issue-queue:end -->

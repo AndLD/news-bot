@@ -141,7 +141,7 @@ export class WritingStage {
       lastGeneratedTexts: (count: number) =>
         this.posts.lastGeneratedTexts(at.botId, at.destinationId, Math.min(count, EARLIER_TEXTS))
     }
-    const generated = await new WriteGeneratedText(model, earlier).write(template, now)
+    const generated = await new WriteGeneratedText(model, earlier).write(template, now, configuration.timeZone)
     const generatedText = generated !== undefined && 'text' in generated ? generated.text : undefined
     const checked = await this.check(model, at.runId, digest, template, configuration, {
       summary: writing.summary?.text,
@@ -158,7 +158,7 @@ export class WritingStage {
     const rendered = renderPost(
       shown,
       template,
-      { at: now, window },
+      { at: now, window, timeZone: configuration.timeZone },
       {
         items: writing.items,
         ...(writing.summary !== undefined &&

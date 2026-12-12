@@ -1,18 +1,10 @@
 import { FieldType, type FieldSettings } from './fixed-item.js'
 import type { HighlightKind, TextSegment } from './post-writing.js'
-import { POST_TIME_ZONE } from './post-time-zone.js'
 
-/** A variable of a fixed item's address, query, body or link: `{date:<format>}`, the post's date in Kyiv time by the format's tokens. */
+/** A variable of a fixed item's address, query, body or link: `{date:<format>}`, the post's date in the bot's time zone by the format's tokens. */
 const VARIABLE = /\{date:([^{}]*)\}/g
 /** The tokens of a date's format, longest first so that `yyyy` is not read as two `yy`. */
 const DATE_TOKEN = /yyyy|yy|MM|dd/g
-
-const KYIV_DATE = new Intl.DateTimeFormat('en-CA', {
-  timeZone: POST_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit'
-})
 
 /** A date as its year, month and day, each written with its leading zeros. */
 interface DateParts {
@@ -21,9 +13,10 @@ interface DateParts {
   readonly day: string
 }
 
-/** The date of `at` in Kyiv time. */
-function kyivDateOf(at: Date): DateParts {
-  const parts = Object.fromEntries(KYIV_DATE.formatToParts(at).map((part) => [part.type, part.value]))
+/** The date of `at` in a time zone. */
+function dateOf(at: Date, timeZone: string): DateParts {
+  const format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const parts = Object.fromEntries(format.formatToParts(at).map((part) => [part.type, part.value]))
   return { year: parts['year'] ?? '', month: parts['month'] ?? '', day: parts['day'] ?? '' }
 }
 
@@ -59,9 +52,14 @@ export function badVariablesOf(text: string): string[] {
     .map((match) => match[0])
 }
 
-/** The text with each `{date:<format>}` replaced by the date of `at` in Kyiv time, passed through `encode` (an address's escaping). */
-export function withVariables(text: string, at: Date, encode: (value: string) => string = (value) => value): string {
-  const date = kyivDateOf(at)
+/** The text with each `{date:<format>}` replaced by the date of `at` in the bot's time zone, passed through `encode` (an address's escaping). */
+export function withVariables(
+  text: string,
+  at: Date,
+  timeZone: string,
+  encode: (value: string) => string = (value) => value
+): string {
+  const date = dateOf(at, timeZone)
   return text.replace(VARIABLE, (_variable, format: string) => encode(formatDate(date, format)))
 }
 

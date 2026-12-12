@@ -1,2 +1,5 @@
-/** The path every route of the API lives under; the edge sends it to the API (record 0006). */
-export const API_PREFIX = 'api'
+export { API_ERROR_CODE, apiErrorSchema, type ApiError, type ApiErrorCode } from './api-error.js'
+export { HEALTH_STATUS, healthSchema, type Health } from './health.js'
+export { buildOpenApiDocument, type OpenApiDocument } from './openapi.js'
+export { API_PREFIX, OPENAPI_PATH } from './prefix.js'
+export { API_ROUTES, type ApiRoute } from './routes.js'

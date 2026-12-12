@@ -76,3 +76,17 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 01:00 — stop: waits for the owner
 - **Digest:** done I-34 (#196), I-36 (#197), I-28 (#198, merging); decided alone the D1 order of step 1 ([entry](#2026-12-12-0045--decision-d1-the-order-of-step-1-around-its-stop)); usage 5-hour 46%, weekly 49%; next: the owner reads `I-35.log.md` (#193) and `I-33.log.md` (#194) and picks their fixes, then step 1 continues with a fresh worker for the fixes of I-35 and I-33
+
+### 2026-12-12 01:30 — decision D0: the previous worker answers the owner's question on I-35
+- **Why:** the owner pointed at Gemini 3.5 Flash-Lite crossing its tokens a minute on 2026-12-09; the worker of the analysis had its evidence at hand, so it was continued in its session for that follow-up only. Its finding (`I-35.log.md`, 41a9bb1 on #193): by Gemini's `countTokens` the bot's busiest minute was about 65k tokens and its whole day on Flash-Lite 290k–440k, so no minute of the bot's reaches 250k; the 367.21k stays unexplained (the chart's span, or a use of the key that left no commit). **Decided by:** orchestrator, D0
+
+### 2026-12-12 02:06 — decision D2: the fix of I-35
+- **Choice:** A, and every request logs its tokens, the model version and the status of every try; C (a bounded input of the deduplication) becomes an issue of its own after `0.1.1` · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 02:06 — decision D2: the fix of I-33
+- **Options:** as in the entry of 01:00, and the owner's question what an admin can do with a notice of a partial post: nothing today, since `/resend` takes only a post that reached no channel. The orchestrator then proposed B (delete what was sent, so `/resend` sends it whole)
+- **Choice:** C: retry a network failure 3 times, then the bot sends the rest itself later from the first unsent message, and when that fails the admin chat is told and `/resend` sends the rest of a partly delivered post. A delete needs the same network that failed, and the channel ends with the whole post. Whether a timeout is retried is left to the worker (D1) · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 02:06 — step 1 started
+- **Executor:** session · **Worker:** local_42a1cd13 · **Account:** 1 · **Model:** Opus 5.5 (I-35 and I-33 are C3) · **Permissions:** auto · **Estimate:** the rest of 13 SP: I-35 5 SP, I-33 3 SP · the fixes of I-35 and I-33, the rest of the step · cold start, since the previous worker's context is at 60%; it takes over the claims #193 and #194
+- **Usage before:** 5-hour 56% (resets 2026-12-12T01:40:00Z) · weekly 50% (resets 2026-12-15T07:00:00Z)

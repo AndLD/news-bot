@@ -61,7 +61,7 @@ Each environment has its own role and password; the connection strings are secre
   its PostgreSQL driver adapter on that address.
 - The migrations use the **direct** (unpooled) address, set in Prisma's configuration for its command line only: a migration through the
   pooler can leave its advisory lock held.
-- Nothing polls the database: the health check of a process does not query it, and the runners' heartbeats go to the queue's Valkey, so that
+- Nothing polls the database: the health check of a process does not query it, and the runners' heartbeats go to the queue's Redis, so that
   an idle service lets the compute scale to zero and spends no compute hours.
 
 ### Prisma in the modules

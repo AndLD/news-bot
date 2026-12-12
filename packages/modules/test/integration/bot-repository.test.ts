@@ -15,6 +15,7 @@ const bot = (id: string, userId = ANN): StoredBot => ({
   userId,
   name: 'News',
   state: 'active',
+  runnerGroup: 'default',
   version: 1,
   configuration: ownerConfiguration,
   tokens: [],

@@ -32,6 +32,7 @@ void oneBot.create({
   userId: ANN.id,
   name: 'News',
   state: 'active',
+  runnerGroup: 'default',
   version: 1,
   configuration: ownerConfiguration,
   tokens: [],

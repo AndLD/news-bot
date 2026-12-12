@@ -6,6 +6,8 @@ model Bot {
   name        String
   /// active or paused
   state       String
+  /// The runner group whose runners take its runs: the prefix of its queues (record 0002); `default` unless an admin sets another
+  runnerGroup String       @default("default") @map("runner_group")
   /// Who paused it: user, or failures (the service, after its scheduled runs kept failing)
   pauseReason String?      @map("pause_reason")
   /// The newest version of the configuration; a save names it, and a save of an older one changes nothing (record 0002, rule 4)

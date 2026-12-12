@@ -161,7 +161,7 @@ describe('the search stage', () => {
 
   it("takes its group's search jobs from the queue", async () => {
     const { stage, runs, runId, queue } = await setUp(() => Promise.resolve([]))
-    await new SearchStageConsumer(queue, stage).onApplicationBootstrap()
+    await new SearchStageConsumer(queue, stage, 'default').onApplicationBootstrap()
 
     await queue.runPending()
 

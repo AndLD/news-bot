@@ -6,6 +6,7 @@ import {
   type BotState,
   type PauseReason
 } from '@news-bot/contracts'
+import { DEFAULT_RUNNER_GROUP } from '@news-bot/kernel'
 import type { Database } from '../../database/index.js'
 import type { BotRepository } from '../application/bot-repository.js'
 import type { ScheduledBot } from '../application/bot-schedules.js'
@@ -18,6 +19,7 @@ interface BotRow {
   readonly name: string
   readonly state: string
   readonly pauseReason: string | null
+  readonly runnerGroup: string
   readonly version: number
   readonly createdAt: Date
   readonly updatedAt: Date
@@ -46,6 +48,7 @@ const TOKEN_STATUS = { destinationId: true, hint: true, updatedAt: true } as con
 const storedBotOf = (row: BotRow, configuration: unknown, secrets: readonly SecretRow[]): StoredBot => ({
   ...summaryOf(row),
   userId: row.userId,
+  runnerGroup: row.runnerGroup,
   createdAt: row.createdAt,
   configuration: botConfigurationSchema.parse(configuration),
   tokens: secrets.map(({ destinationId, hint, updatedAt }) => ({ destinationId, hint, updatedAt }))
@@ -56,9 +59,9 @@ export class PrismaBotRepository implements BotRepository {
 
   async create(bot: StoredBot): Promise<void> {
     // A new bot is active: a pause comes later, by `setState`
-    const { id, userId, name, state, version, configuration, createdAt, updatedAt } = bot
+    const { id, userId, name, state, runnerGroup, version, configuration, createdAt, updatedAt } = bot
     await this.database.$transaction([
-      this.database.bot.create({ data: { id, userId, name, state, version, createdAt, updatedAt } }),
+      this.database.bot.create({ data: { id, userId, name, state, runnerGroup, version, createdAt, updatedAt } }),
       this.database.botVersion.create({
         data: { botId: bot.id, version: bot.version, configuration, createdAt: bot.createdAt }
       })
@@ -145,15 +148,16 @@ export class PrismaBotRepository implements BotRepository {
   async activeSchedules(): Promise<ScheduledBot[]> {
     const bots = await this.database.bot.findMany({
       where: { state: BOT_STATE.Active, deletedAt: null },
-      select: { id: true, version: true }
+      select: { id: true, version: true, runnerGroup: true }
     })
+    const groups = new Map(bots.map(({ id, runnerGroup }) => [id, runnerGroup]))
     const versions = await this.database.botVersion.findMany({
       where: { OR: bots.map(({ id, version }) => ({ botId: id, version })) },
       select: { botId: true, configuration: true }
     })
     return versions.map(({ botId, configuration }) => {
       const { schedule, timeZone } = botConfigurationSchema.parse(configuration)
-      return { id: botId, times: schedule.times, timeZone }
+      return { id: botId, runnerGroup: groups.get(botId) ?? DEFAULT_RUNNER_GROUP, times: schedule.times, timeZone }
     })
   }
 

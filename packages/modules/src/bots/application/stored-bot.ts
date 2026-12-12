@@ -7,6 +7,13 @@ export interface TokenStatus {
   readonly updatedAt: Date
 }
 
+/** A destination whose token is set: its hint, never the token. */
+export interface TokenStatus {
+  readonly destinationId: string
+  readonly hint: string
+  readonly updatedAt: Date
+}
+
 /** A user's bot as the store holds it, with the newest version of its configuration. */
 export interface StoredBot {
   readonly id: string

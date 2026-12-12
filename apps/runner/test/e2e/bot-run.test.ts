@@ -29,6 +29,7 @@ const ANN = {
   createdAt: new Date(0)
 }
 const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'
+const NEW_YORK_TOKEN = '987654321:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'
 const DAY = 24 * 60 * 60 * 1000
 let now = new Date('2026-12-12T10:00:00Z')
 
@@ -50,6 +51,7 @@ describe("a bot's run through the runner", () => {
   let runner: INestApplicationContext
   let drop: () => Promise<void>
   let botId = ''
+  let cipher: HybridSecretCipher
 
   beforeAll(async () => {
     await Promise.all([tavily.start(), gemini.start(), telegram.start()])
@@ -67,7 +69,7 @@ describe("a bot's run through the runner", () => {
       await admin.$disconnect()
     }
     const keys = generateSecretKeyPair('e2e')
-    const cipher = new HybridSecretCipher(keys.publicKey, keys.privateKey)
+    cipher = new HybridSecretCipher(keys.publicKey, keys.privateKey)
     const clock = { now: (): Date => now }
     queue = new BullMqJobQueue(process.env['TEST_REDIS_URL'] ?? '', 'e2e')
     runner = await createRunner(
@@ -121,7 +123,8 @@ describe("a bot's run through the runner", () => {
     await drop()
   })
 
-  it("publishes a run's post to the bot's channel with its own token, and deletes it after the retention period", async () => {
+  /** The answers of the search and of the model for one run that finds one news item, published an hour before the moment `now`. */
+  function queueRunReplies(): void {
     const published = new Date(now.getTime() - 3_600_000).toUTCString()
     tavily.queueReply(TavilyRoute.Search, {
       status: 200,
@@ -152,6 +155,10 @@ describe("a bot's run through the runner", () => {
     ]) {
       gemini.queueReply(GeminiRoute.GenerateContent, geminiAnswer(answer))
     }
+  }
+
+  it("publishes a run's post to the bot's channel with its own token, and deletes it after the retention period", async () => {
+    queueRunReplies()
 
     const started = await runner.get<Runs>(RUNS).runNow(ANN, botId)
     const runId = started.ok ? started.value.id : ''
@@ -168,5 +175,40 @@ describe("a bot's run through the runner", () => {
     await eventually(async () => (await database.delivery.findFirst({ where: { runId } }))?.state === 'deleted')
 
     expect(telegram.calls.filter((call) => call.method === 'deleteMessage').map((call) => call.token)).toEqual([TOKEN])
+  })
+
+  it("writes the dates and times of a post in the time zone of the bot's own", async () => {
+    // 03:30 UTC on Sunday the 20th is 05:30 on Sunday in Kyiv, but 22:30 on Saturday the 19th in New York
+    now = new Date('2026-12-20T03:30:00Z')
+    const { id: newYorkBotId } = await runner.get<Bots>(BOTS).create(ANN, {
+      name: 'News in New York',
+      configuration: { ...ownerConfiguration, timeZone: 'America/New_York' }
+    })
+    const record = cipher.encrypt(NEW_YORK_TOKEN, tokenPlace(newYorkBotId, 'main'))
+    await database.botSecret.create({
+      data: {
+        botId: newYorkBotId,
+        destinationId: 'main',
+        record,
+        hint: '…Dsaw',
+        keyId: 'e2e',
+        createdAt: now,
+        updatedAt: now
+      }
+    })
+    queueRunReplies()
+
+    const started = await runner.get<Runs>(RUNS).runNow(ANN, newYorkBotId)
+    const runId = started.ok ? started.value.id : ''
+    await eventually(async () => (await database.run.findUnique({ where: { id: runId } }))?.state === 'published')
+
+    const sent = telegram.calls.filter((call) => call.token === NEW_YORK_TOKEN && call.method === 'sendMessage')
+    expect(sent).toHaveLength(1)
+    const text = String(sent[0]?.body['text'])
+    // The day and the weekday of New York, and the time the item was published there (an hour before 22:30)
+    expect(text).toContain('ГОЛОВНЕ ЗА 19 ГРУДНЯ')
+    expect(text).toContain('Субота')
+    expect(text).toContain('(21:30)')
+    expect(text).not.toContain('20 ГРУДНЯ')
   })
 })

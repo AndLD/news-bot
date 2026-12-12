@@ -7,6 +7,8 @@ import {
 import type { PostTemplate } from '../../../../../src/writing/domain/post-template.js'
 import { FakeLanguageModel } from '../../../../support/writing/fakes/fake-language-model.js'
 
+const KYIV = 'Europe/Kyiv'
+
 // 22:30 UTC on Tuesday the 1st is already Wednesday the 2nd in Kyiv
 const at = new Date('2026-12-01T22:30:00Z')
 const plain: PostTemplate = {
@@ -40,7 +42,7 @@ describe('WriteGeneratedText', () => {
   ])('asks nothing for a template with %s', async (_case, without) => {
     const { useCase, model, lastGeneratedTexts } = setUp()
 
-    expect(await useCase.write(without, at)).toBeUndefined()
+    expect(await useCase.write(without, at, KYIV)).toBeUndefined()
     expect(model.requests).toEqual([])
     expect(lastGeneratedTexts).not.toHaveBeenCalled()
   })
@@ -49,7 +51,7 @@ describe('WriteGeneratedText', () => {
     const { useCase, model, lastGeneratedTexts } = setUp(() => Promise.resolve(['Ви сильні', 'Усміхніться']))
     model.reply({ answer: { text: ' Обійміть\nблизьких ' } })
 
-    expect(await useCase.write(template, at)).toMatchObject({ text: 'Обійміть близьких' })
+    expect(await useCase.write(template, at, KYIV)).toMatchObject({ text: 'Обійміть близьких' })
 
     expect(lastGeneratedTexts).toHaveBeenCalledWith(EARLIER_TEXTS)
     expect(EARLIER_TEXTS).toBe(30)
@@ -80,7 +82,7 @@ describe('WriteGeneratedText', () => {
     }
 
     // 05:00 UTC on Wednesday the 2nd is 07:00 in Kyiv
-    await useCase.write(timed, new Date('2026-12-02T05:00:00Z'))
+    await useCase.write(timed, new Date('2026-12-02T05:00:00Z'), KYIV)
 
     expect(model.requests[0]?.instruction).toContain('Пост виходить: Середа, 2 грудня, о 07:00; пора доби: ранок.')
   })
@@ -89,9 +91,9 @@ describe('WriteGeneratedText', () => {
     const { useCase, model } = setUp(() => Promise.resolve(['Ви сильні']))
     model.reply({ answer: { text: 'ви, сильні!' } }, { answer: { text: 'Обійміть близьких' } })
 
-    expect(await useCase.write(template, at)).toEqual({ problem: 'the text repeats the one of an earlier post' })
+    expect(await useCase.write(template, at, KYIV)).toEqual({ problem: 'the text repeats the one of an earlier post' })
 
-    const written = await useCase.write(template, at)
+    const written = await useCase.write(template, at, KYIV)
     if (written === undefined || !('text' in written)) {
       throw new Error('the model wrote a text')
     }
@@ -103,12 +105,14 @@ describe('WriteGeneratedText', () => {
   it('gives the problem of a failed request', async () => {
     const failing = setUp()
     failing.model.reply({ failure: new LanguageModelFailed('overloaded') })
-    expect(await failing.useCase.write(template, at)).toEqual({ problem: 'the language model failed: overloaded' })
+    expect(await failing.useCase.write(template, at, KYIV)).toEqual({
+      problem: 'the language model failed: overloaded'
+    })
   })
 
   it('does not hide an unexpected error', async () => {
     const { useCase, model } = setUp()
     model.reply({ failure: new Error('a bug') })
-    await expect(useCase.write(template, at)).rejects.toThrow('a bug')
+    await expect(useCase.write(template, at, KYIV)).rejects.toThrow('a bug')
   })
 })

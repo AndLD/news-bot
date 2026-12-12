@@ -23,12 +23,14 @@ const numberField = (settings: Partial<Extract<FieldSettings, { type: 'number' }
 
 describe('the variables of a fixed item', () => {
   it('replace each date by its format, on the post’s date in Kyiv time', () => {
-    expect(withVariables('exchange?date={date:yyyyMMdd}&json', LATE_EVENING)).toBe('exchange?date=20261205&json')
-    expect(withVariables('{date:dd.MM.yyyy} {date:yy}', LATE_EVENING)).toBe('05.12.2026 26')
+    expect(withVariables('exchange?date={date:yyyyMMdd}&json', LATE_EVENING, 'Europe/Kyiv')).toBe(
+      'exchange?date=20261205&json'
+    )
+    expect(withVariables('{date:dd.MM.yyyy} {date:yy}', LATE_EVENING, 'Europe/Kyiv')).toBe('05.12.2026 26')
   })
 
   it('pass each value through the escaping of an address', () => {
-    expect(withVariables('?d={date:dd MM}', LATE_EVENING, encodeURIComponent)).toBe('?d=05%2012')
+    expect(withVariables('?d={date:dd MM}', LATE_EVENING, 'Europe/Kyiv', encodeURIComponent)).toBe('?d=05%2012')
   })
 
   it('name the variables that are not a date with a format', () => {
@@ -119,5 +121,33 @@ describe('the text of a fixed item', () => {
       { text: '49,11' },
       { text: ' грн' }
     ])
+  })
+})
+
+describe('the variables of a fixed item in the time zone of the bot', () => {
+  const NEW_YORK = 'America/New_York'
+
+  it('write the date of the bot’s day, a day behind Kyiv while its evening is Kyiv’s night', () => {
+    const at = new Date('2026-12-02T03:30:00Z')
+
+    expect(withVariables('{date:yyyyMMdd}', at, NEW_YORK)).toBe('20261201')
+    expect(withVariables('{date:yyyyMMdd}', at, 'Europe/Kyiv')).toBe('20261202')
+  })
+
+  it('change the day at midnight of the bot over the change to summer time', () => {
+    // Midnight of the 14th of March 2027 in New York is 05:00 UTC, before the clocks move at 07:00 UTC
+    expect(withVariables('{date:dd.MM}', new Date('2027-03-14T04:59:00Z'), NEW_YORK)).toBe('13.03')
+    expect(withVariables('{date:dd.MM}', new Date('2027-03-14T05:00:00Z'), NEW_YORK)).toBe('14.03')
+    // Midnight of the 15th is 04:00 UTC, after they moved
+    expect(withVariables('{date:dd.MM}', new Date('2027-03-15T03:59:00Z'), NEW_YORK)).toBe('14.03')
+    expect(withVariables('{date:dd.MM}', new Date('2027-03-15T04:00:00Z'), NEW_YORK)).toBe('15.03')
+  })
+
+  it('change the day at midnight of the bot over the change back from summer time', () => {
+    // Midnight of the 1st of November 2026 in New York is 04:00 UTC, midnight of the 2nd is 05:00 UTC, after the clocks moved back
+    expect(withVariables('{date:dd.MM}', new Date('2026-11-01T03:59:00Z'), NEW_YORK)).toBe('31.10')
+    expect(withVariables('{date:dd.MM}', new Date('2026-11-01T04:00:00Z'), NEW_YORK)).toBe('01.11')
+    expect(withVariables('{date:dd.MM}', new Date('2026-11-02T04:59:00Z'), NEW_YORK)).toBe('01.11')
+    expect(withVariables('{date:dd.MM}', new Date('2026-11-02T05:00:00Z'), NEW_YORK)).toBe('02.11')
   })
 })

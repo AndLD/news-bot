@@ -24,7 +24,7 @@ reference (record 0002). Release: `0.2.0-dev.2` ([releases](../../releases.md)).
 | [11.9](./11.9.md) | Keep `packages/bot` as a frozen reference: out of the deployment and the root scripts by record 0002, with a README that says so | C1 | 1 | ✅ |
 | [11.10](./11.10.md) | Run users' data requests in the runner, guarded: HTTPS only, the address checked after DNS and after every redirect, a 10 s timeout, a 1 MB answer, the value taken by a JSON path or a selector, the headers decrypted only there, and the global block list of domains | C3 | 5 | ⬜ |
 | [11.11](./11.11.md) | Keep a shared, tagged library of sources and outlets: a user's source joins it anonymously unless marked private, suggested to others only after an admin's approval or its use by several bots, tags proposed by the model, and dead feeds marked by a periodic check | C3 | 5 | ⬜ |
-| [11.12](./11.12.md) | Write a bot's post in the bot's own time zone: the dates of the header and of the run's window, the moment and the part of the day of a prompt, and the dates and days of the fixed items | C2 | 2 | ⬜ |
+| [11.12](./11.12.md) | Write a bot's post in the bot's own time zone: the dates of the header and of the run's window, the moment and the part of the day of a prompt, and the dates and days of the fixed items | C2 | 2 | ✅ |
 <!-- phase-tasks:end -->
 
 Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).

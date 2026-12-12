@@ -40,7 +40,8 @@ const template: PostTemplate = {
 // 22:30 UTC on Tuesday the 1st is already Wednesday the 2nd in Kyiv
 const times = {
   at: new Date('2026-12-01T22:30:00Z'),
-  window: { from: new Date('2026-12-01T17:54:00Z'), to: new Date('2026-12-01T22:30:00Z') }
+  window: { from: new Date('2026-12-01T17:54:00Z'), to: new Date('2026-12-01T22:30:00Z') },
+  timeZone: 'Europe/Kyiv'
 }
 
 function digestOf(...items: Parameters<typeof aNewsItem>[0][]): Digest {
@@ -355,7 +356,8 @@ describe('renderPost: the span of the news and the time of each item (task 6.13)
   const linesOf = (at: string, from: string, template = dated, publishedAt = '2026-12-06T12:05:00Z'): string[] =>
     renderPost(digestOf({ ...economy, publishedAt: new Date(publishedAt) }), template, {
       at: new Date(at),
-      window: { from: new Date(from), to: new Date(at) }
+      window: { from: new Date(from), to: new Date(at) },
+      timeZone: 'Europe/Kyiv'
     }).blocks.flatMap((block) => block.lines)
 
   it('shows the day of the post and, under it, where its window starts on the day before, in Kyiv time', () => {
@@ -411,7 +413,8 @@ describe('renderPost: the span of the news and the time of each item (task 6.13)
     }
     const rendered = renderPost(digestOf(economy), span, {
       at: new Date(at ?? ''),
-      window: { from: new Date(from ?? ''), to: new Date(to ?? '') }
+      window: { from: new Date(from ?? ''), to: new Date(to ?? '') },
+      timeZone: 'Europe/Kyiv'
     })
 
     expect(rendered.blocks[0]?.lines[1]).toBe(expected)
@@ -432,5 +435,68 @@ describe('renderPost: the span of the news and the time of each item (task 6.13)
     const [first] = rendered.blocks.flatMap((block) => (block.kind === PostBlockKind.Quote ? block.lines : []))
 
     expect(first).toBe(expected)
+  })
+})
+
+describe('renderPost in the time zone of the bot', () => {
+  const NEW_YORK = 'America/New_York'
+  const span: PostTemplate = {
+    header: { text: 'Головне за {date}', style: 'bold' },
+    subheader: { text: '{weekday} · з {since} до {until}', style: 'plain' },
+    topic: { text: '{name}', style: 'bold' },
+    topicPart: { text: '{name}', style: 'italic' },
+    item: { text: '{title} ({time})', style: 'plain' }
+  }
+  const news = { id: 'one', title: 'Новина', source: 'А', link: 'https://a.ua/1' }
+  const headerOf = (timeZone: string, at: string, from: string, publishedAt: string): string[] => {
+    const rendered = renderPost(digestOf({ ...news, publishedAt: new Date(publishedAt) }), span, {
+      at: new Date(at),
+      window: { from: new Date(from), to: new Date(at) },
+      timeZone
+    })
+    return [...(rendered.blocks[0]?.lines ?? []), ...(rendered.blocks[1]?.lines ?? [])]
+  }
+
+  it('writes the day, the weekday and the times of a bot in New York, a day behind Kyiv', () => {
+    // 03:30 UTC on Wednesday the 2nd is 05:30 in Kyiv but 22:30 on Tuesday the 1st in New York
+    const at = '2026-12-02T03:30:00Z'
+    const from = '2026-12-01T22:00:00Z'
+    const published = '2026-12-02T01:05:00Z'
+
+    expect(headerOf(NEW_YORK, at, from, published)).toEqual([
+      '<b>Головне за 1 грудня</b>',
+      'Вівторок · з 17:00 до 22:30',
+      'Новина (20:05)'
+    ])
+    expect(headerOf('Europe/Kyiv', at, from, published)).toEqual([
+      '<b>Головне за 2 грудня</b>',
+      'Середа · з 00:00 до 05:30',
+      'Новина (03:05)'
+    ])
+  })
+
+  it('dates the ends of a window that starts on the day before in New York, not in Kyiv', () => {
+    // 04:30 UTC on the 2nd is 23:30 on the 1st in New York, and its window starts at 23:00 on the 30th, so both ends are dated
+    expect(headerOf(NEW_YORK, '2026-12-02T04:30:00Z', '2026-12-01T04:00:00Z', '2026-12-02T01:00:00Z')[1]).toBe(
+      'Вівторок · з 23:00 30 листопада до 23:30 1 грудня'
+    )
+  })
+
+  it('keeps the offset of New York over the change to summer time', () => {
+    // 02:00 on Sunday the 14th of March 2027 became 03:00: 06:30 UTC is 01:30 before the change, 07:30 UTC is 03:30 after it
+    expect(headerOf(NEW_YORK, '2027-03-14T07:30:00Z', '2027-03-14T06:30:00Z', '2027-03-14T06:30:00Z')).toEqual([
+      '<b>Головне за 14 березня</b>',
+      'Неділя · з 01:30 до 03:30',
+      'Новина (01:30)'
+    ])
+  })
+
+  it('keeps the offset of New York over the change back from summer time', () => {
+    // 02:00 on Sunday the 1st of November 2026 became 01:00 again: 05:30 UTC is 01:30 before the change, 06:30 UTC is 01:30 after it
+    expect(headerOf(NEW_YORK, '2026-11-01T06:30:00Z', '2026-11-01T05:30:00Z', '2026-11-01T07:15:00Z')).toEqual([
+      '<b>Головне за 1 листопада</b>',
+      'Неділя · з 01:30 до 01:30',
+      'Новина (02:15)'
+    ])
   })
 })

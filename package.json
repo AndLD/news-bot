@@ -13,10 +13,12 @@
     "lint": "npm run --silent typegen -w apps/web >/dev/null && eslint . && prettier --check . --log-level warn",
     "format": "prettier --write . --log-level warn",
     "test": "npm run test --workspaces --if-present && npm run test:deploy",
-    "test:deploy": "node --test \"deploy/*.test.mjs\"",
+    "test:deploy": "node --test \"deploy/*.test.mjs\" \"deploy/service/*.test.mjs\"",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "e2e": "npm run e2e --workspaces --if-present",
-    "generate:api-client": "npm run build -w packages/contracts && node apps/web/scripts/generate-api-client.mjs"
+    "generate:api-client": "npm run build -w packages/contracts && node apps/web/scripts/generate-api-client.mjs",
+    "stack:up": "docker compose -f deploy/service/compose.yaml up -d --build --wait",
+    "stack:down": "docker compose -f deploy/service/compose.yaml down"
   },
   "workspaces": [
     "packages/kernel",

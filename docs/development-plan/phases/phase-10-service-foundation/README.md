@@ -17,7 +17,7 @@ production untouched. Release: `0.2.0-dev.1` ([releases](../../releases.md)).
 | [10.3](./10.3.md) | Make the contract between the web app and the API typed: the API's OpenAPI document, a generated client, and shared validation of the requests | C2 | 3 | ✅ |
 | [10.4](./10.4.md) | Add the store of the service by record 0003: its schema and ORM, migrations run at start, and integration tests against a container | C2 | 3 | ✅ |
 | [10.5](./10.5.md) | Add the queue by record 0004: ports to send and consume, exponential retries, dead letters, idempotent handlers, and integration tests | C2 | 3 | ✅ |
-| [10.6](./10.6.md) | Run every service with one command under Podman and under Docker: compose files, the environment files per service, and the guide | C2 | 3 | ⬜ |
+| [10.6](./10.6.md) | Run every service with one command under Podman and under Docker: compose files, the environment files per service, and the guide | C2 | 3 | 🟡 |
 | [10.7](./10.7.md) | Update the CI and the harness for several workspaces: a job per workspace, the coverage gate of each, the images built, and the profile's required checks | C2 | 3 | ⬜ |
 | [10.8](./10.8.md) | Share the configuration, the logger and the health checks across the service: validated environment, pino with a correlation id through the queues, and health and readiness endpoints | C2 | 2 | ⬜ |
 | [10.9](./10.9.md) | Keep every outside service behind a port: the catalog of ports and their adapters, and a lint rule that refuses an outside SDK imported anywhere but its adapter | C2 | 2 | ⬜ |

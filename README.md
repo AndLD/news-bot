@@ -123,6 +123,29 @@ too, and taking precedence over `SEARCH_SCHEDULE`), and `/schedule reset` brings
   and asks again once a week while an outlet has none or its feed fails. `/feeds` shows them all, `/feeds find` searches now, and
   `/feeds add <address>` or `/feeds remove <domain>` change one with no release.
 
+## Running the service (in development)
+
+The service for many users ([record 0002](docs/development-plan/cross-cutting/decisions/0002-architecture-of-the-service.md)) is being built beside the
+process above. One command builds and starts all of it on your machine: the web app, the API, the runner, PostgreSQL, Redis and Caddy
+([deploy/service/compose.yaml](deploy/service/compose.yaml)), under Docker or Podman. The process of `packages/bot` need not be stopped: they share
+nothing.
+
+```bash
+npm run stack:up
+```
+
+With Podman (`podman compose`, or `podman-compose`), run the same file:
+
+```bash
+podman compose -f deploy/service/compose.yaml up -d --build
+```
+
+The website is then at <http://localhost:8080> (its API under `/api`); `HTTP_PORT` changes the port. Stop it with `npm run stack:down`, or
+`podman compose -f deploy/service/compose.yaml down`; add `-v` to also delete its data.
+
+Every value has a default for this machine. To change one, copy the example file of the service to `.env` beside it (git ignores it):
+`apps/api/.env.example` and `apps/runner/.env.example` list them. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are read from your shell.
+
 ## Working on this repository
 
 - The rules for agents and people: [AGENTS.md](./AGENTS.md).

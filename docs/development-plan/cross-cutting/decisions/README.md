@@ -23,6 +23,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | [0003](./0003-the-store.md) | The store: PostgreSQL on Neon with Prisma, its environments and migrations, and the move of the data of 0.1.0 | proposed | 2026-12-12 |
 | [0004](./0004-the-queue.md) | The queue: BullMQ on Redis 8 behind the `JobQueue` port, with retries, dead letters and the bots' schedules | proposed | 2026-12-12 |
 | [0005](./0005-identity-and-access.md) | Identity and access: one Cognito user pool, the service's own pages, Amazon SES, and roles made of a static catalog of permissions | proposed | 2026-12-12 |
+| [0006](./0006-hosting-edge-and-tls.md) | Hosting, edge and TLS: an Ampere VM of Oracle's free tier (AMD micro VMs the fallback), Caddy with Let's Encrypt, compose files for Podman and Docker, and Terraform | proposed | 2026-12-12 |
 
 ## Template
 

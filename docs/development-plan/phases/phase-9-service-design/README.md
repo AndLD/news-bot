@@ -20,7 +20,7 @@ later phase of `0.2.0` builds on these records, so each task here is accepted by
 | [9.3](./9.3.md) | Design record 0003 — the store: MongoDB or PostgreSQL, the ORM, where the database runs, and how the data of 0.1.0 moves | C2 | 1 | ✅ |
 | [9.4](./9.4.md) | Design record 0004 — the queue: BullMQ, RabbitMQ, Kafka or Amazon SQS/SNS, with retries, dead letters and the schedules | C2 | 1 | ✅ |
 | [9.5](./9.5.md) | Design record 0005 — identity and access: Amazon Cognito for users and admins, the sign-in pages, the email sender, and the role-based access model with its first permissions | C2 | 2 | ✅ |
-| [9.6](./9.6.md) | Design record 0006 — hosting, edge and TLS: the capacity for every service, Nginx, Caddy or ngrok, the certificates, the domain of production, Podman and Docker, the infrastructure as code | C3 | 2 | ⬜ |
+| [9.6](./9.6.md) | Design record 0006 — hosting, edge and TLS: the capacity for every service, Nginx, Caddy or ngrok, the certificates, the domain of production, Podman and Docker, the infrastructure as code | C3 | 2 | ✅ |
 | [9.7](./9.7.md) | Design record 0007 — the web application: one Next.js app with the public site, the cabinet and the admin area, shadcn/ui, i18n in Ukrainian and English, mobile layouts, real-time notifications and its end-to-end tests | C2 | 1 | ⬜ |
 | [9.8](./9.8.md) | Design record 0008 — the secrets and the costs of users' bots: the Telegram tokens encrypted at rest, and whose keys the search and the language model use | C2 | 1 | ⬜ |
 <!-- phase-tasks:end -->

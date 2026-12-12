@@ -3,3 +3,40 @@ export { HEALTH_STATUS, healthSchema, type Health } from './health.js'
 export { buildOpenApiDocument, type OpenApiDocument } from './openapi.js'
 export { API_PREFIX, OPENAPI_PATH } from './prefix.js'
 export { API_ROUTES, type ApiRoute } from './routes.js'
+export {
+  botConfigurationSchema,
+  destinationSchema,
+  isTimeZone,
+  newBotConfigurationSchema,
+  type BotConfiguration,
+  type Destination,
+  type NewBotConfiguration
+} from './bots/bot-configuration.js'
+export {
+  BOT_STATE,
+  botListSchema,
+  botSchema,
+  createBotSchema,
+  deletedSchema,
+  updateBotSchema,
+  type Bot,
+  type BotList,
+  type BotState,
+  type CreateBot,
+  type UpdateBot
+} from './bots/bot.js'
+export * from './bots/configuration-terms.js'
+export { fixedItemSchema, type FixedItem } from './bots/fixed-item-schema.js'
+export {
+  botSourcesSchema,
+  GOOGLE_NEWS_RSS_URL,
+  sourceSchema,
+  type BotSources,
+  type Source
+} from './bots/sources-schema.js'
+export {
+  ALLOWED_PLACEHOLDERS,
+  postTemplateSchema,
+  PROMPT_PLACEHOLDERS,
+  type PostTemplate
+} from './bots/template-schema.js'

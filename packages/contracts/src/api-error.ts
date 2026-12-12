@@ -4,6 +4,10 @@ import { z } from 'zod'
 export const API_ERROR_CODE = {
   ValidationFailed: 'validation_failed',
   NotFound: 'not_found',
+  /** Not signed in. */
+  Unauthenticated: 'unauthenticated',
+  /** A save over a version that is no longer the latest: another tab or device saved meanwhile. */
+  VersionConflict: 'version_conflict',
   RequestRefused: 'request_refused',
   Internal: 'internal'
 } as const

@@ -68,7 +68,7 @@ docker run --rm hello-world             # checks the installation
 
 ```bash
 sudo mkdir -p /opt/news-bot/config && sudo chown -R "$USER": /opt/news-bot
-git clone https://github.com/AndLD/news-bot.git ~/news-bot      # a private repository: use a read-only deploy key
+git clone https://github.com/AndLD/quaerentor-flow.git ~/news-bot      # a private repository: use a read-only deploy key
 cp ~/news-bot/packages/bot/config/*.json /opt/news-bot/config/  # the owner-edited files live outside the clone; an update replaces only the unedited ones (section 7)
 mkdir -p ~/.config/news-bot && echo podman > ~/.config/news-bot/runtime   # update.sh reads the runtime here (docker for the alternative)
 ```

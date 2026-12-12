@@ -20,6 +20,8 @@ import { MemoryKeys } from '../../support/memory-keys.js'
 import { MemoryRuns, RecordingQueue } from '../../support/memory-runs.js'
 import { ownerConfiguration } from '../../support/owner-configuration.js'
 import { FakeLanguageModel, type FakeReply } from '../../support/writing/fakes/fake-language-model.js'
+import type { FixedItemSources } from '../../../src/writing/application/writing-stage.js'
+import { NO_FIXED_ITEM_SOURCES } from '../../support/writing/fakes/no-fixed-item-sources.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -29,7 +31,7 @@ const ANN = {
 }
 const BOT_ID = '00000000-0000-4000-8000-0000000000b1'
 const KEY = `AIza${'k'.repeat(35)}`
-const at = new Date('2026-12-12T10:00:00Z')
+let at = new Date('2026-12-12T10:00:00Z')
 const clock = { now: () => at }
 const log = createLogger({ service: 'runner', level: 'silent' })
 
@@ -94,7 +96,7 @@ const newId = (): string => `00000000-0000-4000-8000-${String(++ids).padStart(12
 /** A run of Ann's bot whose search found one candidate, at the writing stage over memory. */
 async function setUp(
   replies: FakeReply[],
-  options: { withKey?: boolean; language?: 'uk' | 'en'; template?: object } = {}
+  options: { withKey?: boolean; language?: 'uk' | 'en'; template?: object; fixedSources?: FixedItemSources } = {}
 ): Promise<{
   stage: WritingStage
   runs: MemoryRuns
@@ -143,6 +145,7 @@ async function setUp(
     { modelOf: () => model },
     new MemoryItems(),
     posts,
+    options.fixedSources ?? NO_FIXED_ITEM_SOURCES,
     clock,
     newId,
     log
@@ -162,6 +165,31 @@ describe('the writing stage', () => {
     expect(JSON.stringify(post?.blocks)).toContain('НБУ зберіг облікову ставку')
     expect(JSON.stringify(post?.blocks)).toContain('💵')
     expect(queue.sent.map((job) => job.queue)).toEqual(['default.search', 'default.writing', 'default.publishing'])
+  })
+
+  it("fills the bot's fixed items on their days through the guarded requests, and shows them in the post", async () => {
+    at = new Date('2026-12-14T10:00:00Z')
+    const sent: string[] = []
+    const fixedSources: FixedItemSources = {
+      ...NO_FIXED_ITEM_SOURCES,
+      requests: {
+        fetch: (spec) => {
+          sent.push(spec.url)
+          return Promise.resolve({ body: spec.url.includes('USD') ? '[{"rate": 41.2}]' : '[{"rate": 48.05}]' })
+        },
+        textAt: () => undefined
+      }
+    }
+    const { stage, runId, posts } = await setUp(KEPT, { fixedSources })
+
+    await stage.handle(runId, false)
+
+    at = new Date('2026-12-12T10:00:00Z')
+    expect(sent).toHaveLength(2)
+    expect(sent[0]).toContain('date=20261214')
+    const [post] = await new Writings(posts).postsOf(runId)
+    expect(JSON.stringify(post?.blocks)).toContain('41,20')
+    expect(JSON.stringify(post?.blocks)).toContain('48,05')
   })
 
   it('ends the run rejected when the selection keeps nothing', async () => {

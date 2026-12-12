@@ -8,8 +8,10 @@ import { BotSchedules } from './application/bot-schedules.js'
 import { BOT_SECRETS, BotSecrets } from './application/bot-secrets.js'
 import { BOTS, Bots } from './application/bots.js'
 import { DESTINATION_TOKENS, DestinationTokens } from './application/destination-tokens.js'
+import { REQUEST_SECRETS, RequestSecrets } from './application/request-secrets.js'
 import { PrismaBotRepository } from './infrastructure/prisma-bot-repository.js'
 import { PrismaDestinationTokenRepository } from './infrastructure/prisma-destination-token-repository.js'
+import { PrismaRequestSecretRepository } from './infrastructure/prisma-request-secret-repository.js'
 import { TelegramTokenCheck } from './infrastructure/telegram-token-check.js'
 import { BotsController } from './interfaces/bots.controller.js'
 
@@ -38,9 +40,15 @@ const botsProvider = {
           clock
         ),
       inject: [BOTS, DATABASE, SECRET_ENCRYPTER, TELEGRAM_API_URL, CLOCK]
+    },
+    {
+      provide: REQUEST_SECRETS,
+      useFactory: (bots: Bots, database: Database, encrypter: SecretEncrypter | null, clock: Clock) =>
+        new RequestSecrets(bots, new PrismaRequestSecretRepository(database), encrypter, clock),
+      inject: [BOTS, DATABASE, SECRET_ENCRYPTER, CLOCK]
     }
   ],
-  exports: [BOTS]
+  exports: [BOTS, REQUEST_SECRETS]
 })
 export class BotsModule {}
 
@@ -51,7 +59,11 @@ export class BotsModule {}
     {
       provide: BOT_SECRETS,
       useFactory: (database: Database, cipher: SecretCipher) =>
-        new BotSecrets(new PrismaDestinationTokenRepository(database), cipher),
+        new BotSecrets(
+          new PrismaDestinationTokenRepository(database),
+          new PrismaRequestSecretRepository(database),
+          cipher
+        ),
       inject: [DATABASE, SECRET_CIPHER]
     }
   ],

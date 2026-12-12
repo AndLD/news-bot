@@ -22,6 +22,7 @@ import { MemoryBots } from '../../support/memory-bots.js'
 import { MemoryRuns, RecordingQueue } from '../../support/memory-runs.js'
 import { MemoryTokens } from '../../support/memory-tokens.js'
 import { ownerConfiguration } from '../../support/owner-configuration.js'
+import { MemoryRequestSecrets } from '../../support/memory-request-secrets.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -150,7 +151,7 @@ async function setUp(options: { token?: boolean; retentionDays?: number } = {}):
   }
   const network = new FakeNetwork()
   const deliveries = new MemoryDeliveries()
-  const secrets = new BotSecrets(tokens, new FakeCipher())
+  const secrets = new BotSecrets(tokens, new MemoryRequestSecrets(), new FakeCipher())
   const stage = new PublishingStage(runs, bots, secrets, new Writings(posts), deliveries, network, clock, log)
   return { stage, runs, memory, runId, network, deliveries, queue, publications: new Publications(runs, queue, clock) }
 }

@@ -4,6 +4,7 @@ import { createDatabase, migrateDatabase } from '@news-bot/modules/database'
 import { createLogger, NestLogger } from '@news-bot/modules/logging'
 import { BullMqJobQueue } from '@news-bot/modules/queue'
 import { BOTS, type Bots } from '@news-bot/modules/bots'
+import { LIBRARY, type Library } from '@news-bot/modules/library'
 import { PUBLICATIONS, type Publications } from '@news-bot/modules/publishing'
 import { runSettingsOf } from '@news-bot/modules/runs'
 import { HybridSecretEncrypter } from '@news-bot/modules/secrets'
@@ -35,6 +36,7 @@ try {
   // The queue mirrors the schedules of the store: a lost Redis is a restart (record 0004)
   await app.get<Bots>(BOTS).reconcileSchedules()
   await app.get<Publications>(PUBLICATIONS).scheduleMaintenance()
+  await app.get<Library>(LIBRARY).scheduleChecks()
   await app.listen(environment.API_PORT)
 } catch (error) {
   logger.error({ err: error }, 'The API could not start')

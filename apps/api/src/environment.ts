@@ -7,5 +7,7 @@ export const environmentSchema = z.object({
   DATABASE_URL: z.url(),
   DIRECT_DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
+  /** The users' access tokens until the identity provider comes (12.1): `<user id>:<token>`, separated by commas; none refuses every request. */
+  API_ACCESS_TOKENS: z.string().default(''),
   LOG_LEVEL: logLevelSchema
 })

@@ -1,0 +1,12 @@
+// The accounts module (record 0002): the users. Sign-in and the rest of a user's record come with the identity provider (12.1).
+model User {
+  id        String   @id @db.Uuid
+  /// The language of the user's pages and of a new bot: uk or en
+  language  String
+  /// The time zone of a new bot, such as Europe/Kyiv
+  timeZone  String   @map("time_zone")
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  bots      Bot[]
+
+  @@map("users")
+}

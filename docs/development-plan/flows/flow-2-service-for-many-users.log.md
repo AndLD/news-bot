@@ -264,3 +264,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 14:21 — decision D4: the defect of `harness branch update` reported to the framework
 - **Choice:** filed as [AndLD/harness-framework#273](https://github.com/AndLD/harness-framework/issues/273) with its reproduction and a possible fix; Node 24 is the default of nvm on the owner's Mac · **Decided by:** the owner
+
+### 2026-12-12 15:01 — decision D0: the VM's clone takes the new address after `0.2.0` deploys
+- **Choice:** after the merge of `0.2.0` into `main` has deployed (step 16), the orchestrator runs I-41: the VM's clone is pointed at `AndLD/quaerentor-flow`. Doing it earlier would stop that deployment at the pull, because the VM still runs 0.1.1's `update.sh` · **Decided by:** the owner ("After next deploy")

@@ -19,6 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
+| [0005](./0005-identity-and-access.md) | Identity and access: one Cognito user pool, the service's own pages, Amazon SES, and roles made of a static catalog of permissions | proposed | 2026-12-12 |
 
 ## Template
 

@@ -225,3 +225,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 08:43 — stop: waits for the owner
 - **Digest:** done: steps 1–3, `0.2.0-dev.1` tagged; decided alone since the last stop: none above D0; usage 5-hour 0% (the window reset at 06:39Z), weekly 68%; next: the owner starts the card of step 4 (or says "Continue flow 2"), then the orchestrator logs "step 4 started" with the worker's id and reads its report
+
+### 2026-12-12 11:37 — running
+- **Orchestrator:** the same desktop-app session, continued by the owner ("Continue flow 2 here") · **Mode:** seamless · **Steps:** from 4, to the first stop for the owner
+- **Usage:** 5-hour 9% (resets 2026-12-12T11:39Z) · weekly 69% (resets 2026-12-15T06:59Z)
+
+### 2026-12-12 11:37 — step 4 started
+- **Executor:** session · **Worker:** local_d74eeaf5-d14b-462a-87d6-c28366b1c22b · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 (every task of the step is C3) · **Permissions:** auto · **Estimate:** 30 SP, 7.5% (gate GO: 5-hour 9% + 64.8%, weekly 69% + 9%); cold start; the session is the card proposed at 08:43, started on the owner's word; its worktree was cut from `main`, so the orchestrator told it to cut its branches from `origin/develop`
+- **Usage before:** 5-hour 9% (resets 2026-12-12T11:39:59Z) · weekly 69% (resets 2026-12-15T06:59:59Z)

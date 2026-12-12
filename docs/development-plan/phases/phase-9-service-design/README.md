@@ -2,7 +2,7 @@
 
 # Phase 9 — Service design: the product specification of the service for many users and its design records (16 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 Release `0.2.0` turns news-bot into a service for many users: a website where a person signs up and runs bots of their own, an admin
 area, and a backend that runs the bots ([the owner's draft](../../../product/archived/draft-release-0.2.0-0.4.0.txt), 2026-12-09). The choices it
@@ -15,7 +15,7 @@ later phase of `0.2.0` builds on these records, so each task here is accepted by
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [9.1](./9.1.md) | Write the product specification of the service for many users: accounts, a user's bots, plans and limits, the cabinet, the admin area and its roles, notifications, the website and its legal pages | C3 | 5 | ⬜ |
+| [9.1](./9.1.md) | Write the product specification of the service for many users: accounts, a user's bots, plans and limits, the cabinet, the admin area and its roles, notifications, the website and its legal pages | C3 | 5 | ✅ |
 | [9.2](./9.2.md) | Design record 0002 — the architecture: the bounded contexts and modules of the modular monolith, the runner and its queues, the fate of `packages/bot`, the repository layout | C3 | 3 | ⬜ |
 | [9.3](./9.3.md) | Design record 0003 — the store: MongoDB or PostgreSQL, the ORM, where the database runs, and how the data of 0.1.0 moves | C2 | 1 | ⬜ |
 | [9.4](./9.4.md) | Design record 0004 — the queue: BullMQ, RabbitMQ, Kafka or Amazon SQS/SNS, with retries, dead letters and the schedules | C2 | 1 | ⬜ |

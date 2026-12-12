@@ -37,7 +37,7 @@ Libraries of the application (each behind a port of the application layer, so it
 | Language model | the Google Gen AI SDK, with structured (JSON) output |
 | Validation of the environment, the owner-edited files and every answer of an external service | zod |
 | Schedule | croner, with the time zone `Europe/Kyiv` |
-| Queue of the service's runs and schedules | BullMQ on Valkey, behind the `JobQueue` port ([record 0004](../development-plan/cross-cutting/decisions/0004-the-queue.md)) |
+| Queue of the service's runs and schedules | BullMQ on Redis 8 (the open-source release, AGPLv3, its official image unmodified), behind the `JobQueue` port ([record 0004](../development-plan/cross-cutting/decisions/0004-the-queue.md)) |
 | Logger | pino (structured JSON lines to standard output) |
 
 ## 2. Architecture and layering

@@ -1,6 +1,6 @@
 [← Design records](./README.md)
 
-# 0004 — The queue: BullMQ on Valkey behind the `JobQueue` port, with retries, dead letters and the bots' schedules
+# 0004 — The queue: BullMQ on Redis 8 behind the `JobQueue` port, with retries, dead letters and the bots' schedules
 
 **Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
@@ -12,12 +12,15 @@ the runs (a schedule's tick, "run now", a preview) and the runner hands each sta
 time zones, need delayed and repeated jobs. The broker runs on production's VM (an Ampere shape of 2 GB or more, the AMD micro VMs of 1 GB as
 the last fallback, [T9 and T17](../open-questions.md)), beside the web app, the API and the runner, so its memory counts. The owner answered T7
 on 2026-12-10: BullMQ on Redis or Valkey on the VM, behind a `JobQueue` port that only one adapter implements; the schedules live in
-PostgreSQL and the queue mirrors them, so that another queue needs only an adapter.
+PostgreSQL and the queue mirrors them, so that another queue needs only an adapter. On 2026-12-12 the owner chose Redis over Valkey: Redis 8,
+the open-source release under the AGPLv3, from its official image, run unmodified.
 
 ## Options
 
 1. **BullMQ on Redis or Valkey** — a library over a key-value server: retries with exponential backoff, delayed jobs, job schedulers (repeated
    jobs with a time zone), job ids that drop duplicates, failed jobs kept for inspection, and Nest.js support. The server takes some tens of MB.
+   The server is Redis or Valkey, its BSD-licensed fork, which speaks the same protocol: Redis 8 is again open source (AGPLv3, beside its
+   other licences), and the AGPL asks nothing of a service that runs it unmodified as a separate process; Valkey's licence asks nothing at all.
 2. **RabbitMQ** — a real broker with dead-letter exchanges; delayed jobs need a plugin; heavier in memory (an Erlang VM of a few hundred MB).
 3. **Kafka** — a log for streams far larger than these; the most memory, and no delays or schedules of its own.
 4. **Amazon SQS and SNS** — managed, a free tier of a million requests a month, nothing to host; but a delay of 15 minutes at most, no
@@ -26,8 +29,9 @@ PostgreSQL and the queue mirrors them, so that another queue needs only an adapt
 
 ## Decision
 
-**BullMQ on Valkey**, on the VM, behind the `JobQueue` port (the owner's answer to T7, option 1). Valkey rather than Redis: it is the
-BSD-licensed fork that BullMQ supports, and it speaks Redis's protocol, so Redis can take its place with no change of code.
+**BullMQ on Redis 8**, on the VM, behind the `JobQueue` port (the owner's answer to T7, option 1, and the owner's choice of Redis of
+2026-12-12): the open-source release under the AGPLv3, from the official image, run unmodified, so the AGPL asks nothing of the service.
+Valkey speaks the same protocol, so it could take Redis's place with no change of code.
 
 ### The port
 
@@ -70,16 +74,17 @@ queues (record 0002).
   bot (its id is the bot's id), with the bot's times and time zone. A save of the schedule, a pause and a resume upsert or remove the scheduler
   after the transaction commits.
 - At every start the API **reconciles** the queue with the store: every active bot gets its scheduler, and a scheduler with no active bot is
-  removed. A lost Valkey is therefore a restart, not a loss of the schedules.
+  removed. A lost Redis is therefore a restart, not a loss of the schedules.
 - A run that the limit refuses, or that finds the bot already running, does not start and is recorded as skipped, as 0.1.0 skips a
   scheduled run in a clearing.
 - The jobs of the `maintenance` queue are schedulers of the service, reconciled the same way.
 
-### Valkey on the VM
+### Redis on the VM
 
-- A container of the compose files (record 0006, [9.6](../../phases/phase-9-service-design/9.6.md)), reachable only from the service's private
+- The official Redis 8 image, unmodified, as a container of the compose files (record 0006, [9.6](../../phases/phase-9-service-design/9.6.md)), reachable only from the service's private
   network, with a password.
-- `maxmemory` of 128 MB and the eviction policy `noeviction`, which BullMQ requires: a full Valkey refuses new jobs rather than drop old ones,
+- `maxmemory` of 128 MB on an Ampere VM, 64 MB on the AMD micro VMs of production's fallback (record 0006), and the eviction policy
+  `noeviction`, which BullMQ requires: a full Redis refuses new jobs rather than drop old ones,
   and the admins are told that a resource is near its limit.
 - Persistence: an append-only file written every second on a persistent volume, so that the delayed jobs and the dead letters survive a
   restart; the schedules survive by the reconciliation in any case.
@@ -88,7 +93,7 @@ queues (record 0002).
 ### Tests
 
 - Unit tests of the modules use the in-memory adapter of `JobQueue`.
-- The adapter's integration tests run against a Valkey container (as the store's tests run against a database container), with a queue
+- The adapter's integration tests run against a Redis container (as the store's tests run against a database container), with a queue
   prefix per test worker; they cover a retry with backoff, a job that ends in the dead letters, a duplicate job id dropped, a scheduler
   upserted and reconciled, and a consumer that only takes its group's queues.
 
@@ -98,8 +103,8 @@ queues (record 0002).
   `JobQueue`, since the schedules are in the store and the payloads in the contracts.
 - **Harder:** one more stateful container on the VM, with its volume and its password; the backoff of the writing stage keeps a run open for up
   to about half an hour, as 0.1.0 does.
-- **Risks:** a Valkey that is lost loses the jobs in flight: their runs stay in a non-terminal state, so the runner's start fails any run
-  that has had no progress for an hour with the reason, and the user is told; a Valkey full of jobs refuses the runs (the memory alarm).
+- **Risks:** a Redis that is lost loses the jobs in flight: their runs stay in a non-terminal state, so the runner's start fails any run
+  that has had no progress for an hour with the reason, and the user is told; a Redis full of jobs refuses the runs (the memory alarm).
 - **Done by:** the port and the adapter ([10.5](../../phases/phase-10-service-foundation/10.5.md)), the schedules and their mirror
   ([11.3](../../phases/phase-11-bots-on-the-service/11.3.md)), the stages ([11.4](../../phases/phase-11-bots-on-the-service/11.4.md)–[11.6](../../phases/phase-11-bots-on-the-service/11.6.md)),
   the runner groups ([11.7](../../phases/phase-11-bots-on-the-service/11.7.md)).

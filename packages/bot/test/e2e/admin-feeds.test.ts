@@ -51,13 +51,11 @@ describe('the feeds in the admin bot', () => {
     await world
       .db()
       .collection('outlets')
-      .insertOne({
-        domain: 'nothing.invalid',
-        state: 'active',
-        topics: ['economy'],
-        keptRuns: 3,
-        addedAt: CLOCK_START
-      })
+      .insertMany([
+        { domain: 'nothing.invalid', state: 'active', topics: ['economy'], keptRuns: 3, addedAt: CLOCK_START },
+        // An outlet whose feed is in the sources file: /feeds find leaves it out, so it asks no real site (I-28)
+        { domain: 'pravda.com.ua', state: 'active', topics: ['economy'], keptRuns: 3, addedAt: CLOCK_START }
+      ])
     world.telegram.setChatMember(ADMIN_CHAT, ADMINISTRATOR, 'member')
     const bot = world.startBot({ clockStart: CLOCK_START, changes: { SEARCH_SCHEDULE: '16:00' } })
     await bot.waitForLog('admin bot polling')

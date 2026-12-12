@@ -1,6 +1,13 @@
 import { hasFailedSince } from '../../domain/feed-state'
 import { isBlockedDomain } from '../../domain/news-source'
-import { type FeedSearch, isFeedSearchDue, needsFeedSearch, type Outlet, weekBefore } from '../../domain/outlet'
+import {
+  type FeedSearch,
+  fileFeedOutletsOf,
+  isFeedSearchDue,
+  needsFeedSearch,
+  type Outlet,
+  weekBefore
+} from '../../domain/outlet'
 import type { Clock } from '../ports/clock'
 import type { FeedFinder } from '../ports/feed-finder'
 import type { FeedStateRepository } from '../ports/feed-state-repository'
@@ -17,6 +24,8 @@ export interface FindFeedsDependencies {
   readonly finder: FeedFinder
   readonly clock: Clock
   readonly blocked: readonly string[]
+  /** The feeds of the sources file: their outlets are never searched (I-28). */
+  readonly fileFeeds: readonly { readonly domain: string }[]
   readonly log: FindFeedsLog
 }
 
@@ -29,17 +38,23 @@ export interface FeedSearchPass {
 /**
  * The one place that searches feeds (task 8.8): for an outlet a run adds, and for the stored active outlets that need one (no feed, or one that
  * failed in the last week), once a week each or when an administrator asks. A feed that works is not replaced, nor one an administrator added or
- * removed. One search of the stored outlets works at a time. Throws `StoreFailed`.
+ * removed. An outlet whose feed the sources file lists is never searched (I-28): the file's feed is the one read; once the file drops it, the outlet
+ * is searched again. One search of the stored outlets works at a time. Throws `StoreFailed`.
  */
 export class FindFeeds {
   private working = false
+  private readonly inFile: ReadonlySet<string>
 
-  constructor(private readonly deps: FindFeedsDependencies) {}
+  constructor(private readonly deps: FindFeedsDependencies) {
+    this.inFile = fileFeedOutletsOf(deps.fileFeeds)
+  }
 
-  /** What the search of the feed of the outlet `domain` gives, with when it was made. */
-  async search(domain: string): Promise<FeedSearch & { readonly feedSearchedAt: Date }> {
-    const found = await this.deps.finder.find(domain)
-    return { ...found, feedSearchedAt: this.deps.clock.now() }
+  /** What the search of the feed of the outlet `domain` gives, with when it was made; nothing for an outlet of the sources file. */
+  async search(domain: string): Promise<(FeedSearch & { readonly feedSearchedAt: Date }) | undefined> {
+    if (this.inFile.has(domain)) {
+      return undefined
+    }
+    return this.find(domain)
   }
 
   /** Searches the outlets not searched for a week; none while another search works. */
@@ -71,12 +86,13 @@ export class FindFeeds {
     const wanted = (await outlets.all()).filter(
       (outlet) =>
         !isBlockedDomain(outlet.domain, blocked) &&
+        !this.inFile.has(outlet.domain) &&
         needsFeedSearch(outlet, hasFailedSince(byUrl.get(outlet.feedUrl ?? ''), weekBefore(now))) &&
         chosen(outlet, now)
     )
     const found: string[] = []
     for (const { domain, feedUrl } of wanted) {
-      const { feedSearchedAt, ...search } = await this.search(domain)
+      const { feedSearchedAt, ...search } = await this.find(domain)
       if ('feedUrl' in search) {
         found.push(domain)
       }
@@ -88,5 +104,10 @@ export class FindFeeds {
       log.info({ searched: wanted.length, found }, 'the feeds of the outlets were searched')
     }
     return { searched: wanted.length, found }
+  }
+
+  private async find(domain: string): Promise<FeedSearch & { readonly feedSearchedAt: Date }> {
+    const found = await this.deps.finder.find(domain)
+    return { ...found, feedSearchedAt: this.deps.clock.now() }
   }
 }

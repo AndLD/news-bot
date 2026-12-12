@@ -18,7 +18,7 @@ reference (record 0002). Release: `0.2.0-dev.2` ([releases](../../releases.md)).
 | [11.3](./11.3.md) | Orchestrate the runs in the API: each bot's schedule, run now, pause and resume, the limit of runs in 24 hours, and the run's record with its stages | C3 | 5 | ✅ |
 | [11.4](./11.4.md) | Move the search stage into the runner: every enabled source, the outlets and feeds, the candidates' records, as a consumer of its queue | C3 | 5 | ✅ |
 | [11.5](./11.5.md) | Move the AI stage into the runner: the selection, the deduplication, the writing, the language check and its correction, and the fixed items | C3 | 5 | ✅ |
-| [11.6](./11.6.md) | Move the publishing stage into the runner: publish to a bot's channels with its own token, the split, a post not delivered and its resend, the take-down, and the deletion after the retention period | C3 | 5 | ⬜ |
+| [11.6](./11.6.md) | Move the publishing stage into the runner: publish to a bot's channels with its own token, the split, a post not delivered and its resend, the take-down, and the deletion after the retention period | C3 | 5 | ✅ |
 | [11.7](./11.7.md) | Group the runners: a runner takes only the bots of its group (its IP address or its proxy), so that more runners can run on other hosts | C2 | 2 | ⬜ |
 | [11.8](./11.8.md) | Migrate the data and the configuration of 0.1.0 into the owner's bot of the service: a script that is idempotent and dry-run first | C2 | 3 | ⬜ |
 | [11.9](./11.9.md) | Keep `packages/bot` as a frozen reference: out of the deployment and the root scripts by record 0002, with a README that says so | C1 | 1 | ⬜ |

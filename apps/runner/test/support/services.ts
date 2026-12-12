@@ -15,5 +15,6 @@ export const testServices = (overrides: Partial<RunnerServices> = {}): RunnerSer
   logger: createLogger({ service: 'runner', level: 'silent' }),
   tavilyApiUrl: 'http://localhost:9',
   gemini: { apiUrl: 'http://localhost:9', model: 'test-model', fallbackModel: undefined },
+  telegramApiUrl: 'http://localhost:9',
   ...overrides
 })

@@ -105,10 +105,12 @@ export class MemoryRuns implements RunRepository {
       stage: 'search' | 'writing' | 'publishing'
       record: StageRecord
       at: Date
+      attempts?: number
     }
   ): Promise<StoredRun | null> {
     const run = this.runs.get(runId)
-    if (!run || !change.from.includes(run.state)) return Promise.resolve(null)
+    const claimed = change.attempts === undefined || run?.stages[change.stage].attempts === change.attempts
+    if (!run || !change.from.includes(run.state) || !claimed) return Promise.resolve(null)
     const moved = {
       ...run,
       state: change.to,

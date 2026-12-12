@@ -45,8 +45,12 @@ export type RunList = z.infer<typeof runListSchema>
 export const runJobSchema = z.object({ botId: z.uuid(), trigger: z.enum(RUN_TRIGGER) })
 export type RunJob = z.infer<typeof runJobSchema>
 
-/** A job of a stage's queue: move one run through that stage. */
-export const stageJobSchema = z.object({ runId: z.uuid() })
+/** What a job of the publishing queue does with a run's posts: publish them (the stage), send again what did not go out, or take them down. */
+export const PUBLISHING_ACTION = { Publish: 'publish', Resend: 'resend', TakeDown: 'take-down' } as const
+export type PublishingAction = (typeof PUBLISHING_ACTION)[keyof typeof PUBLISHING_ACTION]
+
+/** A job of a stage's queue: move one run through that stage; a job of the publishing queue may name another action on its posts. */
+export const stageJobSchema = z.object({ runId: z.uuid(), action: z.enum(PUBLISHING_ACTION).optional() })
 export type StageJob = z.infer<typeof stageJobSchema>
 
 /** The queue of the starts of the runs of a runner group (record 0004). */
@@ -60,3 +64,17 @@ export const stageQueue = (stage: RunStage, group: string = DEFAULT_RUNNER_GROUP
   name: stageQueueName(stage, group),
   parse: (value) => stageJobSchema.parse(value)
 })
+
+/** The service's own repeated work (record 0004): the retention's pass. */
+export const MAINTENANCE_TASK = { Retention: 'retention' } as const
+
+export const maintenanceJobSchema = z.object({ task: z.enum(MAINTENANCE_TASK) })
+export type MaintenanceJob = z.infer<typeof maintenanceJobSchema>
+
+/** The queue of the service's own repeated work, which every runner consumes. */
+export const maintenanceQueue: QueueDefinition<MaintenanceJob> = {
+  name: 'maintenance',
+  parse: (value) => maintenanceJobSchema.parse(value)
+}
+
+export const queuedSchema = z.object({ queued: z.literal(true) })

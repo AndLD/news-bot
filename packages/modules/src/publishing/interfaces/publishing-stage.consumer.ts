@@ -1,0 +1,28 @@
+import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common'
+import { maintenanceQueue, PUBLISHING_ACTION, stageQueue } from '@news-bot/contracts'
+import { type JobQueue, STAGE } from '@news-bot/kernel'
+import { JOB_QUEUE } from '../../nest/index.js'
+import { STAGE_RETRY } from '../../runs/index.js'
+import { PUBLISHING_STAGE, type PublishingStage } from '../application/publishing-stage.js'
+
+/** The runner's consumers of its group's `publishing` queue and of the `maintenance` queue (record 0004). */
+@Injectable()
+export class PublishingStageConsumer implements OnApplicationBootstrap {
+  constructor(
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+    @Inject(PUBLISHING_STAGE) private readonly stage: PublishingStage
+  ) {}
+
+  async onApplicationBootstrap(): Promise<void> {
+    await this.queue.consume(stageQueue(STAGE.Publishing), ({ payload, attempt }) =>
+      this.stage.handle(
+        payload.runId,
+        payload.action ?? PUBLISHING_ACTION.Publish,
+        attempt >= STAGE_RETRY[STAGE.Publishing].attempts
+      )
+    )
+    await this.queue.consume(maintenanceQueue, async () => {
+      await this.stage.deleteExpired()
+    })
+  }
+}

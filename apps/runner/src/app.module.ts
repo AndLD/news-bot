@@ -7,20 +7,21 @@ import {
   LOGGER,
   RUN_SETTINGS,
   SECRET_CIPHER,
-  TAVILY_API_URL
+  TAVILY_API_URL,
+  TELEGRAM_API_URL
 } from '@news-bot/modules/nest'
-import { PublishingModule } from '@news-bot/modules/publishing'
+import { PublishingRunnerModule } from '@news-bot/modules/publishing'
 import { RunsRunnerModule } from '@news-bot/modules/runs'
 import { SearchModule } from '@news-bot/modules/search'
 import { WritingModule } from '@news-bot/modules/writing'
 import type { RunnerServices } from './services.js'
 
 /** The runner's composition: the modules whose queue consumers are the stages of a run (record 0002). */
-@Module({ imports: [RunsRunnerModule, SearchModule, WritingModule, PublishingModule] })
+@Module({ imports: [RunsRunnerModule, SearchModule, WritingModule, PublishingRunnerModule] })
 export class AppModule {
   /** The services of the process, given to every module. */
   static register(services: RunnerServices): DynamicModule {
-    const { database, queue, clock, cipher, runSettings, logger, tavilyApiUrl, gemini } = services
+    const { database, queue, clock, cipher, runSettings, logger, tavilyApiUrl, gemini, telegramApiUrl } = services
     const providers = [
       { provide: DATABASE, useValue: database },
       { provide: JOB_QUEUE, useValue: queue },
@@ -29,7 +30,8 @@ export class AppModule {
       { provide: RUN_SETTINGS, useValue: runSettings },
       { provide: LOGGER, useValue: logger },
       { provide: TAVILY_API_URL, useValue: tavilyApiUrl },
-      { provide: GEMINI_SETTINGS, useValue: gemini }
+      { provide: GEMINI_SETTINGS, useValue: gemini },
+      { provide: TELEGRAM_API_URL, useValue: telegramApiUrl }
     ]
     return { module: AppModule, global: true, providers, exports: providers.map((provider) => provider.provide) }
   }

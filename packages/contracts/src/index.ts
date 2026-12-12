@@ -57,12 +57,19 @@ export {
   type DestinationTokenStatus
 } from './bots/secrets.js'
 export {
+  MAINTENANCE_TASK,
+  maintenanceJobSchema,
+  maintenanceQueue,
+  PUBLISHING_ACTION,
+  queuedSchema,
   runJobSchema,
   runListSchema,
   runSchema,
   runsQueue,
   stageJobSchema,
   stageQueue,
+  type MaintenanceJob,
+  type PublishingAction,
   type Run,
   type RunJob,
   type RunList,

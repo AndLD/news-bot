@@ -132,13 +132,26 @@ export class PrismaRunRepository implements RunRepository {
 
   async move(
     runId: string,
-    change: { from: readonly RunState[]; to: RunState; stage: RunStage; record: StageRecord; at: Date }
+    change: {
+      from: readonly RunState[]
+      to: RunState
+      stage: RunStage
+      record: StageRecord
+      at: Date
+      attempts?: number
+    }
   ): Promise<StoredRun | null> {
     return this.database.$transaction(async (transaction) => {
       const row = await transaction.run.findUniqueOrThrow({ where: { id: runId }, select: { stages: true } })
       const stages = json({ ...(row.stages as unknown as Stages), [change.stage]: change.record })
       const { count } = await transaction.run.updateMany({
-        where: { id: runId, state: { in: [...change.from] } },
+        where: {
+          id: runId,
+          state: { in: [...change.from] },
+          ...(change.attempts !== undefined && {
+            stages: { path: [change.stage, 'attempts'], equals: change.attempts }
+          })
+        },
         data: { state: change.to, stages, updatedAt: change.at }
       })
       return count === 0 ? null : storedRunOf(await transaction.run.findUniqueOrThrow({ where: { id: runId } }))

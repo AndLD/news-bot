@@ -17,5 +17,7 @@ export const environmentSchema = z.object({
   GEMINI_API_URL: z.url().default('https://generativelanguage.googleapis.com'),
   GEMINI_MODEL: z.string().min(1).default('gemini-flash-lite-latest'),
   GEMINI_FALLBACK_MODEL: z.string().min(1).optional(),
+  /** Telegram's Bot API, which the publishing stage calls with each bot's own token. */
+  TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
   LOG_LEVEL: logLevelSchema
 })

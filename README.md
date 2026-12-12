@@ -14,7 +14,7 @@ at a time (stop the hosted one before you start yours). A missing file stops the
 variable stops it with an error that names the variable, never its value.
 
 ```bash
-npm ci && npm run build
+npm ci && npm run build -w packages/bot
 npm run start:development
 ```
 

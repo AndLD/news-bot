@@ -90,3 +90,15 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 02:06 — step 1 started
 - **Executor:** session · **Worker:** local_42a1cd13 · **Account:** 1 · **Model:** Opus 5.5 (I-35 and I-33 are C3) · **Permissions:** auto · **Estimate:** the rest of 13 SP: I-35 5 SP, I-33 3 SP · the fixes of I-35 and I-33, the rest of the step · cold start, since the previous worker's context is at 60%; it takes over the claims #193 and #194
 - **Usage before:** 5-hour 56% (resets 2026-12-12T01:40:00Z) · weekly 50% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-12 02:47 — step 1 ended: done
+- **Usage after:** 5-hour 84% (resets 2026-12-12T01:39:59Z) · weekly 54% (resets 2026-12-15T06:59:59Z) · **Measured:** its two parts +27% and +28% of the 5-hour window (+4% and +4% weekly), and 19% to 84% over the whole step with the orchestrator's own use, against 23.4% and 3.3%: over twice the estimate, an escalation (`run-flow`, step 7) told to the owner at this stop; the owner's follow-up on I-35 and #194's CI fixes are in it · **Pull requests merged:** #196 (I-34), #197 (I-36), #198 (I-28), #193 (I-35), #194 (I-33) · **Ids done:** I-28; I-35, I-33, I-34 and I-36 stay 🟡 until their checks on the VM after `0.1.1`
+- **Report:** I-37 filed (the deduplication's input bounded), in the queue and in no release, as the owner chose. #194's first CI failed on two end-to-end specs, which the pre-push hook does not run; fixed by the worker. Deviations: none
+
+### 2026-12-12 02:47 — decision D1: a send that times out is not retried
+- **Options:** retry it (a rare message twice, when Telegram got the call); do not (a rare partial post, sent on later and told to the admin chat)
+- **Own analysis** (written in the entry of 01:00, before this report): not retried, since a message twice in a channel is worse than a partial post the bot finishes and the admin is told of
+- **Worker's recommendation:** not retried, and the admin's notice says to check the channel before `/resend`. **Choice:** not retried · **Decided by:** worker, D1, the same as the orchestrator's pick
+
+### 2026-12-12 02:47 — stop: usage
+- **Digest:** done step 1, `0.1.1`'s five issues merged, at over twice its estimate (escalation); decided alone the D1 order of step 1, and the owner decided the fixes of I-35 and I-33 (D2); usage 5-hour 84%, weekly 54%: the gate of step 2 says WAIT until the reset at 2026-12-12T01:39:59Z (03:40 Kyiv time); next: step 2, the cut of `0.1.1` by a fresh Sonnet 5.5 worker after the reset, then the stop of step 2 for the owner's approval of the merge into `main`

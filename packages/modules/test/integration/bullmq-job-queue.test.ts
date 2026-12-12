@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals'
 import {
   LOG_LEVEL,
   PassingFailure,
@@ -8,6 +9,7 @@ import {
   type QueueDefinition
 } from '@news-bot/kernel'
 import { createLogger } from '../../src/logging/index.js'
+import { waitBeforeRetry } from '../../src/queue/bullmq-job-queue.js'
 import { BullMqJobQueue } from '../../src/queue/index.js'
 
 interface Message {
@@ -100,6 +102,19 @@ describe('the queue on Redis', () => {
     const [first = 0, second = 0, third = 0] = times
     expect(second - first).toBeGreaterThanOrEqual(190)
     expect(third - second).toBeGreaterThanOrEqual(390)
+  })
+
+  it('doubles the wait for each try made, and waits nothing without a base', () => {
+    const job = { opts: { backoff: { type: 'custom', delay: 100 } } } as unknown as Parameters<
+      typeof waitBeforeRetry
+    >[3]
+
+    expect(waitBeforeRetry(3, undefined, undefined, job)).toBe(400)
+    expect(waitBeforeRetry(1)).toBe(0)
+    expect(waitBeforeRetry(1, undefined, undefined, { opts: {} } as Parameters<typeof waitBeforeRetry>[3])).toBe(0)
+    expect(
+      waitBeforeRetry(1, undefined, undefined, { opts: { backoff: {} } } as Parameters<typeof waitBeforeRetry>[3])
+    ).toBe(0)
   })
 
   it('waits as long as the other side asked', async () => {
@@ -218,6 +233,10 @@ describe('the queue on Redis', () => {
     await queue.send(jobs, { text: 'connect' }, { id: 'job-1' })
 
     expect(await queue.isReachable()).toBe(true)
+
+    const ping = jest.spyOn(queue['connection'], 'ping').mockRejectedValueOnce(new Error('timeout'))
+    expect(await queue.isReachable()).toBe(false)
+    ping.mockRestore()
 
     const elsewhere = new BullMqJobQueue('redis://127.0.0.1:1')
     expect(await elsewhere.isReachable()).toBe(false)

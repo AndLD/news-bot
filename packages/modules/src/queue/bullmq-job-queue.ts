@@ -25,8 +25,8 @@ const BACKOFF = 'exponential-of-passing-failures'
 const retrying = (retry?: RetryPolicy): JobsOptions =>
   retry ? { attempts: retry.attempts, backoff: { type: BACKOFF, delay: retry.backoffMs } } : {}
 
-// BullMQ calls it with every argument of its type, which marks them optional
-function waitBeforeRetry(attemptsMade: number, _type?: string, error?: Error, job?: MinimalJob): number {
+/** The wait before the next try: what the other side asked, else the base doubled for each try made. BullMQ marks its arguments optional. */
+export function waitBeforeRetry(attemptsMade: number, _type?: string, error?: Error, job?: MinimalJob): number {
   if (error instanceof PassingFailure && error.retryAfterMs !== undefined) return error.retryAfterMs
   const backoff = job?.opts.backoff
   const base = typeof backoff === 'object' ? (backoff.delay ?? 0) : 0
@@ -49,7 +49,7 @@ async function deliver<Payload>(
   try {
     const { payload: sent, context } = job.data as Envelope
     const payload = definition.parse(sent)
-    const id = job.id ?? ''
+    const id = String(job.id)
     // A repeated job has no sender: its own id then follows its lines
     await runInContext({ correlationId: id, ...context }, () => handle({ id, payload, attempt: job.attemptsMade + 1 }))
   } catch (error) {
@@ -123,7 +123,7 @@ export class BullMqJobQueue implements JobQueue {
   async deadLetters(definition: QueueDefinition<unknown>): Promise<DeadLetter[]> {
     const failed = await this.queue(definition.name).getFailed()
     return failed.map((job) => ({
-      id: job.id ?? '',
+      id: String(job.id),
       payload: (job.data as Envelope).payload,
       reason: job.failedReason
     }))

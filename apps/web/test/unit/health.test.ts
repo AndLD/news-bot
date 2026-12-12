@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { GET as health } from '../../src/app/health/route'
-import { GET as ready } from '../../src/app/ready/route'
+import { dynamic, GET as ready } from '../../src/app/ready/route'
 import { readWebEnvironment } from '../../src/environment'
 import { register } from '../../src/instrumentation'
 
@@ -17,6 +17,10 @@ const answer = (status: number, body: unknown): void => {
 describe("the web server's checks", () => {
   it('answers that it runs', async () => {
     expect(await health().json()).toEqual({ status: 'ok' })
+  })
+
+  it('is asked anew every time, never answered from a build', () => {
+    expect(dynamic).toBe('force-dynamic')
   })
 
   it.each([

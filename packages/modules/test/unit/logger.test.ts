@@ -36,6 +36,14 @@ describe('the logger', () => {
     })
   })
 
+  it('writes to standard output when no other place is given', () => {
+    const logger = createLogger({ service: 'runner', level: LOG_LEVEL.Silent, clean: (text) => text })
+
+    expect(() => {
+      logger.error({}, 'nothing is written at this level')
+    }).not.toThrow()
+  })
+
   it('cleans every secret out of a line, whatever holds it', () => {
     const output = capture()
     const logger = createLogger({ service: 'api', level: LOG_LEVEL.Info, destination: output })

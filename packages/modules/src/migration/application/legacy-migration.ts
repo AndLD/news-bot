@@ -102,28 +102,28 @@ export class LegacyMigration {
       { owner: options.owner, botName: options.botName, at },
       sealerOf(this.encrypter, at)
     )
-    const missing = new Map<MigrationTable, AnyRow[]>()
+    const pending: { readonly table: MigrationTable; readonly planned: number; readonly toWrite: readonly AnyRow[] }[] =
+      []
     for (const table of MIGRATION_TABLES) {
       const rows: readonly AnyRow[] = plan.rows[table]
-      const keys = rows.map((row) => keyOfRow(table, row))
-      const present = await this.store.existing(table, keys)
-      missing.set(
+      const present = await this.store.existing(
         table,
-        rows.filter((row) => !present.has(keyOfRow(table, row)))
+        rows.map((row) => keyOfRow(table, row))
       )
+      pending.push({ table, planned: rows.length, toWrite: rows.filter((row) => !present.has(keyOfRow(table, row))) })
     }
-    const unsealed = [...(missing.get('botSecrets') ?? []), ...(missing.get('userApiKeys') ?? [])]
-    if (options.apply && unsealed.length > 0 && this.encrypter === null) throw new SecretsNotConfigured()
+    const secretsToStore = pending
+      .filter(({ table }) => table === 'botSecrets' || table === 'userApiKeys')
+      .some(({ toWrite }) => toWrite.length > 0)
+    if (options.apply && secretsToStore && this.encrypter === null) throw new SecretsNotConfigured()
 
     const tables: TableReport[] = []
-    for (const table of MIGRATION_TABLES) {
-      const toWrite = missing.get(table) ?? []
+    for (const { table, planned, toWrite } of pending) {
       if (options.apply) {
         for (let start = 0; start < toWrite.length; start += BATCH) {
           await this.store.insert(table, toWrite.slice(start, start + BATCH) as MigrationRows[typeof table])
         }
       }
-      const planned = plan.rows[table].length
       tables.push({
         table,
         planned,

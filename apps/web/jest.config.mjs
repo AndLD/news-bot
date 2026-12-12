@@ -1,0 +1,26 @@
+// Jest of the web app (record 0007): next/jest compiles TypeScript and JSX, Testing Library renders the components in jsdom. The pages are
+// held by the end-to-end specs too; the coverage gate of the profile file counts every source file.
+import nextJest from 'next/jest.js'
+import profile from '../../harness-profile.json' with { type: 'json' }
+
+const createConfig = nextJest({ dir: './' })
+
+const config = createConfig({
+  watchman: false,
+  testEnvironment: 'jsdom',
+  testEnvironmentOptions: { customExportConditions: ['@news-bot/source', 'browser'] },
+  roots: ['<rootDir>/src', '<rootDir>/test'],
+  testMatch: ['**/*.test.ts', '**/*.test.tsx'],
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+  setupFilesAfterEnv: ['<rootDir>/test/setup.ts'],
+  clearMocks: true,
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
+  coverageReporters: ['json', 'json-summary', 'text-summary'],
+  coverageThreshold: { global: profile.coverageGate }
+})
+
+// next-intl and its libraries are ES modules, which next/jest leaves untransformed by default
+export default async () => ({
+  ...(await config()),
+  transformIgnorePatterns: ['/node_modules/(?!(next-intl|use-intl|intl-messageformat|icu-minify|@formatjs)/)']
+})

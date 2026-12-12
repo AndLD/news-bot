@@ -77,7 +77,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:boundaries
       - name: Test the service's workspaces with the coverage gate
-        run: npm run test:coverage -w packages/kernel -w packages/contracts -w packages/modules -w apps/api -w apps/runner
+        run: npm run test:coverage -w packages/kernel -w packages/contracts -w packages/modules -w apps/api -w apps/runner -w apps/web
       - name: Test the deployment scripts (deploy/*.test.mjs)
         run: npm run test:deploy
       - run: npm run docs:check
@@ -122,7 +122,24 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run e2e
+      - run: npm run e2e -w packages/bot
+
+  web-e2e:
+    # The end-to-end specs of the web app (record 0007): Playwright builds the app and drives Chromium at a desktop's and a phone's width
+    name: apps/web end-to-end
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run e2e -w apps/web
 
   image:
     # The container image of the process (task 6.1): it builds from the Dockerfile, and the container starts against the stub servers and the MongoDB
@@ -145,7 +162,7 @@ jobs:
 
   verify:
     # A required check. It waits for every job above and reports green when they passed, or were skipped because the change is documentation only
-    needs: [changes, static, bot, e2e, image]
+    needs: [changes, static, bot, e2e, web-e2e, image]
     if: always()
     runs-on: ubuntu-latest
     steps:

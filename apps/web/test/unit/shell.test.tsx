@@ -1,0 +1,92 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import { LanguageSwitch } from '../../src/components/shell/language-switch'
+import { SidebarShell } from '../../src/components/shell/sidebar-shell'
+import { SiteShell } from '../../src/components/shell/site-shell'
+import { Button } from '../../src/components/ui/button'
+import { renderIn } from './render'
+
+const mockPathname = jest.fn<string, []>()
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => mockPathname(),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() })
+}))
+
+beforeEach(() => {
+  mockPathname.mockReturnValue('/uk/app')
+})
+
+describe('the language switch', () => {
+  it('links to the same page in the other language and marks the current one', () => {
+    renderIn('uk', <LanguageSwitch />)
+
+    expect(screen.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/en/app')
+    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute('aria-current', 'true')
+  })
+})
+
+describe('the public site shell', () => {
+  it.each([
+    ['uk', 'Кабінет', 'Перейти до вмісту'],
+    ['en', 'Cabinet', 'Skip to content']
+  ] as const)('shows its header in %s', (locale, cabinet, skip) => {
+    renderIn(locale, <SiteShell>page</SiteShell>)
+
+    expect(screen.getByRole('link', { name: cabinet })).toHaveAttribute('href', `/${locale}/app`)
+    expect(screen.getByRole('link', { name: skip })).toHaveAttribute('href', '#content')
+    expect(screen.getByRole('main')).toHaveTextContent('page')
+  })
+})
+
+describe('the sidebar shell', () => {
+  const items = [
+    { href: '/app', label: 'Overview' },
+    { href: '/app/other', label: 'Other' }
+  ]
+
+  it('marks the page the visitor is on', () => {
+    renderIn(
+      'en',
+      <SidebarShell title="Cabinet" items={items}>
+        page
+      </SidebarShell>
+    )
+
+    mockPathname.mockReturnValue('/en/app')
+    expect(screen.getByRole('link', { name: 'Other' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('opens the menu on a narrow screen and closes it when a page is chosen', () => {
+    mockPathname.mockReturnValue('/en/app')
+    renderIn(
+      'en',
+      <SidebarShell title="Cabinet" items={items}>
+        page
+      </SidebarShell>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    const menu = screen.getByRole('dialog')
+    expect(within(menu).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(within(menu).getByRole('link', { name: 'Other' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('the button', () => {
+  it('is a button, or takes the look of its child', () => {
+    renderIn(
+      'en',
+      <>
+        <Button>plain</Button>
+        <Button asChild variant="ghost" size="sm">
+          <a href="https://example.com/">link</a>
+        </Button>
+      </>
+    )
+
+    expect(screen.getByRole('button', { name: 'plain' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'link' })).toHaveClass('hover:bg-accent')
+  })
+})

@@ -11,3 +11,9 @@ node_modules/
 coverage/
 dist/
 .claude/settings.local.json
+
+# Next.js and Playwright
+.next/
+next-env.d.ts
+playwright-report/
+test-results/

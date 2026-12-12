@@ -41,7 +41,38 @@ Libraries of the application (each behind a port of the application layer, so it
 
 ## 2. Architecture and layering
 
-One npm workspace, `packages/bot`: one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and
+### 2.1 The service
+
+The service for many users is a modular monolith by [record 0002](../development-plan/cross-cutting/decisions/0002-architecture-of-the-service.md):
+npm workspaces `apps/web` (Next.js), `apps/api` (Nest.js), `apps/runner` (Nest.js, the stages as queue consumers), `packages/modules` (the
+backend modules, loaded by both processes), `packages/kernel` and `packages/contracts`.
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>public site, cabinet, admin area"] -- "typed client (packages/contracts)" --> api["apps/api<br/>HTTP, live notifications, schedules"]
+  api -- "start a run (JobQueue)" --> q[("queues per runner group<br/>search · writing · publishing")]
+  q --> runner["apps/runner<br/>search → writing → publishing"]
+  runner -- "next stage, notifications" --> q
+  api --> db[("PostgreSQL")]
+  runner --> db
+  runner -- "ports" --> out["Tavily, feeds, data requests,<br/>Gemini, Telegram"]
+  api -- "ports" --> idp["Cognito, SES, object storage"]
+```
+
+- **Modules by bounded context:** `accounts`, `access`, `bots`, `runs`, `search`, `writing`, `publishing`, `library`, `plans`, `notifications`,
+  `site`, `operations`; `billing`, `support` and `referrals` come later. Each module has the four layers below (`domain`, `application`,
+  `infrastructure`, `interfaces`) with the same direction of imports, and exports one public entry (its facade, events and contracts).
+- A module imports another only through that entry; the apps import only the modules' entries; the kernel is imported by all. A fact another
+  module reacts to is an in-process event; one the other process acts on is a job of the queue.
+- **One writing module per table**; no transaction held across a call to an outside service; a run is a state machine moved by conditional
+  updates; the limit is checked and the run recorded in one transaction that locks the user's and the bot's rows (record 0002).
+- **Every outside service is behind a port** of the application layer, and its SDK is imported only by its adapter: `WebSearch`,
+  `FeedReader`, `GuardedFetcher`, `LanguageModel`, `NetworkPublisher`, `AlarmChannel`, `EmailSender`, `IdentityProvider`, `JobQueue`,
+  `FileStorage`, `SecretCipher`, `ErrorReporter`, `PaymentGateway` (the table of record 0002 names the module and the adapter of each).
+
+### 2.2 `packages/bot`, the first version
+
+Kept as the frozen reference of record 0002, and running production until the service replaces it: one npm workspace, `packages/bot`, one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and
 answers the admin bot. Its source is in four layers, and an import goes only downward in this list; the project's `check:boundaries` command
 (dependency-cruiser) holds the direction.
 

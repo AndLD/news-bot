@@ -77,6 +77,12 @@ flowchart LR
   `FeedReader`, `GuardedFetcher`, `LanguageModel`, `NetworkPublisher`, `AlarmChannel`, `EmailSender`, `IdentityProvider`, `JobQueue`,
   `FileStorage`, `SecretCipher`, `ErrorReporter`, `PaymentGateway` (the table of record 0002 names the module and the adapter of each).
 
+The boundaries are checked by the project's `check:boundaries` command: each module's layers, a module reached only through its entry
+(`@news-bot/modules/<module>`), and nothing of the service importing `packages/bot` (`dependency-cruiser.service.cjs`). The service's
+workspaces are native ES modules on Node.js 24 LTS; their Jest configuration is `jest.service.mjs`, their TypeScript base
+`tsconfig.service.json`. A sibling workspace resolves to its sources in the typecheck and the tests (the export condition
+`@news-bot/source`) and to its build at run time, so `npm run build` follows the order of the root's `workspaces`.
+
 ### 2.2 `packages/bot`, the first version
 
 Kept as the frozen reference of record 0002, and running production until the service replaces it: one npm workspace, `packages/bot`, one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and
@@ -131,7 +137,7 @@ runs them. The labelled fixture of the selection (task 3.4) is one. The script l
 its worktrees (a worktree made by `git worktree add` needs the copy by hand). Agents never read it (the `Read` denial of `.env` files stays); a worker runs
 `test:manual` only when its task says so.
 
-The coverage gate applies to `packages/bot`; the exclusions (`src/main.ts`, type-only files) are listed with their reason in its Jest
+The coverage gate applies to `packages/bot` and to every workspace of the service; in the service only the process entries (`src/main.ts`) are left out. In `packages/bot` the exclusions (`src/main.ts`, type-only files) are listed with their reason in its Jest
 configuration. The fixtures of the external services are recorded answers, committed under `test/fixtures/`, with no key or token in them.
 
 ## 5. Definition of done: stack items

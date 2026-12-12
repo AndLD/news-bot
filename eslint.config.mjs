@@ -25,6 +25,11 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     languageOptions: { globals: globals.node }
   },
+  {
+    // Nest's modules are classes whose whole content is their decorator
+    files: ['{apps,packages}/**/*.ts'],
+    rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] }
+  },
   { rules: { 'no-console': 'error' } },
   prettier
 )

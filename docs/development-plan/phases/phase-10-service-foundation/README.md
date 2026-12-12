@@ -2,7 +2,7 @@
 
 # Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand (29 SP)
 
-**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 The skeleton of the service that every later phase fills: the workspaces of the web app (Next.js and shadcn/ui), of the API (Nest.js, a
 modular monolith) and of the runner, the store and the queue of records 0003 and 0004, compose files that start everything under Podman or
@@ -12,7 +12,7 @@ production untouched. Release: `0.2.0-dev.1` ([releases](../../releases.md)).
 <!-- phase-tasks:start -->
 | # | Task | Agent | SP | Status |
 | - | ---- | ----- | -- | ------ |
-| [10.1](./10.1.md) | Create the workspaces of the API (Nest.js, the modules of record 0002 with their boundaries checked) and of the runner, with lint, typecheck, tests and the coverage gate | C2 | 5 | ⬜ |
+| [10.1](./10.1.md) | Create the workspaces of the API (Nest.js, the modules of record 0002 with their boundaries checked) and of the runner, with lint, typecheck, tests and the coverage gate | C2 | 5 | ✅ |
 | [10.2](./10.2.md) | Create the web app: Next.js with shadcn/ui, the routes of the public site, the cabinet and the admin area, Ukrainian and English, a responsive shell, and its error pages | C2 | 3 | ⬜ |
 | [10.3](./10.3.md) | Make the contract between the web app and the API typed: the API's OpenAPI document, a generated client, and shared validation of the requests | C2 | 3 | ⬜ |
 | [10.4](./10.4.md) | Add the store of the service by record 0003: its schema and ORM, migrations run at start, and integration tests against a container | C2 | 3 | ⬜ |

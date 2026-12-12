@@ -1,0 +1,104 @@
+// The boundaries of the service (record 0002, stack §2.1), checked by `npm run check:boundaries`: inside a module the layers of
+// packages/bot hold, a module reaches another only through its public entry (index.ts), an app reaches a module only through that entry,
+// and nothing of the service imports the frozen packages/bot. The layout files of packages/bot have their own config.
+const src = '^packages/modules/src/'
+const layer = (name) => `${src}[^/]+/${name}/`
+const entry = `${src}[^/]+/index\\.ts$`
+const tests = '^(apps|packages)/[^/]+/test/'
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'domain-imports-only-its-domain-and-the-kernel',
+      comment: "A module's domain holds its pure rules: it imports its own domain and the kernel.",
+      severity: 'error',
+      from: { path: `${src}([^/]+)/domain/` },
+      to: { path: '^(apps|packages)/', pathNot: [`${src}$1/domain/`, '^packages/kernel/'] }
+    },
+    {
+      name: 'application-not-outward',
+      comment: "The use cases and their ports never import their module's adapters or handlers.",
+      severity: 'error',
+      from: { path: layer('application') },
+      to: { path: [layer('infrastructure'), layer('interfaces'), '^apps/'] }
+    },
+    {
+      name: 'infrastructure-not-into-interfaces',
+      severity: 'error',
+      from: { path: layer('infrastructure') },
+      to: { path: layer('interfaces') }
+    },
+    {
+      name: 'interfaces-not-into-infrastructure',
+      severity: 'error',
+      from: { path: layer('interfaces') },
+      to: { path: layer('infrastructure') }
+    },
+    {
+      name: 'module-only-through-its-entry',
+      comment: 'A module imports another only through its public entry, never a folder inside it.',
+      severity: 'error',
+      from: { path: `${src}([^/]+)/` },
+      to: { path: src, pathNot: [`${src}$1/`, entry] }
+    },
+    {
+      name: 'apps-only-through-module-entries',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: src, pathNot: entry }
+    },
+    {
+      name: 'apps-not-into-each-other',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' }
+    },
+    {
+      name: 'packages-not-into-apps',
+      severity: 'error',
+      from: { path: '^packages/' },
+      to: { path: '^apps/' }
+    },
+    {
+      name: 'kernel-imports-nothing-of-the-project',
+      severity: 'error',
+      from: { path: '^packages/kernel/src/' },
+      to: { path: '^(apps|packages)/', pathNot: '^packages/kernel/' }
+    },
+    {
+      name: 'contracts-import-only-the-kernel',
+      severity: 'error',
+      from: { path: '^packages/contracts/src/' },
+      to: { path: '^(apps|packages)/', pathNot: ['^packages/contracts/', '^packages/kernel/'] }
+    },
+    {
+      name: 'nothing-imports-the-frozen-bot',
+      severity: 'error',
+      from: { path: '^(apps|packages/(kernel|contracts|modules))/' },
+      to: { path: '^packages/bot/' }
+    },
+    {
+      name: 'no-circular',
+      severity: 'error',
+      from: { path: '^(apps|packages)/' },
+      to: { circular: true }
+    },
+    {
+      name: 'no-unresolvable',
+      severity: 'error',
+      from: { pathNot: tests },
+      to: { couldNotResolve: true }
+    }
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(^|/)(dist|coverage|\\.next|node_modules/\\.cache)/' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.service.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['@news-bot/source', 'import', 'require', 'node', 'default']
+    }
+  }
+}

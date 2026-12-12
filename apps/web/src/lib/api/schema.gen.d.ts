@@ -411,13 +411,20 @@ export interface operations {
                                     body?: {
                                         [key: string]: string;
                                     };
+                                    /** @default {} */
+                                    headers?: {
+                                        [key: string]: string;
+                                    };
+                                    /** @default [] */
+                                    secretHeaders?: string[];
                                 }[];
                                 fields: ({
                                     name: string;
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "number";
                                     min?: number;
@@ -430,7 +437,8 @@ export interface operations {
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "text";
                                     maxLength?: number;
@@ -439,7 +447,8 @@ export interface operations {
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "date";
                                     /** @default dd.MM.yyyy */
@@ -720,13 +729,20 @@ export interface operations {
                                         body?: {
                                             [key: string]: string;
                                         };
+                                        /** @default {} */
+                                        headers: {
+                                            [key: string]: string;
+                                        };
+                                        /** @default [] */
+                                        secretHeaders: string[];
                                     }[];
                                     fields: ({
                                         name: string;
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "number";
                                         min?: number;
@@ -739,7 +755,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "text";
                                         maxLength?: number;
@@ -748,7 +765,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "date";
                                         /** @default dd.MM.yyyy */
@@ -1063,13 +1081,20 @@ export interface operations {
                                         body?: {
                                             [key: string]: string;
                                         };
+                                        /** @default {} */
+                                        headers: {
+                                            [key: string]: string;
+                                        };
+                                        /** @default [] */
+                                        secretHeaders: string[];
                                     }[];
                                     fields: ({
                                         name: string;
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "number";
                                         min?: number;
@@ -1082,7 +1107,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "text";
                                         maxLength?: number;
@@ -1091,7 +1117,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "date";
                                         /** @default dd.MM.yyyy */
@@ -1390,13 +1417,20 @@ export interface operations {
                                     body?: {
                                         [key: string]: string;
                                     };
+                                    /** @default {} */
+                                    headers?: {
+                                        [key: string]: string;
+                                    };
+                                    /** @default [] */
+                                    secretHeaders?: string[];
                                 }[];
                                 fields: ({
                                     name: string;
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "number";
                                     min?: number;
@@ -1409,7 +1443,8 @@ export interface operations {
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "text";
                                     maxLength?: number;
@@ -1418,7 +1453,8 @@ export interface operations {
                                     /** @enum {string} */
                                     highlight?: "number" | "date";
                                     request?: string;
-                                    path: string;
+                                    path?: string;
+                                    selector?: string;
                                     /** @constant */
                                     type: "date";
                                     /** @default dd.MM.yyyy */
@@ -1699,13 +1735,20 @@ export interface operations {
                                         body?: {
                                             [key: string]: string;
                                         };
+                                        /** @default {} */
+                                        headers: {
+                                            [key: string]: string;
+                                        };
+                                        /** @default [] */
+                                        secretHeaders: string[];
                                     }[];
                                     fields: ({
                                         name: string;
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "number";
                                         min?: number;
@@ -1718,7 +1761,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "text";
                                         maxLength?: number;
@@ -1727,7 +1771,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "date";
                                         /** @default dd.MM.yyyy */
@@ -2084,13 +2129,20 @@ export interface operations {
                                         body?: {
                                             [key: string]: string;
                                         };
+                                        /** @default {} */
+                                        headers: {
+                                            [key: string]: string;
+                                        };
+                                        /** @default [] */
+                                        secretHeaders: string[];
                                     }[];
                                     fields: ({
                                         name: string;
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "number";
                                         min?: number;
@@ -2103,7 +2155,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "text";
                                         maxLength?: number;
@@ -2112,7 +2165,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "date";
                                         /** @default dd.MM.yyyy */
@@ -2427,13 +2481,20 @@ export interface operations {
                                         body?: {
                                             [key: string]: string;
                                         };
+                                        /** @default {} */
+                                        headers: {
+                                            [key: string]: string;
+                                        };
+                                        /** @default [] */
+                                        secretHeaders: string[];
                                     }[];
                                     fields: ({
                                         name: string;
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "number";
                                         min?: number;
@@ -2446,7 +2507,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "text";
                                         maxLength?: number;
@@ -2455,7 +2517,8 @@ export interface operations {
                                         /** @enum {string} */
                                         highlight?: "number" | "date";
                                         request?: string;
-                                        path: string;
+                                        path?: string;
+                                        selector?: string;
                                         /** @constant */
                                         type: "date";
                                         /** @default dd.MM.yyyy */

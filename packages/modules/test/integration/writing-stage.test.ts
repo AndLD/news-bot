@@ -19,6 +19,7 @@ import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
 import { createGeminiStub, geminiAnswer, GeminiRoute } from '../support/search/stubs/replay-stub.js'
 import { createTestDatabase } from './support/test-database.js'
+import { NO_FIXED_ITEM_SOURCES } from '../support/writing/fakes/no-fixed-item-sources.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -99,6 +100,7 @@ describe('the writing stage against the stub of the model', () => {
       new GeminiModels({ apiUrl: gemini.url, model: 'gemini-test', fallbackModel: undefined }, log, clock),
       new PrismaNewsItemStore(database, clock),
       posts,
+      NO_FIXED_ITEM_SOURCES,
       clock,
       newId,
       log

@@ -54,10 +54,21 @@ export interface ApiRequestSettings {
   readonly url: string
   readonly query: Readonly<Record<string, string>>
   readonly body?: Readonly<Record<string, string>>
+  /** The headers sent as they are. */
+  readonly headers: Readonly<Record<string, string>>
+  /** The headers whose values are the user's keys, kept encrypted beside the bot (11.10). */
+  readonly secretHeaders: readonly string[]
 }
 
-/** A field taken from an API's answer: the request whose answer holds it, and its JSON path there, such as `$[0].rate`. */
-export type ApiFieldSettings = FieldSettings & { readonly request: string; readonly path: string }
+/**
+ * A field taken from an API's answer: the request whose answer holds it, and where: its JSON path in a JSON answer, such as `$[0].rate`, or
+ * the selector of a page whose first match's text it is (11.10); one of the two is set.
+ */
+export type ApiFieldSettings = FieldSettings & {
+  readonly request: string
+  readonly path?: string
+  readonly selector?: string
+}
 
 /** How a fixed item is filled. */
 export const FixedItemKind = {
@@ -86,9 +97,7 @@ export interface ApiFixedItemSettings {
   /** The link of the item's source; it may hold the variables. */
   readonly link: string
   readonly label: string
-  readonly timeoutMs: number
-  /** How many times a request is tried again after a timeout, a lost connection or a transient status. */
-  readonly retries: number
+  /** Each sent once per run, within the guards' time (11.10): 0.1.0's own timeout and retries of an item are not read. */
   readonly requests: readonly ApiRequestSettings[]
   readonly fields: readonly ApiFieldSettings[]
 }

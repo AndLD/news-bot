@@ -54,20 +54,22 @@ export function anApiFixedItem(
     subject: ['офіційний курс гривні НБУ'],
     link: 'https://bank.gov.ua/ua/markets/exchangerates?date={date:dd.MM.yyyy}&period=daily',
     label: 'НБУ',
-    timeoutMs: 1000,
-    retries: 0,
     requests: [
       {
         id: 'usd',
         method: 'GET',
         url: `${base}/NBUStatService/v1/statdirectory/exchange?valcode=USD&date={date:yyyyMMdd}&json`,
-        query: {}
+        query: {},
+        headers: {},
+        secretHeaders: []
       },
       {
         id: 'eur',
         method: 'GET',
         url: `${base}/NBUStatService/v1/statdirectory/exchange?valcode=EUR&date={date:yyyyMMdd}&json`,
-        query: {}
+        query: {},
+        headers: {},
+        secretHeaders: []
       }
     ],
     fields: [field('USD', 'usd'), field('EUR', 'eur')],

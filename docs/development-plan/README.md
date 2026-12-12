@@ -28,7 +28,7 @@ is updated in the change that starts or finishes it.
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | ✅ Done |
 | 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
 | 9 | Service design: the product specification of the service for many users and its design records | 16 | C2–C3 | ✅ Done |
-| 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand | 29 | C2 | 🟡 In progress |
+| 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand | 29 | C2 | ✅ Done |
 | 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources | 46 | C1–C3 | ⬜ Not started |
 | 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial | 66 | C2–C3 | ⬜ Not started |
 | 13 | Admin area: roles from a catalog of permissions, users and their limits, every bot, run and post, the sources, outlets and feeds with the library's review, the sign-up, data requests, queues and runners, a dashboard and an audit log | 45 | C2–C3 | ⬜ Not started |
@@ -43,7 +43,7 @@ is updated in the change that starts or finishes it.
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
-**Issue queue** (not a phase; its size is not in the totals above): [9 open](./issues/README.md), 18 SP, 4 in progress; 27 archived.
+**Issue queue** (not a phase; its size is not in the totals above): [10 open](./issues/README.md), 20 SP, 4 in progress; 27 archived.
 <!-- plan-issues:end -->
 
 **Order of development.** The [releases file](./releases.md); within a phase, the `Needs` of each task give the order.

@@ -168,6 +168,12 @@ Library in jsdom, compiled by `next/jest`, under `apps/web/test/unit/`; its end-
 built app at a desktop's and a phone's (360 pixels) width. On a developer's machine Playwright drives the installed Chrome; CI installs
 Chromium (job `apps/web end-to-end`).
 
+**CI** (`.github/workflows/ci.yml`): `static checks` (lint, typecheck, boundaries, the deployment scripts and the compose file, the
+documentation checks); a test job with the coverage gate for each workspace of the service, listed from the profile's coverage packages, on
+Node.js 24, and `packages/bot tests` on Node.js 22; the end-to-end jobs of the bot and of the web app; `container image` (the bot) and
+`service stack`, which builds the service's images and starts the whole stack under Docker and under Podman. The required check `verify`
+waits for every one of them and holds each changed file to the gate, so a new job is required once `verify` needs it.
+
 ## 5. Definition of done: stack items
 
 - `npm run typecheck`, `npm run lint` and the project's `check:boundaries` pass.

@@ -96,6 +96,11 @@ start; the runner refuses a schema older than it needs.
 handler is idempotent; only a `PassingFailure` is tried again, with an exponential backoff; any other error ends in the dead letters at once.
 A group's queue of a stage is `stageQueueName(stage, group)`.
 
+**The containers** ([record 0006](../development-plan/cross-cutting/decisions/0006-hosting-edge-and-tls.md)): `deploy/service/Dockerfile`
+has a target per deployable (Node.js 24; Next.js' standalone server for the web app); `deploy/service/compose.yaml` runs them with
+PostgreSQL, Redis and Caddy on a developer's machine, with a health check and a memory limit for each, the environment files
+`apps/<name>/.env` optional. A test of the project's `test:deploy` command reads the file as the runtimes do.
+
 **The contract of the API** ([record 0007](../development-plan/cross-cutting/decisions/0007-the-web-application.md#the-apis-contract)):
 a route is an entry of `API_ROUTES` in `packages/contracts` with the zod schemas of its body and answer. The API validates a body with
 `ZodValidationPipe`, answers every error in the shape of `apiErrorSchema`, and publishes its OpenAPI document at `/api/openapi.json`. The web

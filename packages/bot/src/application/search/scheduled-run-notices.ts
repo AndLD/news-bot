@@ -20,7 +20,8 @@ export interface ScheduledRunNoticesDependencies {
 
 /**
  * What the admin chat is told of the scheduled search runs (task 6.16): a failed run (of those failing one after another, the first, the
- * third and every sixth), the first run that succeeds after them, a rejected post and a post no channel took. The count of the failed runs
+ * third and every sixth), the first run that succeeds after them, a rejected post, a post no channel took, and a post a channel got only part of
+ * (I-33). The count of the failed runs
  * comes from the stored runs, so a restart does not forget it. A manual run is not told here: `/run` answers with what it came to. Nothing
  * here throws: a notice that cannot be sent is logged.
  */
@@ -48,6 +49,11 @@ export class ScheduledRunNotices {
     if (post.outcome === PublishOutcome.Rejected) {
       await this.tell({ runId: run.id, postId: post.post.id }, () =>
         notice.postRejected(run.startedAt, post.post.id, post.post.rejectionReason)
+      )
+    }
+    if (post.outcome === PublishOutcome.Published && post.failed.length > 0) {
+      await this.tell({ runId: run.id, postId: post.post.id }, () =>
+        notice.postPartlyDelivered(run.startedAt, post.post)
       )
     }
     if (post.outcome === PublishOutcome.NotDelivered) {

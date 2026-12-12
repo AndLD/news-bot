@@ -32,9 +32,33 @@ export interface GeminiLanguageModelOptions {
   readonly maxTries?: number
   /** Told why an answer could not be used, each time (I-29). */
   readonly onRefusedAnswer?: (reason: string) => void
+  /** Told of every request once its tries end, answered or not (I-35). */
+  readonly onRequestEnded?: (report: GeminiRequestReport) => void
 }
 
-/** The answer of `generateContent` that the adapter reads: the text of the first candidate, which may be missing. */
+/** What one try of a request came to: the HTTP status, or why there is none. */
+export const TryWithoutStatus = { Timeout: 'timeout', Unreachable: 'unreachable' } as const
+export type TryWithoutStatus = (typeof TryWithoutStatus)[keyof typeof TryWithoutStatus]
+
+/** The tokens of an answer as Gemini counts them (its `usageMetadata`); a count Gemini leaves out is missing. */
+export interface GeminiTokens {
+  readonly prompt?: number
+  readonly answer?: number
+  readonly thoughts?: number
+  readonly total?: number
+}
+
+/**
+ * One request to Gemini, all its tries (I-35): the status of each in order, and, for an answered one, the version of the model that answered
+ * and its tokens, so that the log can be matched to the quota of tokens a minute.
+ */
+export interface GeminiRequestReport {
+  readonly tries: readonly (number | TryWithoutStatus)[]
+  readonly modelVersion?: string
+  readonly tokens?: GeminiTokens
+}
+
+/** The answer of `generateContent` that the adapter reads: the text of the first candidate, which may be missing, the model's version and the tokens. */
 const generateContentResponseSchema = z.object({
   candidates: z
     .array(
@@ -42,8 +66,24 @@ const generateContentResponseSchema = z.object({
         content: z.object({ parts: z.array(z.object({ text: z.string().optional() })).optional() }).optional()
       })
     )
+    .optional(),
+  modelVersion: z.string().optional(),
+  usageMetadata: z
+    .object({
+      promptTokenCount: z.number().optional(),
+      candidatesTokenCount: z.number().optional(),
+      thoughtsTokenCount: z.number().optional(),
+      totalTokenCount: z.number().optional()
+    })
     .optional()
 })
+type GenerateContentResponse = z.infer<typeof generateContentResponseSchema>
+
+/** The tries of one request, filled as they are made. */
+interface RequestRecord {
+  readonly tries: (number | TryWithoutStatus)[]
+  answer?: GenerateContentResponse
+}
 
 /** The error answer of the Gemini API, of which the adapter reads the message. */
 const errorResponseSchema = z.object({ error: z.object({ message: z.string() }) })
@@ -95,18 +135,23 @@ export class GeminiLanguageModel implements LanguageModel {
     )
   }
 
-  /** The text of the model's answer; a transient failure is tried again. */
-  private post(body: string): Promise<string | undefined> {
-    return retryWithBackoff(() => this.tryOnce(body), {
-      maxTries: this.maxTries,
-      firstBackoffMs: this.firstBackoffMs,
-      sleep: this.sleep,
-      exhausted: (failure) =>
-        new LanguageModelUnavailable(`${failure.message}, tries made: ${String(this.maxTries)}`, failure)
-    })
+  /** The text of the model's answer; a transient failure is tried again. Every request is reported once its tries end. */
+  private async post(body: string): Promise<string | undefined> {
+    const record: RequestRecord = { tries: [] }
+    try {
+      return await retryWithBackoff(() => this.tryOnce(body, record), {
+        maxTries: this.maxTries,
+        firstBackoffMs: this.firstBackoffMs,
+        sleep: this.sleep,
+        exhausted: (failure) =>
+          new LanguageModelUnavailable(`${failure.message}, tries made: ${String(this.maxTries)}`, failure)
+      })
+    } finally {
+      this.options.onRequestEnded?.(reportOf(record))
+    }
   }
 
-  private async tryOnce(body: string): Promise<string | undefined> {
+  private async tryOnce(body: string, record: RequestRecord): Promise<string | undefined> {
     let response: Response
     try {
       response = await fetch(
@@ -120,10 +165,13 @@ export class GeminiLanguageModel implements LanguageModel {
       )
     } catch (error) {
       if (error instanceof DOMException && error.name === 'TimeoutError') {
+        record.tries.push(TryWithoutStatus.Timeout)
         throw new RetryableFailure('Gemini did not answer in time')
       }
+      record.tries.push(TryWithoutStatus.Unreachable)
       throw new LanguageModelFailed('Gemini could not be reached', error)
     }
+    record.tries.push(response.status)
     if (response.status === HttpStatus.TooManyRequests) {
       throw new RetryableFailure('Gemini limited the rate of requests')
     }
@@ -146,6 +194,7 @@ export class GeminiLanguageModel implements LanguageModel {
     if (!parsed.success) {
       throw new LanguageModelFailed('Gemini answered in an unexpected shape', parsed.error)
     }
+    record.answer = parsed.data
     return parsed.data.candidates?.[0]?.content?.parts?.[0]?.text
   }
 
@@ -165,6 +214,28 @@ export class GeminiLanguageModel implements LanguageModel {
           .trim()
           .slice(0, ERROR_MESSAGE_LENGTH)
       : ''
+  }
+}
+
+/** The report of a request from its tries and, when it was answered, the answer's version and tokens. */
+function reportOf({ tries, answer }: RequestRecord): GeminiRequestReport {
+  if (answer === undefined) {
+    return { tries }
+  }
+  const usage = answer.usageMetadata
+  return {
+    tries,
+    ...(answer.modelVersion === undefined ? {} : { modelVersion: answer.modelVersion }),
+    ...(usage === undefined
+      ? {}
+      : {
+          tokens: {
+            prompt: usage.promptTokenCount,
+            answer: usage.candidatesTokenCount,
+            thoughts: usage.thoughtsTokenCount,
+            total: usage.totalTokenCount
+          }
+        })
   }
 }
 

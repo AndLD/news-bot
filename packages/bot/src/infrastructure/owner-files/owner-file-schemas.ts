@@ -4,6 +4,7 @@ import { MediaKind } from '../../domain/media-kind'
 import { SourceKind } from '../../domain/news-source'
 import { MAX_SEARCH_QUERY_LENGTH } from '../../domain/search-query'
 import { ALLOWED_PLACEHOLDERS } from '../../domain/post-template'
+import { PROMPT_PLACEHOLDERS } from '../../domain/prompt-context'
 import { placeholdersOf, TemplatePlaceholder } from '../../domain/template-placeholder'
 import { TextStyle } from '../../domain/text-style'
 import { fixedItemSchema } from './fixed-item-schema'
@@ -108,6 +109,15 @@ const footerLine = line
     }
     if (entry.prompt !== undefined && entry.fallback === undefined) {
       context.addIssue({ code: 'custom', path: ['fallback'], message: 'is needed by a line that has a prompt' })
+    }
+    for (const placeholder of placeholdersOf(entry.prompt ?? '')) {
+      if (!(PROMPT_PLACEHOLDERS as readonly string[]).includes(placeholder)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['prompt'],
+          message: `has the placeholder {${placeholder}}; a prompt allows ${PROMPT_PLACEHOLDERS.map((known) => `{${known}}`).join(', ')}`
+        })
+      }
     }
   })
 

@@ -103,6 +103,10 @@ describe('the generated line of the footer', () => {
     expect(requests).toHaveLength(2)
     expect(requests[0]).not.toContain(FIRST_TEXT)
     expect(requests[1]).toContain(FIRST_TEXT)
+    // The shipped prompt is filled with the moment of each post in Kyiv time (I-36): about 07:00, then 20:00 of Wednesday the 2nd
+    expect(requests[0]).toContain('Середа, 2 грудня')
+    expect(requests[0]).toContain('пора доби: ранок')
+    expect(requests[1]).toContain('пора доби: вечір')
     const posts = await world.db().collection('posts').find({}).sort({ composedAt: 1 }).toArray()
     expect(posts.map((post) => [String(post['state']), String(post['generatedText'])])).toEqual([
       ['published', FIRST_TEXT],

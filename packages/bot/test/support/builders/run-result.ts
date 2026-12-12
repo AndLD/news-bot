@@ -1,6 +1,9 @@
 import { PublishOutcome, type PostResult } from '../../../src/application/post/publish-run-post'
 import type { RunResult } from '../../../src/application/search/search-runner'
+import { MediaKind } from '../../../src/domain/media-kind'
+import { Network } from '../../../src/domain/network'
 import { PostState } from '../../../src/domain/post-state'
+import { PostBlockKind } from '../../../src/domain/render-post'
 import { RunTrigger } from '../../../src/domain/run-trigger'
 import type { FinishedSearchRun } from '../../../src/domain/search-run'
 import { failSearchRun, startSearchRun, succeedSearchRun } from '../../../src/domain/search-run'
@@ -45,6 +48,30 @@ export const PostResultOf = {
     post: { ...fields, state: PostState.Published, publishedAt: finishedAt, messages: [] },
     failed: []
   }),
+  /** A post the second channel got the first message of only (I-33); the post has 2 messages, its media and one text. */
+  partlyDelivered: (uncertain = false): PostResult & { readonly outcome: typeof PublishOutcome.Published } => {
+    const missed = {
+      channel: { network: Network.Telegram, address: '-100777' },
+      reason: 'Telegram could not be reached for sendMessage (ECONNRESET), tries made: 3',
+      messageIds: ['124'],
+      ...(uncertain ? { uncertain: true } : {})
+    }
+    return {
+      outcome: PublishOutcome.Published,
+      post: {
+        ...fields,
+        state: PostState.Published,
+        publishedAt: finishedAt,
+        messages: [{ channel: { network: Network.Telegram, address: '@news' }, messageIds: ['1', '2'] }],
+        missed: [missed],
+        rendered: {
+          media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' },
+          blocks: [{ kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] }]
+        }
+      },
+      failed: [missed]
+    }
+  },
   rejected: (reason: string): PostResult => ({
     outcome: PublishOutcome.Rejected,
     post: { ...fields, state: PostState.Rejected, rejectedAt: finishedAt, rejectionReason: reason }

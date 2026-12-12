@@ -18,6 +18,7 @@ import { WritePost } from './application/writing/write-post'
 import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ResendPost } from './application/post/resend-post'
+import { REST_LATER_WAITS_MS, SendPostRest } from './application/post/send-post-rest'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
@@ -31,6 +32,7 @@ import { RecordCandidates } from './application/search/record-candidates'
 import { RunBreakdowns } from './application/search/run-breakdowns'
 import { RunSearch } from './application/search/run-search'
 import { ScheduledRunNotices } from './application/search/scheduled-run-notices'
+import { MODEL_LATER_WAITS_MS } from './application/search/model-later-tries'
 import { SearchRunner } from './application/search/search-runner'
 import { SearchSources, type Source } from './application/search/search-sources'
 import { SelectNews } from './application/selection/select-news'
@@ -43,6 +45,7 @@ import { loadConfig } from './infrastructure/config/load-config'
 import { GoogleNewsSearcher } from './infrastructure/google-news/google-news-searcher'
 import { HomepageFeedFinder } from './infrastructure/rss/homepage-feed-finder'
 import { RssFeedsSearcher } from './infrastructure/rss/rss-feeds-searcher'
+import { waitUnlessAborted } from './infrastructure/http/retry-with-backoff'
 import { HttpJsonApi } from './infrastructure/http/http-json-api'
 import { createLogger, type Logger } from './infrastructure/logger/create-logger'
 import { LogLevel } from './infrastructure/logger/log-level'
@@ -149,6 +152,9 @@ export async function startApplication(
       ...options,
       onRefusedAnswer: (reason) => {
         logger.warn({ model: name, reason }, 'an answer of the language model was refused')
+      },
+      onRequestEnded: ({ tries, modelVersion, tokens }) => {
+        logger.info({ model: name, modelVersion, tries, tokens }, 'a request to the language model ended')
       }
     })
   const model = new LanguageModelWithFallback(
@@ -172,14 +178,21 @@ export async function startApplication(
     log: logger
   })
   const feedFinder = new HomepageFeedFinder({ rules: ownerFiles.languageRules })
+  const ownerFeeds = ownerFiles.sources.sources.flatMap((source) =>
+    source.kind === SourceKind.Rss ? source.feeds : []
+  )
   const findFeeds = new FindFeeds({
     outlets: outletStore,
     states: feedStates,
     finder: feedFinder,
     clock,
     blocked,
+    fileFeeds: ownerFeeds,
     log: logger
   })
+  // A run that waits to try the model again (I-35) or to send the rest of a post (I-33) stops waiting, and fails, when the bot stops
+  const stopping = new AbortController()
+  let nextRunAfter: (from: Date) => Date | undefined = () => undefined
   const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
   const runSearch = new RunSearch({
     sources,
@@ -193,6 +206,12 @@ export async function startApplication(
     criteria: ownerFiles.criteria,
     lookBackHours: config.search.lookBackHours,
     fixedItems,
+    modelLaterTries: {
+      waitsMs: MODEL_LATER_WAITS_MS,
+      sleep: (ms) => waitUnlessAborted(ms, stopping.signal),
+      nextRunAfter: (from) => nextRunAfter(from)
+    },
+    log: logger,
     recordCandidates: new RecordCandidates({
       store: candidates,
       clock,
@@ -215,6 +234,20 @@ export async function startApplication(
       blocked
     })
   })
+  const publisher = new TelegramPublisher({
+    token: config.telegram.publisherToken,
+    apiUrl: config.telegram.apiUrl,
+    channels: config.telegram.channels,
+    logger
+  })
+  // The rest of a post a channel got only part of goes out later in the run's work, or at once by /resend (I-33)
+  const sendPostRest = new SendPostRest({
+    posts,
+    publisher,
+    log: logger,
+    laterWaitsMs: REST_LATER_WAITS_MS,
+    sleep: (ms) => waitUnlessAborted(ms, stopping.signal)
+  })
   const publishRunPost = new PublishRunPost({
     items,
     posts,
@@ -222,12 +255,7 @@ export async function startApplication(
     writePost: new WritePost(model, logger),
     writeGeneratedText: new WriteGeneratedText(model, posts),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules, logger),
-    publisher: new TelegramPublisher({
-      token: config.telegram.publisherToken,
-      apiUrl: config.telegram.apiUrl,
-      channels: config.telegram.channels,
-      logger
-    }),
+    publisher,
     clock,
     topics: ownerFiles.topics,
     template: ownerFiles.template,
@@ -241,7 +269,8 @@ export async function startApplication(
     clock,
     topics: ownerFiles.topics,
     sources,
-    fixedItems
+    fixedItems,
+    sendRest: sendPostRest
   })
   const scheduledRuns = new ScheduledRunNotices({
     runs,
@@ -265,7 +294,15 @@ export async function startApplication(
     outletSettings,
     blocked
   })
-  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, clearRun, scheduledRuns, log: logger })
+  const runner = new SearchRunner({
+    runSearch,
+    publishRunPost,
+    resendPost,
+    clearRun,
+    scheduledRuns,
+    log: logger,
+    sendPostRest
+  })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,
@@ -273,6 +310,7 @@ export async function startApplication(
     pause: scheduleSwitch,
     job: { start: () => runner.start(RunTrigger.Scheduled)?.then((result) => result.run) }
   })
+  nextRunAfter = (from) => schedule.nextRunAfter(from)
   // The times an administrator stored take precedence over SEARCH_SCHEDULE; they are read before the schedule is armed
   const scheduleTimes = new ScheduleTimes({
     store: new MongoScheduleTimesRepository(db),
@@ -331,7 +369,7 @@ export async function startApplication(
     sources,
     outlets: new OutletSwitch(outletStore),
     feeds: new ManageFeeds({
-      owner: ownerFiles.sources.sources.flatMap((source) => (source.kind === SourceKind.Rss ? source.feeds : [])),
+      owner: ownerFeeds,
       outlets: outletStore,
       states: feedStates,
       reader: feedFinder,
@@ -356,6 +394,7 @@ export async function startApplication(
     })
 
   const stop = async (): Promise<void> => {
+    stopping.abort(new Error('the bot stopped while the run waited to try again'))
     await schedule.stop()
     await runner.idle()
     await retention.stop()

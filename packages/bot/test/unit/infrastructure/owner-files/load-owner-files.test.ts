@@ -454,6 +454,12 @@ describe('loadOwnerFiles', () => {
     ],
     ['an empty prompt', { ...template, footer: [{ ...generatedLine, prompt: ' ' }] }, 'footer.0.prompt', 'empty'],
     [
+      'a prompt with an unknown placeholder (I-36)',
+      { ...template, footer: [{ ...generatedLine, prompt: 'Новини з {since}, {partOfDay}.' }] },
+      'footer.0.prompt',
+      'has the placeholder {since}; a prompt allows {date}, {weekday}, {time}, {partOfDay}'
+    ],
+    [
       'a generated text of no length',
       { ...template, footer: [{ ...generatedLine, maxLength: 0 }] },
       'footer.0.maxLength',
@@ -545,6 +551,16 @@ describe('loadOwnerFiles', () => {
     expect(generatedLineOf(load(generatedLine))).toEqual({ prompt: generatedLine.prompt, maxLength: 150 })
     expect(generatedLineOf(load({ ...generatedLine, maxLength: 80 }))).toMatchObject({ maxLength: 80 })
     expect(generatedLineOf(load({ text: '#дайджест', style: 'plain' }))).toBeUndefined()
+  })
+
+  it('loads a prompt with the placeholders of the moment of the post (I-36)', () => {
+    const prompt = 'Сьогодні {weekday}, {date}, о {time}; пора доби: {partOfDay}.'
+    const loaded = loadOwnerFiles(
+      files,
+      reader({ 'template.json': { ...template, footer: [{ ...generatedLine, prompt }] } })
+    )
+
+    expect(generatedLineOf(loaded.template)).toMatchObject({ prompt })
   })
 
   it('names the file alone when its content is not an object', () => {

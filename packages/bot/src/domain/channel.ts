@@ -13,11 +13,16 @@ export interface ChannelMessages {
   readonly messageIds: readonly string[]
 }
 
-/** A channel that did not get the post whole: why, and the ids of the messages that did go out there before it failed (the media sent before its text failed). */
+/**
+ * A channel that did not get the post whole: why, and the ids of the messages that did go out there before it failed, in order, so that the
+ * first unsent message is the one after them (I-33).
+ */
 export interface MissedChannel {
   readonly channel: Channel
   readonly reason: string
   readonly messageIds: readonly string[]
+  /** The last try did not get Telegram's answer in time, so its message may have gone out (I-33); absent when it did not, and in an older post. */
+  readonly uncertain?: boolean
 }
 
 /** The key of a channel, unique across the networks: the network and the address. */

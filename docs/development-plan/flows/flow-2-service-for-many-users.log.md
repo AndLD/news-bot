@@ -1,0 +1,75 @@
+[← Flow 2 — The service for many users](./flow-2-service-for-many-users.md)
+
+# Flow 2 — The service for many users — log
+
+Append-only log of this flow, written by its orchestrator (the procedure `run-flow`); newest entry at the bottom. It is the record of the flow: a
+session that continues the flow reads the flow file, the tail of this log and the current step report, nothing older.
+
+## Entry templates
+
+```markdown
+### YYYY-MM-DD HH:MM — running
+- **Orchestrator:** <the session that runs the flow (the claim: one orchestrator per flow)> · **Mode:** <brainstorm | seamless> · **Steps:** <from> to <last>
+- **Usage:** <5-hour and weekly window, in %, with their reset times, or "not read"; `harness flow sample <n> flow-start` prints the line>
+
+### YYYY-MM-DD HH:MM — step <#> started
+- **Executor:** <session | cli | subagent | manual> <, reused from step <#>> <, the fallback of <the planned executor>: <why>, when it is not the step's own> · **Worker:** <the worker's id, which continues it> · **Account:** <the account it runs on, or —> · **Model:** <model and effort> · **Permissions:** <the permission mode it starts in, the mode of the flow's `permissions` setting; left out when the flow sets none> · **Estimate:** <SP, % of the weekly window>
+- **Usage before:** <the line `harness flow sample <n> step-start <#>` prints: each window's percent and reset time>
+
+### YYYY-MM-DD HH:MM — step <#> ended: <done | partial | blocked>
+- **Usage after:** <the line `harness flow sample <n> step-end <#>` prints> · **Measured:** <what the step used, against its estimate> · **Pull requests merged:** <links> · **Ids done:** <ids>
+- **Report:** <the worker's step report, in short: deviations, reports filed, the next step>
+
+### YYYY-MM-DD HH:MM — decision <D0–D4>: <the question>
+- **Options:** <a, b, c>
+- **Own analysis** (written before the worker's recommendation was read): <the pick and why, from the plan and the design>
+- **Worker's recommendation:** <the pick and its argument>
+- **Choice:** <the option> · **Decided by:** <orchestrator | owner> <; when the picks differ: why the worker's argument does or does not hold>
+
+### YYYY-MM-DD HH:MM — handoff: <why: the context limit, or a restart between flows>
+- **State:** <the steps done and the one running, as `harness flow status <n>` shows them> · **Decisions:** <those of this session, each with a link to its entry, or none>
+- **Next step:** <the exact next step: its number and the command that starts it> · **Waiting for:** <what the session waited for (a worker, the owner, a usage reset), or nothing>
+- **Context:** <the orchestrator's context in percent of its window, or "not read"> · **Continued by:** <the new orchestrator session, by the executor of the order that started it>
+
+### YYYY-MM-DD HH:MM — stop: <waits for the owner | finished | usage | escalation>
+- **Digest:** done <…>; decided alone <the D2–D4 decisions, each with a link to its entry>; usage <…>; next <the exact next step>
+```
+
+## Entries
+
+### 2026-12-10 13:40 — running
+- **Orchestrator:** the owner's desktop-app session that planned the flow (PR #188) · **Mode:** brainstorm · **Steps:** 1 only, at the owner's request ("complete step 1 and stop")
+- **Usage:** 5-hour 8% (resets 2026-12-10T18:20Z) · weekly 36% (resets 2026-12-15T07:00Z)
+
+### 2026-12-10 13:40 — decision D0: flow 1 counts as finished
+- **Options:** treat flow 1 as finished; wait until `flow status 1` shows step 11 ✅
+- **Own analysis:** `flow status 2` says flow 2 waits for flow 1, but only because task 7.1 was live work on the VM with no pull request of its own. Flow 1's log closes step 11 as done and stops the flow as finished
+- **Choice:** treat flow 1 as finished · **Decided by:** orchestrator
+
+### 2026-12-10 13:40 — decision D2: where the answers of step 1 come from
+- **Options:** the owner answers Q9–Q35 and T1–T16 with the orchestrator before the worker starts; the worker drafts the specification and the records from the suggestions of the registers, as `proposed`, for the owner to correct
+- **Own analysis:** the owner answers first. Every task of phase 9 is accepted by the owner, and a draft that answers these questions for them would mostly be rework
+- **Choice:** the owner answers first · **Decided by:** owner (2026-12-10)
+
+### 2026-12-10 13:40 — stop: waits for the owner
+- **Digest:** done: PR #188 merged at the owner's request, the flow claimed, the gate GO for step 1 (5-hour 8% + 54%, weekly 36% + 7.6%); decided alone: no D2–D4 decision; usage 5-hour 8%, weekly 36%; next: the owner answers the open questions in this session, then step 1 is dispatched (`harness flow dispatch 2 1`) with the answers in its prompt
+
+### 2026-12-10 16:30 — decision D2: the tasks take the owner's answers to the engineering questions
+- **Options:** write the answers into the tasks now; leave them to the design records of step 1
+- **Own analysis:** now, at the owner's request ("record the risks and solutions to relevant tasks"), so that the records of step 1 and the tasks agree
+- **Choice:** the rules of T2 into 9.2, 10.4, 11.1, 11.3 and 11.6; the `JobQueue` port and the schedules in the store (T7) into 10.5 and 11.3; the hybrid encryption of the secrets (T13) into 11.2, 3 to 5 SP; the `FileStorage` port (T16) into 12.3; sign-in with Google with linked accounts (T12) as the new task 12.12, 3 SP, in step 6 (19 to 22 SP); step 4 34 to 36 SP · **Decided by:** owner
+
+### 2026-12-11 18:00 — decision D2: the plan takes the owner's answers to Q9–Q35
+- **Options:** add the tasks of the new scope now; leave them to the specification of step 1
+- **Own analysis:** now, at the owner's request ("update plan"), so that step 1's specification and the tasks agree and the flow's estimates count the real scope
+- **Choice:** 25 new tasks: 10.9 (the ports of outside services), 10.10 (the brand); 11.10 (users' data requests), 11.11 (the library of sources); 12.13 to 12.18 (keys, fixed items, library, sign-up's gate, account security, export and deletion); 13.9 to 13.13 (sign-up, data requests, user security and deletions, queues and runners, the library's review); 14.10 to 14.13 (content, legal versions, Umami with the cookie notice, Search Console); 15.4, 15.5 (notification settings, email); 17.9, 17.10 (what stays active, "Contact sales"); 18.7 (Sentry); 19.5 (development closed). 9.1 5 to 8 SP, 14.6 3 to 5 SP, 17.2 3 to 5 SP. Steps 4 and 9 split in two (46 and 60 SP would not fit one 5-hour window), so flow 2 has 16 steps: step 1 28 SP, step 2 29 SP. Flow 3: steps 1, 3 and 5 at 11, 31 and 18 SP. T17 (the hosting when Ampere has no capacity) stays open for record 0006 · **Decided by:** owner
+
+### 2026-12-12 10:00 — decision D2: flow 2 waits for release `0.1.1`
+- **Options:** flow 2 needs the new flow 5 (release `0.1.1`); flow 2 runs beside it
+- **Own analysis:** the owner wants `0.1.1` implemented and deployed before the development of `0.2.0` starts, so flow 2 needs flow 5, and step 1 is dispatched after flow 5's cut
+- **Choice:** flow 2 needs flow 5 · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 11:00 — decision D2: the mode is seamless
+- **Options:** brainstorm (the orchestrator asks the owner from `askAt` up); seamless (it decides every level and keeps a "review later" digest of its D2 to D4 decisions)
+- **Own analysis:** the owner's choice; the stops of the Steps table hold whatever the mode, and so do the hard limits of the procedure `run-flow`
+- **Choice:** seamless · **Decided by:** owner (2026-12-12)

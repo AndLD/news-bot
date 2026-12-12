@@ -16,6 +16,7 @@ function noticesOf(failedBefore: number): {
     runsRecovered: jest.fn().mockResolvedValue(undefined),
     postRejected: jest.fn().mockResolvedValue(undefined),
     postNotDelivered: jest.fn().mockResolvedValue(undefined),
+    postPartlyDelivered: jest.fn().mockResolvedValue(undefined),
     runInterrupted: jest.fn().mockResolvedValue(undefined)
   }
   const count = jest.fn(() => Promise.resolve(failedBefore))
@@ -83,6 +84,16 @@ describe('what the admin chat is told of the scheduled runs', () => {
 
     expect(notice.postRejected).toHaveBeenCalledWith(STARTED_AT, 'POST01', 'wrong language')
     expect(sent(notice)).toEqual(['postRejected'])
+  })
+
+  it('tells a post a channel got only part of, after the later sends of the rest (I-33)', async () => {
+    const { notices, notice } = noticesOf(0)
+    const partly = PostResultOf.partlyDelivered()
+
+    await notices.finished(aSucceededRun(3, 3), partly)
+
+    expect(notice.postPartlyDelivered).toHaveBeenCalledWith(STARTED_AT, partly.post)
+    expect(sent(notice)).toEqual(['postPartlyDelivered'])
   })
 
   it('tells a post no channel took, also when it tells that the runs work again', async () => {

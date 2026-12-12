@@ -12,8 +12,10 @@ export const TemplatePlaceholder = {
   Until: 'until',
   /** The text the language model writes for a line of the footer that has a prompt (task 6.14). */
   Generated: 'generated',
-  /** The time of publication of a news item, in Kyiv time (task 6.13). */
+  /** The time of publication of a news item, in Kyiv time (task 6.13); in a prompt, the time of the post (I-36). */
   Time: 'time',
+  /** The part of the day of the post in Kyiv time, in a prompt (I-36): `ранок`, `день`, `вечір` or `ніч`. */
+  PartOfDay: 'partOfDay',
   /** The name of a topic or of a part. */
   Name: 'name',
   /** The icon of a topic. */

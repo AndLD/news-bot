@@ -1,6 +1,10 @@
 import { CheckPostLanguage } from '../../../src/application/language/check-post-language'
 import { PublishOutcome, PublishRunPost } from '../../../src/application/post/publish-run-post'
 import { ResendOutcome, ResendPost } from '../../../src/application/post/resend-post'
+import { SendPostRest } from '../../../src/application/post/send-post-rest'
+import { MediaKind } from '../../../src/domain/media-kind'
+import { Network } from '../../../src/domain/network'
+import type { PublishedPost } from '../../../src/domain/post'
 import { WriteGeneratedText } from '../../../src/application/writing/write-generated-text'
 import { NewsItemState } from '../../../src/domain/news-item-state'
 import { PostState } from '../../../src/domain/post-state'
@@ -150,5 +154,147 @@ describe('ResendPost against the store and the stub Telegram (task 6.12)', () =>
 
     expect((await useCase.resend(id)).outcome).toBe(PublishOutcome.Published)
     expect(await useCase.resend(id)).toEqual({ outcome: ResendOutcome.NotComposed, state: PostState.Published })
+  })
+
+  describe('a post a channel got only part of (I-33)', () => {
+    const MINUTE_MS = 60_000
+    let sleeps: number[]
+    let sendPostRest: SendPostRest
+
+    /** The run of 2026-12-09 19:00, anonymised: its post goes out as a photo and a text, to two channels, the one that fails first. */
+    async function publishToTwoChannels(): Promise<ReturnType<PublishRunPost['publish']>> {
+      const window = createTimeWindow(new Date('2026-12-09T14:00:00Z'), new Date('2026-12-09T17:00:00Z'))
+      await runs.save(startSearchRun('run-1', window, window.to, RunTrigger.Scheduled))
+      await items.addNew([
+        aNewsItem({ id: 'rate', runId: 'run-1', link: 'https://example.com/rate', title: 'НБУ зберіг ставку' })
+      ])
+      const publisher = new TelegramPublisher({
+        token: TOKEN,
+        apiUrl: stub.url,
+        channels: ['-100777', '@news'],
+        logger: { warn: () => undefined },
+        sleep: () => Promise.resolve()
+      })
+      const clock = { now: () => now }
+      sleeps = []
+      sendPostRest = new SendPostRest({
+        posts,
+        publisher,
+        log: { info: () => undefined, warn: () => undefined },
+        laterWaitsMs: [2 * MINUTE_MS, 3 * MINUTE_MS],
+        sleep: (ms) => {
+          sleeps.push(ms)
+          return Promise.resolve()
+        }
+      })
+      useCase = new ResendPost({
+        posts,
+        items,
+        deliver: publishRunPost,
+        clock,
+        topics,
+        sources: sourcesOf([aSource({ search: () => Promise.resolve([]) })]),
+        sendRest: sendPostRest
+      })
+      model.reply({ answer: { texts: [ok('t1')] } })
+      return new PublishRunPost({
+        items,
+        posts,
+        runs,
+        writePost: { write: () => Promise.resolve(NO_WRITING) },
+        writeGeneratedText: new WriteGeneratedText(model, posts),
+        checkLanguage: new CheckPostLanguage(
+          model,
+          posts,
+          clock,
+          { nonUkrainianLetters: [], notes: [] },
+          { info: () => undefined, warn: () => undefined }
+        ),
+        publisher,
+        clock,
+        topics,
+        template: { ...template, media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' } },
+        newsLimit: 1
+      }).publish('run-1')
+    }
+
+    const brokenThreeTimes = (rounds = 1): void => {
+      for (let count = 0; count < 3 * rounds; count++) {
+        stub.breakNext(TelegramMethod.SendMessage)
+      }
+    }
+    const chatsOf = (method: string): unknown[] => stub.calls(method).map((call) => call.params['chat_id'])
+
+    it('records a channel whose text met a broken connection after its photo as partly delivered, and sends the rest later', async () => {
+      // As on 2026-12-09: the first message went out, the next one met a dropped connection on every try
+      stub.clearRequests()
+      brokenThreeTimes()
+
+      const result = await publishToTwoChannels()
+
+      expect(result.outcome).toBe(PublishOutcome.Published)
+      const published = (result as { post: PublishedPost }).post
+      expect(chatsOf(TelegramMethod.SendPhoto)).toEqual(['-100777', '@news'])
+      expect(published.messages).toEqual([
+        {
+          channel: { network: Network.Telegram, address: '@news' },
+          messageIds: [expect.any(String), expect.any(String)]
+        }
+      ])
+      expect(published.missed).toEqual([
+        {
+          channel: { network: Network.Telegram, address: '-100777' },
+          reason: expect.stringMatching(
+            /^Telegram could not be reached for sendMessage \(\w+\), tries made: 3$/
+          ) as string,
+          messageIds: [expect.any(String)]
+        }
+      ])
+      expect(await posts.findById(published.id)).toMatchObject({ rendered: { media: { kind: MediaKind.Photo } } })
+      stub.clearRequests()
+
+      const completed = await sendPostRest.later(published)
+
+      expect(sleeps).toEqual([2 * MINUTE_MS])
+      expect(chatsOf(TelegramMethod.SendPhoto)).toEqual([])
+      expect(chatsOf(TelegramMethod.SendMessage)).toEqual(['-100777'])
+      const stored = await posts.findById(published.id)
+      expect(stored).toEqual(completed)
+      expect(stored).toMatchObject({
+        state: PostState.Published,
+        missed: [],
+        messages: [
+          ...published.messages,
+          {
+            channel: { network: Network.Telegram, address: '-100777' },
+            messageIds: [published.missed?.[0]?.messageIds[0], expect.any(String)]
+          }
+        ]
+      })
+      expect(stored).not.toHaveProperty('rendered')
+    })
+
+    it('stays partly delivered when the later sends fail too, and /resend sends the rest from the first unsent message', async () => {
+      brokenThreeTimes()
+      const published = ((await publishToTwoChannels()) as { post: PublishedPost }).post
+      // Each later send meets a broken connection on its 3 tries too
+      brokenThreeTimes(2)
+
+      const after = await sendPostRest.later(published)
+
+      expect(sleeps).toEqual([2 * MINUTE_MS, 3 * MINUTE_MS])
+      expect(after.missed).toEqual([published.missed?.[0]])
+      stub.clearRequests()
+
+      const resent = await useCase.resend(published.id)
+
+      expect(resent).toMatchObject({ outcome: ResendOutcome.RestSent, post: { missed: [] } })
+      expect(chatsOf(TelegramMethod.SendMessage)).toEqual(['-100777'])
+      expect(chatsOf(TelegramMethod.SendPhoto)).toEqual([])
+      expect(await useCase.resend(published.id)).toEqual({
+        outcome: ResendOutcome.NotComposed,
+        state: PostState.Published
+      })
+    })
   })
 })

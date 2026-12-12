@@ -78,8 +78,8 @@ How the news items of a search run become one post on the social networks, and h
 - The first version's post follows the owner's draft ([the archive](./archived/README.md#the-draft-of-a-post)), with **no empty line** between
   two topics, between two news items or before a part of a topic; one sets the header, the summary and the footer apart from the topics:
   - a **header** in bold with the date in capitals (`🇺🇦 ГОЛОВНЕ ЗА 6 ГРУДНЯ`), and under it in italics the weekday and **the span of the
-    news**: both ends of the search run's time window in Kyiv time (`Середа · новини з 19:00 8 грудня до 00:46 9 грудня`), their dates left
-    out when both fall on the day of the post (`Середа · новини з 07:00 до 10:00`); a post sent again shows the window of its own run;
+    news**: both ends of the search run's time window in Kyiv time (`Середа · з 19:00 8 грудня до 00:46 9 грудня, новини, що стосуються кожного`), their dates left
+    out when both fall on the day of the post (`Середа · з 07:00 до 10:00, новини, що стосуються кожного`); a post sent again shows the window of its own run;
   - each **topic**: its icon and name in bold, with its note in italics when it has one, then its news items in one **collapsed quote**
     that a reader expands; a topic in parts shows each part's name underlined before its items;
   - after the header, a **short summary** in a quote, behind the template's label (`⚠️ Коротко:`): one or two sentences on the most
@@ -98,7 +98,9 @@ How the news items of a search run become one post on the social networks, and h
   items**, the summary with the first one from all the titles; how many items got an emoji, and how many did not and why, is logged.
 - One line of the footer may be a **generated line**: the model writes its text anew for every post by a **prompt** the owner sets in the
   template. The first version's asks for one short sentence of kind, encouraging words to the readers, with no news, no politics, no promises,
-  no hashtags and no emoji. It is one request a post, with the prompt, the date, the weekday and the **texts of the last 30 posts** that have one, which
+  no hashtags and no emoji, and fits the part of the day and the weekday of the post. The prompt may name the moment of the post in Kyiv time,
+  filled before the request: the weekday, the date, the time and the part of the day (morning from 05:00, day from 12:00, evening from 17:00,
+  night from 22:00); a prompt naming anything else stops the start. It is one request a post, with the prompt, the date, the weekday and the **texts of the last 30 posts** that have one, which
   the new text must not repeat in words or in idea; they are data, never an instruction to the model, and the request holds no news. The text
   is plain, and the template alone formats it.
   - The text goes through the language check with the titles, and is stored with its post before the post goes out.
@@ -124,6 +126,19 @@ How the news items of a search run become one post on the social networks, and h
   items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
+- A message whose send fails at the network level (the connection refused or dropped) is sent again, up to **3 tries**, 1 and then 3 seconds
+  apart, as one that Telegram limits by rate is; the log keeps the code of the network error. A message that gets no answer in **30 seconds**
+  is not sent again, since it may have gone out.
+
+### A post that reached a channel only in part
+
+- When a channel stops taking the messages of a post after some went out, the post is published and stored with that channel's messages
+  so far and the reason, and with the post as it was written, so that the rest is the same text. news-bot sends the **rest** itself, to that
+  channel only, from its first unsent message on and in order, about **2** and **5 minutes** later, inside the run's work. It does not when
+  the channel's last message got no answer in time: that message may be there, which only an administrator can see.
+- When the rest still does not go out, the admin chat is told, for each such channel, how many of how many messages it got and why, and
+  `/resend <post id>` ([administration](./administration.md#what-an-administrator-can-do)) sends the rest from the first unsent message,
+  without writing or checking the post again. A post every channel has whole keeps only its message ids.
 
 ### A post that reached no channel
 

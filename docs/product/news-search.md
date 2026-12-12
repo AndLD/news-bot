@@ -47,7 +47,8 @@ How news-bot finds the news it publishes.
   `neverAdd` is removed. A feed that several outlets or the owner's list name is read once a run. Feeds are searched in one place (unless
   `outlets.findFeeds` is false): for an outlet when a run adds it, and again once a week for each active outlet that has no feed or whose feed
   failed in the last week (checked every hour, so an outlet never searched is searched within an hour), or when an administrator asks
-  (`/feeds find`). A feed that works is not replaced, nor one an administrator added or removed. The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
+  (`/feeds find`). A feed that works is not replaced, nor one an administrator added or removed; an outlet whose feed the sources file
+  lists is never searched, as the file's feed is the one read, until the file drops it (I-28). The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
   and its ordinary links to the same site whose address holds `rss`, `feed` or `atom`) and the usual paths (`/rss`, `/feed`, `/rss/all`,
   `/rss/all.rss`, `/rss.xml`, `/feed.xml`, `/xml/rss.xml`), also when the homepage cannot be read; an address named with `rus` or `ru` is tried
   under its Ukrainian name too, and when no feed found is in Ukrainian, the same paths under `/uk`. Of the feeds that answer it takes one whose
@@ -71,6 +72,13 @@ How news-bot finds the news it publishes.
 - A news item is never taken twice. Two items are the same story when they share a link or when they report the same event, from the same
   source or from different ones; the story becomes one news item. This holds inside a run and across runs.
 - A run that fails leaves the window of the last successful run in place, so the next run covers the missed span.
+- **An overload of the language model does not fail a run at once.** When neither model can answer the selection or the grouping by event (both
+  spent their tries on an overload, a rate limit or a timeout), the run keeps the candidates it found and asks that stage again **10 minutes**
+  later, and once more **15 minutes** after that, about 25 minutes after the first failure; a later try that would start at or after the next
+  scheduled run is not made. Only then does the run fail, its reason saying how many later tries it made, and a scheduled run tells the admin
+  chat as before. Each later try is logged; a stop of news-bot during the wait fails the run. Every request to the language model is logged
+  with the status of each of its tries, the version of the model that answered, and its tokens (the prompt, the answer, the thinking and the
+  total, as Gemini counts them).
 - **A few mistakes in an answer of the language model do not fail a run.** The model names the items by short references, and in a long answer
   some are wrong. In the grouping by event: a stored item named among the new ones counts as the event's stored item when it has no other; a
   reference to nothing is left out; an item named in two events stays in the first; an event left with no new item is left out; and an item in no

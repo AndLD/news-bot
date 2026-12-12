@@ -1,7 +1,9 @@
 import type { RunNotice } from '../../application/ports/run-notice'
+import type { PublishedPost } from '../../domain/post'
 import { secretCleaner, type CleanSecrets } from '../../domain/secrets'
 import { AdminBotText } from './admin-bot-texts'
 import { AdminChatMessenger, type AdminChatMessengerOptions } from './admin-chat-messenger'
+import { partialDeliveryText } from './format-partial-delivery'
 import { formatMoment } from './format-statistics'
 
 /** The most characters of an error or a rejection reason a notice shows. */
@@ -33,6 +35,13 @@ export class AdminChatRunNotice implements RunNotice {
   async postNotDelivered(startedAt: Date, postId: string): Promise<void> {
     const line = AdminBotText.RunNotDelivered(postId)
     await this.send(AdminBotText.ScheduledRunPost(formatMoment(startedAt), line))
+  }
+
+  async postPartlyDelivered(startedAt: Date, post: PublishedPost): Promise<void> {
+    const text = partialDeliveryText(post, (reason) => this.shortened(reason))
+    if (text !== undefined) {
+      await this.send(AdminBotText.ScheduledRunPost(formatMoment(startedAt), text))
+    }
   }
 
   async runInterrupted(at: Date, reason: string): Promise<void> {

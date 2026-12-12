@@ -19,6 +19,7 @@ import type { NewsItemRepository } from '../ports/news-item-repository'
 import type { SearchRunRepository } from '../ports/search-run-repository'
 import type { SelectNews } from '../selection/select-news'
 import { CandidateFates } from './candidate-fates'
+import { ModelLaterTries, type ModelLaterTriesLog, type ModelLaterTriesSettings, ModelStage } from './model-later-tries'
 import type { RecordCandidates } from './record-candidates'
 import type { RunSources, SearchSources } from './search-sources'
 
@@ -40,6 +41,10 @@ export interface RunSearchDependencies {
   readonly findOutlets?: Pick<FindOutlets, 'update'>
   /** Fills the fixed items of the topics once a run (task 8.6); without it, a run has none. */
   readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searchesOn'>
+  /** Tries the selection and the deduplication again later when no model is available (I-35); without it, such a run fails at once. */
+  readonly modelLaterTries?: ModelLaterTriesSettings
+  /** Where the later tries are logged. */
+  readonly log?: ModelLaterTriesLog
 }
 
 /**
@@ -50,7 +55,8 @@ export interface RunSearchDependencies {
  * are recorded with the fate each reached, a failed run's included (issue I-11), and the outlets the runs keep are found from them (task 8.5).
  * The fixed items of the topics are filled first (task 8.6), the ones filled from a search through the run's sources, each one more search of
  * the run's budget (task 8.7), and recorded on the run for its post; the subject of each filled one excludes the news items that tell the
- * same, and the article a filled one links is not taken again.
+ * same, and the article a filled one links is not taken again. When no model is available for the selection or the deduplication, the stage
+ * is tried again later with the candidates already found, inside the run's slot (I-35), and the run fails only when those tries are spent.
  */
 export class RunSearch {
   constructor(private readonly deps: RunSearchDependencies) {}
@@ -72,8 +78,10 @@ export class RunSearch {
       )
       sources = runSources
       fixed = (await this.deps.fixedItems?.fill(startedAt, runSources)) ?? NO_FIXED_ITEMS
+      const laterTries = new ModelLaterTries(this.deps.modelLaterTries, clock, this.deps.log, started.id, startedAt)
       const taken = await this.search(
         runSources,
+        laterTries,
         started.id,
         window,
         counts,
@@ -93,6 +101,7 @@ export class RunSearch {
 
   private async search(
     sources: RunSources,
+    laterTries: ModelLaterTries,
     runId: string,
     window: TimeWindow,
     counts: { found: number },
@@ -113,9 +122,11 @@ export class RunSearch {
     counts.found = found.length
     const unknown = await dropKnownLinks.drop(found)
     fates.linksMatched(unknown)
-    const selection = await selectNews.select(unknown, selectionCriteria)
+    const selection = await laterTries.run(ModelStage.Selection, () => selectNews.select(unknown, selectionCriteria))
     fates.selected(selection)
-    const stories = await deduplicateEvents.deduplicate(selection.kept, window)
+    const stories = await laterTries.run(ModelStage.Deduplication, () =>
+      deduplicateEvents.deduplicate(selection.kept, window)
+    )
     fates.deduplicated(selection.kept, stories)
     const taking = stories.map((story) => ({
       story,

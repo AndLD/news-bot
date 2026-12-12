@@ -1,0 +1,35 @@
+[← Development plan](../../README.md)
+
+# Phase 17 — Payments and subscriptions: a gateway for a private person, monthly and yearly plans, the trial, promo codes, free subscriptions, the "Contact sales" plan, and billing in the cabinet (31 SP)
+
+**Status:** ⬜ Not started · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+
+Release `0.3.0` takes payments. The owner wants a gateway that a private person can use without registering a business (Q28); plans and
+prices are configuration (Q29), the trial lasts a week by default (Q30), promo codes prepare the referral program of `0.4.0` (Q31), and an admin
+gives a free subscription to a special user. Tried first on the development environment of phase 19. Release: `0.3.0-dev.2` ([releases](../../releases.md)).
+
+<!-- phase-tasks:start -->
+| # | Task | Agent | SP | Status |
+| - | ---- | ----- | -- | ------ |
+| [17.1](./17.1.md) | Design record 0009 — the payment gateway that a private person can use: the options, their fees, payouts and duties, subscriptions and webhooks | C3 | 3 | ⬜ |
+| [17.2](./17.2.md) | Make plans and prices configuration: monthly and yearly, the currency, the limits of each plan, edited in the admin area | C2 | 5 | ⬜ |
+| [17.3](./17.3.md) | Take subscriptions through the gateway: the checkout, the webhooks verified and idempotent, the states of a subscription, and the limits that follow it | C3 | 5 | ⬜ |
+| [17.4](./17.4.md) | Give every new user a trial: a week by default, configurable, once per person | C2 | 2 | ⬜ |
+| [17.5](./17.5.md) | Add promo codes: a discount or free months, their validity and number of uses, created in the admin area and entered at the checkout | C2 | 3 | ⬜ |
+| [17.6](./17.6.md) | Let an admin give a user a free subscription, with or without an end, and take it back | C2 | 2 | ⬜ |
+| [17.7](./17.7.md) | Show billing in the cabinet: the plan, the next payment, the receipts, the change of plan and the cancellation, replacing the stub pages | C2 | 3 | ⬜ |
+| [17.8](./17.8.md) | Notify and report billing: the trial's end, a failed payment and a renewal told to the user; the subscriptions and payments seen by admins | C2 | 3 | ⬜ |
+| [17.9](./17.9.md) | Let a user choose what stays active when their plan shrinks (the trial's end, a smaller plan, a payment failed): the bots, the topics and every other limited setting within the new plan, the rest paused and never deleted | C2 | 3 | ⬜ |
+| [17.10](./17.10.md) | Add the "Contact sales" plan: its card hidden by default and shown by an admin switch, a contact form, and a custom plan an admin gives the customer | C2 | 2 | ⬜ |
+<!-- phase-tasks:end -->
+
+Task status: ⬜ not started · 🟡 in progress (branch noted in the task's log) · ✅ done. Agent: the task's agent-complexity marker (plan method, section 7).
+
+**Exit criteria:** On the development environment a user subscribes monthly and yearly in the gateway's test mode, the limits follow the plan, a renewal and a
+cancellation are taken from the gateway's webhooks; a new user's trial ends after its configured days; a promo code lowers the price; an admin
+gives a user a free subscription; the stub pages of 14.7 are gone; the owner accepts it with a real payment on production.
+
+## Implementation log
+
+Printed from the merged pull requests: the plan-log command of the profile (every squash commit carries a `Plan: <task id>` line). Each task writes
+its own log, `<id>.log.md`, beside its task file.

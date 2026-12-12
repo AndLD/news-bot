@@ -3,6 +3,7 @@
 import { MenuIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState, type JSX, type ReactNode } from 'react'
+import { Brand } from '@/components/brand/brand'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -44,8 +45,8 @@ export function SidebarShell({ title, items, children }: SidebarShellProps): JSX
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <SkipLink />
       <aside className="hidden w-64 shrink-0 flex-col gap-4 border-r p-4 lg:flex">
-        <Link href="/" className="font-semibold">
-          {t('appName')}
+        <Link href="/">
+          <Brand />
         </Link>
         <Navigation items={items} />
       </aside>
@@ -59,7 +60,9 @@ export function SidebarShell({ title, items, children }: SidebarShellProps): JSX
                 </Button>
               </SheetTrigger>
               <SheetContent closeLabel={t('close')}>
-                <SheetTitle className="font-semibold">{t('appName')}</SheetTitle>
+                <SheetTitle>
+                  <Brand />
+                </SheetTitle>
                 <Navigation
                   items={items}
                   onNavigate={() => {

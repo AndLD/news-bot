@@ -4,5 +4,5 @@ import { Notice } from '@/components/shell/notice'
 
 export default function LandingPage(): JSX.Element {
   const t = useTranslations('Site')
-  return <Notice title={t('title')} text={t('lead')} />
+  return <Notice branded title={t('title')} text={t('lead')} />
 }

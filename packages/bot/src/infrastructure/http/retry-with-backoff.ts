@@ -17,6 +17,27 @@ export const wait = (ms: number): Promise<void> =>
   })
 
 /**
+ * The real wait, cut short when `signal` aborts: it then rejects with the signal's reason, so that a run waiting to try again does not hold up
+ * the bot's stop (I-35).
+ */
+export const waitUnlessAborted = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason as Error)
+      return
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer)
+      reject(signal.reason as Error)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+
+/**
  * Runs `attempt` until it answers, waiting longer between the tries (stack §3: backoff is the adapter's, for transient failures only).
  * A `RetryableFailure` is tried again; after `maxTries` it becomes the error `exhausted` makes. Any other error passes through at once.
  */

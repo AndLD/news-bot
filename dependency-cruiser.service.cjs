@@ -81,6 +81,14 @@ module.exports = {
       to: { path: `${src}generated/` }
     },
     {
+      name: 'the-queue-library-only-in-its-adapter',
+      comment:
+        "BullMQ and its Redis client are the queue adapter's alone: everything else uses the JobQueue port (record 0004).",
+      severity: 'error',
+      from: { path: '^(apps|packages/(kernel|contracts|modules))/', pathNot: `${src}queue/` },
+      to: { path: 'node_modules/(bullmq|ioredis)/' }
+    },
+    {
       name: 'web-imports-only-the-contracts',
       comment: 'The web app runs in the browser: it shares the contracts with the API and nothing of the backend.',
       severity: 'error',

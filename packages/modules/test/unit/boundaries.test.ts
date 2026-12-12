@@ -61,6 +61,16 @@ describe('the boundaries of the service', () => {
     expect(cruise({ ...client, [`${module('bots')}/infrastructure/repository.ts`]: use }).status).toBe(0)
   })
 
+  it('keeps the library of the queue to its adapter', () => {
+    const library = { ['node_modules/bullmq/index.js']: 'module.exports = {}\n' }
+    const use = "import * as broker from 'bullmq'\nexport const used = broker\n"
+
+    expect(cruise({ ...library, [`${module('runs')}/application/use-case.ts`]: use }).output).toContain(
+      'the-queue-library-only-in-its-adapter'
+    )
+    expect(cruise({ ...library, [`${module('queue')}/adapter.ts`]: use }).status).toBe(0)
+  })
+
   it('refuses a domain that imports its adapters', () => {
     const { status, output } = cruise({
       [`${module('bots')}/domain/rule.ts`]:

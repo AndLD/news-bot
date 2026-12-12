@@ -32,7 +32,8 @@ try {
         apiUrl: environment.GEMINI_API_URL,
         model: environment.GEMINI_MODEL,
         fallbackModel: environment.GEMINI_FALLBACK_MODEL
-      }
+      },
+      telegramApiUrl: environment.TELEGRAM_API_URL
     }
   )
   await startHealthServer(environment.RUNNER_HEALTH_PORT, () => queue.isReachable())

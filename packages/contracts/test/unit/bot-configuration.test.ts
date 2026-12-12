@@ -10,6 +10,7 @@ import {
   isTimeZone,
   newBotConfigurationSchema,
   postTemplateSchema,
+  maintenanceQueue,
   runsQueue,
   stageQueue,
   updateBotSchema
@@ -356,5 +357,15 @@ describe('the queues of the runs', () => {
     expect(stageQueue('search', 'proxy').name).toBe('proxy.search')
     expect(stageQueue('writing').parse({ runId })).toEqual({ runId })
     expect(() => stageQueue('publishing').parse({ runId: 'x' })).toThrow()
+  })
+})
+
+describe('the jobs of the publishing and the maintenance', () => {
+  it('name an action on the posts of a run, and the retention', () => {
+    const runId = '00000000-0000-4000-8000-0000000000c1'
+
+    expect(stageQueue('publishing').parse({ runId, action: 'resend' })).toEqual({ runId, action: 'resend' })
+    expect(maintenanceQueue.parse({ task: 'retention' })).toEqual({ task: 'retention' })
+    expect(() => maintenanceQueue.parse({ task: 'other' })).toThrow()
   })
 })

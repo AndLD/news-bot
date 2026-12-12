@@ -1,3 +1,4 @@
+import { PostBlockKind, type PostBlock } from '@news-bot/kernel'
 import type { Digest, DigestSection } from './digest.js'
 import type { FilledFixedItem } from './fixed-item.js'
 import type { NewsItem } from './news-item.js'
@@ -15,20 +16,6 @@ import { POST_TIME_ZONE } from './post-time-zone.js'
 import { TemplatePlaceholder } from './template-placeholder.js'
 import { TextStyle } from './text-style.js'
 import type { TimeWindow } from '@news-bot/kernel'
-
-/** The kinds of the blocks of a post. */
-export const PostBlockKind = {
-  /** Lines shown as they are: the header, the summary (one line in a quote), the footer. */
-  Lines: 'lines',
-  /** A topic: its heading, then its lines in one collapsed quote. */
-  Quote: 'quote'
-} as const
-export type PostBlockKind = (typeof PostBlockKind)[keyof typeof PostBlockKind]
-
-/** One block of a post, in Telegram's HTML; the lines are kept apart so that a long post can be split between them. */
-export type PostBlock =
-  | { readonly kind: typeof PostBlockKind.Lines; readonly lines: readonly string[] }
-  | { readonly kind: typeof PostBlockKind.Quote; readonly heading: string; readonly lines: readonly string[] }
 
 /** A post written by the template: its blocks, an empty line between two of them that are not both topics, and the media sent before them. */
 export interface RenderedPost {

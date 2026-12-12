@@ -1,4 +1,4 @@
-import type { PostBlock } from '../domain/render-post.js'
+import type { PostBlock } from '@news-bot/kernel'
 import type { PostMedia } from '../domain/post-template.js'
 
 /** The post a run wrote for one destination, as the publishing stage sends it. */

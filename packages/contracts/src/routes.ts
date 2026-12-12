@@ -8,7 +8,7 @@ import {
   destinationTokenStatusSchema
 } from './bots/secrets.js'
 import { healthSchema } from './health.js'
-import { runListSchema, runSchema } from './runs/run.js'
+import { queuedSchema, runListSchema, runSchema } from './runs/run.js'
 
 /** One route of the API: the API validates by its schemas and describes it in its OpenAPI document. */
 export interface ApiRoute {
@@ -100,6 +100,20 @@ export const API_ROUTES = {
     operationId: 'listRuns',
     summary: "A bot's newest runs, with each stage's state",
     response: runListSchema
+  },
+  resendRun: {
+    method: 'post',
+    path: '/bots/{botId}/runs/{runId}/resend',
+    operationId: 'resendRun',
+    summary: "Sends again the messages of a run's posts that reached no destination; the runner does it",
+    response: queuedSchema
+  },
+  takeDownRun: {
+    method: 'post',
+    path: '/bots/{botId}/runs/{runId}/take-down',
+    operationId: 'takeDownRun',
+    summary: "Deletes a run's posts from their channels; the runner does it",
+    response: queuedSchema
   },
   setDestinationToken: {
     method: 'put',

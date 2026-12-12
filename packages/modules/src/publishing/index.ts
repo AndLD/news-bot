@@ -1,1 +1,2 @@
-export { PublishingModule } from './publishing.module.js'
+export { PublishingModule, PublishingRunnerModule } from './publishing.module.js'
+export { PUBLICATIONS, Publications } from './application/publications.js'

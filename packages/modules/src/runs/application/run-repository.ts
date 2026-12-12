@@ -36,6 +36,8 @@ export interface RunRepository {
       readonly stage: RunStage
       readonly record: StageRecord
       readonly at: Date
+      /** The tries the stage must still have, so that of two workers that begin it at once only one does. */
+      readonly attempts?: number
     }
   ): Promise<StoredRun | null>
   /** The states of a bot's newest scheduled runs that started, newest first. */

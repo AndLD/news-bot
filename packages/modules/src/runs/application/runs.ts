@@ -84,7 +84,8 @@ export class Runs {
         attempts: run.stages[stage].attempts + 1,
         startedAt: this.clock.now().toISOString()
       },
-      at: this.clock.now()
+      at: this.clock.now(),
+      attempts: run.stages[stage].attempts
     })
   }
 
@@ -107,6 +108,33 @@ export class Runs {
     if (run?.trigger !== RUN_TRIGGER.Scheduled) return
     const newest = await this.repository.newestScheduledStates(run.botId, this.settings.pauseAfterFailures)
     if (failedInARow(newest, this.settings.pauseAfterFailures)) await this.bots.pauseForFailures(run.botId)
+  }
+
+  /** A run of a user's bot, or nothing when the run or the bot is not theirs. */
+  async ofBot(owner: BotOwner, botId: string, runId: string): Promise<StoredRun | null> {
+    const bot = await this.bots.read(owner, botId)
+    const run = bot.ok ? await this.repository.find(runId) : null
+    return run?.botId === botId ? run : null
+  }
+
+  /** A run whose post reached no destination, which a resend may publish; nothing for a run in any other state. */
+  async notDelivered(runId: string): Promise<StoredRun | null> {
+    const run = await this.repository.find(runId)
+    return run?.state === RUN_STATE.NotDelivered ? run : null
+  }
+
+  /** A run whose post reached no destination, published by a resend that reached one (record 0002's state machine). */
+  async markPublished(runId: string): Promise<boolean> {
+    const run = await this.repository.find(runId)
+    if (run === null) return false
+    const moved = await this.repository.move(runId, {
+      from: [RUN_STATE.NotDelivered],
+      to: RUN_STATE.Published,
+      stage: STAGE.Publishing,
+      record: { ...run.stages[STAGE.Publishing], state: STAGE_STATE.Done, finishedAt: this.clock.now().toISOString() },
+      at: this.clock.now()
+    })
+    return moved !== null
   }
 
   /** Records what a run's search found, in order (0.1.0's records of the candidates). */

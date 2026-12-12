@@ -15,4 +15,5 @@ export interface RunnerServices {
   /** The addresses of the outside services the stages call (stubs' in the tests). */
   readonly tavilyApiUrl: string
   readonly gemini: GeminiSettings
+  readonly telegramApiUrl: string
 }

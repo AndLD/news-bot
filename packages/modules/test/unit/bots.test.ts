@@ -32,6 +32,7 @@ import {
 } from '../../src/nest/index.js'
 import { createLogger } from '../../src/logging/index.js'
 import { SearchModule } from '../../src/search/index.js'
+import { PUBLICATIONS, Publications, PublishingModule, PublishingRunnerModule } from '../../src/publishing/index.js'
 import { WRITINGS, Writings, WritingModule } from '../../src/writing/index.js'
 import { API_KEYS, ApiKeys, USER_KEYS, UserKeys, UserKeysModule } from '../../src/accounts/index.js'
 import { FakeCipher } from '../support/fake-cipher.js'
@@ -158,7 +159,9 @@ describe('the Nest modules of the bots and the accounts', () => {
         RunsModule,
         RunsRunnerModule,
         SearchModule,
-        WritingModule
+        WritingModule,
+        PublishingModule,
+        PublishingRunnerModule
       ]
     })
     class Root {}
@@ -174,6 +177,7 @@ describe('the Nest modules of the bots and the accounts', () => {
     expect(context.get(USER_KEYS)).toBeInstanceOf(UserKeys)
     expect(context.get(RUNS, { strict: false })).toBeInstanceOf(Runs)
     expect(context.get(WRITINGS, { strict: false })).toBeInstanceOf(Writings)
+    expect(context.get(PUBLICATIONS, { strict: false })).toBeInstanceOf(Publications)
     await context.close()
   })
 })

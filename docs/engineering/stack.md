@@ -19,8 +19,11 @@ The project adds these services, chosen so that the first version costs nothing 
 | Web search for news | Tavily Search API | free tier; the search run's time window maps to its date filters |
 | Language model (selection, writing the post in Ukrainian, spelling) | Google Gemini API | a model of the free tier; the model name is configuration, not code |
 | Store (news items, posts, their ids on each network, runs) | MongoDB, hosted remotely | the connection string comes from the environment; a replica set, as Atlas is, because clearing a run is a transaction |
+| Store of the service | PostgreSQL on Neon (Frankfurt), with Prisma; development on a branch of the project, containers on the owner's machine and in the tests ([record 0003](../development-plan/cross-cutting/decisions/0003-the-store.md)) |
 | Publishing and the admin bot | Telegram Bot API | two bots: the publisher and the admin bot. The media of a post is its own message (a photo or a video with no caption) sent before the digest text, because Telegram caps a caption at 1024 characters; the text message holds up to 4096, enough for a usual digest of 30 short lines, and a longer one is split between items. Every message id is stored. To delete a channel post older than 48 hours, the publisher must be a channel admin with the right to delete messages |
+| Identity and email of the service | Amazon Cognito, one user pool per environment with the service's own pages and Google; Amazon SES as the sender ([record 0005](../development-plan/cross-cutting/decisions/0005-identity-and-access.md)) |
 | Hosting | Oracle Cloud Always Free VM | one always-on process in a container run by rootless Podman, Docker the alternative ([deployment guide](../operations/deployment.md)) (the schedule, the retention job and the admin bot); the bots use long polling, so no public address is needed |
+| Hosting of the service | per environment an Ampere VM of Oracle's free tier with Caddy (Let's Encrypt), the web app, the API, the runner and Redis 8 under rootless Podman (Docker the alternative), two AMD micro VMs per environment as the fallback; files in Oracle's Object Storage; the cloud resources by Terraform ([record 0006](../development-plan/cross-cutting/decisions/0006-hosting-edge-and-tls.md)) |
 
 The search criteria, the template, the schedule, the channels and the retention period are files or environment values, never constants in code.
 
@@ -39,11 +42,43 @@ Libraries of the application (each behind a port of the application layer, so it
 | Language model | the Google Gen AI SDK, with structured (JSON) output |
 | Validation of the environment, the owner-edited files and every answer of an external service | zod |
 | Schedule | croner, with the time zone `Europe/Kyiv` |
+| Queue of the service's runs and schedules | BullMQ on Redis 8 (the open-source release, AGPLv3, its official image unmodified), behind the `JobQueue` port ([record 0004](../development-plan/cross-cutting/decisions/0004-the-queue.md)) |
 | Logger | pino (structured JSON lines to standard output) |
 
 ## 2. Architecture and layering
 
-One npm workspace, `packages/bot`: one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and
+### 2.1 The service
+
+The service for many users is a modular monolith by [record 0002](../development-plan/cross-cutting/decisions/0002-architecture-of-the-service.md):
+npm workspaces `apps/web` (Next.js), `apps/api` (Nest.js), `apps/runner` (Nest.js, the stages as queue consumers), `packages/modules` (the
+backend modules, loaded by both processes), `packages/kernel` and `packages/contracts`.
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>public site, cabinet, admin area"] -- "typed client (packages/contracts)" --> api["apps/api<br/>HTTP, live notifications, schedules"]
+  api -- "start a run (JobQueue)" --> q[("queues per runner group<br/>search · writing · publishing")]
+  q --> runner["apps/runner<br/>search → writing → publishing"]
+  runner -- "next stage, notifications" --> q
+  api --> db[("PostgreSQL")]
+  runner --> db
+  runner -- "ports" --> out["Tavily, feeds, data requests,<br/>Gemini, Telegram"]
+  api -- "ports" --> idp["Cognito, SES, object storage"]
+```
+
+- **Modules by bounded context:** `accounts`, `access`, `bots`, `runs`, `search`, `writing`, `publishing`, `library`, `plans`, `notifications`,
+  `site`, `operations`; `billing`, `support` and `referrals` come later. Each module has the four layers below (`domain`, `application`,
+  `infrastructure`, `interfaces`) with the same direction of imports, and exports one public entry (its facade, events and contracts).
+- A module imports another only through that entry; the apps import only the modules' entries; the kernel is imported by all. A fact another
+  module reacts to is an in-process event; one the other process acts on is a job of the queue.
+- **One writing module per table**; no transaction held across a call to an outside service; a run is a state machine moved by conditional
+  updates; the limit is checked and the run recorded in one transaction that locks the user's and the bot's rows (record 0002).
+- **Every outside service is behind a port** of the application layer, and its SDK is imported only by its adapter: `WebSearch`,
+  `FeedReader`, `GuardedFetcher`, `LanguageModel`, `NetworkPublisher`, `AlarmChannel`, `EmailSender`, `IdentityProvider`, `JobQueue`,
+  `FileStorage`, `SecretCipher`, `ErrorReporter`, `PaymentGateway` (the table of record 0002 names the module and the adapter of each).
+
+### 2.2 `packages/bot`, the first version
+
+Kept as the frozen reference of record 0002, and running production until the service replaces it: one npm workspace, `packages/bot`, one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and
 answers the admin bot. Its source is in four layers, and an import goes only downward in this list; the project's `check:boundaries` command
 (dependency-cruiser) holds the direction.
 

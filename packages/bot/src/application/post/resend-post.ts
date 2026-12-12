@@ -2,7 +2,7 @@ import { composeDigest, type Digest } from '../../domain/digest'
 import { DomainRuleViolation } from '../../domain/domain-rule-violation'
 import { type FixedItemsOfRun, NO_FIXED_ITEMS } from '../../domain/fixed-item'
 import type { NewsItem } from '../../domain/news-item'
-import type { ComposedPost } from '../../domain/post'
+import { type ComposedPost, isPartlyDelivered, type PublishedPost } from '../../domain/post'
 import { PostState } from '../../domain/post-state'
 import type { Topic } from '../../domain/topic'
 import type { FillFixedItems } from '../fixed-items/fill-fixed-items'
@@ -11,13 +11,19 @@ import type { NewsItemRepository } from '../ports/news-item-repository'
 import type { PostRepository } from '../ports/post-repository'
 import type { SearchSources } from '../search/search-sources'
 import type { DeliveryResult, PublishRunPost } from './publish-run-post'
+import type { SendPostRest } from './send-post-rest'
 
 /** What became of a request to send a post again that it did not deliver to a channel before. */
 export const ResendOutcome = {
   /** No post has this id. */
   NotFound: 'not-found',
-  /** The post is published, rejected or deleted: only a composed post that reached no channel is sent again. */
-  NotComposed: 'not-composed'
+  /**
+   * The post is published whole, rejected or deleted: only a composed post that reached no channel is sent again, and the rest of a post
+   * that a channel got only part of.
+   */
+  NotComposed: 'not-composed',
+  /** The rest of a partly delivered post was sent (I-33); the post says which channels have it whole now and which still miss a part. */
+  RestSent: 'rest-sent'
 } as const
 export type ResendOutcome = (typeof ResendOutcome)[keyof typeof ResendOutcome]
 
@@ -30,6 +36,7 @@ export type ResendResult =
       readonly outcome: typeof ResendOutcome.NotComposed
       readonly state: Exclude<PostState, typeof PostState.Composed>
     }
+  | { readonly outcome: typeof ResendOutcome.RestSent; readonly post: PublishedPost }
   | ResentPost
 
 export interface ResendPostDependencies {
@@ -42,6 +49,8 @@ export interface ResendPostDependencies {
   readonly sources: Pick<SearchSources, 'forRun'>
   /** Fills the fixed items of the topics again; without it, the post has none. */
   readonly fixedItems?: Pick<FillFixedItems, 'fill' | 'searchesOn'>
+  /** Sends the rest of a partly delivered post (I-33); without it, such a post is refused as published. */
+  readonly sendRest?: Pick<SendPostRest, 'now'>
 }
 
 /**
@@ -49,7 +58,8 @@ export interface ResendPostDependencies {
  * composed when no channel took it, and its news items are already listed or skipped, so no later run takes them again. The post is built
  * from its stored listed and skipped items as a run builds it: the fixed items of the topics are filled again for the time of the resend,
  * and the post is delivered as a run delivers it (the model writes it, the language check runs, it is published to every channel and stored
- * as published, or stored as rejected; it stays composed when it again reaches no channel). A post in another state is refused. A failure of
+ * as published, or stored as rejected; it stays composed when it again reaches no channel). A post that a channel got only part of gets the
+ * rest sent, from the first unsent message of each such channel, as it was rendered (I-33). A post in another state is refused. A failure of
  * the store is a `StoreFailed`, left to the caller.
  */
 export class ResendPost {
@@ -59,6 +69,10 @@ export class ResendPost {
     const post = await this.deps.posts.findById(postId)
     if (post === undefined) {
       return { outcome: ResendOutcome.NotFound }
+    }
+    const { sendRest } = this.deps
+    if (sendRest !== undefined && isPartlyDelivered(post)) {
+      return { outcome: ResendOutcome.RestSent, post: await sendRest.now(post) }
     }
     if (post.state !== PostState.Composed) {
       return { outcome: ResendOutcome.NotComposed, state: post.state }

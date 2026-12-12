@@ -3,7 +3,8 @@ import { RunTrigger } from '../../domain/run-trigger'
 import type { FinishedSearchRun } from '../../domain/search-run'
 import type { ClearResult, ClearRun } from '../clearing/clear-run'
 import { PublishOutcome, type PostResult, type PublishRunPost } from '../post/publish-run-post'
-import type { ResendPost, ResendResult } from '../post/resend-post'
+import { ResendOutcome, type ResendPost, type ResendResult } from '../post/resend-post'
+import type { SendPostRest } from '../post/send-post-rest'
 import type { RunSearch } from './run-search'
 
 /** A finished run and what became of its post; a failed run has no post. */
@@ -32,6 +33,8 @@ export interface SearchRunnerDependencies {
   readonly clearRun: Pick<ClearRun, 'clear'>
   readonly scheduledRuns: ScheduledRunReport
   readonly log: RunnerLog
+  /** Sends the rest of a post a channel got only part of, later in the run's work (I-33); without it, the post stays as it went out. */
+  readonly sendPostRest?: Pick<SendPostRest, 'later'>
 }
 
 /**
@@ -41,7 +44,8 @@ export interface SearchRunnerDependencies {
  * run (task 6.17) works alone: it starts nothing while a run, a resend or a deletion of posts works, and none of them starts while it works; a
  * deletion otherwise goes on beside a run, as before. A failed run
  * is logged, and so is what became of the post: an error for a post no channel took, a warning for a rejected one. What a scheduled run
- * came to is also told to the administrators (task 6.16); a manual run is answered by `/run`.
+ * came to is also told to the administrators (task 6.16); a manual run is answered by `/run`. A post that a channel got only part of is
+ * completed later in the same work, before it is told (I-33).
  */
 export class SearchRunner {
   private working: Promise<unknown> | undefined
@@ -59,7 +63,7 @@ export class SearchRunner {
   resend(postId: string): Promise<ResendResult> | undefined {
     return this.exclusive(async () => {
       const result = await this.deps.resendPost.resend(postId)
-      if ('post' in result) {
+      if ('post' in result && result.outcome !== ResendOutcome.RestSent) {
         logPost(this.deps.log, result.post.runId, result)
       }
       return result
@@ -138,9 +142,19 @@ export class SearchRunner {
     if (run.counts.taken === 0) {
       return { run, post: { outcome: PublishOutcome.NoPost } }
     }
-    const post = await publishRunPost.publish(run.id, run.fixedItems)
+    const post = await this.completed(await publishRunPost.publish(run.id, run.fixedItems))
     logPost(log, run.id, post)
     return { run, post }
+  }
+
+  /** The post once the rest of it went out later to the channels that got only part of it (I-33), if any did. */
+  private async completed(post: PostResult): Promise<PostResult> {
+    const { sendPostRest } = this.deps
+    if (sendPostRest === undefined || post.outcome !== PublishOutcome.Published || post.failed.length === 0) {
+      return post
+    }
+    const sent = await sendPostRest.later(post.post)
+    return { ...post, post: sent, failed: sent.missed ?? [] }
   }
 }
 

@@ -16,6 +16,7 @@ function noticesOf(failedBefore: number): {
     runsRecovered: jest.fn().mockResolvedValue(undefined),
     postRejected: jest.fn().mockResolvedValue(undefined),
     postNotDelivered: jest.fn().mockResolvedValue(undefined),
+    postPartlyDelivered: jest.fn().mockResolvedValue(undefined),
     runInterrupted: jest.fn().mockResolvedValue(undefined)
   }
   const count = jest.fn(() => Promise.resolve(failedBefore))

@@ -70,7 +70,7 @@ class MemoryPosts implements PostRepository {
   }
 }
 
-class FakePublisher implements Publisher {
+class FakePublisher implements Pick<Publisher, 'publish'> {
   readonly published: RenderedPost[] = []
   constructor(private readonly publication: Publication) {}
   publish(post: RenderedPost): Promise<Publication> {

@@ -3,13 +3,15 @@ import type { RunResult } from '../../application/search/search-runner'
 import { RunOutcome } from '../../domain/run-outcome'
 import { AdminBotText } from './admin-bot-texts'
 import { failedFixedItemsLine } from './format-fixed-items'
+import { partialDeliveryText } from './format-partial-delivery'
 import { failedSourcesLine } from './format-sources'
 
 /** The most characters of an error or a rejection reason the answer shows. */
 const REASON_LENGTH = 200
 
 /**
- * The answer to `/run` once the run ends: the news items found and taken, then the post id, or why nothing was published, then the sources
+ * The answer to `/run` once the run ends: the news items found and taken, then the post id, or why nothing was published, with the channels
+ * that got only part of the post (I-33), then the sources
  * that failed in the run, the fixed items it left out (task 8.6) and why the footer shows its fallback (task 6.14), if any.
  */
 export function formatRunResult({ run, post }: RunResult): string {
@@ -38,8 +40,11 @@ function postLine({ run, post }: RunResult): string {
   switch (post.outcome) {
     case PublishOutcome.NoPost:
       return AdminBotText.RunNoNews
-    case PublishOutcome.Published:
-      return AdminBotText.RunPublished(post.post.id, post.post.listedItemIds.length)
+    case PublishOutcome.Published: {
+      const published = AdminBotText.RunPublished(post.post.id, post.post.listedItemIds.length)
+      const partial = partialDeliveryText(post.post, (reason) => reason.slice(0, REASON_LENGTH))
+      return partial === undefined ? published : `${published}\n${partial}`
+    }
     case PublishOutcome.Rejected:
       return AdminBotText.RunRejected(post.post.id, post.post.rejectionReason.slice(0, REASON_LENGTH))
     case PublishOutcome.NotDelivered:

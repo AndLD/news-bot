@@ -285,3 +285,23 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 15:03 — step 5 started
 - **Executor:** session · **Worker:** local_691cfcf6-b290-4d6f-b5e6-7b0409a0d035 · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5, with Sonnet 5.5 subagents for the C1 and C2 tasks · **Permissions:** auto · **Estimate:** 19 SP, 4.8% (gate STOP, started by the owner's decision above); cold start; the prompt of `harness flow prompt 2 5` with the orchestrator's notes: branches from `origin/develop` on Node 24, the model split, 11.10 fills both kinds of fixed items, a check for restored files after each `harness branch update` (AndLD/harness-framework#273)
 - **Usage before:** 5-hour 39% (resets 2026-12-12T16:40:00Z) · weekly 86% (resets 2026-12-15T07:00:00Z)
+
+### 2026-12-12 16:25 — step 5 ended: partial
+- **Usage after:** 5-hour 92% (resets 2026-12-12T16:40:00Z) · weekly 93% (resets 2026-12-15T07:00:00Z) · **Used:** 5-hour +53% against 34.2% (34.6% at the gate), weekly +7% against 4.8%, both under twice the estimate, with 11.11 not built; worker context 32%
+- **Report:** I-39, 11.7, 11.8, 11.12 merged (#250, #252, #253, #255); 11.9 (#254) and 11.10 (#256) on auto-merge, CI running; 11.11 not started, the usage left would not hold a C3 task of 5 SP. Deviations: in 11.10 a writing stage retried after the model's outage fills the fixed items again, so a user's request may be sent twice in that run; 11.8 verified on a fixture, not on a real export of 0.1.0, and it leaves the outlets and the feeds' states to 11.11. The update-branches workflow's merge commits left #250, #252 and #254 blocked until the worker pushed a commit of its own
+
+### 2026-12-12 16:25 — decision D1: the worker's choices in step 5
+- **Choice:** kept: 11.9 keeps the image of 0.1.0, its Dockerfile and the CI jobs of `packages/bot` until 16.5, since production runs 0.1.0 (record 0002); 11.10's request gains `headers` and `secretHeaders` (encrypted in `request_secrets`) and a field `selector` beside `path`, while 0.1.0's `timeoutMs` and `retries` are accepted and no longer read (the guards fix 10 s and no retry), additions to a contract not yet released; the test of a request and its secrets get their route with 12.14; a bot's runner group is set in the store until the admin area of phase 12, and a run keeps the group it started in; 11.8 reads a `mongoexport` and the files of 0.1.0, not MongoDB (the lint bans the driver), idempotent by UUIDv5 · **Decided by:** orchestrator
+
+### 2026-12-12 16:25 — decision D2: the deviations of step 5
+- **Options:** for the request sent twice on a retried writing stage: an issue now, a part of 11.11, or nothing until phase 12; for 11.8 on a fixture only: a run on a real export before `0.2.0`, or none
+- **Own analysis:** a user's request sent twice can spend a user's quota at their API, so it is a defect to fix before users have requests, not a part of 11.11's library; the migration is run on the VM's data at `0.2.0`'s deployment, so a dry run on a real export belongs before that cut
+- **Choice:** the worker files the double request as an issue (procedure `change-plan`) when it continues; the dry run of 11.8 on a real export of 0.1.0 is carried to step 16, before the final cut · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 16:25 — decision D2: the worker's recommendations
+- **Choice:** the blocked pull requests after the update-branches workflow's merge commits, and the secret `AUTO_MERGE_TOKEN` the worker names, are the owner's (the repository's settings and secrets); `harness branch update --previous origin/<branch>` doubling the prefix is a report to the framework, the owner's to file; workers name the branch without `origin/` meanwhile · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 16:25 — decision D0: step 5 continues once in its session after the 5-hour reset
+- **Options:** continue the worker for 11.11 after the reset at 16:40Z; move 11.11 to a later version and cut `0.2.0-dev.2` without it; stop for the weekly reset
+- **Own analysis:** the owner named steps 5 and 6; a partial step is continued once in its session (the procedure run-flow, step 7); the worker is at 32% of its context, on the step's model for 11.11; by step 4's measure 11.11 takes about 2.7% of the week and the cut about 1%, so the week ends near 97%
+- **Choice:** wait for the 5-hour reset, continue the worker for 11.11 and the issue above, then step 6 · **Decided by:** orchestrator, under the owner's instruction

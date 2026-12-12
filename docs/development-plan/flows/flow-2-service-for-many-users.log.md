@@ -78,3 +78,42 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** keep phase 9 at 28 SP, all C3; re-rate it now that the owner has answered Q9–Q35 and T1–T16
 - **Own analysis:** re-rate: the tasks now write recorded decisions down; 9.1, 9.2 and 9.6 stay C3 (the whole specification, the bounded contexts, and T17 still open), the other five become C2 ([phase 9's log](../phases/phase-9-service-design/log.md)). Step 1's estimate falls from 7% to 4% of the weekly window; its stops for the owner stay
 - **Choice:** re-rate · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 04:50 — running
+- **Orchestrator:** the owner's desktop-app session of 2026-12-12 ("Run flow 2") · **Mode:** seamless · **Steps:** from 1, to the first stop for the owner
+- **Usage:** 5-hour 6% (resets 2026-12-12T06:39Z) · weekly 57% (resets 2026-12-15T06:59Z)
+
+### 2026-12-12 04:50 — decision D0: flow 5 counts as finished
+- **Options:** treat flow 5 as finished; wait until `flow status 5` shows step 1 ✅
+- **Own analysis:** `flow status 2` says flow 2 waits for flow 5, only because I-33 to I-36 wait for their checks on the VM after the owner's `/resume`. `v0.1.1` is tagged and deployed and flow 5's log stops it as done, which is what the owner asked before `0.2.0` starts (the decision of 2026-12-12 10:00); the same call as flow 1's on 2026-12-10
+- **Choice:** treat flow 5 as finished · **Decided by:** orchestrator
+
+### 2026-12-12 04:50 — decision D0: step 1 runs on one Opus 5.5 session, and its pull requests wait for the owner
+- **Options:** one session on Opus 5.5; a session per model
+- **Own analysis:** a session has one model, and the first task (9.1) and 9.2 and 9.6 are C3. The step's stop ("the acceptance of each design record") holds in seamless mode, so the prompt's notes tell the worker to mark each pull request ready, leave the record `proposed`, and neither enable auto-merge nor merge; Q23 and T17 come back as open decisions
+- **Choice:** one session on Opus 5.5 · **Decided by:** orchestrator
+
+### 2026-12-12 04:50 — step 1 started
+- **Executor:** session · **Worker:** local_bf77a3dc-dfa0-4dc5-9940-22e6d30cffbf · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 16 SP, 4% (gate GO: 5-hour 6% + 34.6%, weekly 57% + 4.8%)
+- **Usage before:** 5-hour 6% (resets 2026-12-12T06:39Z) · weekly 57% (resets 2026-12-15T06:59Z)
+
+### 2026-12-12 05:10 — step 1 ended: partial
+- **Usage after:** 5-hour 29% (resets 2026-12-12T06:39Z) · weekly 60% (resets 2026-12-15T06:59Z) · **Used:** 5-hour +23%, weekly +3% against 28.8% and 4%; worker context 70%
+- **Report:** 9.1–9.8 written and ready for the owner as #207–#214, none merged (the step's stop); #208, #211 and #214 branch from #207's branch and are retargeted after it merges; #207 also moves twelve links of older phases to the specification's renamed headings; 9.6 stays 🟡 until T17 is answered; each task's log lists what its record proposes without an owner's answer. Checks green on the five pull requests into `develop`
+
+### 2026-12-12 05:10 — decision D3: T17, the hosting when the region has no Ampere capacity
+- **Options:** Pay As You Go; a CI job that retries until it gets the capacity; the work split across free services
+- **Own analysis** (the worker's note was seen first): the first two now and the split as the fallback, as the register suggests; it is the owner's, since record 0006 is accepted by the owner
+- **Worker's recommendation:** the same · **Choice:** waits for the owner (#212)
+
+### 2026-12-12 05:10 — decision D2: Q23, and the open parts of Q17, Q18, Q22 and Q27
+- **Options:** keep them in the register; answer them in the specification
+- **Own analysis:** keep them; product answers are the owner's · **Worker's recommendation:** the same · **Choice:** waits for the owner
+
+### 2026-12-12 05:10 — decision D2: what the records propose beyond the owner's answers
+- **Items:** record 0002 locks the user's row as well as the bot's (the run limit counts all of a user's bots); record 0008 moves the new workspaces to Node.js 24 LTS for ML-KEM, `@noble/post-quantum` the fallback; record 0005 keeps Google sessions out of the admin area (Cognito asks no second factor there)
+- **Own analysis** (the worker's note was seen first): all three hold, from the run limit of the specification, T13's hybrid encryption and the admin area's second factor; they are part of each record's acceptance
+- **Worker's recommendation:** the same · **Choice:** waits for the owner (#208, #214, #211)
+
+### 2026-12-12 05:10 — stop: waits for the owner
+- **Digest:** done: step 1's eight pull requests #207–#214, ready for review; decided alone: D0 flow 5 counts as finished, D0 one Opus session; usage 5-hour 29%, weekly 60%; next: the owner reviews and merges #207 first, then retargets #208, #211 and #214 to `develop` (`harness branch update`), merges the rest keeping both sides of the shared registers, answers T17 in #212; then "Continue flow 2" starts step 2 (`harness flow dispatch 2 2`)

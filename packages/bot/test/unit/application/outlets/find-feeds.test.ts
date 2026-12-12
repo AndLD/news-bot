@@ -14,7 +14,7 @@ describe('the one search of the feeds (task 8.8)', () => {
   let finds: Record<string, string>
   let asked: string[]
 
-  const findFeeds = (): FindFeeds =>
+  const findFeeds = (fileFeeds: readonly { readonly domain: string }[] = []): FindFeeds =>
     new FindFeeds({
       outlets: store,
       states: { all: () => Promise.resolve(states) },
@@ -27,6 +27,7 @@ describe('the one search of the feeds (task 8.8)', () => {
       },
       clock: { now: () => NOW },
       blocked: ['rt.com'],
+      fileFeeds,
       log: { info: () => undefined }
     })
 
@@ -64,6 +65,18 @@ describe('the one search of the feeds (task 8.8)', () => {
     expect(asked.sort()).toEqual(['failing.ua', 'none.ua', 'recent.ua'])
     expect(store.outlets.get('failing.ua')?.feedUrl).toBe('https://failing.ua/new')
     expect(store.outlets.get('recent.ua')?.feedMissing).toBe('none')
+  })
+
+  it('leaves out an outlet whose feed the sources file lists, and searches it again once the file drops it (I-28)', async () => {
+    const inFile = [{ domain: 'www.none.ua' }]
+
+    expect(await findFeeds(inFile).all()).toEqual({ searched: 2, found: [] })
+    expect(await findFeeds(inFile).search('none.ua')).toBeUndefined()
+    expect(asked.sort()).toEqual(['failing.ua', 'recent.ua'])
+
+    asked = []
+    expect(await findFeeds().all()).toEqual({ searched: 3, found: ['none.ua'] })
+    expect(asked).toContain('none.ua')
   })
 
   it('works one search at a time', async () => {

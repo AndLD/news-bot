@@ -19,6 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
+| [0007](./0007-the-web-application.md) | The web application: one Next.js app for the public site, the cabinet and the admin area, in two languages, with live notifications | proposed | 2026-12-12 |
 
 ## Template
 

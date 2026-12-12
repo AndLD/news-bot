@@ -186,3 +186,12 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Items:** an issue for the critical `npm audit` advisory of the `mongodb` 6 driver of `packages/bot`; a report upstream that the framework's local gate matches only one-segment package folders; white on `#0284C7` buttons at about 4.1:1, under WCAG AA for small text
 - **Own analysis:** record the advisory as an issue of the queue (the procedure `change-plan`), triaged with I-4, I-5, I-8, I-28 and I-31 when production moves (16.5); the upstream report is a report on the host, the owner's; the button colour is the owner's brand, carried to step 13, the website, whose texts stop for the owner anyway
 - **Choice:** the worker records the issue as it closes the step; the other two wait for the owner · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 07:38 — step 2 ended: done
+- **Usage after:** 5-hour 84% (resets 2026-12-12T06:39:59Z) · weekly 67% (resets 2026-12-15T06:59:59Z) · **Used:** with the closing, 5-hour +35%, weekly +5% against 62.6% and 8.8%; worker context 46%
+- **Report:** the worker closed the step in its session: 10.6 ✅ by the decision above, the advisory of the `mongodb` 6 driver recorded as I-38 (I-28 is archived, so it names I-4, I-5, I-8 and I-31), phase 10 closed (#233, and #234 for 10.7's status and log, which #233 had missed); `develop` at 5e6594e
+
+### 2026-12-12 07:38 — decision D0: step 3 starts before the usage reset
+- **Options:** wait for the reset of 06:39Z, as the gate says (5-hour 84% + 4.1%); start now
+- **Own analysis:** the owner's "Do not wait for reset, continue" of 05:53 was said of the flow, not of step 2 alone; the cut needs about 4% and the window has 16% left
+- **Choice:** start now · **Decided by:** orchestrator, by the owner's instruction

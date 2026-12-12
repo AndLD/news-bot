@@ -233,3 +233,26 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 11:37 — step 4 started
 - **Executor:** session · **Worker:** local_d74eeaf5-d14b-462a-87d6-c28366b1c22b · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 (every task of the step is C3) · **Permissions:** auto · **Estimate:** 30 SP, 7.5% (gate GO: 5-hour 9% + 64.8%, weekly 69% + 9%); cold start; the session is the card proposed at 08:43, started on the owner's word; its worktree was cut from `main`, so the orchestrator told it to cut its branches from `origin/develop`
 - **Usage before:** 5-hour 9% (resets 2026-12-12T11:39:59Z) · weekly 69% (resets 2026-12-15T06:59:59Z)
+
+### 2026-12-12 14:02 — step 4 ended: done
+- **Usage after:** 5-hour 27% (resets 2026-12-12T16:40:00Z) · weekly 85% (resets 2026-12-15T07:00:00Z) · **Used:** weekly +16% against 7.5% (9% with the safety factor), over twice the estimate; the 5-hour window reset during the step, so its part counts for nothing; worker context 77%
+- **Report:** 11.1–11.6 merged (#239–#244), CI green on each; deviations: the outlets found by runs and their feed discovery go to 11.11 (record 0002 puts them in the library module), the fixed items of both kinds wait for 11.10's guarded data requests, the post's dates are read in Kyiv time and a bot in English skips the language check, the end-to-end spec of a bot's run sits in the runner's test job; `harness branch update` brought 12 stale copies of moved files into `develop` with #243, removed by #244
+
+### 2026-12-12 14:02 — decision D2: sign-in before 12.1
+- **Options:** users' access tokens from `API_ACCESS_TOKENS` behind the `Authenticator` port, a user's record made at the first request, 12.1 swapping the adapter; open routes until 12.1; bring 12.1 forward
+- **Own analysis:** the report was read whole before this entry, so the worker's pick was seen; the plan puts sign-up in step 7 (12.1, 12.2 stops for the owner), and nothing of 0.2.0 deploys before its final cut; a port keeps the swap to one adapter, and open routes would leave the runs and the keys without an owner
+- **Choice:** the access tokens, as built; 12.1 removes the adapter and `API_ACCESS_TOKENS` (carried to step 7) · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 14:02 — decision D1: the worker's local choices
+- **Choice:** kept: auto-pause after 3 failed scheduled runs in a row (`PAUSE_AFTER_FAILED_RUNS`, Q21 names no number); `RUNS_PER_24_HOURS=5` until 12.4, with the user's and the bot's rows locked instead of a fixed job id; the end-to-end spec in the runner's test job; the bot's answer gains `tokens` and `pauseReason` and new error codes, additions to a contract not yet released, not a change of its meaning · **Decided by:** orchestrator
+
+### 2026-12-12 14:02 — decision D2: the scope moved by step 4
+- **Options:** accept the moves to 11.10 and 11.11 and the gaps as recorded work; send step 4's worker back to finish them
+- **Own analysis:** 11.10 and 11.11 are both in step 5, so the outlets, the feed discovery and the fixed items stay in the same release; the post's dates in Kyiv time go against the product's publishing rules (the bot's time zone, `docs/product/publishing.md`), and `.nvmrc` and `engines` still say Node 22 while the step's code and its pre-push gate need Node 24.7 or later; the language packs stay where record 0002 puts them
+- **Choice:** accept the moves; step 5's worker fills both kinds of fixed items in 11.10's writing stage, and files two issues by the procedure `change-plan` before its tasks: the post's dates in the bot's time zone, and the Node version of `.nvmrc` and `engines` · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 14:02 — decision D2: the worker's recommendations
+- **Choice:** the defect of `harness branch update` (it keeps the upper branch's side only on a conflict, so a file the lower branch moved comes back) is a report to the framework, which is the owner's to file; workers check for deletions after each update until it is fixed (carried to step 5's prompt); a Node 24 default on the owner's Mac is the owner's choice · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 14:02 — stop: escalation
+- **Digest:** done: steps 1–4, `0.2.0-dev.1` tagged, phase 11's first half merged; decided alone since the last stop: D2 sign-in before 12.1, D2 the scope moved by step 4, D2 the recommendations (review later), D1 the worker's choices; usage 5-hour 27%, weekly 85% (resets 2026-12-15T07:00Z); step 4 used 16% of the week against 7.5%, over twice its estimate (the procedure run-flow, step 7, stops for the owner); the gate says GO for step 5 at 85% + 4.8%, within 0.2% of the 90% threshold; next: the owner says whether step 5 (11.7–11.11, Opus 5.5 for 11.10 and 11.11) runs now or after the weekly reset, then a fresh worker (step 4's is at 77% of its context)

@@ -145,3 +145,15 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 04:50 — decision D3: Q27, the name of the service
 - **Choice:** Quaerentor Flow; the domain stays the name without "flow". Written into the website's specification and deleted from the product register; 10.10 (step 2) applies it · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 05:53 — running
+- **Orchestrator:** the owner's desktop-app session of 2026-12-12 ("Continue flow 2") · **Mode:** seamless · **Steps:** from 2, to the first stop for the owner
+- **Usage:** 5-hour 49% (resets 2026-12-12T06:39Z) · weekly 62% (resets 2026-12-15T06:59Z)
+
+### 2026-12-12 05:53 — decision D0: step 2 runs on Sonnet 5.5
+- **Options:** Sonnet 5.5; Opus 5.5
+- **Own analysis:** the ten tasks of phase 10 are all C2, so the step's "Opus 5.5 for the C3 tasks" applies to none of them; `flow dispatch` reads the Model cell as one model id, so the orchestrator passes `claude-sonnet-5-5` itself
+- **Choice:** Sonnet 5.5 · **Decided by:** orchestrator
+
+### 2026-12-12 05:53 — stop: usage
+- **Digest:** done: step 1 (its record above); decided alone: D0 the model of step 2; usage 5-hour 49%, weekly 62%; the gate says WAIT for step 2 (62.6% to come with the safety factor) until 2026-12-12T06:39Z, 169 minutes, inside `maxWaitMinutes`; next: after the reset, `harness flow dispatch 2 2` and the step started on a fresh Sonnet 5.5 session, by the owner's "Continue flow 2"

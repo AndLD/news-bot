@@ -117,3 +117,12 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 05:10 — stop: waits for the owner
 - **Digest:** done: step 1's eight pull requests #207–#214, ready for review; decided alone: D0 flow 5 counts as finished, D0 one Opus session; usage 5-hour 29%, weekly 60%; next: the owner reviews and merges #207 first, then retargets #208, #211 and #214 to `develop` (`harness branch update`), merges the rest keeping both sides of the shared registers, answers T17 in #212; then "Continue flow 2" starts step 2 (`harness flow dispatch 2 2`)
+
+### 2026-12-12 06:00 — decision D3: T17, answered by the owner
+- **Choice:** Pay As You Go on the main Oracle account (free shapes only, the 1 USD budget alert) plus a scheduled CI job that retries the Ampere VM. Fallback for production: the main account's two AMD micro VMs, Caddy and Next.js on one, the API, the runner and Redis on the other (about 920 MB, a 2 GB swap file); for development: the same on two micro VMs of a second Oracle account (Q33 kept), with the new risk R20 (one free account per person). Written into record 0006 by the worker (#212) · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 06:00 — decision D3: Redis, not Valkey
+- **Choice:** Redis 8, the open-source AGPLv3 release, run unmodified; Valkey was the worker's proposal, not an answer of the owner's to T7. Records 0003, 0004, 0006 and 0007 changed by the worker (#209, #210, #212, #213); checked: no Valkey left outside the logs and record 0004's options but T7's old row, which #210 deletes · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 06:00 — stop: waits for the owner
+- **Digest:** done: the owner's answers to T17 and the queue's store are in #209, #210, #212 and #213; 9.6 is no longer held by T17; next: the owner reviews and merges #207–#214 (#207 first, then #208, #211 and #214 retargeted with `harness branch update`), then "Continue flow 2" starts step 2

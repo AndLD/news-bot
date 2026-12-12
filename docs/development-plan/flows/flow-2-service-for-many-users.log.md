@@ -305,3 +305,22 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** continue the worker for 11.11 after the reset at 16:40Z; move 11.11 to a later version and cut `0.2.0-dev.2` without it; stop for the weekly reset
 - **Own analysis:** the owner named steps 5 and 6; a partial step is continued once in its session (the procedure run-flow, step 7); the worker is at 32% of its context, on the step's model for 11.11; by step 4's measure 11.11 takes about 2.7% of the week and the cut about 1%, so the week ends near 97%
 - **Choice:** wait for the 5-hour reset, continue the worker for 11.11 and the issue above, then step 6 · **Decided by:** orchestrator, under the owner's instruction
+
+### 2026-12-12 19:00 — step 5 ended: done
+- **Usage after:** 5-hour 24% (resets 2026-12-12T21:40:00Z) · weekly 97% (resets 2026-12-15T07:00:00Z) · **Used:** weekly +11% in all against 4.8% (+7% before the 5-hour reset, +4% after it), over twice the estimate, run on by the owner's instruction of steps 5 and 6; the 5-hour part: +53% before the reset, +24% after; worker context 39%
+- **Report:** every id built: I-39, 11.7, 11.8, 11.12, 11.10 merged (#250, #252, #253, #255, #256), I-42 filed (#258), 11.9 (#254) and 11.11 (#259) on auto-merge; the worker unblocks them after the update-branches workflow's merge commits and closes phase 11. Deviations: 11.11 did not build the outlets that runs find and their feed discovery (0.1.0's 8.5 and 8.8, moved from 11.4), so 11.8 migrates no outlets; notifications of a review or a dead feed are left to 15.1
+
+### 2026-12-12 19:00 — decision D1: the worker's choices in 11.11
+- **Choice:** kept: a feed must be HTTPS (it is read by the guarded requests of 11.10); a public address is one entry of the library for every user who adds it; a source is suggested to others after 3 bots use it; 11.10 and 11.11 have no routes yet, which 12.14, phase 12's bot editor and 13.10 and 13.13 add · **Decided by:** orchestrator
+
+### 2026-12-12 19:00 — decision D2: the outlets of the runs and I-42 in a new step 8b
+- **Options:** a task of phase 11 before the cut of `0.2.0-dev.2`; an issue in step 8 with phase 12's second half; an issue in a step of its own before the cut of `0.2.0-dev.3`
+- **Own analysis:** a development version is a checkpoint, and phase 11's other exit criteria hold, so `0.2.0-dev.2` need not wait; step 8 with I-43 and I-42 (40 SP, 72% of a 5-hour window, 86.4% with the safety factor) would not fit an empty window; I-42 must be fixed before users send data requests, whose route 12.14 adds in step 8; both are runner work, unrelated to phase 12
+- **Choice:** I-43 (C3, 5 SP) filed for the outlets and their feeds; step 8b, `I-43` and `I-42` (7 SP, 1.8%), after step 8 and before the cut of `0.2.0-dev.3`, which holds them; phase 11 closes citing I-43 · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 19:00 — decision D2: the worker's recommendations of step 5
+- **Choice:** the update-branches workflow's blocks, and `AUTO_MERGE_TOKEN`, stay the owner's (logged before); the outlets became I-43 above; step 6 runs now, by the owner's instruction, not after the weekly reset as the worker suggests: a cut took 1% of the week in step 3 · **Decided by:** orchestrator
+
+### 2026-12-12 19:00 — decision D0: no escalation stop before step 6
+- **Own analysis:** step 5 used more than twice its estimate of the week, which stops a flow for the owner (the procedure run-flow, step 7); the owner, told at the stop of 14:02 that steps run over and that the week would pass 90%, named steps 5 and 6; step 6, a cut, took 1% of the week in step 3, so the week ends near 98%
+- **Choice:** run step 6, then stop as the owner said · **Decided by:** the owner's instruction

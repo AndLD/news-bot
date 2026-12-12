@@ -27,7 +27,7 @@ is updated in the change that starts or finishes it.
 | 6 | Run the first version and accept it | 45 | C1–C3 | ✅ Done |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | ✅ Done |
 | 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
-| 9 | Service design: the product specification of the service for many users and its design records | 28 | C3 | ⬜ Not started |
+| 9 | Service design: the product specification of the service for many users and its design records | 16 | C2–C3 | ⬜ Not started |
 | 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand | 29 | C2 | ⬜ Not started |
 | 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources | 46 | C1–C3 | ⬜ Not started |
 | 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial | 66 | C2–C3 | ⬜ Not started |
@@ -39,7 +39,7 @@ is updated in the change that starts or finishes it.
 | 18 | Support and incidents: users' reports and feature requests, incidents collected by the service with their severity, an admin board, the alarm in Telegram, and Sentry | 18 | C1–C3 | ⬜ Not started |
 | 19 | Environments and domains: a hosted development environment identical to production, a deployment per environment, free domains for both, and development closed to the public | 11 | C1–C3 | ⬜ Not started |
 | 20 | Referral program: partners, their links carrying a promo code, the tracking of clicks, sign-ups and payments, and the partners' rewards | 14 | C2–C3 | ⬜ Not started |
-|  | **Total of Phases 1–20** | **552** | | |
+|  | **Total of Phases 1–20** | **540** | | |
 <!-- plan-summary:end -->
 
 <!-- plan-issues:start -->
@@ -117,7 +117,7 @@ Before the service takes a payment (`0.3.0`): the gateway's record is accepted (
 - [Phase 6 — Run the first version and accept it (45 SP)](./phases/phase-6-deployment/README.md)
 - [Phase 7 — Hosting on the Oracle Cloud Always Free VM (15 SP)](./phases/phase-7-hosting/README.md)
 - [Phase 8 — News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search (33 SP)](./phases/phase-8-news-sources/README.md)
-- [Phase 9 — Service design: the product specification of the service for many users and its design records (28 SP)](./phases/phase-9-service-design/README.md)
+- [Phase 9 — Service design: the product specification of the service for many users and its design records (16 SP)](./phases/phase-9-service-design/README.md)
 - [Phase 10 — Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand (29 SP)](./phases/phase-10-service-foundation/README.md)
 - [Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources (46 SP)](./phases/phase-11-bots-on-the-service/README.md)
 - [Phase 12 — Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial (66 SP)](./phases/phase-12-accounts-and-cabinet/README.md)

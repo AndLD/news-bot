@@ -73,3 +73,8 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** brainstorm (the orchestrator asks the owner from `askAt` up); seamless (it decides every level and keeps a "review later" digest of its D2 to D4 decisions)
 - **Own analysis:** the owner's choice; the stops of the Steps table hold whatever the mode, and so do the hard limits of the procedure `run-flow`
 - **Choice:** seamless · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 03:30 — decision D2: step 1 is re-rated, 28 to 16 SP
+- **Options:** keep phase 9 at 28 SP, all C3; re-rate it now that the owner has answered Q9–Q35 and T1–T16
+- **Own analysis:** re-rate: the tasks now write recorded decisions down; 9.1, 9.2 and 9.6 stay C3 (the whole specification, the bounded contexts, and T17 still open), the other five become C2 ([phase 9's log](../phases/phase-9-service-design/log.md)). Step 1's estimate falls from 7% to 4% of the weekly window; its stops for the owner stay
+- **Choice:** re-rate · **Decided by:** owner (2026-12-12)

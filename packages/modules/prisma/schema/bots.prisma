@@ -13,6 +13,7 @@ model Bot {
   /// Set when its user deleted it; its runs and posts keep naming it
   deletedAt DateTime?    @map("deleted_at") @db.Timestamptz(3)
   versions  BotVersion[]
+  secrets   BotSecret[]
 
   @@index([userId])
   @@map("bots")
@@ -28,4 +29,24 @@ model BotVersion {
 
   @@id([botId, version])
   @@map("bot_versions")
+}
+
+/// A destination's Telegram token, encrypted by record 0008: only the runners open it.
+model BotSecret {
+  botId         String   @map("bot_id") @db.Uuid
+  bot           Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  /// The id of the destination in the bot's configuration
+  destinationId String   @map("destination_id")
+  /// The envelope: format version, algorithm id, key id and the sealed value
+  record        String
+  /// The last four characters, the only part a page shows
+  hint          String
+  /// The key pair of the record, to find what a rotation has yet to move
+  keyId         String   @map("key_id")
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([botId, destinationId])
+  @@index([keyId])
+  @@map("bot_secrets")
 }

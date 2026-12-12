@@ -10,7 +10,8 @@ interface Reply {
 const CODE_OF_STATUS: Partial<Record<number, ApiErrorCode>> = {
   [HttpStatus.NOT_FOUND]: API_ERROR_CODE.NotFound,
   [HttpStatus.UNAUTHORIZED]: API_ERROR_CODE.Unauthenticated,
-  [HttpStatus.CONFLICT]: API_ERROR_CODE.VersionConflict
+  [HttpStatus.CONFLICT]: API_ERROR_CODE.VersionConflict,
+  [HttpStatus.UNPROCESSABLE_ENTITY]: API_ERROR_CODE.SecretRefused
 }
 
 /** Turns every error of the API into the one shape of the contract. */

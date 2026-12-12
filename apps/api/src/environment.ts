@@ -9,5 +9,9 @@ export const environmentSchema = z.object({
   REDIS_URL: z.url(),
   /** The users' access tokens until the identity provider comes (12.1): `<user id>:<token>`, separated by commas; none refuses every request. */
   API_ACCESS_TOKENS: z.string().default(''),
+  /** The public key of the secrets (record 0008), `<key id>.<X25519 key>.<ML-KEM-768 key>`; empty refuses to save a token or a key. */
+  SECRETS_PUBLIC_KEY: z.string().default(''),
+  /** Telegram's Bot API, which checks a destination's token when it is saved. */
+  TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
   LOG_LEVEL: logLevelSchema
 })

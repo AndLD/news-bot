@@ -8,6 +8,8 @@ export const API_ERROR_CODE = {
   Unauthenticated: 'unauthenticated',
   /** A save over a version that is no longer the latest: another tab or device saved meanwhile. */
   VersionConflict: 'version_conflict',
+  /** A token or a key that its service refused when it was checked. */
+  SecretRefused: 'secret_refused',
   RequestRefused: 'request_refused',
   Internal: 'internal'
 } as const

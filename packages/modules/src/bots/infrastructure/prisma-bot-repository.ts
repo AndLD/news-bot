@@ -24,21 +24,31 @@ const summaryOf = ({ id, name, state, version, updatedAt }: BotRow): BotSummary 
   updatedAt
 })
 
+interface SecretRow {
+  readonly destinationId: string
+  readonly hint: string
+  readonly updatedAt: Date
+}
+
+/** The hints of the tokens set: the record of a token never leaves the store through this repository. */
+const TOKEN_STATUS = { destinationId: true, hint: true, updatedAt: true } as const
+
 /** A stored configuration is read through its schema, so that a run never takes a shape the API would refuse. */
-const storedBotOf = (row: BotRow, configuration: unknown): StoredBot => ({
+const storedBotOf = (row: BotRow, configuration: unknown, secrets: readonly SecretRow[]): StoredBot => ({
   ...summaryOf(row),
   userId: row.userId,
   createdAt: row.createdAt,
-  configuration: botConfigurationSchema.parse(configuration)
+  configuration: botConfigurationSchema.parse(configuration),
+  tokens: secrets.map(({ destinationId, hint, updatedAt }) => ({ destinationId, hint, updatedAt }))
 })
 
 export class PrismaBotRepository implements BotRepository {
   constructor(private readonly database: Database) {}
 
   async create(bot: StoredBot): Promise<void> {
-    const { configuration, ...row } = bot
+    const { id, userId, name, state, version, configuration, createdAt, updatedAt } = bot
     await this.database.$transaction([
-      this.database.bot.create({ data: row }),
+      this.database.bot.create({ data: { id, userId, name, state, version, createdAt, updatedAt } }),
       this.database.botVersion.create({
         data: { botId: bot.id, version: bot.version, configuration, createdAt: bot.createdAt }
       })
@@ -51,12 +61,15 @@ export class PrismaBotRepository implements BotRepository {
   }
 
   async find(userId: string, botId: string): Promise<StoredBot | null> {
-    const row = await this.database.bot.findFirst({ where: { id: botId, userId, deletedAt: null } })
+    const row = await this.database.bot.findFirst({
+      where: { id: botId, userId, deletedAt: null },
+      include: { secrets: { select: TOKEN_STATUS, orderBy: { destinationId: 'asc' } } }
+    })
     if (row === null) return null
     const version = await this.database.botVersion.findUniqueOrThrow({
       where: { botId_version: { botId, version: row.version } }
     })
-    return storedBotOf(row, version.configuration)
+    return storedBotOf(row, version.configuration, row.secrets)
   }
 
   async saveVersion(
@@ -83,8 +96,14 @@ export class PrismaBotRepository implements BotRepository {
       await transaction.botVersion.create({
         data: { botId, version, configuration: change.configuration, createdAt: change.at }
       })
-      const row = await transaction.bot.findUniqueOrThrow({ where: { id: botId } })
-      return storedBotOf(row, change.configuration)
+      // The token of a destination the new version no longer has goes with it
+      const kept = change.configuration.destinations.map((destination) => destination.id)
+      await transaction.botSecret.deleteMany({ where: { botId, destinationId: { notIn: kept } } })
+      const row = await transaction.bot.findUniqueOrThrow({
+        where: { id: botId },
+        include: { secrets: { select: TOKEN_STATUS, orderBy: { destinationId: 'asc' } } }
+      })
+      return storedBotOf(row, change.configuration, row.secrets)
     })
   }
 

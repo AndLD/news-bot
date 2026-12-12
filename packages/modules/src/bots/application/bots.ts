@@ -35,6 +35,7 @@ export class Bots {
       state: BOT_STATE.Active,
       version: FIRST_VERSION,
       configuration: withOwnerDefaults(request.configuration, owner),
+      tokens: [],
       createdAt: at,
       updatedAt: at
     }

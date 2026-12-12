@@ -1,5 +1,12 @@
 import type { BotConfiguration, BotState } from '@news-bot/contracts'
 
+/** A destination whose token is set: its hint, never the token. */
+export interface TokenStatus {
+  readonly destinationId: string
+  readonly hint: string
+  readonly updatedAt: Date
+}
+
 /** A user's bot as the store holds it, with the newest version of its configuration. */
 export interface StoredBot {
   readonly id: string
@@ -8,11 +15,12 @@ export interface StoredBot {
   readonly state: BotState
   readonly version: number
   readonly configuration: BotConfiguration
+  readonly tokens: readonly TokenStatus[]
   readonly createdAt: Date
   readonly updatedAt: Date
 }
 
-export type BotSummary = Omit<StoredBot, 'userId' | 'configuration' | 'createdAt'>
+export type BotSummary = Omit<StoredBot, 'userId' | 'configuration' | 'tokens' | 'createdAt'>
 
 /** Why a change of a bot did not happen. */
 export const BOT_FAILURE = {

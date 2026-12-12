@@ -3,6 +3,7 @@ import { AccessTokenAuthenticator } from '@news-bot/modules/accounts'
 import { createDatabase, migrateDatabase } from '@news-bot/modules/database'
 import { createLogger, NestLogger } from '@news-bot/modules/logging'
 import { BullMqJobQueue } from '@news-bot/modules/queue'
+import { HybridSecretEncrypter } from '@news-bot/modules/secrets'
 import { createApp } from './create-app.js'
 import { environmentSchema } from './environment.js'
 
@@ -19,7 +20,11 @@ try {
       isReady: () => queue.isReachable(),
       database: createDatabase(environment.DATABASE_URL),
       authenticator: new AccessTokenAuthenticator(environment.API_ACCESS_TOKENS),
-      clock: systemClock
+      clock: systemClock,
+      // The API holds the public key only: it encrypts a secret and can never open one (record 0008)
+      encrypter:
+        environment.SECRETS_PUBLIC_KEY === '' ? null : new HybridSecretEncrypter(environment.SECRETS_PUBLIC_KEY),
+      telegramApiUrl: environment.TELEGRAM_API_URL
     }
   )
   await app.listen(environment.API_PORT)

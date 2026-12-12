@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import {
+  apiKeySchema,
   API_ROUTES,
+  destinationTokenSchema,
   botConfigurationSchema,
   buildOpenApiDocument,
   createBotSchema,
@@ -324,5 +326,18 @@ describe('the routes of the bots', () => {
       { name: 'botId', in: 'path', required: true, schema: { type: 'string' } }
     ])
     expect(document.paths['/bots']?.['get']).not.toHaveProperty('parameters')
+  })
+})
+
+describe('the secrets a user saves', () => {
+  it('take a Telegram token of its shape and a key of a sane length', () => {
+    expect(destinationTokenSchema.safeParse({ token: ` 123456789:${'A'.repeat(35)} ` }).data).toEqual({
+      token: `123456789:${'A'.repeat(35)}`
+    })
+    expect(problemsOf(destinationTokenSchema.safeParse({ token: 'not a token' }))).toEqual([
+      'token: must be a Telegram bot token, as @BotFather gives it'
+    ])
+    expect(apiKeySchema.safeParse({ key: 'tvly-'.padEnd(30, 'x') }).success).toBe(true)
+    expect(apiKeySchema.safeParse({ key: 'short' }).success).toBe(false)
   })
 })

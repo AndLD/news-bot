@@ -1,0 +1,26 @@
+[← Product specification](./README.md)
+
+# The library of sources
+
+The **library of sources** is shared by the whole service: the sources (domains and feeds) and the outlets that every bot uses or finds, each
+with its tags. How a run uses a source is in [news search](./news-search.md#the-search-run).
+
+## What it holds
+
+- Each source and outlet has **tags**: its topic, its country, its language and its kind of content.
+- A new source's tags are proposed by the language model, with the key of the user who added it, and the admins correct them.
+- A periodic check marks the feeds that stopped answering. The user of a bot that uses one is told ([notifications](./notifications.md#for-a-user)).
+
+## A bot and the library
+
+- A new bot is offered **suggested sets** of sources from the library, by its topics, region and language; or its user adds sources of their
+  own only.
+- A source a user adds joins the library **anonymously**, unless the user marks it **private**: a private source serves that user's bots alone.
+- A source is suggested to other bots only once an admin approves it, or once several bots use it. The user who added it is told when it is
+  approved or rejected.
+- A bot keeps its own set of sources, and its own preferences of outlets: blocked and preferred.
+
+## The admins
+
+The admins keep the sources, the feeds and their tags, review the sources that wait for approval, and keep the outlets
+([administration](./administration.md#the-pages-of-the-admin-area)).

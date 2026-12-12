@@ -35,9 +35,9 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 
 | # | Kind | Scope | Needs | Stops for | SP | Est. usage | Model | State |
 | - | ---- | ----- | ----- | --------- | -- | ---------- | ----- | ----- |
-| 1 | tasks | `9.1`, `9.2`, `9.3`, `9.4`, `9.5`, `9.6`, `9.7`, `9.8` | — | the owner's answers to the open questions and the acceptance of each design record (9.1–9.8) | 28 | 7% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⏸ |
-| 2 | tasks | `10.1`, `10.2`, `10.3`, `10.4`, `10.5`, `10.6`, `10.7`, `10.8`, `10.9`, `10.10` | 1 | — | 29 | 7.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 3 | cut | `0.2.0-dev.1` | 2 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
+| 1 | tasks | `9.1`, `9.2`, `9.3`, `9.4`, `9.5`, `9.6`, `9.7`, `9.8` | — | the owner's answers to the open questions and the acceptance of each design record (9.1–9.8) | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
+| 2 | tasks | `10.1`, `10.2`, `10.3`, `10.4`, `10.5`, `10.6`, `10.7`, `10.8`, `10.9`, `10.10` | 1 | — | 29 | 7.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ✅ |
+| 3 | cut | `0.2.0-dev.1` | 2 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
 | 4 | tasks | `11.1`, `11.2`, `11.3`, `11.4`, `11.5`, `11.6` | 3 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 5 | tasks | `11.7`, `11.8`, `11.9`, `11.10`, `11.11` | 4 | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 6 | cut | `0.2.0-dev.2` | 5 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |

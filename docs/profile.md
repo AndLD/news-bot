@@ -78,7 +78,7 @@ Branch types:
 
 | Role | Value |
 | ---- | ----- |
-| Runtime | Node.js 22 LTS |
+| Runtime | Node.js 24 LTS (24.7 or later) for the service's workspaces (record 0008); Node.js 22 LTS for `packages/bot` until it leaves CI |
 
 ## 8. Commands
 

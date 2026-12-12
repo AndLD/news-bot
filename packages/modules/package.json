@@ -1,0 +1,41 @@
+{
+  "name": "@news-bot/modules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The backend modules of the service, one folder per bounded context (record 0002)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "exports": {
+    "./*": {
+      "@news-bot/source": "./src/*/index.ts",
+      "types": "./dist/*/index.d.ts",
+      "default": "./dist/*/index.js"
+    }
+  },
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . && prettier --check . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
+    "format": "prettier --write . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
+    "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js",
+    "test:coverage": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --coverage",
+    "generate": "prisma generate",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@news-bot/kernel": "0.1.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bullmq": "^6.7.13",
+    "ioredis": "^6.1.1",
+    "pino": "^10.4.0",
+    "prisma": "^7.10.1"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/redis": "^12.2.2"
+  }
+}

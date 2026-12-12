@@ -23,7 +23,13 @@
     "lines": 90
   },
   "coveragePackages": [
-    "packages/bot"
+    "packages/bot",
+    "packages/kernel",
+    "packages/contracts",
+    "packages/modules",
+    "apps/api",
+    "apps/runner",
+    "apps/web"
   ],
   "requiredChecks": [
     "verify",
@@ -59,7 +65,7 @@
     }
   },
   "versions": {
-    "runtime": "Node.js 22 LTS"
+    "runtime": "Node.js 24 LTS (24.7 or later) for the service's workspaces (record 0008); Node.js 22 LTS for `packages/bot` until it leaves CI"
   },
   "commands": {
     "lint": "npm run lint",

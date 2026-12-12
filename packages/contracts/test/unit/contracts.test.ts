@@ -1,0 +1,32 @@
+import { z } from 'zod'
+import { API_PREFIX, API_ROUTES, apiErrorSchema, buildOpenApiDocument } from '../../src/index.js'
+
+describe('the contracts', () => {
+  it('keeps the API under /api, as the edge routes it', () => {
+    expect(API_PREFIX).toBe('api')
+  })
+
+  it('knows the one shape of an error', () => {
+    expect(apiErrorSchema.safeParse({ code: 'not_found', message: 'No such route' }).success).toBe(true)
+    expect(apiErrorSchema.safeParse({ code: 'other', message: '' }).success).toBe(false)
+  })
+
+  it('describes its routes in an OpenAPI document, with the body of a request where there is one', () => {
+    const route = {
+      method: 'post',
+      path: '/things',
+      operationId: 'makeThing',
+      summary: 'Make a thing',
+      body: z.object({ name: z.string() }),
+      response: z.object({ id: z.string() })
+    } as const
+
+    const document = buildOpenApiDocument([API_ROUTES.health, route, { ...route, method: 'put' }])
+
+    expect(document.servers).toEqual([{ url: '/api' }])
+    expect(Object.keys(document.paths)).toEqual(['/health', '/things'])
+    expect(Object.keys(document.paths['/things'] ?? {})).toEqual(['post', 'put'])
+    expect(document.paths['/things']?.['post']).toHaveProperty('requestBody.content.application/json.schema')
+    expect(document.paths['/health']?.['get']).not.toHaveProperty('requestBody')
+  })
+})

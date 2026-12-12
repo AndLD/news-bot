@@ -23,7 +23,13 @@
     "lines": 90
   },
   "coveragePackages": [
-    "packages/bot"
+    "packages/bot",
+    "packages/kernel",
+    "packages/contracts",
+    "packages/modules",
+    "apps/api",
+    "apps/runner",
+    "apps/web"
   ],
   "requiredChecks": [
     "verify",

@@ -34,6 +34,11 @@ export function isVisibleTo(entry: LibraryEntry, userId: string): boolean {
   return entry.addedBy === userId || isSuggested(entry)
 }
 
+/** Whether a user's bot may use an entry: any that is not private (a user who adds a public address gets its one entry), and their own. */
+export function isUsableBy(entry: LibraryEntry, userId: string): boolean {
+  return entry.visibility !== LIBRARY_VISIBILITY.Private || entry.addedBy === userId
+}
+
 /**
  * Whether an entry is suggested to every bot: approved by an admin, or pending and used by several bots; never a private or a rejected one,
  * nor a feed the check marked dead.

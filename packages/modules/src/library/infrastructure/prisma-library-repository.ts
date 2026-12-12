@@ -106,7 +106,8 @@ export class PrismaLibraryRepository implements LibraryRepository {
     const rows = await this.database.libraryEntry.findMany({
       where: {
         visibility: { in: [LIBRARY_VISIBILITY.Approved, LIBRARY_VISIBILITY.Pending] },
-        NOT: { feedState: FEED_STATE.Dead }
+        // A domain or an outlet has no feed state: a null is not dead
+        OR: [{ feedState: null }, { feedState: { not: FEED_STATE.Dead } }]
       },
       include: WITH_USES
     })

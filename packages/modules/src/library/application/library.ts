@@ -2,6 +2,7 @@ import { LIBRARY_TASK, LIBRARY_VISIBILITY, libraryQueue, type LibraryKind } from
 import { type Clock, failed, type JobQueue, type Logger, type Result, succeeded } from '@news-bot/kernel'
 import {
   isSuggested,
+  isUsableBy,
   isVisibleTo,
   type LibraryEntry,
   normalizedAddress,
@@ -78,13 +79,13 @@ export class Library {
     return succeeded(entry)
   }
 
-  /** Makes `entryIds` a bot's set: the ones its user may see. */
+  /** Makes `entryIds` a bot's set, of the entries its user's bots may use. */
   async useBy(userId: string, botId: string, entryIds: readonly string[]): Promise<void> {
-    const seen = await this.visibleTo(userId)
-    const allowed = new Set(seen.map((entry) => entry.id))
+    const entries = await Promise.all(entryIds.map((id) => this.repository.get(id)))
+    const usable = entries.filter((entry): entry is LibraryEntry => entry !== null && isUsableBy(entry, userId))
     await this.repository.useBy(
       botId,
-      entryIds.filter((id) => allowed.has(id)),
+      usable.map((entry) => entry.id),
       this.clock.now()
     )
   }

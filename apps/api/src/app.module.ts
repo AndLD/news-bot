@@ -3,7 +3,6 @@ import { AccountsModule, AUTHENTICATOR } from '@news-bot/modules/accounts'
 import { AccessModule } from '@news-bot/modules/access'
 import { BotsModule } from '@news-bot/modules/bots'
 import { RunsModule } from '@news-bot/modules/runs'
-import { WritingModule } from '@news-bot/modules/writing'
 import { PublishingModule } from '@news-bot/modules/publishing'
 import { LibraryModule } from '@news-bot/modules/library'
 import { PlansModule } from '@news-bot/modules/plans'
@@ -23,7 +22,6 @@ import type { ApiServices } from './services.js'
     AccessModule,
     BotsModule,
     RunsModule,
-    WritingModule,
     PublishingModule,
     LibraryModule,
     PlansModule,

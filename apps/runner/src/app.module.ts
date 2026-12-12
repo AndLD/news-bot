@@ -1,5 +1,14 @@
 import { type DynamicModule, Module } from '@nestjs/common'
-import { CLOCK, DATABASE, JOB_QUEUE, LOGGER, RUN_SETTINGS, SECRET_CIPHER, TAVILY_API_URL } from '@news-bot/modules/nest'
+import {
+  CLOCK,
+  DATABASE,
+  GEMINI_SETTINGS,
+  JOB_QUEUE,
+  LOGGER,
+  RUN_SETTINGS,
+  SECRET_CIPHER,
+  TAVILY_API_URL
+} from '@news-bot/modules/nest'
 import { PublishingModule } from '@news-bot/modules/publishing'
 import { RunsRunnerModule } from '@news-bot/modules/runs'
 import { SearchModule } from '@news-bot/modules/search'
@@ -11,7 +20,7 @@ import type { RunnerServices } from './services.js'
 export class AppModule {
   /** The services of the process, given to every module. */
   static register(services: RunnerServices): DynamicModule {
-    const { database, queue, clock, cipher, runSettings, logger, tavilyApiUrl } = services
+    const { database, queue, clock, cipher, runSettings, logger, tavilyApiUrl, gemini } = services
     const providers = [
       { provide: DATABASE, useValue: database },
       { provide: JOB_QUEUE, useValue: queue },
@@ -19,7 +28,8 @@ export class AppModule {
       { provide: SECRET_CIPHER, useValue: cipher },
       { provide: RUN_SETTINGS, useValue: runSettings },
       { provide: LOGGER, useValue: logger },
-      { provide: TAVILY_API_URL, useValue: tavilyApiUrl }
+      { provide: TAVILY_API_URL, useValue: tavilyApiUrl },
+      { provide: GEMINI_SETTINGS, useValue: gemini }
     ]
     return { module: AppModule, global: true, providers, exports: providers.map((provider) => provider.provide) }
   }

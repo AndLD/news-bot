@@ -1,5 +1,5 @@
-import type { FoundNews } from '../../domain/news-candidate.js'
-import type { TimeWindow } from '../../domain/time-window.js'
+import type { FoundNews } from '@news-bot/kernel'
+import type { TimeWindow } from '@news-bot/kernel'
 import type { RssItem } from '../rss/rss-feed.js'
 
 /** The title without the ` - <outlet>` that Google News adds at its end. */

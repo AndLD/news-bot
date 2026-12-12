@@ -21,6 +21,7 @@ import { createDatabase } from '../../src/database/index.js'
 import {
   CLOCK,
   DATABASE,
+  GEMINI_SETTINGS,
   JOB_QUEUE,
   LOGGER,
   RUN_SETTINGS,
@@ -31,6 +32,7 @@ import {
 } from '../../src/nest/index.js'
 import { createLogger } from '../../src/logging/index.js'
 import { SearchModule } from '../../src/search/index.js'
+import { WRITINGS, Writings, WritingModule } from '../../src/writing/index.js'
 import { API_KEYS, ApiKeys, USER_KEYS, UserKeys, UserKeysModule } from '../../src/accounts/index.js'
 import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
@@ -129,7 +131,8 @@ describe('the Nest modules of the bots and the accounts', () => {
         { provide: JOB_QUEUE, useValue: new InMemoryJobQueue() },
         { provide: RUN_SETTINGS, useValue: { limit: 5, pauseAfterFailures: 3 } },
         { provide: LOGGER, useValue: createLogger({ service: 'test', level: 'silent' }) },
-        { provide: TAVILY_API_URL, useValue: 'http://localhost:9' }
+        { provide: TAVILY_API_URL, useValue: 'http://localhost:9' },
+        { provide: GEMINI_SETTINGS, useValue: { apiUrl: 'http://localhost:9', model: 'm', fallbackModel: 'f' } }
       ],
       exports: [
         DATABASE,
@@ -141,12 +144,22 @@ describe('the Nest modules of the bots and the accounts', () => {
         JOB_QUEUE,
         RUN_SETTINGS,
         LOGGER,
-        TAVILY_API_URL
+        TAVILY_API_URL,
+        GEMINI_SETTINGS
       ]
     })
     class Services {}
     @Module({
-      imports: [Services, BotsModule, BotsRunnerModule, UserKeysModule, RunsModule, RunsRunnerModule, SearchModule]
+      imports: [
+        Services,
+        BotsModule,
+        BotsRunnerModule,
+        UserKeysModule,
+        RunsModule,
+        RunsRunnerModule,
+        SearchModule,
+        WritingModule
+      ]
     })
     class Root {}
     const quiet: Pick<NestApplicationContextOptions, 'logger' | 'abortOnError'> = { logger: false, abortOnError: false }
@@ -160,6 +173,7 @@ describe('the Nest modules of the bots and the accounts', () => {
     expect(context.get(BOT_SECRETS)).toBeInstanceOf(BotSecrets)
     expect(context.get(USER_KEYS)).toBeInstanceOf(UserKeys)
     expect(context.get(RUNS, { strict: false })).toBeInstanceOf(Runs)
+    expect(context.get(WRITINGS, { strict: false })).toBeInstanceOf(Writings)
     await context.close()
   })
 })

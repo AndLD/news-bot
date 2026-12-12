@@ -27,7 +27,12 @@ try {
       cipher: keys === '' ? new MissingSecretKeys() : new HybridSecretCipher(environment.SECRETS_PUBLIC_KEY, keys),
       runSettings: runSettingsOf(environment),
       logger,
-      tavilyApiUrl: environment.TAVILY_API_URL
+      tavilyApiUrl: environment.TAVILY_API_URL,
+      gemini: {
+        apiUrl: environment.GEMINI_API_URL,
+        model: environment.GEMINI_MODEL,
+        fallbackModel: environment.GEMINI_FALLBACK_MODEL
+      }
     }
   )
   await startHealthServer(environment.RUNNER_HEALTH_PORT, () => queue.isReachable())

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { createTimeWindow } from '../../../../../src/search/domain/time-window.js'
+import { createTimeWindow } from '@news-bot/kernel'
 import { googleNewsOf } from '../../../../../src/search/infrastructure/google-news/google-news-items.js'
 import { ageOf } from '../../../../../src/search/infrastructure/google-news/google-news-searcher.js'
 import { rssItemsOf, type RssItem } from '../../../../../src/search/infrastructure/rss/rss-feed.js'

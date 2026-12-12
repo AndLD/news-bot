@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { createTimeWindow } from '../../../../../src/search/domain/time-window.js'
+import { createTimeWindow } from '@news-bot/kernel'
 import { feedItemsOf } from '../../../../../src/search/infrastructure/rss/rss-feed.js'
 import { feedNewsOf } from '../../../../../src/search/infrastructure/rss/rss-feed-news.js'
 import { MAX_SUMMARY_LENGTH } from '../../../../../src/search/infrastructure/tavily/tavily-results.js'

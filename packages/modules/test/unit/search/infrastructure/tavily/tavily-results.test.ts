@@ -1,4 +1,4 @@
-import { createTimeWindow } from '../../../../../src/search/domain/time-window.js'
+import { createTimeWindow } from '@news-bot/kernel'
 import {
   candidatesInWindow,
   MAX_SUMMARY_LENGTH,

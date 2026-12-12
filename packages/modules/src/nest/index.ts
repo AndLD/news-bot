@@ -1,5 +1,6 @@
 export {
   CLOCK,
+  GEMINI_SETTINGS,
   DATABASE,
   JOB_QUEUE,
   LOGGER,

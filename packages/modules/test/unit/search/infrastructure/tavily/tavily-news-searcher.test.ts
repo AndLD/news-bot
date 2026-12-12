@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals'
 import { SearchFailed } from '../../../../../src/search/application/search-failed.js'
-import { createTimeWindow } from '../../../../../src/search/domain/time-window.js'
+import { createTimeWindow } from '@news-bot/kernel'
 import { TavilyNewsSearcher } from '../../../../../src/search/infrastructure/tavily/tavily-news-searcher.js'
 
 const window = createTimeWindow(new Date('2026-12-01T00:00:00Z'), new Date('2026-12-01T12:00:00Z'))

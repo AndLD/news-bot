@@ -1,5 +1,5 @@
 import { mergeFoundNews } from '../../../../src/search/domain/merge-found-news.js'
-import type { FoundNews } from '../../../../src/search/domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 
 const found = (link: string, title = link): FoundNews => ({
   title,

@@ -1,1 +1,6 @@
 export { WritingModule } from './writing.module.js'
+export { WRITINGS, Writings } from './application/writings.js'
+export type { WrittenPost } from './application/written-post.js'
+export type { GeminiSettings } from './infrastructure/gemini-models.js'
+export { PostBlockKind, type PostBlock } from './domain/render-post.js'
+export type { PostMedia } from './domain/post-template.js'

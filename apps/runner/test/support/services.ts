@@ -14,5 +14,6 @@ export const testServices = (overrides: Partial<RunnerServices> = {}): RunnerSer
   runSettings: { limit: 5, pauseAfterFailures: 3 },
   logger: createLogger({ service: 'runner', level: 'silent' }),
   tavilyApiUrl: 'http://localhost:9',
+  gemini: { apiUrl: 'http://localhost:9', model: 'test-model', fallbackModel: undefined },
   ...overrides
 })

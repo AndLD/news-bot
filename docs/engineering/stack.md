@@ -93,6 +93,8 @@ direct database URL in `DIRECT_DATABASE_URL`) and reviewed as SQL, its name in `
 module, and an integration test against the container. Migrations only add; a later release drops the old shape. The API applies them at its
 start; the runner refuses a schema older than it needs.
 
+**The move of 0.1.0** (task 11.8): `packages/modules/src/migration/` (a use case over a `MigrationStore` port, the reader of an export of 0.1.0 and its Prisma store) and its process entry `apps/api/src/migrate-legacy.ts`, run as `npm run migrate:0.1.0 -- --from <export> --owner <user id> [--apply]`. It reads files (the owner files, the environment file and the `mongoexport` of each collection), not MongoDB, so no driver of it is imported; it is a dry run without `--apply`, adds only the rows that are absent, and encrypts tokens through the cipher of the secrets. How the owner runs it is [deployment §10](../operations/deployment.md#10-moving-the-data-of-010-into-the-service).
+
 **The queue** ([record 0004](../development-plan/cross-cutting/decisions/0004-the-queue.md)): the `JobQueue` port of `packages/kernel`, with
 `BullMqJobQueue` (the only importer of BullMQ and ioredis) and `InMemoryJobQueue` for unit tests, both of `packages/modules/src/queue/`. A
 handler is idempotent; only a `PassingFailure` is tried again, with an exponential backoff; any other error ends in the dead letters at once.

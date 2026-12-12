@@ -6,6 +6,24 @@ a release moves the fragments under its version.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
+Migration note: [docs/migrations/0.1.1.md](docs/migrations/0.1.1.md)
+
+### Added
+
+- the footer's prompt in `post-template.json` may name the moment of the post in Kyiv time, `{weekday}`, `{date}`, `{time}` and `{partOfDay}` (morning, day, evening or night), filled before the model is asked; any other placeholder in a prompt stops the start. The shipped prompt uses them, so its words fit the part of the day and the weekday; an owner-edited copy that `update.sh` keeps needs the new prompt taken by hand.
+
+### Changed
+
+- the line under the post's header reads `<weekday> · з <since> до <until>, новини, що стосуються кожного` (it read `<weekday> · новини з <since> до <until>`): the shipped `post-template.json` changed its `subheader.text`; an owner-edited copy that `update.sh` keeps needs the same text set by hand.
+
+### Fixed
+
+- the search of the feeds (weekly, `/feeds find`, and for an outlet a run adds) leaves out an outlet whose feed is in the sources file, so its site is no longer asked for a feed that is never read, and `/feeds find` counts only the outlets `/feeds` shows without a feed.
+- a Telegram send that fails at the network level is tried again (3 tries, 1 and 3 seconds apart) and the log keeps the error's code; a post that a channel got only part of is recorded as partly delivered, news-bot sends the rest itself about 2 and 5 minutes later, from the first unsent message, and then tells the admin chat which channel got how many of how many messages and why. `/resend <post id>` now also sends the rest of such a post.
+- a search run whose selection or grouping by event no model could answer (Gemini's 503 on both models) keeps its candidates and asks that stage again 10 and 25 minutes later, inside its slot, and fails, telling the admin chat, only when those tries are spent. Every request to Gemini is logged with the status of each try, the model version that answered and its tokens (prompt, answer, thinking, total).
+
 ## [0.1.0] - 2026-12-09
 
 Migration note: [docs/migrations/0.1.0.md](docs/migrations/0.1.0.md)
@@ -95,5 +113,6 @@ Migration note: [docs/migrations/0.1.0.md](docs/migrations/0.1.0.md)
 
 - no bot token, MongoDB password or API key is written to the log, stored with a run or sent to the admin chat: a network error of Telegram used to write the bot's token into the log.
 
-[Unreleased]: https://github.com/AndLD/news-bot/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AndLD/news-bot/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AndLD/news-bot/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AndLD/news-bot/releases/tag/v0.1.0

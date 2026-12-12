@@ -1,1 +1,0 @@
-Fixed: the search of the feeds (weekly, `/feeds find`, and for an outlet a run adds) leaves out an outlet whose feed is in the sources file, so its site is no longer asked for a feed that is never read, and `/feeds find` counts only the outlets `/feeds` shows without a feed.

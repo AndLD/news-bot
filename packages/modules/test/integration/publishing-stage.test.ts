@@ -22,6 +22,7 @@ import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
 import { TelegramStub } from '../support/publishing/telegram-stub.js'
 import { createTestDatabase } from './support/test-database.js'
+import { MemoryRequestSecrets } from '../support/memory-request-secrets.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -85,7 +86,7 @@ describe('the publishing stage against the stub of Telegram', () => {
     stage = new PublishingStage(
       runs,
       bots,
-      new BotSecrets(tokens, new FakeCipher()),
+      new BotSecrets(tokens, new MemoryRequestSecrets(), new FakeCipher()),
       new Writings(posts),
       new PrismaDeliveryRepository(database),
       new TelegramPublisher(telegram.url),

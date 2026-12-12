@@ -8,7 +8,13 @@ export {
   TOKEN_FAILURE,
   type TokenFailure
 } from './application/destination-tokens.js'
-export { tokenPlace } from './application/token-place.js'
+export {
+  REQUEST_SECRETS,
+  RequestSecrets,
+  type RequestSecretStatus,
+  type RequestSecretTarget
+} from './application/request-secrets.js'
+export { requestSecretName, requestSecretPlace, tokenPlace } from './application/token-place.js'
 export {
   BOT_FAILURE,
   type BotFailure,

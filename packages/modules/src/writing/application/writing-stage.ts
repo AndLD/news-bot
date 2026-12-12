@@ -18,6 +18,15 @@ import { takeNewsItem } from '../domain/news-item.js'
 import type { PostTemplate } from '../domain/post-template.js'
 import { NO_WRITING, type PostWriting } from '../domain/post-writing.js'
 import { renderPost } from '../domain/render-post.js'
+import { withFixedItemSubjects } from '../domain/search-criteria.js'
+import { FixedItemKind } from '../domain/fixed-item.js'
+import {
+  FillFixedItems,
+  type FixedItemHeaders,
+  type FixedItemRequests,
+  type FixedItemSearch
+} from './fixed-items/fill-fixed-items.js'
+import { fixedItemsOf } from './fixed-items/fixed-items-of.js'
 import { DeduplicateEvents } from './deduplication/deduplicate-events.js'
 import { DropKnownLinks } from './deduplication/drop-known-links.js'
 import { CheckPostLanguage, type LanguageCheck } from './language/check-post-language.js'
@@ -35,11 +44,20 @@ import type { WrittenPostRepository } from './written-post.js'
 /** The token of `WritingStage` among the providers. */
 export const WRITING_STAGE = Symbol('WritingStage')
 
+/** What the writing stage fills the fixed items with (11.10): the guarded data requests, their secret headers, and a bot's sources. */
+export interface FixedItemSources {
+  readonly requests: FixedItemRequests
+  readonly headers: FixedItemHeaders
+  /** The bot's sources for `searches` searches of its fixed items. */
+  searchOf(userId: string, sources: BotConfiguration['sources'], searches: number): Promise<FixedItemSearch>
+}
+
 /** The texts of the footer's line that a new one must not repeat (0.1.0's number). */
 const EARLIER_TEXTS = 30
 
 /**
- * The second stage of a run (0.1.0's work of the model): the run's candidates without the links the bot took before, the selection by the
+ * The second stage of a run (0.1.0's work of the model): the bot's fixed items filled (11.10), the run's candidates without the links the
+ * bot took before, the selection by the
  * bot's description, topics and excluding groups, the grouping by event against the bot's recent stories, the stories kept, and for each
  * destination the post written by its template, checked for its language and rendered, kept for the publishing stage. No story ends the run
  * `rejected`. A model that is unavailable is a passing failure, which the queue's backoff tries again (0.1.0's later tries); a model that
@@ -53,6 +71,7 @@ export class WritingStage {
     private readonly models: LanguageModels,
     private readonly items: NewsItemStore,
     private readonly posts: WrittenPostRepository,
+    private readonly fixedSources: FixedItemSources,
     private readonly clock: Clock,
     private readonly newId: () => string,
     private readonly log: Logger
@@ -69,7 +88,12 @@ export class WritingStage {
       key = await this.keys.keyOf(run.userId, API_KEY_PROVIDER.Gemini)
       if (key === null) throw new WritingFailed("the bot's user has no key of Gemini")
       const model = this.models.modelOf(key)
-      const digest = await this.takeStories(model, run.botId, runId, configuration, run.timeWindow)
+      const digest = await this.takeStories(
+        model,
+        { botId: run.botId, userId: run.userId, runId },
+        configuration,
+        run.timeWindow
+      )
       if (digest === undefined) {
         await this.runs.complete(runId, STAGE.Writing, RUN_STATE.Rejected)
         return
@@ -95,11 +119,21 @@ export class WritingStage {
   /** The stories the run takes, kept, and the digest of the bot's topics they make; none when the run takes no story. */
   private async takeStories(
     model: LanguageModel,
-    botId: string,
-    runId: string,
+    { botId, userId, runId }: { readonly botId: string; readonly userId: string; readonly runId: string },
     configuration: BotConfiguration,
     window: TimeWindow
   ): Promise<Digest | undefined> {
+    const items = fixedItemsOf(configuration)
+    const searches = items.filter((item) => item.kind === FixedItemKind.Search).length
+    const fixed = await new FillFixedItems(this.fixedSources.requests, this.fixedSources.headers, model, this.log).fill(
+      items,
+      {
+        botId,
+        at: this.clock.now(),
+        timeZone: configuration.timeZone,
+        search: () => this.fixedSources.searchOf(userId, configuration.sources, searches)
+      }
+    )
     const stored = this.items.forRun(botId, runId)
     const candidates = (await this.runs.candidatesOf(runId)).map(
       ({ title, link, source, summary, publishedAt, foundBy }) => ({
@@ -113,7 +147,8 @@ export class WritingStage {
     )
     const unknown = await new DropKnownLinks(stored).drop(candidates)
     const { description, include, exclude } = configuration
-    const selection = await new SelectNews(model, this.log).select(unknown, { scope: description, include, exclude })
+    const criteria = withFixedItemSubjects({ scope: description, include, exclude }, fixed.filled)
+    const selection = await new SelectNews(model, this.log).select(unknown, criteria)
     const stories = await new DeduplicateEvents(model, stored, this.log).deduplicate(selection.kept, window)
     const taken = stories.map((story) =>
       takeNewsItem({
@@ -125,7 +160,7 @@ export class WritingStage {
       })
     )
     await stored.addRun(taken)
-    return composeDigest(taken, configuration.topics, configuration.itemLimit)
+    return composeDigest(taken, configuration.topics, configuration.itemLimit, fixed.filled)
   }
 
   /** The post of one destination: written by its template, checked for its language, rendered and kept. */

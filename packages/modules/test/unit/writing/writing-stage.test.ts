@@ -20,6 +20,7 @@ import { MemoryKeys } from '../../support/memory-keys.js'
 import { MemoryRuns, RecordingQueue } from '../../support/memory-runs.js'
 import { ownerConfiguration } from '../../support/owner-configuration.js'
 import { FakeLanguageModel, type FakeReply } from '../../support/writing/fakes/fake-language-model.js'
+import { NO_FIXED_ITEM_SOURCES } from '../../support/writing/fakes/no-fixed-item-sources.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -143,6 +144,7 @@ async function setUp(
     { modelOf: () => model },
     new MemoryItems(),
     posts,
+    NO_FIXED_ITEM_SOURCES,
     clock,
     newId,
     log

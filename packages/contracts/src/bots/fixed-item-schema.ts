@@ -66,10 +66,47 @@ export function isJsonPath(path: string): boolean {
   return rest.length === 0
 }
 
+/** The most characters of a selector of a page. */
+const MAX_SELECTOR_LENGTH = 200
+
+// Where a field's value is in the answer: a JSON path of a JSON answer, or a selector of a page (an HTML answer), the text of its first match
 const apiShape = {
   request: id.optional(),
-  path: z.string().refine(isJsonPath, 'must be a JSON path such as $[0].rate or $.data.value')
+  path: z.string().refine(isJsonPath, 'must be a JSON path such as $[0].rate or $.data.value').optional(),
+  selector: z
+    .string()
+    .trim()
+    .min(1, 'must not be empty')
+    .max(MAX_SELECTOR_LENGTH, `must be at most ${String(MAX_SELECTOR_LENGTH)} characters`)
+    .optional()
 }
+
+/** The headers a request may not set: the client sets them itself, or they would carry what is not the request's. */
+const RESERVED_HEADERS = new Set([
+  'host',
+  'content-length',
+  'transfer-encoding',
+  'connection',
+  'upgrade',
+  'te',
+  'trailer',
+  'keep-alive',
+  'proxy-authorization',
+  'proxy-connection',
+  'cookie'
+])
+
+/** A header's name: a token of HTTP, and none of the reserved ones. */
+const headerName = z
+  .string()
+  .regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/, 'must be a header name of letters, digits and -')
+  .refine((name) => !RESERVED_HEADERS.has(name.toLowerCase()), 'is a header the service sets itself')
+
+/** A header's value: one line of visible characters. */
+const headerValue = z
+  .string()
+  .max(1000, 'must be at most 1000 characters')
+  .regex(/^[^\r\n\0]*$/, 'must be one line')
 
 const apiFieldSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...fieldBase, ...apiShape, ...numberShape }),
@@ -77,13 +114,25 @@ const apiFieldSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...fieldBase, ...apiShape, ...dateShape })
 ])
 
-const requestSchema = z.strictObject({
-  id: id.default('main'),
-  method: z.enum(API_METHOD).default(API_METHOD.Get),
-  url: address,
-  query: z.record(z.string(), withDates).default({}),
-  body: z.record(z.string(), withDates).optional()
-})
+const requestSchema = z
+  .strictObject({
+    id: id.default('main'),
+    method: z.enum(API_METHOD).default(API_METHOD.Get),
+    url: address,
+    query: z.record(z.string(), withDates).default({}),
+    body: z.record(z.string(), withDates).optional(),
+    headers: z.record(headerName, headerValue).default({}),
+    /** The headers whose values are the user's keys: kept encrypted beside the bot, never in its configuration (11.10). */
+    secretHeaders: z.array(headerName).default([])
+  })
+  .superRefine((request, context) => {
+    const names = [...Object.keys(request.headers), ...request.secretHeaders].map((name) => name.toLowerCase())
+    names.forEach((name, index) => {
+      if (names.indexOf(name) !== index) {
+        context.addIssue({ code: 'custom', path: ['headers'], message: `repeats the header "${name}"` })
+      }
+    })
+  })
 
 interface FieldsOfText {
   readonly text: string
@@ -142,6 +191,13 @@ export const apiFixedItemSchema = z
     const requestIds = item.requests.map((request) => request.id)
     refuseRepeats(requestIds, (index) => ['requests', index, 'id'], context)
     item.fields.forEach((field, index) => {
+      if ((field.path === undefined) === (field.selector === undefined)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['fields', index, 'path'],
+          message: 'must have either a JSON path or a selector of a page'
+        })
+      }
       if (field.request === undefined ? requestIds.length > 1 : !requestIds.includes(field.request)) {
         context.addIssue({
           code: 'custom',

@@ -179,3 +179,44 @@ export function generatedTextInstruction(prompt: string, maxLength: number): str
 export function generatedTextInput(date: string, weekday: string, earlierTexts: readonly string[]): string {
   return JSON.stringify({ date, weekday, earlierTexts })
 }
+
+/**
+ * What the filling of a fixed item from a search asks (task 8.7): the one result that gives what the item shows, and its fields read from
+ * that result alone, as text, or nothing when no result gives it.
+ */
+export const FIXED_ITEM_INSTRUCTION = [
+  'You fill one line of a news digest from the results of a news search.',
+  'The input is JSON: the description of what the line shows, its fields (each with a name, a description and a type), and the results,',
+  'each with a reference, a title, an outlet and a text.',
+  'Give in ref the reference of the one result that gives what the description asks for (the most recent one when several do), and in',
+  'values each field read from that result alone, as text: a number with digits only, no spaces and no thousands separators, a point',
+  'before its decimals; a date as yyyy-MM-dd; a text as short as it can be.',
+  'Set ref and every value to null when no result gives what the description asks for, and a value to null when the chosen result does',
+  'not give it. Never guess, compute or round a value.'
+].join(' ')
+
+/** One field of a fixed item, as the model reads it. */
+export interface FixedItemFieldInput {
+  readonly name: string
+  readonly description: string
+  readonly type: string
+}
+
+/** The input of the filling of a fixed item: its description, its fields, and the results by their references, without their links. */
+export function fixedItemInput(
+  description: string,
+  fields: readonly FixedItemFieldInput[],
+  results: ReadonlyMap<string, NewsCandidate>,
+  textLength: number
+): string {
+  return JSON.stringify({
+    description,
+    fields: fields.map(({ name, description: about, type }) => ({ name, description: about, type })),
+    results: [...results].map(([ref, result]) => ({
+      ref,
+      title: result.title,
+      outlet: result.source,
+      text: result.summary.slice(0, textLength)
+    }))
+  })
+}

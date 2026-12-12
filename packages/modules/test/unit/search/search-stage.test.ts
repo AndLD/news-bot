@@ -19,6 +19,7 @@ import { MemoryBots } from '../../support/memory-bots.js'
 import { MemoryRuns, RecordingQueue } from '../../support/memory-runs.js'
 import { MemoryKeys } from '../../support/memory-keys.js'
 import { ownerConfiguration } from '../../support/owner-configuration.js'
+import { BotSources } from '../../../src/search/application/bot-sources.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -78,7 +79,7 @@ async function setUp(
   const store = new MemoryKeys()
   if (withKey) await new ApiKeys(store, new FakeCipher(), clock).save(ANN.id, 'tavily', KEY)
   const searchers = new FakeSearchers(answer)
-  const stage = new SearchStage(facade, bots, new UserKeys(store, new FakeCipher()), searchers, log)
+  const stage = new SearchStage(facade, bots, new BotSources(new UserKeys(store, new FakeCipher()), searchers, log))
   return { stage, runs, runId: started.ok ? started.value.id : '', queue, searchers }
 }
 

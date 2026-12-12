@@ -1,13 +1,9 @@
-import { API_KEY_PROVIDER } from '@news-bot/contracts'
-import { type Logger, PassingFailure, secretCleaner, STAGE } from '@news-bot/kernel'
-import type { UserKeys } from '../../accounts/index.js'
+import { PassingFailure, secretCleaner, STAGE } from '@news-bot/kernel'
 import type { Bots } from '../../bots/index.js'
 import { CANDIDATE_FATE, type CandidateRecord, type Runs } from '../../runs/index.js'
-import { SourceKind, type SourceSettings } from '../domain/news-source.js'
 import { searchQueriesOf } from '../domain/search-query.js'
-import { RunSources } from './run-sources.js'
+import type { BotSources } from './bot-sources.js'
 import { SearchFailed } from './search-failed.js'
-import type { SearcherFactory } from './searcher-factory.js'
 
 /** The token of `SearchStage` among the providers. */
 export const SEARCH_STAGE = Symbol('SearchStage')
@@ -22,9 +18,7 @@ export class SearchStage {
   constructor(
     private readonly runs: Runs,
     private readonly bots: Bots,
-    private readonly keys: UserKeys,
-    private readonly searchers: SearcherFactory,
-    private readonly log: Logger
+    private readonly botSources: BotSources
   ) {}
 
   async handle(runId: string, lastTry: boolean): Promise<void> {
@@ -35,18 +29,13 @@ export class SearchStage {
       const configuration = await this.bots.configurationOf(run.botId, run.botVersion)
       if (configuration === null || run.timeWindow === undefined)
         throw new SearchFailed('the run has no configuration or window')
-      const enabled = configuration.sources.sources.filter((source) => source.enabled) as SourceSettings[]
-      if (enabled.some((source) => source.kind === SourceKind.Tavily)) {
-        key = await this.keys.keyOf(run.userId, API_KEY_PROVIDER.Tavily)
-        if (key === null) throw new SearchFailed("the bot's user has no key of Tavily")
-      }
       const queries = searchQueriesOf(configuration.include)
-      const sources = new RunSources(
-        enabled.map((settings) => ({ settings, searcher: this.searchers.searcherOf(settings, key) })),
-        queries.length,
-        configuration.sources.blocked,
-        this.log
+      const { sources, key: tavilyKey } = await this.botSources.forRun(
+        run.userId,
+        configuration.sources,
+        queries.length
       )
+      key = tavilyKey
       const found: CandidateRecord[] = []
       for (const { placement, query, terms } of queries) {
         for (const candidate of await sources.search(query, run.timeWindow, terms)) {

@@ -13,6 +13,7 @@ import { FakeCipher } from '../support/fake-cipher.js'
 import { MemoryTokens } from '../support/memory-tokens.js'
 import { MemoryKeys } from '../support/memory-keys.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
+import { MemoryRequestSecrets } from '../support/memory-request-secrets.js'
 
 const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'
 const ANN = {
@@ -58,7 +59,7 @@ describe("a destination's token", () => {
     const stored = store.tokens.get(`${BOT_ID}/main`)
     expect(stored).toMatchObject({ hint: '…Dsaw', keyId: '2026-12', at })
     expect(stored?.record).not.toContain(TOKEN)
-    const secrets = new BotSecrets(store, new FakeCipher('2026-12'))
+    const secrets = new BotSecrets(store, new MemoryRequestSecrets(), new FakeCipher('2026-12'))
     expect(await secrets.tokenOf(BOT_ID, 'main')).toBe(TOKEN)
     expect(await secrets.tokenOf(BOT_ID, 'other')).toBeNull()
     // A record copied to another destination's row does not open there
@@ -133,7 +134,7 @@ describe("a destination's token", () => {
       'main',
       TOKEN
     )
-    const secrets = new BotSecrets(store, new FakeCipher('new'))
+    const secrets = new BotSecrets(store, new MemoryRequestSecrets(), new FakeCipher('new'))
 
     expect(await secrets.rotate('new', 10)).toBe(1)
     expect(store.tokens.get(`${BOT_ID}/main`)?.keyId).toBe('new')

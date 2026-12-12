@@ -21,5 +21,8 @@
     "format": "prettier --write . --log-level warn --ignore-path ../../.prettierignore --ignore-path ../../.gitignore",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js",
     "test:coverage": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --coverage"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

@@ -15,7 +15,8 @@
     "test": "npm run test --workspaces --if-present && npm run test:deploy",
     "test:deploy": "node --test \"deploy/*.test.mjs\"",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
-    "e2e": "npm run e2e --workspaces --if-present"
+    "e2e": "npm run e2e --workspaces --if-present",
+    "generate:api-client": "npm run build -w packages/contracts && node apps/web/scripts/generate-api-client.mjs"
   },
   "workspaces": [
     "packages/kernel",
@@ -38,9 +39,15 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jest": "^30.5.2",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.1",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

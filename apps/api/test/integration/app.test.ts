@@ -1,3 +1,4 @@
+import { healthSchema } from '@news-bot/contracts'
 import { createApp } from '../../src/create-app.js'
 
 describe('the API', () => {
@@ -9,5 +10,15 @@ describe('the API', () => {
     await app.close()
 
     expect(response.status).toBe(404)
+  })
+
+  it('answers its health check by the contract', async () => {
+    const app = await createApp({ logger: false })
+    await app.listen(0)
+
+    const response = await fetch(`${await app.getUrl()}/api/health`)
+    await app.close()
+
+    expect(healthSchema.parse(await response.json())).toEqual({ status: 'ok' })
   })
 })

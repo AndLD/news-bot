@@ -11,6 +11,8 @@ import { PlansModule } from '@news-bot/modules/plans'
 import { NotificationsModule } from '@news-bot/modules/notifications'
 import { SiteModule } from '@news-bot/modules/site'
 import { OperationsModule } from '@news-bot/modules/operations'
+import { HealthController } from './health/health.controller.js'
+import { OpenApiController } from './http/openapi.controller.js'
 
 /** The API's composition: every module whose HTTP controllers, gateway or schedules it serves (record 0002). */
 @Module({
@@ -27,6 +29,7 @@ import { OperationsModule } from '@news-bot/modules/operations'
     NotificationsModule,
     SiteModule,
     OperationsModule
-  ]
+  ],
+  controllers: [HealthController, OpenApiController]
 })
 export class AppModule {}

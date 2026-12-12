@@ -36,6 +36,7 @@ Libraries of the application (each behind a port of the application layer, so it
 | Store | the official MongoDB driver |
 | Language model | the Google Gen AI SDK, with structured (JSON) output |
 | Validation of the environment, the owner-edited files and every answer of an external service | zod |
+| Users' tokens and keys at rest | Node.js's `crypto` (24.7 or later): X25519 + ML-KEM-768 wrap a fresh AES-256-GCM key, behind `SecretCipher`; only the runners decrypt ([record 0008](../development-plan/cross-cutting/decisions/0008-secrets-and-costs-of-users-bots.md)) |
 | Schedule | croner, with the time zone `Europe/Kyiv` |
 | Logger | pino (structured JSON lines to standard output) |
 

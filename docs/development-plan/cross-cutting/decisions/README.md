@@ -19,6 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
+| [0008](./0008-secrets-and-costs-of-users-bots.md) | The secrets and the costs of users' bots: a hybrid post-quantum envelope that only the runners open, and each user's own keys | proposed | 2026-12-12 |
 
 ## Template
 

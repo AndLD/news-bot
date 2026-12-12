@@ -19,7 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
-| [0006](./0006-hosting-edge-and-tls.md) | Hosting, edge and TLS: an Ampere VM of Oracle's free tier, Caddy with Let's Encrypt, compose files for Podman and Docker, and Terraform | proposed | 2026-12-12 |
+| [0006](./0006-hosting-edge-and-tls.md) | Hosting, edge and TLS: an Ampere VM of Oracle's free tier (AMD micro VMs the fallback), Caddy with Let's Encrypt, compose files for Podman and Docker, and Terraform | proposed | 2026-12-12 |
 
 ## Template
 

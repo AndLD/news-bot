@@ -1,6 +1,6 @@
 [← Design records](./README.md)
 
-# 0006 — Hosting, edge and TLS: an Ampere VM of Oracle's free tier, Caddy with Let's Encrypt, compose files for Podman and Docker, and Terraform
+# 0006 — Hosting, edge and TLS: an Ampere VM of Oracle's free tier (AMD micro VMs the fallback), Caddy with Let's Encrypt, compose files for Podman and Docker, and Terraform
 
 **Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
@@ -9,7 +9,7 @@
 The first version runs one process on an AMD micro VM of 1 GB in Oracle's `eu-milan-1`, under rootless Podman, with no open port but SSH
 ([deployment guide](../../../operations/deployment.md)). The service adds a web app, an API, a runner and a queue, a public website over HTTPS
 on a domain, Cognito's callback addresses on that domain, files such as avatars, and a development environment on a VM of its own (Q33). The
-database is managed outside Oracle (record 0003, [9.3](../../phases/phase-9-service-design/9.3.md)); the queue is Valkey on the VM (record 0004,
+database is managed outside Oracle (record 0003, [9.3](../../phases/phase-9-service-design/9.3.md)); the queue is Redis 8 on the VM (record 0004,
 [9.4](../../phases/phase-9-service-design/9.4.md)).
 
 The owner answered on 2026-12-10 and 2026-12-11:
@@ -27,7 +27,7 @@ The owner answered on 2026-12-10 and 2026-12-11:
   files served from the service's own domain.
 - **Q34:** a free `eu.org` domain for the long term (applied for; approval by hand takes weeks to months), a free `pp.ua` domain, registered with
   the owner's Ukrainian phone number, until it is granted; a bought `.com` only if both fail.
-- **T17 is open:** how production and development both run when the region has no Ampere capacity (below).
+- **T17,** answered on 2026-12-12: how production and development both run when the region has no Ampere capacity (below).
 
 ## Options
 
@@ -53,13 +53,14 @@ The owner answered on 2026-12-10 and 2026-12-11:
 ## Decision
 
 Caddy (T8, option 2), Terraform written for OpenTofu too (T14, option 1), Oracle's Object Storage (T16, option 1), on Ampere VMs of the free
-tier (T9). T17 stays open: the record carries its options and a suggestion, and is accepted with the owner's answer to it.
+tier (T9), and without Ampere capacity the owner's answer to T17 (below): Pay As You Go and a job that retries, with the AMD micro VMs as the
+fallback of each environment.
 
 ### Where each part runs
 
 | Part | Production | Development (record 0011, [19.1](../../phases/phase-19-environments-and-domains/19.1.md)) |
 | ---- | ---------- | ----------- |
-| Caddy, the web app, the API, the runner, Valkey | containers on production's Ampere VM | containers on development's Ampere VM |
+| Caddy, the web app, the API, the runner, Redis | containers on production's Ampere VM; the fallback: two AMD micro VMs of the main account (T17) | containers on development's Ampere VM; the fallback: two AMD micro VMs of a second Oracle account (T17) |
 | The database | Neon's default branch, Frankfurt (record 0003) | Neon's `development` branch |
 | Files | a bucket of Oracle's Object Storage | a bucket of its own |
 | The user pool and the email sender | Cognito and SES in AWS's `eu-central-1` (Frankfurt, beside the database) (record 0005, [9.5](../../phases/phase-9-service-design/9.5.md)) | a pool of its own, SES in its sandbox |
@@ -75,14 +76,13 @@ Oracle's Always Free compute exists only in the account's **home region**, `eu-m
 | The web app (Next.js, standalone) | 384 MB | |
 | The API | 384 MB | |
 | The runner | 512 MB | the three stages; the writing stage holds a run's candidates |
-| Valkey | 128 MB of data, 192 MB in all | record 0004 |
+| Redis 8 | 128 MB of data, 192 MB in all | record 0004 |
 | The system and Podman | about 400 MB | |
 | **In all** | **about 1.9 GB** | each container has its memory limit, so one cannot starve the others |
 
 - Production's shape is tried in this order: **3 OCPU and 18 GB** (its share), then 4 GB, then 2 GB; development's 1 OCPU and 6 GB. With 2 GB the
   limits above hold about 50 users, as the owner expects; with more, the runner's limit and its concurrency grow first.
-- With the two AMD micro VMs as production's last fallback, the processes split across them (Caddy, the web app and the API on one; the runner
-  and Valkey on the other, reached over the private subnet), which is T17's option 3.
+- Without Ampere capacity each environment runs on two AMD micro VMs, with the limits of [T17's fallback](#t17-production-and-development-without-ampere-capacity).
 - The images are built in CI for **both `arm64` and `amd64`** (the Ampere and the AMD shapes), pushed to GitHub's container registry, and
   pulled by digest; nothing is built on a VM.
 - "A resource near its limit" (the VM's memory or disk) is read on the VM by a small check of the deployment, which tells the API; the
@@ -91,7 +91,7 @@ Oracle's Always Free compute exists only in the account's **home region**, `eu-m
 ### The edge
 
 - **Caddy** is the only process with public ports: **80** (sent on to HTTPS) and **443** (TCP, and UDP for HTTP/3). It routes `/api/*` (the
-  WebSocket of the notifications included) to the API and everything else to the web app; the API, the runner and Valkey have no public port.
+  WebSocket of the notifications included) to the API and everything else to the web app; the API, the runner and Redis have no public port.
 - **Certificates:** Caddy's automatic HTTPS with **Let's Encrypt** (HTTP-01), for the production domain, its `www`, and development's
   subdomain on its own VM; renewed by Caddy, kept in its data directory on a **persistent volume**, so a restart does not ask for them again
   (and Let's Encrypt's limits are not spent). A renewal that fails is an admin notification.
@@ -120,7 +120,7 @@ Oracle's Always Free compute exists only in the account's **home region**, `eu-m
   health checks and `restart: unless-stopped`; nothing of one runtime's own.
 - On the VMs rootless **Podman**, as in 0.1.0, kept up by a systemd user service that starts the compose set at boot; Docker is the
   alternative with the same files ([10.6](../../phases/phase-10-service-foundation/10.6.md)).
-- Persistent volumes: Caddy's data, Valkey's append-only file. The rest is stateless and is replaced on every deployment.
+- Persistent volumes: Caddy's data, Redis's append-only file. The rest is stateless and is replaced on every deployment.
 - The environment files are written on the VM by the deployment from the secrets of the GitHub environment, as 0.1.0's are; the runners'
   private key (record 0008) is a file of the runner's environment only.
 
@@ -145,20 +145,35 @@ Oracle's Always Free compute exists only in the account's **home region**, `eu-m
 - **Every change** is `terraform plan` shown to the owner, then `apply` after the owner confirms, as phase 7 made the VM.
 - `deploy/provision-oci.mjs` of 0.1.0 stays for the micro VM of 0.1.0 until it is retired; nothing new is added to it.
 
-### T17: production and development without Ampere capacity (open)
+### T17: production and development without Ampere capacity
 
-When `eu-milan-1` has no Ampere capacity, the two AMD micro VMs (1 GB and 1/8 of a core each) cannot hold a whole environment each. The options
-of the register:
+The owner's answer (2026-12-12):
 
-1. **Upgrade the Oracle account to Pay As You Go,** which keeps the Always Free resources free and is widely reported to make Ampere easier to
-   get; guarded by the budget alert, Terraform making free shapes only, and no paid service turned on.
-2. **A scheduled CI job** that retries making the Ampere VM until there is capacity.
-3. **As the last fallback, the work split across free services:** the web app on Cloudflare Workers' free plan (which allows commercial use,
-   unlike Vercel's), production's API, Caddy, runner and Valkey on the two AMD micros, development's on Google Cloud's free e2-micro, the
-   database on Neon.
+- **Primary:** the Oracle account is upgraded to **Pay As You Go**, which keeps the Always Free resources free and is widely reported to make
+  Ampere easier to get, guarded by the **1 USD budget alert**, Terraform making free shapes only, and no paid service turned on; and a
+  **scheduled CI job** retries making the Ampere VM until there is capacity.
+- **Production's fallback: the two AMD micro VMs** (1 GB and 1/8 OCPU each) of the main account, over the private subnet:
 
-The suggestion of the register is (1) and (2) now, (3) written down as the fallback. The record is accepted with the owner's choice, and the
-capacity's table above changes only if (3) is taken.
+  | VM | Process | Memory it is given |
+  | -- | ------- | ------------------ |
+  | Web | Caddy, the only public entry: it serves the site and proxies `/api` to the backend VM | 64 MB |
+  | Web | the web app (Next.js, standalone) | 384 MB |
+  | Backend (no public port but SSH) | the API | 256 MB |
+  | Backend | the runner, concurrency 1 | 320 MB |
+  | Backend | Redis 8, 64 MB of data | about 96 MB |
+  | Each | a minimal system with Podman | about 250 MB |
+
+  About 920 MB in all on the larger of the two, with a **2 GB swap file** as a safety net, not as working memory. The API and the runner stay
+  separate processes; one process for both is a later option, only if the memory runs out. The real limit is the 1/8 OCPU: enough for about
+  50 users, with no headroom to grow.
+- **Development's fallback:** the same layout on two micro VMs of a **second Oracle account** (the owner's decision), which keeps Q33's rule
+  that development always has its own VM. Terraform takes that account as a second tenancy: a provider alias and a state of its own.
+- The micro VM that runs 0.1.0 joins production's fallback only after production moves to the service ([16.5](../../phases/phase-16-service-hosting/16.5.md)).
+- Splitting the work across other free services (the web app on Cloudflare Workers, development on Google Cloud's e2-micro), the register's
+  third option, is not taken.
+- **The risk of the second account** is [R20](../risk-register.md): Oracle's Free Tier terms, as far as known, allow one free account per
+  person, so it may be refused or reclaimed, and a breach could put the main account at risk too. The owner checks the terms before making it;
+  development moves to the main account's Ampere share once there is capacity.
 
 ## Consequences
 
@@ -166,7 +181,7 @@ capacity's table above changes only if (3) is taken.
   before any change; images that run on both shapes.
 - **Harder:** the VMs are the service's single points of failure (no second host for production); a domain move touches five places, which
   the checklist holds; Terraform's state is one more secret to keep.
-- **Risks:** [R7](../risk-register.md) and [R14](../risk-register.md): no Ampere capacity, or the account reclaimed; T17 decides the answer.
+- **Risks:** [R7](../risk-register.md) and [R14](../risk-register.md): no Ampere capacity, or the account reclaimed (T17's answer); [R20](../risk-register.md): the second account.
   A domain refused or withdrawn: the bought `.com` of Q34.
 - **Done by:** the compose files ([10.6](../../phases/phase-10-service-foundation/10.6.md)), the capacity ([16.1](../../phases/phase-16-service-hosting/16.1.md)),
   HTTPS ([16.2](../../phases/phase-16-service-hosting/16.2.md)), the deployment ([16.3](../../phases/phase-16-service-hosting/16.3.md)), the backups
@@ -175,4 +190,4 @@ capacity's table above changes only if (3) is taken.
 
 ## Cited by
 
-The tasks above, [R7](../risk-register.md), [R14](../risk-register.md), the [stack file](../../../engineering/stack.md#1-tech-stack-and-test-tooling), the [deployment guide](../../../operations/deployment.md).
+The tasks above, [R7](../risk-register.md), [R14](../risk-register.md), [R20](../risk-register.md), the [stack file](../../../engineering/stack.md#1-tech-stack-and-test-tooling), the [deployment guide](../../../operations/deployment.md).

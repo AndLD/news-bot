@@ -40,17 +40,17 @@ The orchestrator reads this block (the procedure `run-flow`); a setting left out
 | 3 | cut | `0.2.0-dev.1` | 2 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
 | 4 | tasks | `11.1`, `11.2`, `11.3`, `11.4`, `11.5`, `11.6` | 3 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 5 | tasks | `11.7`, `11.8`, `11.9`, `11.10`, `11.11` | 4 | — | 16 | 4% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 6 | cut | `0.2.0-dev.2` | 5 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
+| 6 | cut | `0.2.0-dev.2` | 5 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 7 | tasks | `12.1`, `12.2`, `12.3`, `12.4`, `12.5`, `12.12`, `12.16`, `12.17`, `12.18` | 6 | the owner's sign-up against the real user pool (12.2) | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 8 | tasks | `12.6`, `12.7`, `12.8`, `12.9`, `12.10`, `12.11`, `12.13`, `12.14`, `12.15` | 7 | — | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 9 | cut | `0.2.0-dev.3` | 8 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
+| 9 | cut | `0.2.0-dev.3` | 8 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 10 | tasks | `13.1`, `13.2`, `13.3`, `13.4`, `13.5`, `13.6`, `13.7`, `13.8` | 9 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
 | 11 | tasks | `13.9`, `13.10`, `13.11`, `13.12`, `13.13`, `15.1`, `15.2`, `15.3`, `15.4`, `15.5` | 10 | — | 30 | 7.5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 12 | cut | `0.2.0-dev.4` | 11 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
+| 12 | cut | `0.2.0-dev.4` | 11 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 13 | tasks | `0.2.0-dev.5` | 12 | the owner's texts of the landing, the social project's and the legal pages (14.1, 14.2, 14.5), and the domain's verification in Search Console (14.13) | 33 | 8.3% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 14 | cut | `0.2.0-dev.5` | 13 | — | 1 | 0.7% | Sonnet 5.5 | 🟡 |
+| 14 | cut | `0.2.0-dev.5` | 13 | — | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 | 15 | tasks | `0.2.0` | 14 | the owner's confirmations in the clouds, the move of production (16.5) and the acceptance (16.6) | 20 | 5% | Sonnet 5.5, Opus 5.5 for the C3 tasks | ⬜ |
-| 16 | cut | `0.2.0` | 15 | D3: the final cut | 1 | 0.7% | Sonnet 5.5 | 🟡 |
+| 16 | cut | `0.2.0` | 15 | D3: the final cut | 1 | 0.7% | Sonnet 5.5 | ⬜ |
 
 State: ⬜ not started · 🟡 running · ⏸ waits for the owner · ⛔ blocked · ✅ done. The State column is a cache of the repository's state; the log is the record.
 

@@ -2,7 +2,7 @@
 
 # 0003 — The store: PostgreSQL on Neon with Prisma, its environments and migrations, and the move of the data of 0.1.0
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

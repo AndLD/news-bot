@@ -2,7 +2,7 @@
 
 # 0005 — Identity and access: one Cognito user pool, the service's own pages, Amazon SES, and roles made of a static catalog of permissions
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

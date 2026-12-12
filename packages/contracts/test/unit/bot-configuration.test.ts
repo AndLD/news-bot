@@ -10,6 +10,8 @@ import {
   isTimeZone,
   newBotConfigurationSchema,
   postTemplateSchema,
+  runsQueue,
+  stageQueue,
   updateBotSchema
 } from '../../src/index.js'
 import { botSourcesSchema } from '../../src/bots/sources-schema.js'
@@ -339,5 +341,20 @@ describe('the secrets a user saves', () => {
     ])
     expect(apiKeySchema.safeParse({ key: 'tvly-'.padEnd(30, 'x') }).success).toBe(true)
     expect(apiKeySchema.safeParse({ key: 'short' }).success).toBe(false)
+  })
+})
+
+describe('the queues of the runs', () => {
+  it("name a group's queue of each stage and check a job's payload", () => {
+    const runId = '00000000-0000-4000-8000-0000000000c1'
+
+    expect(runsQueue().name).toBe('default.runs')
+    expect(runsQueue('proxy').parse({ botId: runId, trigger: 'scheduled' })).toEqual({
+      botId: runId,
+      trigger: 'scheduled'
+    })
+    expect(stageQueue('search', 'proxy').name).toBe('proxy.search')
+    expect(stageQueue('writing').parse({ runId })).toEqual({ runId })
+    expect(() => stageQueue('publishing').parse({ runId: 'x' })).toThrow()
   })
 })

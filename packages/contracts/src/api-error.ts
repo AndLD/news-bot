@@ -10,6 +10,12 @@ export const API_ERROR_CODE = {
   VersionConflict: 'version_conflict',
   /** A token or a key that its service refused when it was checked. */
   SecretRefused: 'secret_refused',
+  /** The runs of the rolling 24 hours are used up. */
+  RunLimit: 'run_limit',
+  /** The bot is running a run already. */
+  RunInProgress: 'run_in_progress',
+  /** The bot is paused. */
+  BotPaused: 'bot_paused',
   RequestRefused: 'request_refused',
   Internal: 'internal'
 } as const

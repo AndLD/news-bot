@@ -1,4 +1,11 @@
-import type { BotConfiguration, BotState } from '@news-bot/contracts'
+import type { BotConfiguration, BotState, PauseReason } from '@news-bot/contracts'
+
+/** A destination whose token is set: its hint, never the token. */
+export interface TokenStatus {
+  readonly destinationId: string
+  readonly hint: string
+  readonly updatedAt: Date
+}
 
 /** A destination whose token is set: its hint, never the token. */
 export interface TokenStatus {
@@ -13,6 +20,7 @@ export interface StoredBot {
   readonly userId: string
   readonly name: string
   readonly state: BotState
+  readonly pauseReason?: PauseReason
   readonly version: number
   readonly configuration: BotConfiguration
   readonly tokens: readonly TokenStatus[]

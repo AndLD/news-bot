@@ -1,4 +1,5 @@
-import type { Clock, SecretEncrypter } from '@news-bot/kernel'
+import type { Clock, JobQueue, SecretEncrypter } from '@news-bot/kernel'
+import type { RunSettings } from '@news-bot/modules/runs'
 import type { Authenticator } from '@news-bot/modules/accounts'
 import type { Database } from '@news-bot/modules/database'
 import type { Readiness } from './readiness.js'
@@ -13,4 +14,6 @@ export interface ApiServices {
   readonly encrypter: SecretEncrypter | null
   /** The address of Telegram's Bot API, which checks a destination's token. */
   readonly telegramApiUrl: string
+  readonly queue: JobQueue
+  readonly runSettings: RunSettings
 }

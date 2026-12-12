@@ -43,10 +43,21 @@ const tokenAnswerOf = ({ destinationId, hint, updatedAt }: TokenStatus): Destina
   updatedAt: updatedAt.toISOString()
 })
 
-const answerOf = ({ id, name, state, version, configuration, tokens, createdAt, updatedAt }: StoredBot): Bot => ({
+const answerOf = ({
   id,
   name,
   state,
+  pauseReason,
+  version,
+  configuration,
+  tokens,
+  createdAt,
+  updatedAt
+}: StoredBot): Bot => ({
+  id,
+  name,
+  state,
+  ...(pauseReason && { pauseReason }),
   version,
   configuration,
   tokens: tokens.map(tokenAnswerOf),
@@ -112,6 +123,18 @@ export class BotsController {
       if (!result.ok) throw new NotFoundException('No such bot')
       return { deleted: true as const }
     })
+  }
+
+  @Post(':botId/pause')
+  @HttpCode(200)
+  pause(@CurrentUser() user: User, @Param('botId') botId: string): Answer<Bot> {
+    return this.bots.pause(user, botId).then(botOf)
+  }
+
+  @Post(':botId/resume')
+  @HttpCode(200)
+  resume(@CurrentUser() user: User, @Param('botId') botId: string): Answer<Bot> {
+    return this.bots.resume(user, botId).then(botOf)
   }
 
   @Put(':botId/destinations/:destinationId/token')

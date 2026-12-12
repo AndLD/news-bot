@@ -1,0 +1,13 @@
+import type { Clock, JobQueue, SecretCipher } from '@news-bot/kernel'
+import type { Database } from '@news-bot/modules/database'
+import type { RunSettings } from '@news-bot/modules/runs'
+
+/** What the runner's process makes at its start and its modules share. */
+export interface RunnerServices {
+  readonly database: Database
+  readonly queue: JobQueue
+  readonly clock: Clock
+  /** The private keys of the secrets (record 0008): only the runners hold them. */
+  readonly cipher: SecretCipher
+  readonly runSettings: RunSettings
+}

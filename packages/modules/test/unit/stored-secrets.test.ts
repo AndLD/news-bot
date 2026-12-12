@@ -5,7 +5,9 @@ import { ApiKeys, UserKeys } from '../../src/accounts/index.js'
 import type { ApiKeyRepository, StoredApiKey } from '../../src/accounts/application/api-key-repository.js'
 import { ApiKeysController } from '../../src/accounts/interfaces/api-keys.controller.js'
 import { BotSecrets, Bots, DestinationTokens } from '../../src/bots/index.js'
-import type { BotRepository } from '../../src/bots/application/bot-repository.js'
+import { BotSchedules } from '../../src/bots/application/bot-schedules.js'
+import { InMemoryJobQueue } from '../../src/queue/index.js'
+import { MemoryBots } from '../support/memory-bots.js'
 import { TelegramTokenCheck } from '../../src/bots/infrastructure/telegram-token-check.js'
 import { BotsController } from '../../src/bots/interfaces/bots.controller.js'
 import { FakeCipher } from '../support/fake-cipher.js'
@@ -24,35 +26,25 @@ const at = new Date('2026-12-12T10:00:00Z')
 const clock = { now: () => at }
 
 /** One bot of Ann's, with the owner's configuration (its destination is `main`). */
-const oneBot: BotRepository = {
-  create: () => Promise.resolve(),
-  list: () => Promise.resolve([]),
-  find: (userId, botId) =>
-    Promise.resolve(
-      userId === ANN.id && botId === BOT_ID
-        ? {
-            id: BOT_ID,
-            userId,
-            name: 'News',
-            state: 'active',
-            version: 1,
-            configuration: ownerConfiguration,
-            tokens: [],
-            createdAt: at,
-            updatedAt: at
-          }
-        : null
-    ),
-  saveVersion: () => Promise.reject(new Error('not used')),
-  delete: () => Promise.resolve(false)
-}
+const oneBot = new MemoryBots()
+void oneBot.create({
+  id: BOT_ID,
+  userId: ANN.id,
+  name: 'News',
+  state: 'active',
+  version: 1,
+  configuration: ownerConfiguration,
+  tokens: [],
+  createdAt: at,
+  updatedAt: at
+})
 
 const telegram = (accepts: boolean): { isAccepted: () => Promise<boolean> } => ({
   isAccepted: () => Promise.resolve(accepts)
 })
 
 describe("a destination's token", () => {
-  const bots = new Bots(oneBot, clock, () => BOT_ID)
+  const bots = new Bots(oneBot, new BotSchedules(new InMemoryJobQueue()), clock, () => BOT_ID)
 
   it('is checked, kept encrypted with its hint and its key id, and opened by the runner at its place only', async () => {
     const store = new MemoryTokens()

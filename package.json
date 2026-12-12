@@ -9,7 +9,7 @@
     "build": "npm run build --workspaces --if-present",
     "start:development": "node --env-file=.env.development packages/bot/dist/main.js",
     "typecheck": "npm run --silent typecheck --workspaces --if-present",
-    "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present",
+    "check:boundaries": "npm run --silent check:boundaries --workspaces --if-present && depcruise apps packages/kernel packages/contracts packages/modules --config dependency-cruiser.service.cjs --output-type err",
     "lint": "eslint . && prettier --check . --log-level warn",
     "format": "prettier --write . --log-level warn",
     "test": "npm run test --workspaces --if-present && npm run test:deploy",
@@ -18,17 +18,27 @@
     "e2e": "npm run e2e --workspaces --if-present"
   },
   "workspaces": [
-    "packages/*"
+    "packages/kernel",
+    "packages/contracts",
+    "packages/modules",
+    "packages/bot",
+    "apps/*"
   ],
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.7",
+    "dependency-cruiser": "^18.9.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "globals": "^17.15.0",
+    "jest": "^30.5.2",
     "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
   }
 }

@@ -76,6 +76,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:boundaries
+      - name: Test the service's workspaces with the coverage gate
+        run: npm run test:coverage -w packages/kernel -w packages/contracts -w packages/modules -w apps/api -w apps/runner
       - name: Test the deployment scripts (deploy/*.test.mjs)
         run: npm run test:deploy
       - run: npm run docs:check

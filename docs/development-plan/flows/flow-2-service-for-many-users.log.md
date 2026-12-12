@@ -267,3 +267,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 15:01 — decision D0: the VM's clone takes the new address after `0.2.0` deploys
 - **Choice:** after the merge of `0.2.0` into `main` has deployed (step 16), the orchestrator runs I-41: the VM's clone is pointed at `AndLD/quaerentor-flow`. Doing it earlier would stop that deployment at the pull, because the VM still runs 0.1.1's `update.sh` · **Decided by:** the owner ("After next deploy")
+
+### 2026-12-12 15:03 — running
+- **Orchestrator:** the same desktop-app session, continued by the owner ("Continue flow 2: complete steps 5 and 6 and stop") · **Mode:** seamless · **Steps:** 5 and 6, then stop
+- **Usage:** 5-hour 39% (resets 2026-12-12T16:40Z) · weekly 86% (resets 2026-12-15T07:00Z)
+
+### 2026-12-12 15:03 — decision D0: steps 5 and 6 run past the weekly threshold, by the owner's instruction
+- **Options:** stop for the weekly reset (the gate says STOP for step 5: 86% + 5.8% passes 90%, and the reset is 3958 minutes away, beyond the 300 to wait); run steps 5 and 6 now
+- **Own analysis:** the owner was told at the 14:02 stop that step 4 used more than twice its estimate and that step 5 could take the week past 90%, and then named steps 5 and 6; by step 4's measure (0.53% of the week a point on Opus, 0.17% on Sonnet in step 2) step 5 takes about 7% with the split below, so the week ends near 94%
+- **Choice:** run steps 5 and 6, then stop · **Decided by:** the owner
+
+### 2026-12-12 15:03 — decision D2: step 5's worker on Opus 5.5, its C1 and C2 tasks by a Sonnet 5.5 subagent
+- **Options:** one worker on Opus for every task; one on Sonnet for every task; two workers one after the other; one Opus worker handing the C1 and C2 tasks to a Sonnet subagent
+- **Own analysis:** the step's column names Sonnet 5.5 with Opus 5.5 for the C3 tasks, and a session runs one model; 11.10 (the guards against server-side request forgery) and 11.11 are C3 and stay on Opus; the five others (9 SP) cost about a third as much on Sonnet; two workers would need a second start from an automated turn, which the app may refuse
+- **Choice:** one Opus worker; I-39, 11.7, 11.8, 11.9 and 11.12 go to a Sonnet subagent one at a time, reviewed by the worker · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 15:03 — step 5 started
+- **Executor:** session · **Worker:** local_691cfcf6-b290-4d6f-b5e6-7b0409a0d035 · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5, with Sonnet 5.5 subagents for the C1 and C2 tasks · **Permissions:** auto · **Estimate:** 19 SP, 4.8% (gate STOP, started by the owner's decision above); cold start; the prompt of `harness flow prompt 2 5` with the orchestrator's notes: branches from `origin/develop` on Node 24, the model split, 11.10 fills both kinds of fixed items, a check for restored files after each `harness branch update` (AndLD/harness-framework#273)
+- **Usage before:** 5-hour 39% (resets 2026-12-12T16:40:00Z) · weekly 86% (resets 2026-12-15T07:00:00Z)

@@ -2,3 +2,4 @@
 // takes the contracts never takes the rest of the kernel.
 export { DEFAULT_RUNNER_GROUP, STAGE, stageQueueName, type QueueDefinition, type Stage } from './job-queue.js'
 export * from './run-terms.js'
+export * from './library-terms.js'

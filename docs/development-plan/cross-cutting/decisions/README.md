@@ -19,6 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
+| [0004](./0004-the-queue.md) | The queue: BullMQ on Valkey behind the `JobQueue` port, with retries, dead letters and the bots' schedules | proposed | 2026-12-12 |
 
 ## Template
 

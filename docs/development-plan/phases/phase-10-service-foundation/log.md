@@ -23,3 +23,8 @@ Append-only log of what concerns the whole phase (decisions before the start, pa
 - **Exit criteria:** one command starts everything ✅ (under Docker on the owner's machine and under Podman in the CI on Linux: the part "under Podman on the owner's machine" is covered by these two, by decision D2 of flow 2, [10.6's log](./10.6.log.md)); the API answers its health check and the web app shows its shell in Ukrainian and English at phone and desktop widths ✅; a test message fails, is retried with backoff and lands in the dead letters ✅ (integration tests of the queue); the CI runs lint, typecheck, boundaries, the tests with the coverage gate and the end-to-end specs ✅, and the required check `verify` waits for every one of those jobs ✅.
 - **Decisions / deviations from the plan:** each task's log holds its own. Deferred: nothing of the phase. The critical advisory of `packages/bot`'s MongoDB driver is [I-38](../../issues/I-38.md).
 - **Next step:** step 3 of flow 2, the cut `0.2.0-dev.1`, which needs its migration note.
+
+### 2026-12-12 — 10.7's record added
+- **Branch:** `docs/10.7-record`
+- **Decisions / deviations from the plan:** 10.7 (#227) was merged without its status and log, so the phase was closed (#233) with that task still marked ⬜; the record is added here, and nothing of the work changed.
+- **Next step:** step 3 of flow 2, the cut `0.2.0-dev.1`.

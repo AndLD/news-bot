@@ -2,7 +2,7 @@
 
 # Phase 11 — Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources (48 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 What `packages/bot` does for the owner's one configuration, the service does for every bot of every user: the owner-edited files and some
 environment values become a bot's configuration in the store, the API schedules each bot's runs and keeps the limits, and the runner's three

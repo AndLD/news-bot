@@ -157,3 +157,12 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 05:53 — stop: usage
 - **Digest:** done: step 1 (its record above); decided alone: D0 the model of step 2; usage 5-hour 49%, weekly 62%; the gate says WAIT for step 2 (62.6% to come with the safety factor) until 2026-12-12T06:39Z, 169 minutes, inside `maxWaitMinutes`; next: after the reset, `harness flow dispatch 2 2` and the step started on a fresh Sonnet 5.5 session, by the owner's "Continue flow 2"
+
+### 2026-12-12 05:53 — decision D2: start step 2 before the usage reset
+- **Options:** wait for the reset of 06:39Z, as the gate says; start now
+- **Own analysis:** the gate's WAIT keeps the 5-hour window under 85%; starting now may cut the step at the window's limit, and the worker then resumes after the reset
+- **Choice:** start now · **Decided by:** owner (2026-12-12, "Do not wait for reset, continue")
+
+### 2026-12-12 05:53 — step 2 started
+- **Executor:** session · **Worker:** local_b9ee0ac9-2072-4090-b02d-be3751fa06b6 · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 29 SP, 7.3% (gate WAIT, overridden by the owner: 5-hour 49% + 62.6%, weekly 62% + 8.8%)
+- **Usage before:** 5-hour 49% (resets 2026-12-12T06:39:59Z) · weekly 62% (resets 2026-12-15T06:59:59Z)

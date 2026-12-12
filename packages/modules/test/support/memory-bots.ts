@@ -73,7 +73,12 @@ export class MemoryBots implements BotRepository {
     return Promise.resolve(
       [...this.bots.values()]
         .filter((bot) => bot.state === 'active' && !bot.deleted)
-        .map((bot) => ({ id: bot.id, times: bot.configuration.schedule.times, timeZone: bot.configuration.timeZone }))
+        .map((bot) => ({
+          id: bot.id,
+          runnerGroup: bot.runnerGroup,
+          times: bot.configuration.schedule.times,
+          timeZone: bot.configuration.timeZone
+        }))
     )
   }
 

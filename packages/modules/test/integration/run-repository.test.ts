@@ -57,6 +57,7 @@ describe("the repository of the runs and the start's transaction", () => {
         userId: ANN,
         name: 'News',
         state: 'active',
+        runnerGroup: 'default',
         version: 1,
         configuration: ownerConfiguration,
         tokens: [],
@@ -74,6 +75,18 @@ describe("the repository of the runs and the start's transaction", () => {
   afterAll(async () => {
     await database.$disconnect()
     await drop()
+  })
+
+  it("starts a run in the runner group of its bot, which the run keeps when the bot's group changes", async () => {
+    await database.bot.update({ where: { id: BOT }, data: { runnerGroup: 'proxy' } })
+    const started = await startRun(BOT, start)
+    await database.bot.update({ where: { id: BOT }, data: { runnerGroup: 'default' } })
+
+    expect(started).toMatchObject({ run: { runnerGroup: 'proxy' } })
+    expect(await runs.find('run' in started && started.run ? started.run.id : '')).toMatchObject({
+      runnerGroup: 'proxy'
+    })
+    expect((await bots.activeSchedules()).find((bot) => bot.id === BOT)?.runnerGroup).toBe('default')
   })
 
   it("starts a run with the bot's version and a window from the end of the last finished run", async () => {
@@ -217,6 +230,7 @@ describe("the bots' schedules and snapshots in the store", () => {
         userId: ANN,
         name: 'News',
         state: 'active',
+        runnerGroup: 'default',
         version: 1,
         configuration: ownerConfiguration,
         tokens: [],
@@ -238,7 +252,9 @@ describe("the bots' schedules and snapshots in the store", () => {
       state: 'paused',
       pauseReason: 'user'
     })
-    expect(await bots.activeSchedules()).toEqual([{ id: BOT, times: ['09:00'], timeZone: 'Europe/Kyiv' }])
+    expect(await bots.activeSchedules()).toEqual([
+      { id: BOT, runnerGroup: 'default', times: ['09:00'], timeZone: 'Europe/Kyiv' }
+    ])
     expect(await bots.configurationOf(BOT, 1)).toEqual(ownerConfiguration)
     expect(await bots.configurationOf(BOT, 3)).toBeNull()
   })

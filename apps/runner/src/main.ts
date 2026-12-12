@@ -26,6 +26,7 @@ try {
       clock: systemClock,
       cipher: keys === '' ? new MissingSecretKeys() : new HybridSecretCipher(environment.SECRETS_PUBLIC_KEY, keys),
       runSettings: runSettingsOf(environment),
+      runnerGroup: environment.RUNNER_GROUP,
       logger,
       tavilyApiUrl: environment.TAVILY_API_URL,
       gemini: {

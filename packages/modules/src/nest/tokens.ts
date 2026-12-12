@@ -19,6 +19,9 @@ export const SECRET_CIPHER = Symbol('SecretCipher')
 /** The address of Telegram's Bot API (a stub's in the tests). */
 export const TELEGRAM_API_URL = Symbol('TelegramApiUrl')
 
+/** The runner group of the process (a string): a runner consumes only the queues of its group (record 0002). */
+export const RUNNER_GROUP = Symbol('RunnerGroup')
+
 /** The process's `JobQueue` (record 0004). */
 export const JOB_QUEUE = Symbol('JobQueue')
 

@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common'
 import { stageQueue } from '@news-bot/contracts'
 import { type JobQueue, STAGE } from '@news-bot/kernel'
-import { JOB_QUEUE } from '../../nest/index.js'
+import { JOB_QUEUE, RUNNER_GROUP } from '../../nest/index.js'
 import { STAGE_RETRY } from '../../runs/index.js'
 import { WRITING_STAGE, type WritingStage } from '../application/writing-stage.js'
 
@@ -10,11 +10,12 @@ import { WRITING_STAGE, type WritingStage } from '../application/writing-stage.j
 export class WritingStageConsumer implements OnApplicationBootstrap {
   constructor(
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
-    @Inject(WRITING_STAGE) private readonly stage: WritingStage
+    @Inject(WRITING_STAGE) private readonly stage: WritingStage,
+    @Inject(RUNNER_GROUP) private readonly group: string
   ) {}
 
   onApplicationBootstrap(): Promise<void> {
-    return this.queue.consume(stageQueue(STAGE.Writing), ({ payload, attempt }) =>
+    return this.queue.consume(stageQueue(STAGE.Writing, this.group), ({ payload, attempt }) =>
       this.stage.handle(payload.runId, attempt >= STAGE_RETRY[STAGE.Writing].attempts)
     )
   }

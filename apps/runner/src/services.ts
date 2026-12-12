@@ -11,6 +11,8 @@ export interface RunnerServices {
   /** The private keys of the secrets (record 0008): only the runners hold them. */
   readonly cipher: SecretCipher
   readonly runSettings: RunSettings
+  /** The runner group of the process: it consumes only the queues of its group (record 0002). */
+  readonly runnerGroup: string
   readonly logger: Logger
   /** The addresses of the outside services the stages call (stubs' in the tests). */
   readonly tavilyApiUrl: string

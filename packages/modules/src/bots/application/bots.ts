@@ -6,7 +6,7 @@ import {
   type PauseReason,
   type UpdateBot
 } from '@news-bot/contracts'
-import { type Clock, failed, type Result, succeeded } from '@news-bot/kernel'
+import { type Clock, DEFAULT_RUNNER_GROUP, failed, type Result, succeeded } from '@news-bot/kernel'
 import { FIRST_VERSION, type OwnerDefaults, withOwnerDefaults } from '../domain/bot-version.js'
 import type { BotRepository } from './bot-repository.js'
 import type { BotSchedules, ScheduledBot } from './bot-schedules.js'
@@ -25,7 +25,12 @@ export const BOTS = Symbol('Bots')
 /** A bot's schedule, when it runs on one: an active bot. */
 const scheduleOf = (bot: StoredBot): ScheduledBot | null =>
   bot.state === BOT_STATE.Active
-    ? { id: bot.id, times: bot.configuration.schedule.times, timeZone: bot.configuration.timeZone }
+    ? {
+        id: bot.id,
+        runnerGroup: bot.runnerGroup,
+        times: bot.configuration.schedule.times,
+        timeZone: bot.configuration.timeZone
+      }
     : null
 
 /**
@@ -51,6 +56,8 @@ export class Bots {
       userId: owner.id,
       name: request.name,
       state: BOT_STATE.Active,
+      // Only an admin sets another group (record 0002); a user's bot starts in the default one
+      runnerGroup: DEFAULT_RUNNER_GROUP,
       version: FIRST_VERSION,
       configuration: withOwnerDefaults(request.configuration, owner),
       tokens: [],
@@ -58,7 +65,7 @@ export class Bots {
       updatedAt: at
     }
     await this.repository.create(bot)
-    await this.schedules.sync(bot.id, scheduleOf(bot))
+    await this.schedules.sync(bot.runnerGroup, bot.id, scheduleOf(bot))
     return bot
   }
 
@@ -71,14 +78,16 @@ export class Bots {
     if (!UUID.test(botId)) return failed(BOT_FAILURE.NotFound)
     const saved = await this.repository.saveVersion(owner.id, botId, { ...request, at: this.clock.now() })
     if (typeof saved === 'string') return failed(saved)
-    await this.schedules.sync(botId, scheduleOf(saved))
+    await this.schedules.sync(saved.runnerGroup, botId, scheduleOf(saved))
     return succeeded(saved)
   }
 
   async delete(owner: BotOwner, botId: string): Promise<Result<true, typeof BOT_FAILURE.NotFound>> {
-    const deleted = UUID.test(botId) && (await this.repository.delete(owner.id, botId, this.clock.now()))
-    if (!deleted) return failed(BOT_FAILURE.NotFound)
-    await this.schedules.sync(botId, null)
+    const bot = UUID.test(botId) ? await this.repository.find(owner.id, botId) : null
+    if (bot === null || !(await this.repository.delete(owner.id, botId, this.clock.now()))) {
+      return failed(BOT_FAILURE.NotFound)
+    }
+    await this.schedules.sync(bot.runnerGroup, botId, null)
     return succeeded(true)
   }
 
@@ -117,7 +126,7 @@ export class Bots {
       ? await this.repository.setState(userId, botId, { state, pauseReason, at: this.clock.now() })
       : null
     if (bot === null) return failed(BOT_FAILURE.NotFound)
-    await this.schedules.sync(botId, scheduleOf(bot))
+    await this.schedules.sync(bot.runnerGroup, botId, scheduleOf(bot))
     return succeeded(bot)
   }
 }

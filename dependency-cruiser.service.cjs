@@ -73,6 +73,13 @@ module.exports = {
       to: { path: '^(apps|packages)/', pathNot: ['^packages/contracts/', '^packages/kernel/'] }
     },
     {
+      name: 'web-imports-only-the-contracts',
+      comment: 'The web app runs in the browser: it shares the contracts with the API and nothing of the backend.',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: ['^packages/(modules|kernel)/', '^apps/(api|runner)/'] }
+    },
+    {
       name: 'nothing-imports-the-frozen-bot',
       severity: 'error',
       from: { path: '^(apps|packages/(kernel|contracts|modules))/' },

@@ -1,0 +1,35 @@
+{
+  "Common": {
+    "appName": "Quaerentor Flow",
+    "languageSwitch": "Language",
+    "menu": "Menu",
+    "close": "Close",
+    "home": "Go to the home page",
+    "skipToContent": "Skip to content"
+  },
+  "Site": {
+    "cabinet": "Cabinet",
+    "title": "News that finds you",
+    "lead": "Quaerentor Flow searches the news for your topics, writes the posts and publishes them in your channels.",
+    "footer": "Quaerentor Flow"
+  },
+  "Cabinet": {
+    "title": "Cabinet",
+    "overview": "Overview",
+    "empty": "Your bots will appear here."
+  },
+  "Admin": {
+    "title": "Admin area",
+    "overview": "Overview",
+    "empty": "The state of the service will appear here."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "text": "There is no such page, or it has moved."
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "text": "The page could not be shown. Try again.",
+    "retry": "Try again"
+  }
+}

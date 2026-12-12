@@ -25,6 +25,8 @@ import { aSource, sourcesOf } from '../../../support/builders/source'
 import { MemorySourceSwitches } from '../../../support/fakes/memory-source-switches'
 import { FakeLanguageModel } from '../../../support/fakes/fake-language-model'
 import { useTestDatabase } from '../../support/test-database'
+import { GeminiLanguageModel } from '../../../../src/infrastructure/gemini/gemini-language-model'
+import { createGeminiStub, GeminiRoute, geminiAnswer } from '../../../support/stubs/replay-stub'
 
 class FakeSearcher implements NewsSearcher {
   readonly queries: { query: string; window: TimeWindow }[] = []
@@ -454,5 +456,110 @@ describe('a search run', () => {
       error: expect.stringContaining('more than the 12 it may make') as string
     })
     expect(searcher.queries).toHaveLength(0)
+  })
+
+  describe('when no language model is available (I-35)', () => {
+    const gemini = createGeminiStub()
+    const overloaded = { status: 503, body: { error: { code: 503, status: 'UNAVAILABLE' } } }
+    const MINUTE_MS = 60_000
+    let waits: number[]
+    const log = { warn: jest.fn() }
+
+    beforeAll(async () => {
+      await gemini.start()
+    })
+
+    afterAll(async () => {
+      await gemini.stop()
+    })
+
+    beforeEach(() => {
+      gemini.clearRequests()
+      waits = []
+      log.warn.mockClear()
+    })
+
+    /** A run whose model is the Gemini stub, two tries a request; each later try moves the clock by its wait. */
+    const runSearchWithGemini = (searcher: NewsSearcher): RunSearch => {
+      const geminiModel = new GeminiLanguageModel({
+        apiKey: 'k',
+        apiUrl: gemini.url,
+        model: 'm',
+        maxTries: 2,
+        sleep: () => Promise.resolve()
+      })
+      return new RunSearch({
+        sources: sourcesOf([aSource(searcher)]),
+        selectNews: new SelectNews(geminiModel, { warn: () => undefined }),
+        dropKnownLinks: new DropKnownLinks(items),
+        deduplicateEvents: new DeduplicateEvents(geminiModel, items, { warn: () => undefined }),
+        items,
+        runs,
+        clock,
+        ids: { next: () => `id-${String(++counter)}` },
+        criteria: placementsOf(2),
+        lookBackHours: 24,
+        recordCandidates: new RecordCandidates({
+          store: candidates,
+          clock,
+          log: { info: () => undefined, warn: () => undefined },
+          recording: true,
+          cleanupDays: undefined
+        }),
+        modelLaterTries: {
+          waitsMs: [10 * MINUTE_MS, 15 * MINUTE_MS],
+          sleep: (ms) => {
+            waits.push(ms)
+            clock.time = new Date(clock.time.getTime() + ms)
+            return Promise.resolve()
+          },
+          nextRunAfter: () => new Date('2026-12-01T08:00:00Z')
+        },
+        log
+      })
+    }
+    const queue = (...replies: Parameters<typeof gemini.queueReply>[1][]): void => {
+      for (const reply of replies) {
+        gemini.queueReply(GeminiRoute.GenerateContent, reply)
+      }
+    }
+
+    it('keeps its candidates, tries the selection again 10 minutes later, and succeeds when Gemini answers then', async () => {
+      const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'c' : 'd')])
+      queue(
+        overloaded,
+        overloaded,
+        geminiAnswer(keepAll(['c1', 'c2']).answer),
+        geminiAnswer(eachItsOwnEvent(['n1', 'n2']).answer)
+      )
+
+      const run = await runSearchWithGemini(searcher).run(RunTrigger.Scheduled)
+
+      expect(run).toMatchObject({ outcome: RunOutcome.Succeeded, counts: { found: 2, taken: 2 } })
+      expect(waits).toEqual([10 * MINUTE_MS])
+      // The sources are asked once: the later try uses the candidates the run already found
+      expect(searcher.queries).toHaveLength(2)
+      expect(gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(4)
+      expect(log.warn).toHaveBeenCalledWith(
+        expect.objectContaining({ runId: run.id, stage: 'selection', waitMinutes: 10, laterTry: 1 }),
+        'no language model is available, the stage is tried again later'
+      )
+      expect(await items.ofRun(run.id)).toHaveLength(2)
+    })
+
+    it('fails, saying how many later tries it made, when Gemini still answers 503 after the last wait', async () => {
+      const searcher = new FakeSearcher((query) => [aCandidate(query.startsWith('запит0') ? 'e' : 'f')])
+      queue(...Array.from({ length: 6 }, () => overloaded))
+
+      const run = await runSearchWithGemini(searcher).run(RunTrigger.Scheduled)
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Failed,
+        error: 'the language model failed: Gemini answered with status 503, tries made: 2, later tries made: 2'
+      })
+      expect(waits).toEqual([10 * MINUTE_MS, 15 * MINUTE_MS])
+      expect(gemini.requestsOf(GeminiRoute.GenerateContent)).toHaveLength(6)
+      expect(await candidates.ofRun(run.id)).toHaveLength(2)
+    })
   })
 })

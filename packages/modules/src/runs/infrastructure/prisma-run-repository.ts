@@ -13,6 +13,7 @@ import type { Database } from '../../database/index.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 import type { RunRepository, StartOutcome, StartRequest } from '../application/run-repository.js'
 import { RUN_FAILURE, type RunFailure, type StoredRun } from '../application/stored-run.js'
+import type { CandidateFate, CandidateRecord } from '../application/candidate-record.js'
 import { WAITING_STAGES, type StageRecord, type Stages } from '../domain/run-flow.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -152,5 +153,36 @@ export class PrismaRunRepository implements RunRepository {
       select: { state: true }
     })
     return rows.map((row) => row.state as RunState)
+  }
+
+  async replaceCandidates(runId: string, candidates: readonly CandidateRecord[]): Promise<void> {
+    await this.database.$transaction([
+      this.database.runCandidate.deleteMany({ where: { runId } }),
+      this.database.runCandidate.createMany({
+        data: candidates.map(({ partId, foundBy, ...candidate }, position) => ({
+          ...candidate,
+          runId,
+          position,
+          partId: partId ?? null,
+          foundBy: [...foundBy]
+        }))
+      })
+    ])
+  }
+
+  async candidatesOf(runId: string): Promise<CandidateRecord[]> {
+    const rows = await this.database.runCandidate.findMany({ where: { runId }, orderBy: { position: 'asc' } })
+    return rows.map(({ topicId, partId, query, title, link, source, summary, publishedAt, foundBy, fate }) => ({
+      topicId,
+      ...(partId !== null && { partId }),
+      query,
+      title,
+      link,
+      source,
+      summary,
+      publishedAt,
+      foundBy,
+      fate: fate as CandidateFate
+    }))
   }
 }

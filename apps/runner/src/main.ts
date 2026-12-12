@@ -25,7 +25,9 @@ try {
       queue,
       clock: systemClock,
       cipher: keys === '' ? new MissingSecretKeys() : new HybridSecretCipher(environment.SECRETS_PUBLIC_KEY, keys),
-      runSettings: runSettingsOf(environment)
+      runSettings: runSettingsOf(environment),
+      logger,
+      tavilyApiUrl: environment.TAVILY_API_URL
     }
   )
   await startHealthServer(environment.RUNNER_HEALTH_PORT, () => queue.isReachable())

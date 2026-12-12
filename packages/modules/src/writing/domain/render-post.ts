@@ -12,7 +12,6 @@ import {
   segmentsOf,
   type TextSegment
 } from './post-writing.js'
-import { POST_TIME_ZONE } from './post-time-zone.js'
 import { TemplatePlaceholder } from './template-placeholder.js'
 import { TextStyle } from './text-style.js'
 import type { TimeWindow } from '@news-bot/kernel'
@@ -23,17 +22,15 @@ export interface RenderedPost {
   readonly media?: PostMedia
 }
 
-/** The moments a post shows: when it is written, and the window of its search run (task 6.13, I-32). */
+/** The moments a post shows, when it is written and the window of its search run (task 6.13, I-32), and the time zone of the bot they are shown in. */
 export interface PostTimes {
   readonly at: Date
   readonly window: TimeWindow
+  /** The time zone of the bot (an IANA name such as `Europe/Kyiv`): every date and time of the post is written in it. */
+  readonly timeZone: string
 }
 
 type Values = Partial<Record<TemplatePlaceholder, string | MarkedText | readonly TextSegment[]>>
-
-const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: POST_TIME_ZONE })
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: POST_TIME_ZONE })
-const TIME_FORMAT = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: POST_TIME_ZONE })
 
 /** The time in an item line, with the parentheses around it and the space before: what a line with no time leaves out. */
 const TIME_IN_LINE = new RegExp(
@@ -43,7 +40,7 @@ const TIME_IN_LINE = new RegExp(
 
 /**
  * The post of a digest written by the template ([publishing: writing the post](../../../../docs/product/publishing.md#writing-the-post)): the
- * header and the line under it, with the date and the weekday of the post and the two ends of its run's window, in Kyiv time; the summary the language model wrote, in a quote after the
+ * header and the line under it, with the date and the weekday of the post and the two ends of its run's window, in the bot's time zone; the summary the language model wrote, in a quote after the
  * template's label, when the template has one; each topic as its heading (with its note) and its news items in one collapsed quote, a line
  * each, and for a topic in parts each part's name before its items; then the footer, whose generated line (task 6.14) shows the text the model wrote, else its fallback. An item shows the emoji the model
  * wrote for it, else the template's, and the time it was published. A fixed item (task 8.6) is shown by the item line at its position in its topic (after the last item
@@ -53,19 +50,19 @@ const TIME_IN_LINE = new RegExp(
 export function renderPost(
   digest: Digest,
   template: PostTemplate,
-  { at, window }: PostTimes,
+  { at, window, timeZone }: PostTimes,
   writing: PostWriting = NO_WRITING
 ): RenderedPost {
   const { from, to } = window
   // The header gives the day of the post, so the ends of a window inside that day need no date (I-32)
-  const dated = [from, to].some((end) => dateTextOf(end) !== dateTextOf(at))
+  const dated = [from, to].some((end) => dateTextOf(end, timeZone) !== dateTextOf(at, timeZone))
   const dates: Values = {
-    [TemplatePlaceholder.Date]: dateTextOf(at),
-    [TemplatePlaceholder.Weekday]: weekdayNameOf(at),
-    [TemplatePlaceholder.FromTime]: TIME_FORMAT.format(from),
-    [TemplatePlaceholder.FromDate]: dateTextOf(from),
-    [TemplatePlaceholder.Since]: windowEndOf(from, dated),
-    [TemplatePlaceholder.Until]: windowEndOf(to, dated)
+    [TemplatePlaceholder.Date]: dateTextOf(at, timeZone),
+    [TemplatePlaceholder.Weekday]: weekdayNameOf(at, timeZone),
+    [TemplatePlaceholder.FromTime]: timeTextOf(from, timeZone),
+    [TemplatePlaceholder.FromDate]: dateTextOf(from, timeZone),
+    [TemplatePlaceholder.Since]: windowEndOf(from, dated, timeZone),
+    [TemplatePlaceholder.Until]: windowEndOf(to, dated, timeZone)
   }
   const header = [line(template.header, dates)]
   if (template.subheader !== undefined) {
@@ -83,7 +80,7 @@ export function renderPost(
     blocks.push({
       kind: PostBlockKind.Quote,
       heading: headingOf(section, template),
-      lines: quoteOf(section, template, writing)
+      lines: quoteOf(section, template, writing, timeZone)
     })
   }
   if (template.footer !== undefined && template.footer.length > 0) {
@@ -105,20 +102,25 @@ export function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-/** The date of a moment as a post writes it, in Kyiv time. */
-export function dateTextOf(at: Date): string {
-  return DATE_FORMAT.format(at)
+/** The date of a moment as a post writes it, in a time zone. */
+export function dateTextOf(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone }).format(at)
 }
 
-/** The weekday of a moment as a post writes it, in Kyiv time, with a capital letter. */
-export function weekdayNameOf(at: Date): string {
-  const weekday = WEEKDAY_FORMAT.format(at)
+/** The weekday of a moment as a post writes it, in a time zone, with a capital letter. */
+export function weekdayNameOf(at: Date, timeZone: string): string {
+  const weekday = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone }).format(at)
   return weekday.charAt(0).toLocaleUpperCase('uk-UA') + weekday.slice(1)
 }
 
-function windowEndOf(end: Date, dated: boolean): string {
-  const time = TIME_FORMAT.format(end)
-  return dated ? `${time} ${dateTextOf(end)}` : time
+/** The time of a moment as a post writes it, in a time zone. */
+export function timeTextOf(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone }).format(at)
+}
+
+function windowEndOf(end: Date, dated: boolean, timeZone: string): string {
+  const time = timeTextOf(end, timeZone)
+  return dated ? `${time} ${dateTextOf(end, timeZone)}` : time
 }
 
 function headingOf(section: DigestSection, template: PostTemplate): string {
@@ -133,9 +135,9 @@ function headingOf(section: DigestSection, template: PostTemplate): string {
 }
 
 /** The lines of a topic's quote: its items with its fixed items at their positions, or each part's name and its items. */
-function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting): string[] {
+function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWriting, timeZone: string): string[] {
   const items = (list: readonly NewsItem[]): string[] =>
-    list.map((item) => itemLine(template.item, item, writing.items.get(item.id)))
+    list.map((item) => itemLine(template.item, item, writing.items.get(item.id), timeZone))
   return section.parts.length === 0
     ? withFixedItems(items(section.items), section.fixed, template.item)
     : section.parts.flatMap((entry) => [
@@ -144,13 +146,13 @@ function quoteOf(section: DigestSection, template: PostTemplate, writing: PostWr
       ])
 }
 
-function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | undefined): string {
+function itemLine(template: ItemLine, item: NewsItem, writing: ItemWriting | undefined, timeZone: string): string {
   const values: Values = {
     [TemplatePlaceholder.Emoji]: writing?.emoji ?? template.emoji ?? '',
     [TemplatePlaceholder.Title]: { text: item.title, highlights: writing?.highlights ?? [] },
     [TemplatePlaceholder.Source]: item.source,
     [TemplatePlaceholder.Summary]: item.summary,
-    [TemplatePlaceholder.Time]: TIME_FORMAT.format(item.publishedAt)
+    [TemplatePlaceholder.Time]: timeTextOf(item.publishedAt, timeZone)
   }
   return line(
     template,

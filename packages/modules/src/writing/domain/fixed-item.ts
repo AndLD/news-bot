@@ -1,5 +1,5 @@
 import type { HighlightKind, TextSegment } from './post-writing.js'
-import type { Weekday } from './weekday.js'
+import { type Weekday, weekdayOf } from './weekday.js'
 
 /** The types of the value of a fixed item's field (task 8.6): each has its own checks and its own format. */
 export const FieldType = {
@@ -75,7 +75,7 @@ export type FixedItemKind = (typeof FixedItemKind)[keyof typeof FixedItemKind]
  */
 export interface ApiFixedItemSettings {
   readonly kind: typeof FixedItemKind.Api
-  /** The days it is filled on, of the post's date in Kyiv time (task 8.9); every day when unset. */
+  /** The days it is filled on, of the post's date in the bot's time zone (task 8.9); every day when unset. */
   readonly weekdays?: readonly Weekday[]
   readonly id: string
   readonly topicId: string
@@ -103,7 +103,7 @@ export type SearchFieldSettings = FieldSettings & { readonly description: string
  */
 export interface SearchFixedItemSettings {
   readonly kind: typeof FixedItemKind.Search
-  /** The days it is filled on, of the post's date in Kyiv time (task 8.9); every day when unset. */
+  /** The days it is filled on, of the post's date in the bot's time zone (task 8.9); every day when unset. */
   readonly weekdays?: readonly Weekday[]
   readonly id: string
   readonly topicId: string
@@ -120,6 +120,11 @@ export interface SearchFixedItemSettings {
 }
 
 export type FixedItemSettings = ApiFixedItemSettings | SearchFixedItemSettings
+
+/** Whether a fixed item is filled for a post of the moment `at`: on every day when it names none, else on the days it names, by the date in the bot's time zone. */
+export function isFilledOn(item: FixedItemSettings, at: Date, timeZone: string): boolean {
+  return item.weekdays === undefined || item.weekdays.includes(weekdayOf(at, timeZone))
+}
 
 /** A fixed item filled for a run: its text cut into the pieces its highlighted values mark, its link and its label, and its subject. */
 export interface FilledFixedItem {

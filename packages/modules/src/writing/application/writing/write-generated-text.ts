@@ -35,8 +35,8 @@ export class WriteGeneratedText {
     private readonly posts: EarlierTexts
   ) {}
 
-  /** The text for a post of the moment `at`; undefined when the template has no generated line. */
-  async write(template: PostTemplate, at: Date): Promise<GeneratedText | undefined> {
+  /** The text for a post of the moment `at` in a time zone; undefined when the template has no generated line. */
+  async write(template: PostTemplate, at: Date, timeZone: string): Promise<GeneratedText | undefined> {
     const line = generatedLineOf(template)
     if (line === undefined) {
       return undefined
@@ -44,8 +44,8 @@ export class WriteGeneratedText {
     try {
       const earlierTexts = await this.posts.lastGeneratedTexts(EARLIER_TEXTS)
       const answer = await this.model.generateStructured({
-        instruction: generatedTextInstruction(fillPrompt(line.prompt, at), line.maxLength),
-        input: generatedTextInput(dateTextOf(at), weekdayNameOf(at), earlierTexts),
+        instruction: generatedTextInstruction(fillPrompt(line.prompt, at, timeZone), line.maxLength),
+        input: generatedTextInput(dateTextOf(at, timeZone), weekdayNameOf(at, timeZone), earlierTexts),
         answer: answerSchema
       })
       const text = cleanGeneratedText(answer.text)

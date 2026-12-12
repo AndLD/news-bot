@@ -50,6 +50,24 @@ describe('the fixed items of a configuration', () => {
     expect(api?.kind === 'api' && api.fields.map((field) => field.request)).toEqual(['usd', 'usd'])
   })
 
+  it('gives a field the empty request of an item that has none, which its filling then fails', () => {
+    const [economy] = ownerConfiguration.topics
+    const item = economy?.fixedItems[0]
+    if (item?.kind !== 'api') throw new Error('the owner configuration has an API item first')
+    const [only] = fixedItemsOf({
+      ...ownerConfiguration,
+      topics: [
+        {
+          ...economy,
+          fixedItems: [
+            { ...item, requests: [], fields: item.fields.map((field) => ({ ...field, request: undefined })) }
+          ]
+        }
+      ] as BotConfiguration['topics']
+    })
+    expect(only?.kind === 'api' && only.fields.map((field) => field.request)).toEqual(['', ''])
+  })
+
   it('reads nothing from a page whose match has no text', () => {
     expect(new HtmlPageReader().textAt('<b> </b>', 'b')).toBeUndefined()
   })

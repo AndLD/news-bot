@@ -12,6 +12,7 @@ import {
   type FixedItemsOfBot,
   type FixedItemSearch
 } from '../../../../../src/writing/application/fixed-items/fill-fixed-items.js'
+import { LanguageModelFailed } from '../../../../../src/writing/application/language-model-failed.js'
 import { FieldType } from '../../../../../src/writing/domain/fixed-item.js'
 import { anApiFixedItem, aSearchFixedItem } from '../../../../support/writing/builders/fixed-item.js'
 import { FakeLanguageModel } from '../../../../support/writing/fakes/fake-language-model.js'
@@ -136,6 +137,47 @@ describe('the filling of the fixed items in the writing stage', () => {
       text: '{USD}'
     })
     await expect(fill(rates, keyed)).resolves.toEqual(['the key of the header x-key of "usd" is not set'])
+  })
+
+  it('reads the whole answer when a field has no path, and leaves an item out when its selector or its model finds nothing', async () => {
+    const whole = anApiFixedItem('https://api.test', {
+      emoji: undefined,
+      text: '{word}',
+      requests: [{ id: 'main', method: 'GET', url: 'https://api.test/w', query: {}, headers: {}, secretHeaders: [] }],
+      fields: [{ name: 'word', request: 'main', type: FieldType.Text }]
+    })
+    const requests = new ScriptedRequests({ 'https://api.test/': '"слово"', 'https://shop.test/': '<p>none</p>' })
+    const fill = new FillFixedItems(
+      requests,
+      headers({}),
+      new FakeLanguageModel().reply({ failure: new LanguageModelFailed('no usable answer') }),
+      log
+    )
+    const missing = anApiFixedItem('https://shop.test', {
+      id: 'price',
+      text: '{price}',
+      requests: [{ id: 'page', method: 'GET', url: 'https://shop.test/x', query: {}, headers: {}, secretHeaders: [] }],
+      fields: [{ name: 'price', request: 'page', selector: 'b', type: FieldType.Text }]
+    })
+    const unknown = {
+      ...missing,
+      id: 'unknown',
+      fields: [{ name: 'price', request: 'none', path: '$', type: FieldType.Text }]
+    }
+    const search = (): Promise<FixedItemSearch> =>
+      Promise.resolve({
+        search: () =>
+          Promise.resolve([{ title: 't', link: 'l', source: 's', summary: '', publishedAt: at, foundBy: [] }])
+      })
+    const outcome = await fill.fill([whole, missing, unknown, aSearchFixedItem()], bot({ search }))
+    expect(
+      outcome.filled.map((item) => [item.id, item.emoji, item.text.map((segment) => segment.text).join('')])
+    ).toEqual([[whole.id, undefined, 'слово']])
+    expect(outcome.failed).toEqual([
+      { itemId: 'price', reason: 'the answer of "page" has nothing at b for {price}' },
+      { itemId: 'unknown', reason: 'the answer of "none" is not JSON' },
+      { itemId: 'enemy-losses', reason: 'the language model failed: no usable answer' }
+    ])
   })
 
   it('fails the stage on an error that is not the item own, such as the store', async () => {

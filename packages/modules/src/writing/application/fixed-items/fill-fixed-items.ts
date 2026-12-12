@@ -56,6 +56,8 @@ export interface FixedItemsOfBot {
 const MAX_RESULTS = 20
 const RESULT_TEXT_LENGTH = 600
 const HOUR_MS = 60 * 60 * 1000
+/** The JSON path of a whole answer. */
+const WHOLE_ANSWER = '$'
 
 /** A fixed item whose value cannot be read: it is left out of the post. */
 class FieldFailed extends Error {}
@@ -111,14 +113,14 @@ export class FillFixedItems {
     )
     const values = valuesOf(item.fields, (field) => {
       const body = answers.get(field.request) ?? ''
+      // A field with neither a path nor a selector reads the whole JSON answer
+      const place = field.selector ?? field.path ?? WHOLE_ANSWER
       const raw =
         field.selector === undefined
-          ? valueAtPath(jsonOf(body, field.request), field.path ?? '$')
-          : this.requests.textAt(body, field.selector)
+          ? valueAtPath(jsonOf(body, field.request), place)
+          : this.requests.textAt(body, place)
       if (raw === undefined) {
-        throw new FieldFailed(
-          `the answer of "${field.request}" has nothing at ${field.selector ?? field.path ?? '$'} for {${field.name}}`
-        )
+        throw new FieldFailed(`the answer of "${field.request}" has nothing at ${place} for {${field.name}}`)
       }
       return raw
     })

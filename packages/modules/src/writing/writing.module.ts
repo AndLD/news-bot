@@ -39,12 +39,7 @@ import { WritingStageConsumer } from './interfaces/writing-stage.consumer.js'
           new GeminiModels(settings, log, clock),
           new PrismaNewsItemStore(database, clock),
           new PrismaWrittenPostRepository(database),
-          {
-            requests,
-            headers,
-            searchOf: async (userId, botSources, searches) =>
-              (await sources.forRun(userId, botSources, searches)).sources
-          },
+          { requests, headers, searchOf: sources.searchOf.bind(sources) },
           clock,
           randomUUID,
           log

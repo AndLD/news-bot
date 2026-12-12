@@ -65,6 +65,7 @@ describe('the secret headers of the data requests in the store', () => {
     ).toBe(true)
     const runner = new BotSecrets(new PrismaDestinationTokenRepository(database), store, new FakeCipher('new'))
     expect(await runner.headerOf(BOT_ID, 'nbu-rates', 'usd', 'x-key')).toBe(KEY)
+    expect(await runner.headerOf(BOT_ID, 'nbu-rates', 'eur', 'x-key')).toBeNull()
     expect(await runner.rotate('new', 5)).toBe(1)
     expect(await runner.rotate('new', 5)).toBe(0)
     const row = await database.requestSecret.findUniqueOrThrow({

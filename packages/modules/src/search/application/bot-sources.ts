@@ -36,4 +36,9 @@ export class BotSources {
     const run = enabled.map((settings) => ({ settings, searcher: this.searchers.searcherOf(settings, key) }))
     return { sources: new RunSources(run, queries, sources.blocked, this.log), key }
   }
+
+  /** The sources of a run for the searches of a bot's fixed items (11.10). */
+  async searchOf(userId: string, sources: BotConfiguration['sources'], searches: number): Promise<RunSources> {
+    return (await this.forRun(userId, sources, searches)).sources
+  }
 }

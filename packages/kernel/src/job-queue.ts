@@ -57,7 +57,7 @@ export interface ConsumeOptions {
 
 /**
  * The queue of the service (record 0004). A handler must be idempotent: the queue may deliver a job again after a runner stops in the
- * middle of it.
+ * middle of it. It runs in the log context of the code that sent the job, so its lines keep the correlation id.
  */
 export interface JobQueue {
   send<Payload>(queue: QueueDefinition<Payload>, payload: Payload, options: SendOptions): Promise<void>
@@ -78,6 +78,8 @@ export interface JobQueue {
     options?: ConsumeOptions
   ): Promise<void>
   deadLetters(queue: QueueDefinition<unknown>): Promise<DeadLetter[]>
+  /** Whether the queue's server answers now: what a readiness check asks. */
+  isReachable(): Promise<boolean>
   close(): Promise<void>
 }
 

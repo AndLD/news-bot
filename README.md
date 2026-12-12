@@ -144,7 +144,7 @@ The website is then at <http://localhost:8080> (its API under `/api`); `HTTP_POR
 `podman compose -f deploy/service/compose.yaml down`; add `-v` to also delete its data.
 
 Every value has a default for this machine. To change one, copy the example file of the service to `.env` beside it (git ignores it):
-`apps/api/.env.example` and `apps/runner/.env.example` list them. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are read from your shell.
+`apps/api/.env.example`, `apps/runner/.env.example` and `apps/web/.env.example` list them. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are read from your shell.
 
 ## Working on this repository
 

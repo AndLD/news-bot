@@ -6,7 +6,7 @@ const CLIENT_TYPES = new URL('../../../web/src/lib/api/schema.gen.d.ts', import.
 
 describe('the contract with the web app', () => {
   it("has the web's client generated from the document the API publishes", async () => {
-    const app = await createApp({ logger: false })
+    const app = await createApp({ logger: false }, () => Promise.resolve(true))
     await app.listen(0)
 
     const response = await fetch(`${await app.getUrl()}/api/openapi.json`)

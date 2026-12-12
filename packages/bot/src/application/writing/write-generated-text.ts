@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { cleanGeneratedText, generatedTextProblem } from '../../domain/generated-text'
 import { generatedLineOf, type PostTemplate } from '../../domain/post-template'
+import { fillPrompt } from '../../domain/prompt-context'
 import { dateTextOf, weekdayNameOf } from '../../domain/render-post'
 import { LanguageModelFailed } from '../errors/language-model-failed'
 import { StoreFailed } from '../errors/store-failed'
@@ -21,7 +22,7 @@ const answerSchema = z.object({ text: z.string() })
 
 /**
  * Writes the text of the footer's generated line (task 6.14, [publishing: writing the post](../../../../../docs/product/publishing.md#writing-the-post))
- * in one request to the model, by the prompt of the template, with the date, the weekday and the texts of the last `EARLIER_TEXTS` posts, which
+ * in one request to the model, by the prompt of the template with its placeholders filled for the moment of the post (I-36), with the date, the weekday and the texts of the last `EARLIER_TEXTS` posts, which
  * it must not repeat, and without the news. A failure of the request or of the store, and a text that is empty, too long or a repeat, give the
  * problem instead of a text, and the post shows the line's fallback. A template without such a line makes no request.
  */
@@ -40,7 +41,7 @@ export class WriteGeneratedText {
     try {
       const earlierTexts = await this.posts.lastGeneratedTexts(EARLIER_TEXTS)
       const answer = await this.model.generateStructured({
-        instruction: generatedTextInstruction(line.prompt, line.maxLength),
+        instruction: generatedTextInstruction(fillPrompt(line.prompt, at), line.maxLength),
         input: generatedTextInput(dateTextOf(at), weekdayNameOf(at), earlierTexts),
         answer: answerSchema
       })

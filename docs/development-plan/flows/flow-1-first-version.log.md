@@ -1081,7 +1081,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-08 23:25 — decision D2: I-28 stays in the queue, after `0.1.0`
 - **Question:** 9n's worker found that the search of the feeds also asks sites whose feed is in the sources file. **Options:** before `0.1.0`; after it
-- **Choice:** [I-28](../issues/I-28.md), 1 SP, in no step of this flow: it costs some needless requests a week and changes no post. **Decided by:** orchestrator, D2, with the worker's recommendation to file it already read
+- **Choice:** [I-28](../issues/archived/I-28.md), 1 SP, in no step of this flow: it costs some needless requests a week and changes no post. **Decided by:** orchestrator, D2, with the worker's recommendation to file it already read
 
 ### 2026-12-08 23:32 — decision D0: the first search of the feeds on the VM (8.8)
 - **Result:** the weekly search ran by itself at 23:30 and took under half a minute: 12 outlets searched, feeds found for `glavcom.ua`, `politeka.net` and `sport.ua`. Of the 22 outlets 14 now have a feed, 13 a stored one and `ukrinform.ua` that of the sources file. Without one: `suspilne.media`, `meta.ua` and `expert.in.ua` refuse the request; `apostrophe.ua`, `tribun.com.ua`, `stopcor.org`, `forbes.ua` and `d.ua` have none that the search finds

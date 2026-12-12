@@ -172,12 +172,16 @@ export async function startApplication(
     log: logger
   })
   const feedFinder = new HomepageFeedFinder({ rules: ownerFiles.languageRules })
+  const ownerFeeds = ownerFiles.sources.sources.flatMap((source) =>
+    source.kind === SourceKind.Rss ? source.feeds : []
+  )
   const findFeeds = new FindFeeds({
     outlets: outletStore,
     states: feedStates,
     finder: feedFinder,
     clock,
     blocked,
+    fileFeeds: ownerFeeds,
     log: logger
   })
   const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
@@ -331,7 +335,7 @@ export async function startApplication(
     sources,
     outlets: new OutletSwitch(outletStore),
     feeds: new ManageFeeds({
-      owner: ownerFiles.sources.sources.flatMap((source) => (source.kind === SourceKind.Rss ? source.feeds : [])),
+      owner: ownerFeeds,
       outlets: outletStore,
       states: feedStates,
       reader: feedFinder,

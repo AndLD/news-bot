@@ -47,7 +47,8 @@ How news-bot finds the news it publishes.
   `neverAdd` is removed. A feed that several outlets or the owner's list name is read once a run. Feeds are searched in one place (unless
   `outlets.findFeeds` is false): for an outlet when a run adds it, and again once a week for each active outlet that has no feed or whose feed
   failed in the last week (checked every hour, so an outlet never searched is searched within an hour), or when an administrator asks
-  (`/feeds find`). A feed that works is not replaced, nor one an administrator added or removed. The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
+  (`/feeds find`). A feed that works is not replaced, nor one an administrator added or removed; an outlet whose feed the sources file
+  lists is never searched, as the file's feed is the one read, until the file drops it (I-28). The search asks what the homepage names (its `<link rel="alternate">` of RSS or Atom,
   and its ordinary links to the same site whose address holds `rss`, `feed` or `atom`) and the usual paths (`/rss`, `/feed`, `/rss/all`,
   `/rss/all.rss`, `/rss.xml`, `/feed.xml`, `/xml/rss.xml`), also when the homepage cannot be read; an address named with `rus` or `ru` is tried
   under its Ukrainian name too, and when no feed found is in Ukrainian, the same paths under `/uk`. Of the feeds that answer it takes one whose

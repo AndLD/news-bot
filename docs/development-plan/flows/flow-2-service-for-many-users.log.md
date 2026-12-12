@@ -78,3 +78,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** keep phase 9 at 28 SP, all C3; re-rate it now that the owner has answered Q9–Q35 and T1–T16
 - **Own analysis:** re-rate: the tasks now write recorded decisions down; 9.1, 9.2 and 9.6 stay C3 (the whole specification, the bounded contexts, and T17 still open), the other five become C2 ([phase 9's log](../phases/phase-9-service-design/log.md)). Step 1's estimate falls from 7% to 4% of the weekly window; its stops for the owner stay
 - **Choice:** re-rate · **Decided by:** owner (2026-12-12)
+
+### 2026-12-12 04:50 — running
+- **Orchestrator:** the owner's desktop-app session of 2026-12-12 ("Run flow 2") · **Mode:** seamless · **Steps:** from 1, to the first stop for the owner
+- **Usage:** 5-hour 6% (resets 2026-12-12T06:39Z) · weekly 57% (resets 2026-12-15T06:59Z)
+
+### 2026-12-12 04:50 — decision D0: flow 5 counts as finished
+- **Options:** treat flow 5 as finished; wait until `flow status 5` shows step 1 ✅
+- **Own analysis:** `flow status 2` says flow 2 waits for flow 5, only because I-33 to I-36 wait for their checks on the VM after the owner's `/resume`. `v0.1.1` is tagged and deployed and flow 5's log stops it as done, which is what the owner asked before `0.2.0` starts (the decision of 2026-12-12 10:00); the same call as flow 1's on 2026-12-10
+- **Choice:** treat flow 5 as finished · **Decided by:** orchestrator
+
+### 2026-12-12 04:50 — decision D0: step 1 runs on one Opus 5.5 session, and its pull requests wait for the owner
+- **Options:** one session on Opus 5.5; a session per model
+- **Own analysis:** a session has one model, and the first task (9.1) and 9.2 and 9.6 are C3. The step's stop ("the acceptance of each design record") holds in seamless mode, so the prompt's notes tell the worker to mark each pull request ready, leave the record `proposed`, and neither enable auto-merge nor merge; Q23 and T17 come back as open decisions
+- **Choice:** one session on Opus 5.5 · **Decided by:** orchestrator
+
+### 2026-12-12 04:50 — step 1 started
+- **Executor:** session · **Worker:** local_bf77a3dc-dfa0-4dc5-9940-22e6d30cffbf · **Account:** andrey.larionov.me@gmail.com · **Model:** Opus 5.5 · **Permissions:** auto · **Estimate:** 16 SP, 4% (gate GO: 5-hour 6% + 34.6%, weekly 57% + 4.8%)
+- **Usage before:** 5-hour 6% (resets 2026-12-12T06:39Z) · weekly 57% (resets 2026-12-15T06:59Z)

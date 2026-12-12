@@ -3,7 +3,6 @@ import { AccountsModule, AUTHENTICATOR } from '@news-bot/modules/accounts'
 import { AccessModule } from '@news-bot/modules/access'
 import { BotsModule } from '@news-bot/modules/bots'
 import { RunsModule } from '@news-bot/modules/runs'
-import { SearchModule } from '@news-bot/modules/search'
 import { WritingModule } from '@news-bot/modules/writing'
 import { PublishingModule } from '@news-bot/modules/publishing'
 import { LibraryModule } from '@news-bot/modules/library'
@@ -17,14 +16,13 @@ import { OpenApiController } from './http/openapi.controller.js'
 import { READINESS } from './readiness.js'
 import type { ApiServices } from './services.js'
 
-/** The API's composition: every module whose HTTP controllers, gateway or schedules it serves (record 0002). */
+/** The API's composition: every module whose HTTP controllers, gateway or schedules it serves (record 0002); the stages are the runner's. */
 @Module({
   imports: [
     AccountsModule,
     AccessModule,
     BotsModule,
     RunsModule,
-    SearchModule,
     WritingModule,
     PublishingModule,
     LibraryModule,

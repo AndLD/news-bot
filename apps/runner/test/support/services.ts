@@ -1,5 +1,6 @@
 import { systemClock } from '@news-bot/kernel'
 import { createDatabase } from '@news-bot/modules/database'
+import { createLogger } from '@news-bot/modules/logging'
 import { InMemoryJobQueue } from '@news-bot/modules/queue'
 import { MissingSecretKeys } from '@news-bot/modules/secrets'
 import type { RunnerServices } from '../../src/services.js'
@@ -11,5 +12,7 @@ export const testServices = (overrides: Partial<RunnerServices> = {}): RunnerSer
   clock: systemClock,
   cipher: new MissingSecretKeys(),
   runSettings: { limit: 5, pauseAfterFailures: 3 },
+  logger: createLogger({ service: 'runner', level: 'silent' }),
+  tavilyApiUrl: 'http://localhost:9',
   ...overrides
 })

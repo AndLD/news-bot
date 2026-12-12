@@ -2,7 +2,6 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { SecretRefused } from '@news-bot/kernel'
 import { ApiKeys, UserKeys } from '../../src/accounts/index.js'
-import type { ApiKeyRepository, StoredApiKey } from '../../src/accounts/application/api-key-repository.js'
 import { ApiKeysController } from '../../src/accounts/interfaces/api-keys.controller.js'
 import { BotSecrets, Bots, DestinationTokens } from '../../src/bots/index.js'
 import { BotSchedules } from '../../src/bots/application/bot-schedules.js'
@@ -12,6 +11,7 @@ import { TelegramTokenCheck } from '../../src/bots/infrastructure/telegram-token
 import { BotsController } from '../../src/bots/interfaces/bots.controller.js'
 import { FakeCipher } from '../support/fake-cipher.js'
 import { MemoryTokens } from '../support/memory-tokens.js'
+import { MemoryKeys } from '../support/memory-keys.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
 
 const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'
@@ -167,38 +167,6 @@ describe("a destination's token", () => {
     await expect(controller(true, null).deleteToken(ANN, BOT_ID, 'main')).rejects.toMatchObject({ status: 404 })
   })
 })
-
-/** The users' keys in memory, with the rules of their port. */
-class MemoryKeys implements ApiKeyRepository {
-  readonly keys = new Map<string, StoredApiKey>()
-
-  save(key: StoredApiKey): Promise<void> {
-    this.keys.set(`${key.userId}/${key.provider}`, key)
-    return Promise.resolve()
-  }
-
-  delete(userId: string, provider: string): Promise<boolean> {
-    return Promise.resolve(this.keys.delete(`${userId}/${provider}`))
-  }
-
-  list(userId: string): Promise<StoredApiKey[]> {
-    return Promise.resolve([...this.keys.values()].filter((key) => key.userId === userId))
-  }
-
-  recordOf(userId: string, provider: string): Promise<string | null> {
-    return Promise.resolve(this.keys.get(`${userId}/${provider}`)?.record ?? null)
-  }
-
-  ofOtherKeys(keyId: string, limit: number): Promise<StoredApiKey[]> {
-    return Promise.resolve([...this.keys.values()].filter((key) => key.keyId !== keyId).slice(0, limit))
-  }
-
-  replaceRecord(key: StoredApiKey, previous: string): Promise<void> {
-    if (this.keys.get(`${key.userId}/${key.provider}`)?.record === previous)
-      this.keys.set(`${key.userId}/${key.provider}`, key)
-    return Promise.resolve()
-  }
-}
 
 describe("a user's keys", () => {
   const KEY = `tvly-${'k'.repeat(32)}`

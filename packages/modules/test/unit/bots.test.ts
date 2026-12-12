@@ -22,11 +22,15 @@ import {
   CLOCK,
   DATABASE,
   JOB_QUEUE,
+  LOGGER,
   RUN_SETTINGS,
   SECRET_CIPHER,
   SECRET_ENCRYPTER,
+  TAVILY_API_URL,
   TELEGRAM_API_URL
 } from '../../src/nest/index.js'
+import { createLogger } from '../../src/logging/index.js'
+import { SearchModule } from '../../src/search/index.js'
 import { API_KEYS, ApiKeys, USER_KEYS, UserKeys, UserKeysModule } from '../../src/accounts/index.js'
 import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
@@ -123,7 +127,9 @@ describe('the Nest modules of the bots and the accounts', () => {
         { provide: SECRET_CIPHER, useValue: new FakeCipher() },
         { provide: TELEGRAM_API_URL, useValue: 'http://localhost:9' },
         { provide: JOB_QUEUE, useValue: new InMemoryJobQueue() },
-        { provide: RUN_SETTINGS, useValue: { limit: 5, pauseAfterFailures: 3 } }
+        { provide: RUN_SETTINGS, useValue: { limit: 5, pauseAfterFailures: 3 } },
+        { provide: LOGGER, useValue: createLogger({ service: 'test', level: 'silent' }) },
+        { provide: TAVILY_API_URL, useValue: 'http://localhost:9' }
       ],
       exports: [
         DATABASE,
@@ -133,13 +139,17 @@ describe('the Nest modules of the bots and the accounts', () => {
         SECRET_CIPHER,
         TELEGRAM_API_URL,
         JOB_QUEUE,
-        RUN_SETTINGS
+        RUN_SETTINGS,
+        LOGGER,
+        TAVILY_API_URL
       ]
     })
     class Services {}
-    @Module({ imports: [Services, BotsModule, BotsRunnerModule, UserKeysModule, RunsModule, RunsRunnerModule] })
+    @Module({
+      imports: [Services, BotsModule, BotsRunnerModule, UserKeysModule, RunsModule, RunsRunnerModule, SearchModule]
+    })
     class Root {}
-    const quiet: Pick<NestApplicationContextOptions, 'logger'> = { logger: false }
+    const quiet: Pick<NestApplicationContextOptions, 'logger' | 'abortOnError'> = { logger: false, abortOnError: false }
 
     const context = await NestFactory.createApplicationContext(Root, quiet)
 

@@ -16,6 +16,7 @@ import {
 import type { BotOwner, Bots } from '../../bots/index.js'
 import { failedInARow, FINAL_STATES, NEXT_STAGE, STAGE_FLOW, STAGE_RETRY } from '../domain/run-flow.js'
 import { nextTimeWindow } from '../domain/time-window.js'
+import type { CandidateRecord } from './candidate-record.js'
 import type { RunRepository } from './run-repository.js'
 import { RUN_FAILURE, type RunFailure, type StoredRun } from './stored-run.js'
 
@@ -106,6 +107,15 @@ export class Runs {
     if (run?.trigger !== RUN_TRIGGER.Scheduled) return
     const newest = await this.repository.newestScheduledStates(run.botId, this.settings.pauseAfterFailures)
     if (failedInARow(newest, this.settings.pauseAfterFailures)) await this.bots.pauseForFailures(run.botId)
+  }
+
+  /** Records what a run's search found, in order (0.1.0's records of the candidates). */
+  recordCandidates(runId: string, candidates: readonly CandidateRecord[]): Promise<void> {
+    return this.repository.replaceCandidates(runId, candidates)
+  }
+
+  candidatesOf(runId: string): Promise<CandidateRecord[]> {
+    return this.repository.candidatesOf(runId)
   }
 
   private async start(botId: string, trigger: RunTrigger): Promise<Result<StoredRun, RunFailure>> {

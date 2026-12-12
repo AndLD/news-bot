@@ -24,3 +24,9 @@ export const JOB_QUEUE = Symbol('JobQueue')
 
 /** The settings of the runs (`RunSettings` of the runs module): the limit of 24 hours and the pause after failures. */
 export const RUN_SETTINGS = Symbol('RunSettings')
+
+/** The process's `Logger` (packages/kernel). */
+export const LOGGER = Symbol('Logger')
+
+/** The address of Tavily's API (a stub's in the tests). */
+export const TAVILY_API_URL = Symbol('TavilyApiUrl')

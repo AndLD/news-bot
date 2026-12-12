@@ -16,7 +16,7 @@ reference (record 0002). Release: `0.2.0-dev.2` ([releases](../../releases.md)).
 | [11.1](./11.1.md) | Store a user's bot and its configuration: topics and queries, include and exclude words, the fixed items, the sources, the language, the time zone, the schedule and the retention, and its destinations with a template each, validated as the owner-edited files of 0.1.0 | C3 | 5 | ✅ |
 | [11.2](./11.2.md) | Keep a bot's Telegram token and the user's API keys encrypted at rest by record 0008: a hybrid post-quantum scheme that only the runners decrypt, never returned by the API, never logged, the keys rotated by their id | C3 | 5 | ✅ |
 | [11.3](./11.3.md) | Orchestrate the runs in the API: each bot's schedule, run now, pause and resume, the limit of runs in 24 hours, and the run's record with its stages | C3 | 5 | ✅ |
-| [11.4](./11.4.md) | Move the search stage into the runner: every enabled source, the outlets and feeds, the candidates' records, as a consumer of its queue | C3 | 5 | ⬜ |
+| [11.4](./11.4.md) | Move the search stage into the runner: every enabled source, the outlets and feeds, the candidates' records, as a consumer of its queue | C3 | 5 | ✅ |
 | [11.5](./11.5.md) | Move the AI stage into the runner: the selection, the deduplication, the writing, the language check and its correction, and the fixed items | C3 | 5 | ⬜ |
 | [11.6](./11.6.md) | Move the publishing stage into the runner: publish to a bot's channels with its own token, the split, a post not delivered and its resend, the take-down, and the deletion after the retention period | C3 | 5 | ⬜ |
 | [11.7](./11.7.md) | Group the runners: a runner takes only the bots of its group (its IP address or its proxy), so that more runners can run on other hosts | C2 | 2 | ⬜ |

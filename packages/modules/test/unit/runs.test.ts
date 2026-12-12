@@ -1,33 +1,18 @@
 import { runsQueue, stageQueue } from '@news-bot/contracts'
-import {
-  RUN_STATE,
-  RUN_TRIGGER,
-  type DeadLetter,
-  type Delivery,
-  type JobQueue,
-  type QueueDefinition,
-  type RunState,
-  type Schedule,
-  type SendOptions,
-  STAGE,
-  SecretRefused,
-  SKIP_REASON,
-  STAGE_STATE
-} from '@news-bot/kernel'
+import { RUN_STATE, RUN_TRIGGER, STAGE, SecretRefused, STAGE_STATE } from '@news-bot/kernel'
 import { BotSchedules } from '../../src/bots/application/bot-schedules.js'
 import { Bots } from '../../src/bots/index.js'
 import { BotsController } from '../../src/bots/interfaces/bots.controller.js'
 import { DestinationTokens } from '../../src/bots/application/destination-tokens.js'
 import { scheduleJobsOf } from '../../src/bots/domain/schedule.js'
-import { InMemoryJobQueue } from '../../src/queue/index.js'
 import { MissingSecretKeys } from '../../src/secrets/index.js'
-import { RUN_FAILURE, Runs, runSettingsOf, type StoredRun } from '../../src/runs/index.js'
-import type { RunRepository, StartRequest, StartOutcome } from '../../src/runs/application/run-repository.js'
-import { failedInARow, WAITING_STAGES, type StageRecord } from '../../src/runs/domain/run-flow.js'
+import { Runs, runSettingsOf } from '../../src/runs/index.js'
+import { failedInARow } from '../../src/runs/domain/run-flow.js'
 import { nextTimeWindow } from '../../src/runs/domain/time-window.js'
 import { RunStartConsumer } from '../../src/runs/interfaces/run-start.consumer.js'
 import { RunsController } from '../../src/runs/interfaces/runs.controller.js'
 import { MemoryBots } from '../support/memory-bots.js'
+import { MemoryRuns, RecordingQueue } from '../support/memory-runs.js'
 import { MemoryTokens } from '../support/memory-tokens.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
 
@@ -41,118 +26,6 @@ const BOT_ID = '00000000-0000-4000-8000-0000000000b1'
 const at = new Date('2026-12-12T10:00:00Z')
 const clock = { now: () => at }
 const HOUR = 60 * 60 * 1000
-
-/** A queue that keeps what was scheduled and sent, as the tests read it, and runs the rest in memory. */
-class RecordingQueue implements JobQueue {
-  readonly schedules = new Map<string, { schedule: Schedule; payload: unknown }>()
-  readonly sent: { queue: string; payload: unknown; id: string }[] = []
-  private readonly inner = new InMemoryJobQueue()
-
-  schedule<Payload>(_queue: QueueDefinition<Payload>, id: string, schedule: Schedule, payload: Payload): Promise<void> {
-    this.schedules.set(id, { schedule, payload })
-    return Promise.resolve()
-  }
-
-  unschedule(_queue: QueueDefinition<unknown>, id: string): Promise<void> {
-    this.schedules.delete(id)
-    return Promise.resolve()
-  }
-
-  scheduleIds(): Promise<string[]> {
-    return Promise.resolve([...this.schedules.keys()])
-  }
-
-  send<Payload>(queue: QueueDefinition<Payload>, payload: Payload, options: SendOptions): Promise<void> {
-    this.sent.push({ queue: queue.name, payload, id: options.id })
-    return this.inner.send(queue, payload, options)
-  }
-
-  consume<Payload>(
-    queue: QueueDefinition<Payload>,
-    handle: (delivery: Delivery<Payload>) => Promise<void>
-  ): Promise<void> {
-    return this.inner.consume(queue, handle)
-  }
-
-  runPending(): Promise<void> {
-    return this.inner.runPending()
-  }
-
-  deadLetters(): Promise<DeadLetter[]> {
-    return Promise.resolve([])
-  }
-
-  isReachable(): Promise<boolean> {
-    return Promise.resolve(true)
-  }
-
-  close(): Promise<void> {
-    return Promise.resolve()
-  }
-}
-
-/** The runs in memory: the rules of the start's transaction without its locks, which the integration tests hold. */
-class MemoryRuns implements RunRepository {
-  readonly runs = new Map<string, StoredRun>()
-  outcome: 'start' | 'limit' = 'start'
-
-  start(request: StartRequest): Promise<StartOutcome> {
-    const run: StoredRun = {
-      id: request.runId,
-      botId: request.botId,
-      userId: ANN.id,
-      botVersion: 1,
-      trigger: request.trigger,
-      state: this.outcome === 'start' ? RUN_STATE.Queued : RUN_STATE.Skipped,
-      ...(this.outcome === 'start' ? { timeWindow: request.windowOf(null, 24) } : { skipReason: SKIP_REASON.Limit }),
-      stages: WAITING_STAGES,
-      createdAt: request.at,
-      updatedAt: request.at
-    }
-    this.runs.set(run.id, run)
-    return Promise.resolve(this.outcome === 'start' ? { run } : { refused: RUN_FAILURE.Limit, run })
-  }
-
-  find(runId: string): Promise<StoredRun | null> {
-    return Promise.resolve(this.runs.get(runId) ?? null)
-  }
-
-  list(botId: string): Promise<StoredRun[]> {
-    return Promise.resolve([...this.runs.values()].filter((run) => run.botId === botId))
-  }
-
-  move(
-    runId: string,
-    change: {
-      from: readonly RunState[]
-      to: RunState
-      stage: 'search' | 'writing' | 'publishing'
-      record: StageRecord
-      at: Date
-    }
-  ): Promise<StoredRun | null> {
-    const run = this.runs.get(runId)
-    if (!run || !change.from.includes(run.state)) return Promise.resolve(null)
-    const moved = {
-      ...run,
-      state: change.to,
-      stages: { ...run.stages, [change.stage]: change.record },
-      updatedAt: change.at
-    }
-    this.runs.set(runId, moved)
-    return Promise.resolve(moved)
-  }
-
-  newestScheduledStates(botId: string, count: number): Promise<RunState[]> {
-    return Promise.resolve(
-      [...this.runs.values()]
-        .filter((run) => run.botId === botId && run.trigger === RUN_TRIGGER.Scheduled)
-        .reverse()
-        .slice(0, count)
-        .map((run) => run.state)
-    )
-  }
-}
 
 /** A bot of Ann's, its bots facade over memory, and the queue it schedules in. */
 async function oneBot(): Promise<{ bots: Bots; queue: RecordingQueue; store: MemoryBots }> {

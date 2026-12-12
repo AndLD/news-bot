@@ -11,5 +11,7 @@ export const environmentSchema = z.object({
   SECRETS_PUBLIC_KEY: z.string().default(''),
   SECRETS_PRIVATE_KEYS: z.string().default(''),
   ...runSettingsEnvironment,
+  /** Tavily's API, which the search stage asks with each user's key. */
+  TAVILY_API_URL: z.url().default('https://api.tavily.com'),
   LOG_LEVEL: logLevelSchema
 })

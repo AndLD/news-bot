@@ -1,6 +1,7 @@
 import type { RunStage, RunState, RunTrigger } from '@news-bot/kernel'
 import type { StageRecord } from '../domain/run-flow.js'
 import type { TimeWindow } from '../domain/time-window.js'
+import type { CandidateRecord } from './candidate-record.js'
 import type { RunFailure, StoredRun } from './stored-run.js'
 
 export interface StartRequest {
@@ -39,4 +40,7 @@ export interface RunRepository {
   ): Promise<StoredRun | null>
   /** The states of a bot's newest scheduled runs that started, newest first. */
   newestScheduledStates(botId: string, count: number): Promise<RunState[]>
+  /** Replaces a run's candidates, in their order: a stage tried again records them once. */
+  replaceCandidates(runId: string, candidates: readonly CandidateRecord[]): Promise<void>
+  candidatesOf(runId: string): Promise<CandidateRecord[]>
 }

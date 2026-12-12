@@ -1,4 +1,4 @@
-import type { Clock, JobQueue, SecretCipher } from '@news-bot/kernel'
+import type { Clock, JobQueue, Logger, SecretCipher } from '@news-bot/kernel'
 import type { Database } from '@news-bot/modules/database'
 import type { RunSettings } from '@news-bot/modules/runs'
 
@@ -10,4 +10,7 @@ export interface RunnerServices {
   /** The private keys of the secrets (record 0008): only the runners hold them. */
   readonly cipher: SecretCipher
   readonly runSettings: RunSettings
+  readonly logger: Logger
+  /** The addresses of the outside services the stages call (stubs' in the tests). */
+  readonly tavilyApiUrl: string
 }

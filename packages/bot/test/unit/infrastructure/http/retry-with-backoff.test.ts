@@ -1,4 +1,8 @@
-import { RetryableFailure, retryWithBackoff } from '../../../../src/infrastructure/http/retry-with-backoff'
+import {
+  RetryableFailure,
+  retryWithBackoff,
+  waitUnlessAborted
+} from '../../../../src/infrastructure/http/retry-with-backoff'
 
 class Exhausted extends Error {}
 
@@ -48,5 +52,39 @@ describe('retryWithBackoff', () => {
     await expect(retryWithBackoff(attempt, options)).rejects.toThrow(TypeError)
     expect(attempt).toHaveBeenCalledTimes(1)
     expect(sleeps).toEqual([])
+  })
+})
+
+describe('waitUnlessAborted (I-35)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('resolves after the wait', async () => {
+    const waited = waitUnlessAborted(1000, new AbortController().signal)
+
+    jest.advanceTimersByTime(1000)
+    await expect(waited).resolves.toBeUndefined()
+  })
+
+  it('rejects with the reason when aborted during the wait', async () => {
+    const stopping = new AbortController()
+    const waited = waitUnlessAborted(60_000, stopping.signal)
+    const reason = new Error('the bot stopped')
+
+    stopping.abort(reason)
+    await expect(waited).rejects.toBe(reason)
+  })
+
+  it('rejects at once when already aborted', async () => {
+    const stopping = new AbortController()
+    const reason = new Error('the bot stopped')
+    stopping.abort(reason)
+
+    await expect(waitUnlessAborted(60_000, stopping.signal)).rejects.toBe(reason)
   })
 })

@@ -30,6 +30,7 @@ describe('the repositories of the secrets', () => {
       userId: ANN,
       name: 'News',
       state: 'active',
+      runnerGroup: 'default',
       version: 1,
       configuration: ownerConfiguration,
       tokens: [],

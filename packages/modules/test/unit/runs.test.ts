@@ -88,13 +88,36 @@ describe("a bot's schedule in the queue", () => {
     expect([...queue.schedules]).toEqual([
       [
         `${BOT_ID}@0700`,
-        { schedule: { cron: '0 7 * * *', timeZone: 'Europe/Kyiv' }, payload: { botId: BOT_ID, trigger: 'scheduled' } }
+        {
+          queue: runsQueue().name,
+          schedule: { cron: '0 7 * * *', timeZone: 'Europe/Kyiv' },
+          payload: { botId: BOT_ID, trigger: 'scheduled' }
+        }
       ],
       [
         `${BOT_ID}@1600`,
-        { schedule: { cron: '0 16 * * *', timeZone: 'Europe/Kyiv' }, payload: { botId: BOT_ID, trigger: 'scheduled' } }
+        {
+          queue: runsQueue().name,
+          schedule: { cron: '0 16 * * *', timeZone: 'Europe/Kyiv' },
+          payload: { botId: BOT_ID, trigger: 'scheduled' }
+        }
       ]
     ])
+  })
+
+  it("keeps a bot's schedule in the runs queue of its group, and reconciles every group", async () => {
+    const { bots, queue, store } = await oneBot()
+    const bot = store.bots.get(BOT_ID)
+    if (bot === undefined) throw new Error('no bot')
+    store.bots.set(BOT_ID, { ...bot, runnerGroup: 'proxy' })
+    await bots.reconcileSchedules()
+
+    expect([...queue.schedules.values()].map((job) => job.queue)).toEqual([
+      runsQueue('proxy').name,
+      runsQueue('proxy').name
+    ])
+    await bots.pause(ANN, BOT_ID)
+    expect(queue.schedules.size).toBe(0)
   })
 
   it('follows a save, a pause, a resume and a deletion, and is rebuilt from the store', async () => {
@@ -164,6 +187,18 @@ describe('the runs', () => {
     expect(await runs.runNow({ ...ANN, id: 'bob' }, BOT_ID)).toEqual({ ok: false, error: 'not-found' })
     expect((await runs.list(ANN, BOT_ID)).ok).toBe(true)
     expect(await runs.list({ ...ANN, id: 'bob' }, BOT_ID)).toEqual({ ok: false, error: 'not-found' })
+  })
+
+  it("send a run's stages to the queues of the group it started in", async () => {
+    const { runs, repository, queue } = await setUp()
+    repository.runnerGroup = 'proxy'
+
+    const started = await runs.runNow(ANN, BOT_ID)
+    const id = started.ok ? started.value.id : ''
+    await runs.begin(id, STAGE.Search)
+    await runs.complete(id, STAGE.Search)
+
+    expect(queue.sent.map((job) => job.queue)).toEqual(['proxy.search', 'proxy.writing'])
   })
 
   it('send nothing for a run refused at its start', async () => {
@@ -270,7 +305,7 @@ describe('the runs', () => {
 
   it("start on a schedule's tick, consumed by the runner", async () => {
     const { runs, repository, queue } = await setUp()
-    await new RunStartConsumer(queue, runs).onApplicationBootstrap()
+    await new RunStartConsumer(queue, runs, 'default').onApplicationBootstrap()
 
     await queue.send(runsQueue(), { botId: BOT_ID, trigger: RUN_TRIGGER.Scheduled }, { id: 'tick' })
     await queue.runPending()

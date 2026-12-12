@@ -286,7 +286,7 @@ describe('the publishing stage', () => {
 
   it('takes its jobs and the pass of the retention from the queues', async () => {
     const { stage, memory, runId, queue } = await setUp()
-    await new PublishingStageConsumer(queue, stage).onApplicationBootstrap()
+    await new PublishingStageConsumer(queue, stage, 'default').onApplicationBootstrap()
     await queue.send(maintenanceQueue, { task: 'retention' }, { id: 'retention-1' })
 
     await queue.runPending()
@@ -309,6 +309,7 @@ describe("a user's resend and take-down", () => {
     ).toEqual([{ runId }, { runId, action: 'resend' }, { runId, action: 'take-down' }])
     await publications.scheduleMaintenance()
     expect(queue.schedules.get('retention')).toEqual({
+      queue: 'maintenance',
       schedule: { cron: '0 * * * *', timeZone: 'UTC' },
       payload: { task: 'retention' }
     })

@@ -25,6 +25,7 @@ import {
   JOB_QUEUE,
   LOGGER,
   RUN_SETTINGS,
+  RUNNER_GROUP,
   SECRET_CIPHER,
   SECRET_ENCRYPTER,
   TAVILY_API_URL,
@@ -131,6 +132,7 @@ describe('the Nest modules of the bots and the accounts', () => {
         { provide: TELEGRAM_API_URL, useValue: 'http://localhost:9' },
         { provide: JOB_QUEUE, useValue: new InMemoryJobQueue() },
         { provide: RUN_SETTINGS, useValue: { limit: 5, pauseAfterFailures: 3 } },
+        { provide: RUNNER_GROUP, useValue: 'default' },
         { provide: LOGGER, useValue: createLogger({ service: 'test', level: 'silent' }) },
         { provide: TAVILY_API_URL, useValue: 'http://localhost:9' },
         { provide: GEMINI_SETTINGS, useValue: { apiUrl: 'http://localhost:9', model: 'm', fallbackModel: 'f' } }
@@ -144,6 +146,7 @@ describe('the Nest modules of the bots and the accounts', () => {
         TELEGRAM_API_URL,
         JOB_QUEUE,
         RUN_SETTINGS,
+        RUNNER_GROUP,
         LOGGER,
         TAVILY_API_URL,
         GEMINI_SETTINGS

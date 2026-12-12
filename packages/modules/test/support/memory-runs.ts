@@ -1,4 +1,5 @@
 import {
+  DEFAULT_RUNNER_GROUP,
   type DeadLetter,
   type Delivery,
   type JobQueue,
@@ -20,12 +21,12 @@ const USER_ID = '00000000-0000-4000-8000-00000000000a'
 
 /** A queue that keeps what was scheduled and sent, as the tests read it, and runs the rest in memory. */
 export class RecordingQueue implements JobQueue {
-  readonly schedules = new Map<string, { schedule: Schedule; payload: unknown }>()
+  readonly schedules = new Map<string, { queue: string; schedule: Schedule; payload: unknown }>()
   readonly sent: { queue: string; payload: unknown; id: string }[] = []
   private readonly inner = new InMemoryJobQueue()
 
-  schedule<Payload>(_queue: QueueDefinition<Payload>, id: string, schedule: Schedule, payload: Payload): Promise<void> {
-    this.schedules.set(id, { schedule, payload })
+  schedule<Payload>(queue: QueueDefinition<Payload>, id: string, schedule: Schedule, payload: Payload): Promise<void> {
+    this.schedules.set(id, { queue: queue.name, schedule, payload })
     return Promise.resolve()
   }
 
@@ -71,6 +72,8 @@ export class RecordingQueue implements JobQueue {
 export class MemoryRuns implements RunRepository {
   readonly runs = new Map<string, StoredRun>()
   outcome: 'start' | 'limit' = 'start'
+  /** The group of the bot whose run starts. */
+  runnerGroup = DEFAULT_RUNNER_GROUP
 
   start(request: StartRequest): Promise<StartOutcome> {
     const run: StoredRun = {
@@ -78,6 +81,7 @@ export class MemoryRuns implements RunRepository {
       botId: request.botId,
       userId: USER_ID,
       botVersion: 1,
+      runnerGroup: this.runnerGroup,
       trigger: request.trigger,
       state: this.outcome === 'start' ? RUN_STATE.Queued : RUN_STATE.Skipped,
       ...(this.outcome === 'start' ? { timeWindow: request.windowOf(null, 24) } : { skipReason: SKIP_REASON.Limit }),

@@ -1,5 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common'
 import { maintenanceQueue } from '@news-bot/contracts'
+import { DEFAULT_RUNNER_GROUP } from '@news-bot/kernel'
 import { apiKeyPlace } from '@news-bot/modules/accounts'
 import { BOTS, type Bots, tokenPlace } from '@news-bot/modules/bots'
 import { createDatabase, migrateDatabase, type Database } from '@news-bot/modules/database'
@@ -77,6 +78,7 @@ describe("a bot's run through the runner", () => {
         clock,
         cipher,
         runSettings: { limit: 5, pauseAfterFailures: 3 },
+        runnerGroup: DEFAULT_RUNNER_GROUP,
         logger: createLogger({ service: 'runner', level: 'silent' }),
         tavilyApiUrl: tavily.url,
         gemini: { apiUrl: gemini.url, model: 'gemini-test', fallbackModel: undefined },

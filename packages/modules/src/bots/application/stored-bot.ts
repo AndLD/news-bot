@@ -21,6 +21,8 @@ export interface StoredBot {
   readonly name: string
   readonly state: BotState
   readonly pauseReason?: PauseReason
+  /** The runner group whose runners take its runs (record 0002). */
+  readonly runnerGroup: string
   readonly version: number
   readonly configuration: BotConfiguration
   readonly tokens: readonly TokenStatus[]
@@ -28,7 +30,7 @@ export interface StoredBot {
   readonly updatedAt: Date
 }
 
-export type BotSummary = Omit<StoredBot, 'userId' | 'configuration' | 'tokens' | 'createdAt'>
+export type BotSummary = Omit<StoredBot, 'userId' | 'runnerGroup' | 'configuration' | 'tokens' | 'createdAt'>
 
 /** Why a change of a bot did not happen. */
 export const BOT_FAILURE = {

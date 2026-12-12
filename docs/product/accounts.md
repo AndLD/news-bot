@@ -1,0 +1,71 @@
+[← Product specification](./README.md)
+
+# Accounts and the cabinet
+
+How a person becomes a **user** of the service, signs in, keeps the account safe, and what the **cabinet** holds.
+
+## Signing up
+
+- A person signs up with an email and a password, or with Google. The form asks them to accept the current versions of the terms of use and
+  the privacy policy ([the legal pages](./website.md#the-legal-pages)), and which version each user accepted is kept.
+- Who may sign up is set by three switches of the [admin area](./administration.md#the-pages-of-the-admin-area), which hold whether or not
+  payments exist:
+  - **sign-up** on or off: off closes the form and the waiting list alike;
+  - the **waiting list** on or off: on sends every new person to it, whatever the cap;
+  - the **user cap** on or off, a number of 0 or more: with the waiting list off, accounts open by themselves up to the cap, and the next people
+    join the waiting list; with the cap off, there is no limit.
+- An admin approves a person of the waiting list, past the cap too. A person on the waiting list signs in (with Google as well) to a page that
+  says so, and is told by email when approved.
+- In the development environment sign-up is off, and only admins and the testers they invite have accounts ([environments](./README.md#environments)).
+
+## Signing in
+
+- A user signs in with the email and the password, or with Google. An account that signs in both ways is **one user**: Google is linked to it,
+  and the settings link or unlink it. A password is reset by email.
+- **Multi-factor sign-in** is an option of every user, and is required of anyone who holds a [role](./administration.md#admins-roles-and-permissions).
+- The settings list the user's **active sessions** (the device and when it was last used) and **sign out everywhere**.
+- The security events are told to the user and cannot be switched off ([notifications](./notifications.md#for-a-user)): a sign-in from a new
+  device, the password or the email changed, multi-factor sign-in turned on or off, Google linked or unlinked, signed out everywhere.
+- An admin may sign a user out everywhere and reset their multi-factor sign-in, and may **block** an account and unblock it. A blocked user
+  cannot sign in, and their bots do not run while the block lasts.
+
+## The profile and the settings
+
+- The profile holds the user's name, avatar and email; a new email is confirmed before it is used.
+- The **language** of the website and of the emails, Ukrainian or English, is the user's choice, and is the default language of the bots they
+  create ([a bot's language](./bots.md#language)).
+- The settings hold the sign-in methods, multi-factor sign-in and the sessions above, the [notification settings](./notifications.md#settings),
+  the [API keys](#the-api-keys), the export of the user's data and the deletion of the account.
+
+## The API keys
+
+- A bot searches and writes with its **user's own keys** of the search service and of the language model, entered in the cabinet as the bot's
+  token is; the service pays for neither, and each user has the free tier of their own keys.
+- A key is checked when it is saved, kept encrypted, and shown afterwards only by a masked hint; it is never shown whole again.
+- When a key fails (it is invalid, or its free quota is spent), the user is told ([notifications](./notifications.md#for-a-user)), and the runs that
+  need it fail with that reason.
+
+## Deleting the account and exporting the data
+
+- A user may **export their data** at any time; the export is prepared in the background and the user is told when it is ready.
+- Before the account is deleted, the export is offered. Deleting it stops the user's bots at once; the posts already published stay in the
+  channels. The data is erased **30 days** later, and the user is reminded before the erasure. During the 30 days an admin may erase it at
+  once or cancel the deletion.
+
+## The cabinet
+
+The signed-in part of the website, where a user runs their bots. Every page works on a phone as well as on a computer.
+
+- **Home:** the state of each bot and the runs left in the rolling 24 hours ([limits](./plans-and-limits.md#how-the-limits-are-counted)).
+- **The bots:** the list; a new bot, a bot duplicated from another, and each bot's [configuration](./bots.md#the-configuration): its description and
+  criteria, its sources from the [library](./source-library.md), its fixed items with the editor of their [data requests](./data-requests.md), its
+  destinations and their templates (with a preview), its schedule and time zone, its retention period and its language.
+- **A bot's runs and posts:** each run with its breakdown, each post with its take-down and its resend, and a **preview** of a post that is not
+  published (counted as a run).
+- **The usage and limits** of the user's plan, and the **plans** ([plans and limits](./plans-and-limits.md), [billing](./billing.md)).
+- **The notifications** ([notifications](./notifications.md)).
+- **The settings** and **the API keys** (above).
+- **The waiting list's page**, for a person who waits for approval.
+- "Report a problem" ([support](./support.md)).
+- **The documentation** and **"Support us"** ([the website](./website.md)).
+- A first visit is guided: the onboarding leads a new user to the keys, a first bot and its first destination.

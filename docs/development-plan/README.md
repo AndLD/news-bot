@@ -27,7 +27,7 @@ is updated in the change that starts or finishes it.
 | 6 | Run the first version and accept it | 45 | C1–C3 | ✅ Done |
 | 7 | Hosting on the Oracle Cloud Always Free VM | 15 | C2–C3 | ✅ Done |
 | 8 | News sources: several sources at once, Google News, outlets' RSS feeds, the outlets found by the runs, and fixed items filled by an API or a search | 33 | C2–C3 | ✅ Done |
-| 9 | Service design: the product specification of the service for many users and its design records | 16 | C2–C3 | ⬜ Not started |
+| 9 | Service design: the product specification of the service for many users and its design records | 16 | C2–C3 | 🟡 In progress |
 | 10 | Service foundation: the workspaces of the web app, the API and the runner, the store, the queue, Podman and Docker, the CI, the ports of outside services and the brand | 29 | C2 | ⬜ Not started |
 | 11 | Bots on the service: a user's bot configured in the store, run by the API's schedules, searched, written and published by the runner's queues, with users' data requests and the shared library of sources | 46 | C1–C3 | ⬜ Not started |
 | 12 | Accounts and the user cabinet: sign-up and sign-in with Amazon Cognito, settings, security, the sign-up's gate, limits, a user's keys, bots and their editors, runs and posts, data export, onboarding and the tutorial | 66 | C2–C3 | ⬜ Not started |

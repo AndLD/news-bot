@@ -1,8 +1,11 @@
 import {
+  currentContext,
   PassingFailure,
+  runInContext,
   type DeadLetter,
   type Delivery,
   type JobQueue,
+  type LogContext,
   type QueueDefinition,
   type SendOptions
 } from '@news-bot/kernel'
@@ -11,6 +14,7 @@ interface Waiting {
   readonly id: string
   readonly payload: unknown
   readonly attempts: number
+  readonly context: LogContext
 }
 
 interface State {
@@ -29,7 +33,7 @@ export class InMemoryJobQueue implements JobQueue {
     const state = this.state(queue.name)
     if (!state.ids.has(id)) {
       state.ids.add(id)
-      state.waiting.push({ id, payload, attempts: retry?.attempts ?? 1 })
+      state.waiting.push({ id, payload, attempts: retry?.attempts ?? 1, context: currentContext() })
     }
     return Promise.resolve()
   }
@@ -53,7 +57,10 @@ export class InMemoryJobQueue implements JobQueue {
     queue: QueueDefinition<Payload>,
     handle: (delivery: Delivery<Payload>) => Promise<void>
   ): Promise<void> {
-    this.state(queue.name).handle = (job, attempt) => handle({ id: job.id, payload: queue.parse(job.payload), attempt })
+    this.state(queue.name).handle = (job, attempt) =>
+      runInContext({ correlationId: job.id, ...job.context }, () =>
+        handle({ id: job.id, payload: queue.parse(job.payload), attempt })
+      )
     return Promise.resolve()
   }
 
@@ -69,6 +76,10 @@ export class InMemoryJobQueue implements JobQueue {
       if (!state?.handle || !job) return
       await this.run(state, job, state.handle)
     }
+  }
+
+  isReachable(): Promise<boolean> {
+    return Promise.resolve(true)
   }
 
   close(): Promise<void> {

@@ -1,9 +1,12 @@
 import {
+  currentContext,
   PassingFailure,
+  runInContext,
   type ConsumeOptions,
   type DeadLetter,
   type Delivery,
   type JobQueue,
+  type LogContext,
   type QueueDefinition,
   type RetryPolicy,
   type Schedule,
@@ -22,13 +25,21 @@ const BACKOFF = 'exponential-of-passing-failures'
 const retrying = (retry?: RetryPolicy): JobsOptions =>
   retry ? { attempts: retry.attempts, backoff: { type: BACKOFF, delay: retry.backoffMs } } : {}
 
-// BullMQ calls it with every argument of its type, which marks them optional
-function waitBeforeRetry(attemptsMade: number, _type?: string, error?: Error, job?: MinimalJob): number {
+/** The wait before the next try: what the other side asked, else the base doubled for each try made. BullMQ marks its arguments optional. */
+export function waitBeforeRetry(attemptsMade: number, _type?: string, error?: Error, job?: MinimalJob): number {
   if (error instanceof PassingFailure && error.retryAfterMs !== undefined) return error.retryAfterMs
   const backoff = job?.opts.backoff
   const base = typeof backoff === 'object' ? (backoff.delay ?? 0) : 0
   return base * 2 ** (attemptsMade - 1)
 }
+
+/** What a job holds on Redis: the payload, and the log context of its sender. */
+interface Envelope {
+  readonly payload: unknown
+  readonly context: LogContext
+}
+
+const envelope = (payload: unknown): Envelope => ({ payload, context: currentContext() })
 
 async function deliver<Payload>(
   definition: QueueDefinition<Payload>,
@@ -36,8 +47,11 @@ async function deliver<Payload>(
   job: Job
 ): Promise<void> {
   try {
-    const payload = definition.parse(job.data)
-    await handle({ id: job.id ?? '', payload, attempt: job.attemptsMade + 1 })
+    const { payload: sent, context } = job.data as Envelope
+    const payload = definition.parse(sent)
+    const id = String(job.id)
+    // A repeated job has no sender: its own id then follows its lines
+    await runInContext({ correlationId: id, ...context }, () => handle({ id, payload, attempt: job.attemptsMade + 1 }))
   } catch (error) {
     if (error instanceof PassingFailure) throw error
     throw new UnrecoverableError(error instanceof Error ? error.message : String(error))
@@ -60,7 +74,7 @@ export class BullMqJobQueue implements JobQueue {
   }
 
   async send<Payload>(definition: QueueDefinition<Payload>, payload: Payload, options: SendOptions): Promise<void> {
-    await this.queue(definition.name).add(JOB_NAME, payload, {
+    await this.queue(definition.name).add(JOB_NAME, envelope(payload), {
       jobId: options.id,
       ...(options.delayMs !== undefined && { delay: options.delayMs }),
       ...retrying(options.retry),
@@ -78,7 +92,7 @@ export class BullMqJobQueue implements JobQueue {
     await this.queue(definition.name).upsertJobScheduler(
       id,
       { pattern: cron, tz: timeZone },
-      { name: JOB_NAME, data: payload, opts: { ...retrying(retry), ...KEPT } }
+      { name: JOB_NAME, data: { payload, context: {} }, opts: { ...retrying(retry), ...KEPT } }
     )
   }
 
@@ -108,7 +122,28 @@ export class BullMqJobQueue implements JobQueue {
 
   async deadLetters(definition: QueueDefinition<unknown>): Promise<DeadLetter[]> {
     const failed = await this.queue(definition.name).getFailed()
-    return failed.map((job) => ({ id: job.id ?? '', payload: job.data as unknown, reason: job.failedReason }))
+    return failed.map((job) => ({
+      id: String(job.id),
+      payload: (job.data as Envelope).payload,
+      reason: job.failedReason
+    }))
+  }
+
+  async isReachable(): Promise<boolean> {
+    // While it reconnects, a command would wait for the server instead of failing
+    if (this.connection.status !== 'ready') return false
+    try {
+      await this.connection.ping()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Drops the connection at once, without waiting for a server that never answered. */
+  disconnect(): Promise<void> {
+    this.connection.disconnect()
+    return Promise.resolve()
   }
 
   async close(): Promise<void> {

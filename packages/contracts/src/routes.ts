@@ -19,5 +19,12 @@ export const API_ROUTES = {
     operationId: 'getHealth',
     summary: 'The API answers',
     response: healthSchema
+  },
+  ready: {
+    method: 'get',
+    path: '/ready',
+    operationId: 'getReadiness',
+    summary: 'The API has started and reaches what it needs; 503 otherwise',
+    response: healthSchema
   }
 } as const satisfies Record<string, ApiRoute>

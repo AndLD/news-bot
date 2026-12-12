@@ -1,4 +1,15 @@
-import { PassingFailure, stageQueueName, STAGE, type Delivery, type QueueDefinition } from '@news-bot/kernel'
+import { jest } from '@jest/globals'
+import {
+  LOG_LEVEL,
+  PassingFailure,
+  runInContext,
+  stageQueueName,
+  STAGE,
+  type Delivery,
+  type QueueDefinition
+} from '@news-bot/kernel'
+import { createLogger } from '../../src/logging/index.js'
+import { waitBeforeRetry } from '../../src/queue/bullmq-job-queue.js'
 import { BullMqJobQueue } from '../../src/queue/index.js'
 
 interface Message {
@@ -93,6 +104,19 @@ describe('the queue on Redis', () => {
     expect(third - second).toBeGreaterThanOrEqual(390)
   })
 
+  it('doubles the wait for each try made, and waits nothing without a base', () => {
+    const job = { opts: { backoff: { type: 'custom', delay: 100 } } } as unknown as Parameters<
+      typeof waitBeforeRetry
+    >[3]
+
+    expect(waitBeforeRetry(3, undefined, undefined, job)).toBe(400)
+    expect(waitBeforeRetry(1)).toBe(0)
+    expect(waitBeforeRetry(1, undefined, undefined, { opts: {} } as Parameters<typeof waitBeforeRetry>[3])).toBe(0)
+    expect(
+      waitBeforeRetry(1, undefined, undefined, { opts: { backoff: {} } } as Parameters<typeof waitBeforeRetry>[3])
+    ).toBe(0)
+  })
+
   it('waits as long as the other side asked', async () => {
     const jobs = definition('limited')
     const times: number[] = []
@@ -177,6 +201,46 @@ describe('the queue on Redis', () => {
     await received.next(1)
 
     expect(Date.now() - sent).toBeGreaterThanOrEqual(190)
+  })
+
+  it("carries the sender's correlation id into the lines the handler logs", async () => {
+    const jobs = definition('correlated')
+    const lines: string[] = []
+    const logger = createLogger({
+      service: 'runner',
+      level: LOG_LEVEL.Info,
+      destination: { write: (line) => lines.push(line) }
+    })
+    const received = inbox()
+    await queue.consume(jobs, (delivery) => {
+      logger.info({}, 'handled')
+      received.take(delivery)
+      return Promise.resolve()
+    })
+
+    await runInContext({ correlationId: 'request-1' }, () => queue.send(jobs, { text: 'a' }, { id: 'job-1' }))
+    await queue.send(jobs, { text: 'b' }, { id: 'job-2' })
+    await received.next(2)
+
+    expect(lines.map((line) => (JSON.parse(line) as { correlationId: string }).correlationId)).toEqual([
+      'request-1',
+      'job-2'
+    ])
+  })
+
+  it('tells whether its server answers', async () => {
+    const jobs = definition('reachable')
+    await queue.send(jobs, { text: 'connect' }, { id: 'job-1' })
+
+    expect(await queue.isReachable()).toBe(true)
+
+    const ping = jest.spyOn(queue['connection'], 'ping').mockRejectedValueOnce(new Error('timeout'))
+    expect(await queue.isReachable()).toBe(false)
+    ping.mockRestore()
+
+    const elsewhere = new BullMqJobQueue('redis://127.0.0.1:1')
+    expect(await elsewhere.isReachable()).toBe(false)
+    await elsewhere.disconnect()
   })
 
   it("leaves another group's queue alone", async () => {

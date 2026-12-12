@@ -51,11 +51,13 @@ describe('the languages of the website', () => {
     expect(visit('/', { 'accept-language': 'en', cookie: 'NEXT_LOCALE=uk' })).toBe('http://localhost:3000/uk')
   })
 
-  it('leave the API and files alone', () => {
+  it('leave the API, the health checks and files alone', () => {
     const matcher = new RegExp(`^${config.matcher[0] ?? ''}$`)
 
     expect(matcher.test('/uk/app')).toBe(true)
     expect(matcher.test('/api/health')).toBe(false)
+    expect(matcher.test('/health')).toBe(false)
+    expect(matcher.test('/ready')).toBe(false)
     expect(matcher.test('/favicon.ico')).toBe(false)
   })
 })

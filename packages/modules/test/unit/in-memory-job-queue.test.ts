@@ -1,4 +1,12 @@
-import { DEFAULT_RUNNER_GROUP, PassingFailure, stageQueueName, STAGE, type QueueDefinition } from '@news-bot/kernel'
+import {
+  currentContext,
+  DEFAULT_RUNNER_GROUP,
+  PassingFailure,
+  runInContext,
+  stageQueueName,
+  STAGE,
+  type QueueDefinition
+} from '@news-bot/kernel'
 import { InMemoryJobQueue } from '../../src/queue/index.js'
 
 const jobs: QueueDefinition<string> = { name: 'jobs', parse: String }
@@ -42,6 +50,22 @@ describe('the queue in memory', () => {
       { id: '1', payload: 'passing', reason: 'busy' },
       { id: '2', payload: 'lasting', reason: 'refused' }
     ])
+  })
+
+  it("runs a job in its sender's context, and is always reachable", async () => {
+    const queue = new InMemoryJobQueue()
+    const ids: (string | undefined)[] = []
+    await queue.consume(jobs, () => {
+      ids.push(currentContext().correlationId)
+      return Promise.resolve()
+    })
+
+    await runInContext({ correlationId: 'request-1' }, () => queue.send(jobs, 'a', { id: '1' }))
+    await queue.send(jobs, 'b', { id: '2' })
+    await queue.runPending()
+
+    expect(ids).toEqual(['request-1', '2'])
+    expect(await queue.isReachable()).toBe(true)
   })
 
   it('keeps the ids of the repeated jobs, and forgets everything when closed', async () => {

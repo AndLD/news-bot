@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { type DynamicModule, Module } from '@nestjs/common'
 import { AccountsModule } from '@news-bot/modules/accounts'
 import { AccessModule } from '@news-bot/modules/access'
 import { BotsModule } from '@news-bot/modules/bots'
@@ -13,6 +13,7 @@ import { SiteModule } from '@news-bot/modules/site'
 import { OperationsModule } from '@news-bot/modules/operations'
 import { HealthController } from './health/health.controller.js'
 import { OpenApiController } from './http/openapi.controller.js'
+import { READINESS, type Readiness } from './readiness.js'
 
 /** The API's composition: every module whose HTTP controllers, gateway or schedules it serves (record 0002). */
 @Module({
@@ -32,4 +33,8 @@ import { OpenApiController } from './http/openapi.controller.js'
   ],
   controllers: [HealthController, OpenApiController]
 })
-export class AppModule {}
+export class AppModule {
+  static register(isReady: Readiness): DynamicModule {
+    return { module: AppModule, providers: [{ provide: READINESS, useValue: isReady }] }
+  }
+}

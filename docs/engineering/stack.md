@@ -83,6 +83,11 @@ workspaces are native ES modules on Node.js 24 LTS; their Jest configuration is 
 `tsconfig.service.json`. A sibling workspace resolves to its sources in the typecheck and the tests (the export condition
 `@news-bot/source`) and to its build at run time, so `npm run build` follows the order of the root's `workspaces`.
 
+**The contract of the API** ([record 0007](../development-plan/cross-cutting/decisions/0007-the-web-application.md#the-apis-contract)):
+a route is an entry of `API_ROUTES` in `packages/contracts` with the zod schemas of its body and answer. The API validates a body with
+`ZodValidationPipe`, answers every error in the shape of `apiErrorSchema`, and publishes its OpenAPI document at `/api/openapi.json`. The web
+calls it with `createApiClient`, whose types `npm run generate:api-client` writes from the same document; a test of the API fails when they are stale.
+
 ### 2.2 `packages/bot`, the first version
 
 Kept as the frozen reference of record 0002, and running production until the service replaces it: one npm workspace, `packages/bot`, one process that runs the search runs on the schedule, publishes their posts, deletes expired posts and

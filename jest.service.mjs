@@ -2,8 +2,12 @@
 // of the profile file. Each workspace passes its own exclusions; `customExportConditions` resolves a sibling workspace to its sources.
 import profile from './harness-profile.json' with { type: 'json' }
 
-/** @param {{ coverageExclusions?: string[] }} [options] @returns {import('jest').Config} */
-export const serviceJestConfig = ({ coverageExclusions = [] } = {}) => ({
+/**
+ * @param {{ coverageExclusions?: string[], globalSetup?: string, globalTeardown?: string }} [options]
+ * @returns {import('jest').Config}
+ */
+export const serviceJestConfig = ({ coverageExclusions = [], ...containers } = {}) => ({
+  ...containers,
   watchman: false,
   testEnvironment: 'node',
   testEnvironmentOptions: { customExportConditions: ['@news-bot/source', 'node', 'node-addons'] },

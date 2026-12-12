@@ -15,7 +15,7 @@ production untouched. Release: `0.2.0-dev.1` ([releases](../../releases.md)).
 | [10.1](./10.1.md) | Create the workspaces of the API (Nest.js, the modules of record 0002 with their boundaries checked) and of the runner, with lint, typecheck, tests and the coverage gate | C2 | 5 | ✅ |
 | [10.2](./10.2.md) | Create the web app: Next.js with shadcn/ui, the routes of the public site, the cabinet and the admin area, Ukrainian and English, a responsive shell, and its error pages | C2 | 3 | ✅ |
 | [10.3](./10.3.md) | Make the contract between the web app and the API typed: the API's OpenAPI document, a generated client, and shared validation of the requests | C2 | 3 | ✅ |
-| [10.4](./10.4.md) | Add the store of the service by record 0003: its schema and ORM, migrations run at start, and integration tests against a container | C2 | 3 | ⬜ |
+| [10.4](./10.4.md) | Add the store of the service by record 0003: its schema and ORM, migrations run at start, and integration tests against a container | C2 | 3 | ✅ |
 | [10.5](./10.5.md) | Add the queue by record 0004: ports to send and consume, exponential retries, dead letters, idempotent handlers, and integration tests | C2 | 3 | ⬜ |
 | [10.6](./10.6.md) | Run every service with one command under Podman and under Docker: compose files, the environment files per service, and the guide | C2 | 3 | ⬜ |
 | [10.7](./10.7.md) | Update the CI and the harness for several workspaces: a job per workspace, the coverage gate of each, the images built, and the profile's required checks | C2 | 3 | ⬜ |

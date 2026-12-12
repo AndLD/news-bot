@@ -18,7 +18,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.next/**',
       '**/next-env.d.ts',
-      '**/*.gen.d.ts'
+      '**/*.gen.d.ts',
+      '**/src/generated/**'
     ]
   },
   js.configs.recommended,

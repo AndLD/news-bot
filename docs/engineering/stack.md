@@ -83,6 +83,14 @@ workspaces are native ES modules on Node.js 24 LTS; their Jest configuration is 
 `tsconfig.service.json`. A sibling workspace resolves to its sources in the typecheck and the tests (the export condition
 `@news-bot/source`) and to its build at run time, so `npm run build` follows the order of the root's `workspaces`.
 
+**The store** ([record 0003](../development-plan/cross-cutting/decisions/0003-the-store.md)): PostgreSQL with Prisma. The schema is one
+file per module in `packages/modules/prisma/schema/` (`base.prisma` holds the generator), its migrations in `packages/modules/prisma/migrations/`;
+the client is generated at install and build into the git-ignored `src/generated/`, and only repositories (`infrastructure`) and
+`src/database/` import it. A new table: its model in the module's file, a migration written by `prisma migrate diff` (`--from-migrations`, a
+direct database URL in `DIRECT_DATABASE_URL`) and reviewed as SQL, its name in `REQUIRED_MIGRATION`, a repository behind a port of the
+module, and an integration test against the container. Migrations only add; a later release drops the old shape. The API applies them at its
+start; the runner refuses a schema older than it needs.
+
 **The contract of the API** ([record 0007](../development-plan/cross-cutting/decisions/0007-the-web-application.md#the-apis-contract)):
 a route is an entry of `API_ROUTES` in `packages/contracts` with the zod schemas of its body and answer. The API validates a body with
 `ZodValidationPipe`, answers every error in the shape of `apiErrorSchema`, and publishes its OpenAPI document at `/api/openapi.json`. The web

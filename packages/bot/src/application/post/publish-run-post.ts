@@ -73,7 +73,7 @@ export interface PublishRunPostDependencies {
   readonly writePost: Pick<WritePost, 'write'>
   readonly writeGeneratedText: Pick<WriteGeneratedText, 'write'>
   readonly checkLanguage: Pick<CheckPostLanguage, 'check'>
-  readonly publisher: Publisher
+  readonly publisher: Pick<Publisher, 'publish'>
   readonly clock: Clock
   readonly topics: readonly Topic[]
   readonly template: PostTemplate
@@ -146,7 +146,7 @@ export class PublishRunPost {
     if (delivered.length === 0 && !failed.some((miss) => miss.messageIds.length > 0)) {
       return { outcome: PublishOutcome.NotDelivered, post, failed, ...problem }
     }
-    const published = publishPost(post, delivered, clock.now(), failed)
+    const published = publishPost(post, delivered, clock.now(), failed, rendered)
     await this.deps.posts.save(published)
     return { outcome: PublishOutcome.Published, post: published, failed, ...problem }
   }

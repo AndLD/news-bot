@@ -281,18 +281,49 @@ describe('TelegramPublisher', () => {
     expect(publication.failed[0]?.reason).toContain('status 429')
   })
 
-  it('fails a channel when Telegram cannot be reached', async () => {
+  it('fails a channel when Telegram cannot be reached after 3 tries, 1 and 3 seconds apart, naming the error’s code (I-33)', async () => {
+    // A port that was just closed refuses the connection
+    const closed = createServer()
+    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    const { port } = closed.address() as AddressInfo
+    await new Promise((resolve) => closed.close(resolve))
     const unreachable = new TelegramPublisher({
       token: TOKEN,
-      apiUrl: 'http://127.0.0.1:1',
+      apiUrl: `http://127.0.0.1:${String(port)}`,
       channels: [CHANNELS[0] ?? ''],
-      logger: { warn: () => undefined }
+      logger: { warn: (...args: unknown[]) => void warnings.push(args) },
+      sleep: (ms) => {
+        sleeps.push(ms)
+        return Promise.resolve()
+      }
     })
 
     const publication = await unreachable.publish(post)
 
-    expect(publication.failed[0]?.reason).toBe('Telegram could not be reached for sendMessage')
+    expect(publication.failed).toEqual([
+      {
+        channel: { network: Network.Telegram, address: CHANNELS[0] },
+        reason: 'Telegram could not be reached for sendMessage (ECONNREFUSED), tries made: 3',
+        messageIds: []
+      }
+    ])
+    expect(sleeps).toEqual([1000, 3000])
+    expect(warnings[0]).toEqual([
+      { method: 'sendMessage', code: 'ECONNREFUSED', try: 1 },
+      'a send to Telegram failed, it is tried again'
+    ])
     expect(JSON.stringify(publication)).not.toContain(TOKEN)
+  })
+
+  it('sends the rest of a post to one channel from a given message on (I-33)', async () => {
+    const withMedia: RenderedPost = { ...post, media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' } }
+
+    const rest = await publisher.sendRest(withMedia, { network: Network.Telegram, address: CHANNELS[1] ?? '' }, 1)
+
+    expect(rest).toEqual({ messageIds: ['1'] })
+    expect(stub.calls().map((call) => [call.method, call.params.chat_id])).toEqual([
+      [TelegramMethod.SendMessage, CHANNELS[1]]
+    ])
   })
 
   describe('against a Bot API that misbehaves', () => {
@@ -343,12 +374,85 @@ describe('TelegramPublisher', () => {
       expect(publication.failed[0]?.reason).toBe('Telegram refused sendMessage with status 200: no description')
     })
 
-    it('fails the channel when Telegram does not answer in time', async () => {
-      const url = await serving(() => undefined)
+    it('fails the channel when Telegram does not answer in time, at once and as uncertain, since the message may have gone out', async () => {
+      let calls = 0
+      const url = await serving(() => {
+        calls += 1
+      })
 
       const publication = await against(url, 50).publish(post)
 
-      expect(publication.failed[0]?.reason).toBe('Telegram did not answer sendMessage in time')
+      expect(publication.failed[0]).toMatchObject({
+        reason: 'Telegram did not answer sendMessage in time',
+        uncertain: true,
+        messageIds: []
+      })
+      expect(calls).toBe(1)
+      expect(sleeps).toEqual([])
+    })
+
+    /** A Bot API that answers the first call and drops the connection of the next `drops` calls, as on 2026-12-09 (I-33). */
+    async function droppingAfterFirst(drops: number): Promise<{ url: string; calls: () => number }> {
+      let calls = 0
+      const url = await serving((request, response) => {
+        calls += 1
+        if (calls > 1 && calls <= 1 + drops) {
+          request.socket.destroy()
+          return
+        }
+        response.end(JSON.stringify({ ok: true, result: { message_id: 120 + calls } }))
+      })
+      return { url, calls: () => calls }
+    }
+    const withMedia: RenderedPost = { ...post, media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' } }
+
+    it('tries again a send whose connection was dropped, and the channel gets the whole post (I-33)', async () => {
+      const api = await droppingAfterFirst(1)
+
+      const publication = await against(api.url).publish(withMedia)
+
+      expect(publication.failed).toEqual([])
+      expect(publication.delivered[0]?.messageIds).toEqual(['121', '123'])
+      expect(sleeps).toEqual([1000])
+      expect(api.calls()).toBe(3)
+    })
+
+    it('records the messages sent before the connection failed 3 times, with the error’s code (I-33)', async () => {
+      const api = await droppingAfterFirst(3)
+
+      const publication = await against(api.url).publish(withMedia)
+
+      expect(publication.delivered).toEqual([])
+      expect(publication.failed).toEqual([
+        {
+          channel: { network: Network.Telegram, address: CHANNELS[0] },
+          reason: expect.stringMatching(
+            /^Telegram could not be reached for sendMessage \(\w+\), tries made: 3$/
+          ) as string,
+          messageIds: ['121']
+        }
+      ])
+      expect(sleeps).toEqual([1000, 3000])
+      expect(api.calls()).toBe(4)
+    })
+
+    it('reports the rest that a dropped connection stopped, with the messages sent before it (I-33)', async () => {
+      const api = await droppingAfterFirst(3)
+      const twoTexts: RenderedPost = {
+        media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' },
+        blocks: post.blocks
+      }
+
+      const rest = await against(api.url).sendRest(
+        twoTexts,
+        { network: Network.Telegram, address: CHANNELS[0] ?? '' },
+        0
+      )
+
+      expect(rest).toEqual({
+        messageIds: ['121'],
+        failure: { reason: expect.stringContaining('tries made: 3') as string, uncertain: false }
+      })
     })
 
     it('waits a second after a rate limit that gives no time', async () => {

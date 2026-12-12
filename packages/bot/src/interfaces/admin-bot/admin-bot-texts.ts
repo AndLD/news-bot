@@ -15,7 +15,7 @@ export const AdminBotText = {
     '/channels — дописи кожного каналу',
     '/posts — останні дописи з їхніми кодами',
     '/delete <код> — зняти допис з усіх каналів',
-    '/resend <код> — надіслати ще раз допис, що не дійшов до жодного каналу',
+    '/resend <код> — надіслати ще раз допис, що не дійшов до жодного каналу, або решту допису, що дійшов не повністю',
     '/pause — призупинити пошук за розкладом',
     '/resume — відновити пошук за розкладом',
     '/run — запустити пошук і допис зараз',
@@ -132,7 +132,15 @@ export const AdminBotText = {
   ResendNotDelivered: (postId: string): string =>
     `Допис ${postId} знову не опубліковано: жоден канал його не прийняв. Подробиці — у журналі. Спробувати ще раз — /resend ${postId}.`,
   ResendNotComposed: (postId: string, state: string): string =>
-    `Допис ${postId} не надіслано: його стан — «${state}». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу.`,
+    `Допис ${postId} не надіслано: його стан — «${state}». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу, або решту допису, що дійшов не повністю.`,
+  PartlyDelivered: (postId: string, channels: string): string =>
+    `Допис ${postId} дійшов не повністю:\n${channels}\nНадіслати решту — /resend ${postId}.`,
+  PartlyDeliveredChannel: (address: string, sent: number, total: number | undefined, reason: string): string =>
+    total === undefined
+      ? `${address}: надіслано повідомлень: ${String(sent)} (${reason})`
+      : `${address}: надіслано ${String(sent)} з ${String(total)} повідомлень (${reason})`,
+  PartlyDeliveredUncertain: 'Останнє повідомлення могло дійти: перевірте канал перед /resend.',
+  ResendRestSent: (postId: string): string => `Решту допису ${postId} надіслано: тепер він повний у кожному каналі.`,
   BreakdownNoRun: 'Запусків пошуку ще не було.',
   BreakdownRunNotFound: (runId: string): string => `Запуску з кодом ${runId} немає. Коди — у /runs.`,
   BreakdownTitle: (runId: string, startedAt: string): string => `Розбір запуску ${runId} (${startedAt}):`,

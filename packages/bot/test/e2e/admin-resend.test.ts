@@ -93,7 +93,7 @@ describe('the resend of a post in the admin bot', () => {
     expect(channelMessages()).toBe(1 + Number(messages[0]?.messageIds.length))
 
     expect(await ask(`/resend ${postId}`, 5)).toEqual([
-      `Допис ${postId} не надіслано: його стан — «опубліковано». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу.`
+      `Допис ${postId} не надіслано: його стан — «опубліковано». Надіслати ще раз можна лише допис, що не дійшов до жодного каналу, або решту допису, що дійшов не повністю.`
     ])
     expect(await bot.stop('SIGTERM')).toEqual({ code: 0, signal: null })
   })

@@ -1,7 +1,9 @@
-import type { ChannelMessages, MissedChannel } from './channel'
+import type { Channel, ChannelMessages, MissedChannel } from './channel'
 import { isSameChannel } from './channel'
 import { DomainRuleViolation } from './domain-rule-violation'
 import { PostState } from './post-state'
+import type { RenderedPost } from './render-post'
+import { splitPost } from './split-post'
 
 /** What every post holds, whatever its state. */
 export interface PostFields {
@@ -30,6 +32,15 @@ export interface PublishedPost extends PostFields {
   readonly messages: readonly ChannelMessages[]
   /** The channels that did not get the post whole, with the messages that did go out there; absent in a post stored before they were kept. */
   readonly missed?: readonly MissedChannel[]
+  /** The post as it was sent, kept while a channel misses part of it, so that the rest is sent as it was written (I-33). */
+  readonly rendered?: RenderedPost
+}
+
+/** Why the rest of a post could not be sent to a channel (I-33). */
+export interface RestFailure {
+  readonly reason: string
+  /** The last try did not get an answer in time, so its message may have gone out. */
+  readonly uncertain: boolean
 }
 
 /** A post that failed the language check twice and was never published. */
@@ -69,13 +80,15 @@ export function composePost(fields: PostFields): ComposedPost {
 
 /**
  * The post once it is on the channels, with the ids of its messages in each, and the channels that missed it with the messages that went out
- * there. A post must have at least one message somewhere; the media that went out before a text failed counts.
+ * there. A post must have at least one message somewhere; the media that went out before a text failed counts. When a channel missed it,
+ * the post as `rendered` is kept, so that the rest can be sent later (I-33).
  */
 export function publishPost(
   post: Post,
   messages: readonly ChannelMessages[],
   at: Date,
-  missed: readonly MissedChannel[] = []
+  missed: readonly MissedChannel[] = [],
+  rendered?: RenderedPost
 ): PublishedPost {
   const composed = expectState(post, PostState.Composed)
   if (messages.length === 0 && !missed.some((miss) => miss.messageIds.length > 0)) {
@@ -96,7 +109,62 @@ export function publishPost(
     }
   })
   expectNotBefore(post.id, at, composed.composedAt)
-  return { ...base(composed), state: PostState.Published, publishedAt: at, messages, missed }
+  return {
+    ...base(composed),
+    state: PostState.Published,
+    publishedAt: at,
+    messages,
+    missed,
+    ...(missed.length === 0 || rendered === undefined ? {} : { rendered })
+  }
+}
+
+/** Whether the post is on some channel but not whole on another, and keeps what it sent, so that the rest can be sent (I-33). */
+export function isPartlyDelivered(
+  post: Post
+): post is PublishedPost & { readonly rendered: RenderedPost; readonly missed: readonly MissedChannel[] } {
+  return post.state === PostState.Published && post.rendered !== undefined && (post.missed ?? []).length > 0
+}
+
+/** How many messages a channel gets of the post: its media, then the texts it is split into. */
+export function messageCountOf(rendered: RenderedPost): number {
+  return (rendered.media === undefined ? 0 : 1) + splitPost(rendered.blocks).length
+}
+
+/**
+ * The partly delivered post once more of it went out to a channel it missed (I-33): the ids `sent` follow those the channel had. With no
+ * `failure` the channel has the post whole and joins the channels that have it; once none misses it, the rendered post is no longer kept.
+ * With a failure the channel still misses the rest, with the new reason.
+ */
+export function withRestSent(
+  post: PublishedPost,
+  channel: Channel,
+  sent: readonly string[],
+  failure?: RestFailure
+): PublishedPost {
+  const missed = post.missed ?? []
+  const miss = missed.find((entry) => isSameChannel(entry.channel, channel))
+  if (miss === undefined) {
+    throw new DomainRuleViolation(`the post ${post.id} did not miss the channel ${channel.address}`)
+  }
+  const messageIds = [...miss.messageIds, ...sent]
+  const others = missed.filter((entry) => entry !== miss)
+  if (failure !== undefined) {
+    const still: MissedChannel = {
+      channel,
+      reason: failure.reason,
+      messageIds,
+      ...(failure.uncertain ? { uncertain: true } : {})
+    }
+    return { ...post, missed: missed.map((entry) => (entry === miss ? still : entry)) }
+  }
+  const { rendered, ...rest } = post
+  return {
+    ...rest,
+    messages: [...post.messages, { channel, messageIds }],
+    missed: others,
+    ...(others.length === 0 || rendered === undefined ? {} : { rendered })
+  }
 }
 
 /** The composed post without the listed items of `ids`, which it skips instead (I-16); it must keep at least one listed item. */

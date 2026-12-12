@@ -428,6 +428,18 @@ describe('the admin bot commands', () => {
         [
           { outcome: ResendOutcome.NotComposed, state: PostState.Published },
           AdminBotText.ResendNotComposed('POST01', 'опубліковано')
+        ],
+        [
+          { outcome: ResendOutcome.RestSent, post: { ...PostResultOf.partlyDelivered().post, missed: [] } },
+          AdminBotText.ResendRestSent('POST01')
+        ],
+        [
+          { outcome: ResendOutcome.RestSent, post: PostResultOf.partlyDelivered().post },
+          [
+            'Допис POST01 дійшов не повністю:',
+            '-100777: надіслано 1 з 2 повідомлень (Telegram could not be reached for sendMessage (ECONNRESET), tries made: 3)',
+            'Надіслати решту — /resend POST01.'
+          ].join('\n')
         ]
       ]
       for (const [result] of ends) {

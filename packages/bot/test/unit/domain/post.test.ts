@@ -5,12 +5,17 @@ import type { PostFields } from '../../../src/domain/post'
 import {
   composePost,
   deletePost,
+  isPartlyDelivered,
   leaveOutOfPost,
+  messageCountOf,
   publishPost,
   rejectPost,
-  withGeneratedText
+  withGeneratedText,
+  withRestSent
 } from '../../../src/domain/post'
+import { MediaKind } from '../../../src/domain/media-kind'
 import { PostState } from '../../../src/domain/post-state'
+import { PostBlockKind, type RenderedPost } from '../../../src/domain/render-post'
 
 const composedAt = new Date('2026-12-01T05:00:00Z')
 const publishedAt = new Date('2026-12-01T05:01:00Z')
@@ -170,5 +175,82 @@ describe('leaveOutOfPost (I-16)', () => {
 
   it('refuses to leave the post with no listed item', () => {
     expect(() => leaveOutOfPost(post, new Set(['a', 'b']))).toThrow(DomainRuleViolation)
+  })
+})
+
+describe('a partly delivered post (I-33)', () => {
+  const other = { network: Network.Telegram, address: '-100777' }
+  const third = { network: Network.Telegram, address: '-100888' }
+  const rendered: RenderedPost = {
+    media: { kind: MediaKind.Photo, url: 'https://example.com/cover.jpg' },
+    blocks: [{ kind: PostBlockKind.Lines, lines: ['<b>Новини</b>'] }]
+  }
+  const dropped = {
+    channel: other,
+    reason: 'Telegram could not be reached for sendMessage (ECONNRESET)',
+    messageIds: ['7']
+  }
+  const partly = publishPost(composePost(fields), messages, publishedAt, [dropped], rendered)
+
+  it('keeps the rendered post while a channel misses a part of it, and is partly delivered', () => {
+    expect(partly.rendered).toBe(rendered)
+    expect(isPartlyDelivered(partly)).toBe(true)
+  })
+
+  it('keeps no rendered post when every channel has it whole', () => {
+    const whole = publishPost(composePost(fields), messages, publishedAt, [], rendered)
+
+    expect(whole).not.toHaveProperty('rendered')
+    expect(isPartlyDelivered(whole)).toBe(false)
+  })
+
+  it('is not partly delivered when it is composed, or when it missed a channel before the rendered post was kept', () => {
+    expect(isPartlyDelivered(composePost(fields))).toBe(false)
+    expect(isPartlyDelivered(publishPost(composePost(fields), messages, publishedAt, [dropped]))).toBe(false)
+  })
+
+  it('counts the messages of a post: its media, then its texts', () => {
+    expect(messageCountOf(rendered)).toBe(2)
+    expect(messageCountOf({ blocks: rendered.blocks })).toBe(1)
+  })
+
+  it('moves a channel that got the rest to those that have it whole, and keeps no rendered post when none misses it', () => {
+    const sent = withRestSent(partly, other, ['8'])
+
+    expect(sent.messages).toEqual([...messages, { channel: other, messageIds: ['7', '8'] }])
+    expect(sent.missed).toEqual([])
+    expect(sent).not.toHaveProperty('rendered')
+    expect(isPartlyDelivered(sent)).toBe(false)
+  })
+
+  it('keeps the rendered post while another channel still misses a part', () => {
+    const two = publishPost(
+      composePost(fields),
+      messages,
+      publishedAt,
+      [dropped, { channel: third, reason: 'r', messageIds: [] }],
+      rendered
+    )
+
+    const sent = withRestSent(two, other, ['8'])
+
+    expect(sent.missed).toEqual([{ channel: third, reason: 'r', messageIds: [] }])
+    expect(sent.rendered).toBe(rendered)
+  })
+
+  it('keeps a channel that the rest failed again as missed, with the new ids, the new reason and whether it is uncertain', () => {
+    expect(withRestSent(partly, other, [], { reason: 'again', uncertain: true }).missed).toEqual([
+      { channel: other, reason: 'again', messageIds: ['7'], uncertain: true }
+    ])
+    expect(withRestSent(partly, other, ['8'], { reason: 'once more', uncertain: false }).missed).toEqual([
+      { channel: other, reason: 'once more', messageIds: ['7', '8'] }
+    ])
+  })
+
+  it('refuses the rest of a channel the post did not miss', () => {
+    expect(() => withRestSent(partly, news, ['9'])).toThrow('the post K7Q2 did not miss the channel @news')
+    expect(() => withRestSent(publishPost(composePost(fields), messages, publishedAt), other, [])).toThrow(
+      DomainRuleViolation
+    )
   })
 })

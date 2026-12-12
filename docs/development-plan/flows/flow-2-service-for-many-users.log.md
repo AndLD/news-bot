@@ -195,3 +195,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 - **Options:** wait for the reset of 06:39Z, as the gate says (5-hour 84% + 4.1%); start now
 - **Own analysis:** the owner's "Do not wait for reset, continue" of 05:53 was said of the flow, not of step 2 alone; the cut needs about 4% and the window has 16% left
 - **Choice:** start now · **Decided by:** orchestrator, by the owner's instruction
+
+### 2026-12-12 07:40 — step 3 started
+- **Executor:** session · **Worker:** local_7ded79ae-f134-49ef-a5b6-e5fc15f1298d · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% (gate WAIT, started by the decision above: 5-hour 84% + 4.1%, weekly 67% + 0.8%)
+- **Usage before:** 5-hour 84% (resets 2026-12-12T06:39:59Z) · weekly 67% (resets 2026-12-15T06:59:59Z)

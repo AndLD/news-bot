@@ -17,7 +17,7 @@ later phase of `0.2.0` builds on these records, so each task here is accepted by
 | - | ---- | ----- | -- | ------ |
 | [9.1](./9.1.md) | Write the product specification of the service for many users: accounts, a user's bots, plans and limits, the cabinet, the admin area and its roles, notifications, the website and its legal pages | C3 | 5 | ✅ |
 | [9.2](./9.2.md) | Design record 0002 — the architecture: the bounded contexts and modules of the modular monolith, the runner and its queues, the fate of `packages/bot`, the repository layout | C3 | 3 | ✅ |
-| [9.3](./9.3.md) | Design record 0003 — the store: MongoDB or PostgreSQL, the ORM, where the database runs, and how the data of 0.1.0 moves | C2 | 1 | ⬜ |
+| [9.3](./9.3.md) | Design record 0003 — the store: MongoDB or PostgreSQL, the ORM, where the database runs, and how the data of 0.1.0 moves | C2 | 1 | ✅ |
 | [9.4](./9.4.md) | Design record 0004 — the queue: BullMQ, RabbitMQ, Kafka or Amazon SQS/SNS, with retries, dead letters and the schedules | C2 | 1 | ⬜ |
 | [9.5](./9.5.md) | Design record 0005 — identity and access: Amazon Cognito for users and admins, the sign-in pages, the email sender, and the role-based access model with its first permissions | C2 | 2 | ⬜ |
 | [9.6](./9.6.md) | Design record 0006 — hosting, edge and TLS: the capacity for every service, Nginx, Caddy or ngrok, the certificates, the domain of production, Podman and Docker, the infrastructure as code | C3 | 2 | ⬜ |

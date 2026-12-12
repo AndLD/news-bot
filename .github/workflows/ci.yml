@@ -86,6 +86,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:boundaries
+      - name: Test the project's lint rules (eslint/*.test.mjs)
+        run: npm run test:lint-rules
       - name: Test the deployment scripts and the compose file (deploy/**/*.test.mjs)
         run: npm run test:deploy
       - run: npm run docs:check

@@ -5,6 +5,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import nextPlugin from '@next/eslint-plugin-next'
 import reactHooks from 'eslint-plugin-react-hooks'
+import { outsideSdkRule } from './eslint/outside-sdk-rule.mjs'
 
 export default tseslint.config(
   // The vendored framework is linted where it comes from; the build and coverage output are generated
@@ -49,6 +50,12 @@ export default tseslint.config(
     plugins: { '@next/next': nextPlugin, 'react-hooks': reactHooks },
     settings: { next: { rootDir: 'apps/web' } },
     rules: { ...nextPlugin.configs['core-web-vitals'].rules, ...reactHooks.configs.recommended.rules }
+  },
+  {
+    // Every outside SDK stays in its port's adapter (record 0002); packages/bot is the frozen first version
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/{kernel,contracts,modules}/src/**/*.ts'],
+    plugins: { local: { rules: { 'outside-sdk-only-in-its-adapter': outsideSdkRule } } },
+    rules: { 'local/outside-sdk-only-in-its-adapter': 'error' }
   },
   { rules: { 'no-console': 'error' } },
   prettier

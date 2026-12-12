@@ -296,6 +296,41 @@ describe('a fixed item', () => {
     ])
   })
 
+  it("takes a request's headers, plain and secret, and a field read by a selector, and refuses what a request may not set", () => {
+    const request = {
+      id: 'main',
+      url: 'https://example.com/',
+      headers: { Accept: 'text/html' },
+      secretHeaders: ['X-Key']
+    }
+    const field = { name: 'rate', type: 'text' }
+    const item = { ...apiItem(), text: '{rate}', requests: [request], fields: [{ ...field, selector: 'b.price' }] }
+    expect(itemProblems(item)).toEqual([])
+    expect(
+      itemProblems({
+        ...item,
+        requests: [{ ...request, headers: { Host: 'a', 'x-key': 'b', 'a b': 'c' } }]
+      })
+    ).toEqual([
+      'requests.0.headers.Host: is a header the service sets itself',
+      'requests.0.headers.a b: must be a header name of letters, digits and -',
+      'requests.0.headers: repeats the header "x-key"'
+    ])
+    expect(itemProblems({ ...item, requests: [{ ...request, headers: { 'X-Bad': 'one\ntwo' } }] })).toEqual([
+      'requests.0.headers.X-Bad: must be one line'
+    ])
+    expect(
+      itemProblems({
+        ...item,
+        text: '{rate} {other}',
+        fields: [field, { ...field, name: 'other', path: '$', selector: 'b' }]
+      })
+    ).toEqual([
+      'fields.0.path: must have either a JSON path or a selector of a page',
+      'fields.1.path: must have either a JSON path or a selector of a page'
+    ])
+  })
+
   it('refuses days named twice', () => {
     expect(itemProblems({ ...searchItem(), weekdays: ['mon', 'mon'] })).toEqual(['weekdays: repeats a day'])
   })

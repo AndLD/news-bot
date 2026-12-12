@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { SecretRefused } from '@news-bot/kernel'
 import { ApiKeys, UserKeys } from '../../src/accounts/index.js'
 import { ApiKeysController } from '../../src/accounts/interfaces/api-keys.controller.js'
-import { BotSecrets, Bots, DestinationTokens } from '../../src/bots/index.js'
+import { BotSecrets, Bots, DestinationTokens, RequestSecrets } from '../../src/bots/index.js'
 import { BotSchedules } from '../../src/bots/application/bot-schedules.js'
 import { InMemoryJobQueue } from '../../src/queue/index.js'
 import { MemoryBots } from '../support/memory-bots.js'
@@ -240,5 +240,87 @@ describe("Telegram's check of a token", () => {
     expect(await check.isAccepted('wrong')).toBe(false)
     expect(await check.isAccepted('malformed')).toBe(false)
     await expect(check.isAccepted('down')).rejects.toThrow('Telegram answered 502')
+  })
+})
+
+describe("a secret header of a fixed item's data request", () => {
+  const KEYED_BOT = '00000000-0000-4000-8000-0000000000b2'
+  const KEY = 'user-key-of-the-api-1234'
+  const keyed = new MemoryBots()
+  void keyed.create({
+    id: KEYED_BOT,
+    userId: ANN.id,
+    name: 'Keyed',
+    state: 'active',
+    runnerGroup: 'default',
+    version: 1,
+    configuration: {
+      ...ownerConfiguration,
+      topics: ownerConfiguration.topics.map((topic) => ({
+        ...topic,
+        fixedItems: topic.fixedItems.map((item) =>
+          item.kind === 'api'
+            ? { ...item, requests: item.requests.map((request) => ({ ...request, secretHeaders: ['X-Key'] })) }
+            : item
+        )
+      }))
+    },
+    tokens: [],
+    createdAt: at,
+    updatedAt: at
+  })
+  const bots = new Bots(keyed, new BotSchedules(new InMemoryJobQueue()), clock, () => KEYED_BOT)
+  const target = { itemId: 'nbu-rates', requestId: 'usd', header: 'x-key' }
+
+  it('is kept encrypted at its place with its hint, and opened by the runner there only', async () => {
+    const store = new MemoryRequestSecrets()
+    const secrets = new RequestSecrets(bots, store, new FakeCipher('2026-12'), clock)
+
+    expect(await secrets.save(ANN, KEYED_BOT, target, KEY)).toEqual({
+      ok: true,
+      value: { name: 'nbu-rates/usd/x-key', hint: '…1234', updatedAt: at }
+    })
+    expect(store.secrets.get(`${KEYED_BOT}/nbu-rates/usd/x-key`)?.record).not.toContain(KEY)
+    const runner = new BotSecrets(new MemoryTokens(), store, new FakeCipher('2026-12'))
+    expect(await runner.headerOf(KEYED_BOT, 'nbu-rates', 'usd', 'X-Key')).toBe(KEY)
+    expect(await runner.headerOf(KEYED_BOT, 'nbu-rates', 'eur', 'X-Key')).toBeNull()
+    const copied = store.secrets.get(`${KEYED_BOT}/nbu-rates/usd/x-key`)
+    if (copied !== undefined) await store.save({ ...copied, name: 'nbu-rates/eur/x-key' })
+    await expect(runner.headerOf(KEYED_BOT, 'nbu-rates', 'eur', 'x-key')).rejects.toBeInstanceOf(SecretRefused)
+  })
+
+  it('is refused for a header the request does not name as secret, another bot, or an API with no key pair', async () => {
+    const secrets = new RequestSecrets(bots, new MemoryRequestSecrets(), new FakeCipher(), clock)
+    expect(await secrets.save(ANN, KEYED_BOT, { ...target, header: 'accept' }, KEY)).toEqual({
+      ok: false,
+      error: 'not-found'
+    })
+    expect(await secrets.save(ANN, KEYED_BOT, { ...target, itemId: 'none' }, KEY)).toEqual({
+      ok: false,
+      error: 'not-found'
+    })
+    expect(await secrets.save(ANN, BOT_ID, target, KEY)).toEqual({ ok: false, error: 'not-found' })
+    expect(
+      await new RequestSecrets(bots, new MemoryRequestSecrets(), null, clock).save(ANN, KEYED_BOT, target, KEY)
+    ).toEqual({ ok: false, error: 'not-configured' })
+  })
+
+  it('moves to the current key pair by a rotation, after the tokens', async () => {
+    const tokens = new MemoryTokens()
+    await new DestinationTokens(bots, tokens, new FakeCipher('old'), telegram(true), clock).save(
+      ANN,
+      KEYED_BOT,
+      'main',
+      TOKEN
+    )
+    const store = new MemoryRequestSecrets()
+    await new RequestSecrets(bots, store, new FakeCipher('old'), clock).save(ANN, KEYED_BOT, target, KEY)
+    const runner = new BotSecrets(tokens, store, new FakeCipher('new'))
+
+    expect(await runner.rotate('new', 10)).toBe(1)
+    expect(await runner.rotate('new', 10)).toBe(1)
+    expect(store.secrets.get(`${KEYED_BOT}/nbu-rates/usd/x-key`)?.keyId).toBe('new')
+    expect(await runner.headerOf(KEYED_BOT, 'nbu-rates', 'usd', 'x-key')).toBe(KEY)
+    expect(await runner.rotate('new', 10)).toBe(0)
   })
 })

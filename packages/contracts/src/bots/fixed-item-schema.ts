@@ -121,11 +121,16 @@ const requestSchema = z
     url: address,
     query: z.record(z.string(), withDates).default({}),
     body: z.record(z.string(), withDates).optional(),
-    headers: z.record(headerName, headerValue).default({}),
+    headers: z.record(z.string(), headerValue).default({}),
     /** The headers whose values are the user's keys: kept encrypted beside the bot, never in its configuration (11.10). */
     secretHeaders: z.array(headerName).default([])
   })
   .superRefine((request, context) => {
+    for (const name of Object.keys(request.headers)) {
+      for (const issue of headerName.safeParse(name).error?.issues ?? []) {
+        context.addIssue({ code: 'custom', path: ['headers', name], message: issue.message })
+      }
+    }
     const names = [...Object.keys(request.headers), ...request.secretHeaders].map((name) => name.toLowerCase())
     names.forEach((name, index) => {
       if (names.indexOf(name) !== index) {

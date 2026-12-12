@@ -60,7 +60,7 @@ export class SendPostRest {
       return post
     }
     let current: PublishedPost = post
-    for (const miss of post.missed ?? []) {
+    for (const miss of post.missed) {
       if (miss.uncertain === true && !uncertainToo) {
         continue
       }
@@ -79,5 +79,5 @@ export class SendPostRest {
 
 /** Whether a channel misses a part of the post that the bot sends again itself: not one whose last message may have gone out. */
 function hasRestToSendItself(post: PublishedPost): boolean {
-  return isPartlyDelivered(post) && (post.missed ?? []).some((miss) => miss.uncertain !== true)
+  return isPartlyDelivered(post) && post.missed.some((miss) => miss.uncertain !== true)
 }

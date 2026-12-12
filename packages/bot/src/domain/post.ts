@@ -120,7 +120,9 @@ export function publishPost(
 }
 
 /** Whether the post is on some channel but not whole on another, and keeps what it sent, so that the rest can be sent (I-33). */
-export function isPartlyDelivered(post: Post): post is PublishedPost & { readonly rendered: RenderedPost } {
+export function isPartlyDelivered(
+  post: Post
+): post is PublishedPost & { readonly rendered: RenderedPost; readonly missed: readonly MissedChannel[] } {
   return post.state === PostState.Published && post.rendered !== undefined && (post.missed ?? []).length > 0
 }
 

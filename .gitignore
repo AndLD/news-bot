@@ -17,3 +17,6 @@ dist/
 next-env.d.ts
 playwright-report/
 test-results/
+
+# The Prisma client, generated from the schema of packages/modules
+packages/modules/src/generated/

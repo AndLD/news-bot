@@ -51,6 +51,16 @@ describe('the boundaries of the service', () => {
     expect(status).toBe(0)
   })
 
+  it('keeps the generated client of the store to the repositories', () => {
+    const client = { [`packages/modules/src/generated/prisma/client.ts`]: 'export const client = 1\n' }
+    const use = "import { client } from '../../generated/prisma/client.js'\nexport const used = client\n"
+
+    expect(cruise({ ...client, [`${module('bots')}/application/use-case.ts`]: use }).output).toContain(
+      'the-database-client-only-in-infrastructure'
+    )
+    expect(cruise({ ...client, [`${module('bots')}/infrastructure/repository.ts`]: use }).status).toBe(0)
+  })
+
   it('refuses a domain that imports its adapters', () => {
     const { status, output } = cruise({
       [`${module('bots')}/domain/rule.ts`]:

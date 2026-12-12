@@ -39,8 +39,8 @@ module.exports = {
       name: 'module-only-through-its-entry',
       comment: 'A module imports another only through its public entry, never a folder inside it.',
       severity: 'error',
-      from: { path: `${src}([^/]+)/` },
-      to: { path: src, pathNot: [`${src}$1/`, entry] }
+      from: { path: `${src}([^/]+)/`, pathNot: `${src}generated/` },
+      to: { path: src, pathNot: [`${src}$1/`, entry, `${src}generated/`] }
     },
     {
       name: 'apps-only-through-module-entries',
@@ -73,6 +73,14 @@ module.exports = {
       to: { path: '^(apps|packages)/', pathNot: ['^packages/contracts/', '^packages/kernel/'] }
     },
     {
+      name: 'the-database-client-only-in-infrastructure',
+      comment:
+        'The generated client is imported by the repositories and the shared database folder only; the domain never sees it.',
+      severity: 'error',
+      from: { path: src, pathNot: [`${src}database/`, layer('infrastructure'), `${src}generated/`] },
+      to: { path: `${src}generated/` }
+    },
+    {
       name: 'web-imports-only-the-contracts',
       comment: 'The web app runs in the browser: it shares the contracts with the API and nothing of the backend.',
       severity: 'error',
@@ -88,7 +96,8 @@ module.exports = {
     {
       name: 'no-circular',
       severity: 'error',
-      from: { path: '^(apps|packages)/' },
+      // The client that Prisma generates imports itself in a cycle
+      from: { path: '^(apps|packages)/', pathNot: `${src}generated/` },
       to: { circular: true }
     },
     {

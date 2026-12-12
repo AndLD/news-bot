@@ -2,7 +2,7 @@
 
 # 0002 — The architecture of the service: its modules, the runner and its queues, the fate of `packages/bot`, the layout of the repository
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

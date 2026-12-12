@@ -2,7 +2,7 @@
 
 # Phase 9 — Service design: the product specification of the service for many users and its design records (16 SP)
 
-**Status:** 🟡 In progress · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
+**Status:** ✅ Done · **Work log:** [log](./log.md), and a log beside each task (`<id>.log.md`)
 
 Release `0.2.0` turns news-bot into a service for many users: a website where a person signs up and runs bots of their own, an admin
 area, and a backend that runs the bots ([the owner's draft](../../../product/archived/draft-release-0.2.0-0.4.0.txt), 2026-12-09). The choices it

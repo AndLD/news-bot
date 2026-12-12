@@ -2,7 +2,7 @@
 
 # 0008 — The secrets and the costs of users' bots: a hybrid post-quantum envelope that only the runners open, and each user's own keys
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

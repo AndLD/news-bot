@@ -2,7 +2,7 @@
 
 # 0004 — The queue: BullMQ on Redis 8 behind the `JobQueue` port, with retries, dead letters and the bots' schedules
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

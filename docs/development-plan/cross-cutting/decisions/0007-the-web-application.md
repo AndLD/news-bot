@@ -2,7 +2,7 @@
 
 # 0007 — The web application: one Next.js app for the public site, the cabinet and the admin area, in two languages, with live notifications
 
-**Status:** proposed · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
+**Status:** accepted · **Date:** 2026-12-12 · **Deciders:** the owner (accepts); written by the worker of step 1 of flow 2
 
 ## Context
 

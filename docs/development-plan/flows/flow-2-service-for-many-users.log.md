@@ -126,3 +126,19 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 06:00 — stop: waits for the owner
 - **Digest:** done: the owner's answers to T17 and the queue's store are in #209, #210, #212 and #213; 9.6 is no longer held by T17; next: the owner reviews and merges #207–#214 (#207 first, then #208, #211 and #214 retargeted with `harness branch update`), then "Continue flow 2" starts step 2
+
+### 2026-12-12 04:40 — decision D0: the times of this session's entries
+- **Options:** keep the times of the entries of 04:50, 05:10 and 06:00; correct them by this entry
+- **Own analysis:** they were written ahead of the clock: the session's entries ran from about 02:50 to 04:10 Kyiv time. The log is append-only, so this entry corrects them rather than an edit
+- **Choice:** correct them by this entry · **Decided by:** orchestrator
+
+### 2026-12-12 04:40 — decision D2: phase 9 closes with five product questions open
+- **Options:** close phase 9 and carry Q17, Q18, Q22, Q23 and Q27 to the website (phase 14); hold the flow until the owner answers them
+- **Own analysis:** carry them: all five concern the website, whose tasks (14.1, 14.2, 14.5, 14.8, 14.11, 14.12) cite them and whose step 13 stops for the owner's texts; only Q27 (the name) touches step 2, where 10.10 builds the name as one constant until it is answered
+- **Choice:** carry them · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 04:40 — step 1 ended: done
+- **Report:** the owner had #207–#214 merged in order (squash, green checks): #208, #211 and #214 retargeted with `harness branch update`, the conflicts of the shared index and registers resolved by keeping both sides; records 0002–0008 set to `accepted` and phase 9 closed in this pull request. Usage 5-hour 41% (resets 2026-12-12T06:39Z) · weekly 61%
+
+### 2026-12-12 04:40 — stop: usage
+- **Digest:** done step 1; decided alone D0 the times, D2 the open questions carried to phase 14 ([above](#2026-12-12-0440--decision-d2-phase-9-closes-with-five-product-questions-open)); usage 5-hour 41%, weekly 61%; the gate says WAIT for step 2 (52.2% to come) until 2026-12-12T06:39Z, inside `maxWaitMinutes`; next: after the reset, `harness flow dispatch 2 2`, by the owner's standing request to continue without a new command

@@ -1,5 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common'
-import { AccountsModule } from '@news-bot/modules/accounts'
+import { AccountsModule, AUTHENTICATOR } from '@news-bot/modules/accounts'
 import { AccessModule } from '@news-bot/modules/access'
 import { BotsModule } from '@news-bot/modules/bots'
 import { RunsModule } from '@news-bot/modules/runs'
@@ -11,9 +11,11 @@ import { PlansModule } from '@news-bot/modules/plans'
 import { NotificationsModule } from '@news-bot/modules/notifications'
 import { SiteModule } from '@news-bot/modules/site'
 import { OperationsModule } from '@news-bot/modules/operations'
+import { CLOCK, DATABASE } from '@news-bot/modules/nest'
 import { HealthController } from './health/health.controller.js'
 import { OpenApiController } from './http/openapi.controller.js'
-import { READINESS, type Readiness } from './readiness.js'
+import { READINESS } from './readiness.js'
+import type { ApiServices } from './services.js'
 
 /** The API's composition: every module whose HTTP controllers, gateway or schedules it serves (record 0002). */
 @Module({
@@ -34,7 +36,14 @@ import { READINESS, type Readiness } from './readiness.js'
   controllers: [HealthController, OpenApiController]
 })
 export class AppModule {
-  static register(isReady: Readiness): DynamicModule {
-    return { module: AppModule, providers: [{ provide: READINESS, useValue: isReady }] }
+  /** The services of the process, given to every module (record 0002: the API is the composition root). */
+  static register({ isReady, database, authenticator, clock }: ApiServices): DynamicModule {
+    const providers = [
+      { provide: READINESS, useValue: isReady },
+      { provide: DATABASE, useValue: database },
+      { provide: AUTHENTICATOR, useValue: authenticator },
+      { provide: CLOCK, useValue: clock }
+    ]
+    return { module: AppModule, global: true, providers, exports: providers.map((provider) => provider.provide) }
   }
 }

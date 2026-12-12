@@ -1,1 +1,5 @@
-export { AccountsModule } from './accounts.module.js'
+export { AccountsModule, AUTHENTICATOR } from './accounts.module.js'
+export type { Authenticator } from './application/authenticator.js'
+export type { User } from './domain/user.js'
+export { AccessTokenAuthenticator } from './infrastructure/access-token-authenticator.js'
+export { CurrentUser, SignedIn } from './interfaces/signed-in.guard.js'

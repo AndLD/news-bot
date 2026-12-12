@@ -18,6 +18,7 @@ import { WritePost } from './application/writing/write-post'
 import { FillFixedItems } from './application/fixed-items/fill-fixed-items'
 import { PublishRunPost } from './application/post/publish-run-post'
 import { ResendPost } from './application/post/resend-post'
+import { REST_LATER_WAITS_MS, SendPostRest } from './application/post/send-post-rest'
 import { ScheduleSwitch } from './application/schedule/schedule-switch'
 import { ScheduleTimes, type TimesInForce } from './application/schedule/schedule-times'
 import { ActiveOutlets } from './application/outlets/active-outlets'
@@ -189,7 +190,7 @@ export async function startApplication(
     fileFeeds: ownerFeeds,
     log: logger
   })
-  // A run that waits to try the model again (I-35) stops waiting, and fails, when the bot stops
+  // A run that waits to try the model again (I-35) or to send the rest of a post (I-33) stops waiting, and fails, when the bot stops
   const stopping = new AbortController()
   let nextRunAfter: (from: Date) => Date | undefined = () => undefined
   const fixedItems = new FillFixedItems({ items: ownerFiles.fixedItems, api: new HttpJsonApi(), model, log: logger })
@@ -233,6 +234,20 @@ export async function startApplication(
       blocked
     })
   })
+  const publisher = new TelegramPublisher({
+    token: config.telegram.publisherToken,
+    apiUrl: config.telegram.apiUrl,
+    channels: config.telegram.channels,
+    logger
+  })
+  // The rest of a post a channel got only part of goes out later in the run's work, or at once by /resend (I-33)
+  const sendPostRest = new SendPostRest({
+    posts,
+    publisher,
+    log: logger,
+    laterWaitsMs: REST_LATER_WAITS_MS,
+    sleep: (ms) => waitUnlessAborted(ms, stopping.signal)
+  })
   const publishRunPost = new PublishRunPost({
     items,
     posts,
@@ -240,12 +255,7 @@ export async function startApplication(
     writePost: new WritePost(model, logger),
     writeGeneratedText: new WriteGeneratedText(model, posts),
     checkLanguage: new CheckPostLanguage(model, posts, clock, ownerFiles.languageRules, logger),
-    publisher: new TelegramPublisher({
-      token: config.telegram.publisherToken,
-      apiUrl: config.telegram.apiUrl,
-      channels: config.telegram.channels,
-      logger
-    }),
+    publisher,
     clock,
     topics: ownerFiles.topics,
     template: ownerFiles.template,
@@ -259,7 +269,8 @@ export async function startApplication(
     clock,
     topics: ownerFiles.topics,
     sources,
-    fixedItems
+    fixedItems,
+    sendRest: sendPostRest
   })
   const scheduledRuns = new ScheduledRunNotices({
     runs,
@@ -283,7 +294,15 @@ export async function startApplication(
     outletSettings,
     blocked
   })
-  const runner = new SearchRunner({ runSearch, publishRunPost, resendPost, clearRun, scheduledRuns, log: logger })
+  const runner = new SearchRunner({
+    runSearch,
+    publishRunPost,
+    resendPost,
+    clearRun,
+    scheduledRuns,
+    log: logger,
+    sendPostRest
+  })
   const scheduleSwitch = new ScheduleSwitch(scheduleState)
   const schedule = new SearchSchedule({
     times: config.search.schedule,
@@ -375,7 +394,7 @@ export async function startApplication(
     })
 
   const stop = async (): Promise<void> => {
-    stopping.abort(new Error('the bot stopped while the run waited to try the language model again'))
+    stopping.abort(new Error('the bot stopped while the run waited to try again'))
     await schedule.stop()
     await runner.idle()
     await retention.stop()

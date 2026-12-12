@@ -126,6 +126,19 @@ How the news items of a search run become one post on the social networks, and h
   items, never inside one; a topic's collapsed quote is then closed at the end of a message and opened again in the next.
 - Each post keeps, for each channel, the ids the network gave its messages there, so that the post can be found and deleted, every message of
   it, on every network later.
+- A message whose send fails at the network level (the connection refused or dropped) is sent again, up to **3 tries**, 1 and then 3 seconds
+  apart, as one that Telegram limits by rate is; the log keeps the code of the network error. A message that gets no answer in **30 seconds**
+  is not sent again, since it may have gone out.
+
+### A post that reached a channel only in part
+
+- When a channel stops taking the messages of a post after some went out, the post is published and stored with that channel's messages
+  so far and the reason, and with the post as it was written, so that the rest is the same text. news-bot sends the **rest** itself, to that
+  channel only, from its first unsent message on and in order, about **2** and **5 minutes** later, inside the run's work. It does not when
+  the channel's last message got no answer in time: that message may be there, which only an administrator can see.
+- When the rest still does not go out, the admin chat is told, for each such channel, how many of how many messages it got and why, and
+  `/resend <post id>` ([administration](./administration.md#what-an-administrator-can-do)) sends the rest from the first unsent message,
+  without writing or checking the post again. A post every channel has whole keeps only its message ids.
 
 ### A post that reached no channel
 

@@ -24,7 +24,8 @@ function runnerOf(
   run: (trigger: RunTrigger) => Promise<FinishedSearchRun>,
   post: () => Promise<PostResult> = () => Promise.resolve(PostResultOf.published()),
   resent: () => Promise<ResendResult> = () => Promise.resolve({ outcome: ResendOutcome.NotFound }),
-  cleared: () => Promise<ClearResult> = () => Promise.resolve({ outcome: ClearOutcome.NotFound, runId: 'run-1' })
+  cleared: () => Promise<ClearResult> = () => Promise.resolve({ outcome: ClearOutcome.NotFound, runId: 'run-1' }),
+  sendPostRest?: { later: jest.Mock }
 ): {
   runner: SearchRunner
   log: RecordingLog
@@ -48,7 +49,8 @@ function runnerOf(
       resendPost: { resend },
       clearRun: { clear },
       scheduledRuns,
-      log
+      log,
+      ...(sendPostRest === undefined ? {} : { sendPostRest })
     }),
     scheduledRuns,
     log,
@@ -69,6 +71,46 @@ describe('the search runner', () => {
     expect(publish).toHaveBeenCalledWith('run-1', undefined)
     expect(result).toEqual({ run: aSucceededRun(5, 2), post: PostResultOf.published() })
     expect(log.lines).toEqual([{ level: 'info', message: 'a post was published' }])
+  })
+
+  it('sends the rest of a post a channel got only part of before it tells the run, and returns the post as it is then (I-33)', async () => {
+    const partly = PostResultOf.partlyDelivered()
+    const whole = { ...partly.post, missed: [], messages: [...partly.post.messages] }
+    const later = jest.fn(() => Promise.resolve(whole))
+    const { runner, scheduledRuns } = runnerOf(
+      () => Promise.resolve(aSucceededRun(5, 2, RunTrigger.Scheduled)),
+      () => Promise.resolve(partly),
+      undefined,
+      undefined,
+      { later }
+    )
+
+    const result = await runner.start(RunTrigger.Scheduled)
+
+    expect(later).toHaveBeenCalledWith(partly.post)
+    expect(result?.post).toEqual({ ...partly, post: whole, failed: [] })
+    expect(scheduledRuns.finished).toHaveBeenCalledWith(aSucceededRun(5, 2, RunTrigger.Scheduled), result?.post)
+  })
+
+  it('sends no rest of a post every channel has whole (I-33)', async () => {
+    const later = jest.fn()
+    const { runner } = runnerOf(() => Promise.resolve(aSucceededRun(5, 2)), undefined, undefined, undefined, { later })
+
+    await runner.start(RunTrigger.Manual)
+
+    expect(later).not.toHaveBeenCalled()
+  })
+
+  it('logs nothing of the post when /resend sent the rest of it, which is logged where it is sent (I-33)', async () => {
+    const { runner, log } = runnerOf(
+      () => Promise.resolve(aSucceededRun(5, 2)),
+      undefined,
+      () => Promise.resolve({ outcome: ResendOutcome.RestSent, post: PostResultOf.partlyDelivered().post })
+    )
+
+    await runner.resend('POST01')
+
+    expect(log.lines).toEqual([])
   })
 
   it('gives the post the fixed items the run filled (task 8.6)', async () => {

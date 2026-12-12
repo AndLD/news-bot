@@ -10,7 +10,7 @@ service. They hold no key, no token and no personal data.
 | `tavily/search-malformed.json`                         | Tavily, `POST /search`, an answer of an unexpected shape                                                          |
 | `gemini/generate-content.json`                         | Gemini, `POST /v1beta/models/<model>:generateContent`                                                             |
 | `gemini/generate-content-selection.json`               | Gemini, the selection of the labelled candidates of `selection/labelled-candidates.json`, as their labels say     |
-| `gemini/generate-content-selection-malformed.json`     | Gemini, a selection that judges one candidate twice and three not at all                                        |
+| `gemini/generate-content-selection-malformed.json`     | Gemini, a selection that judges one candidate twice and three not at all                                          |
 | `tavily/search-run.json`                               | Tavily, `POST /search`, five Ukrainian news results of 1 December 2026 for the spec of a scheduled run (task 3.8) |
 | `gemini/generate-content-run-selection.json`           | Gemini, the selection of those five: two kept in economy (one event), one excluded, one out of scope, one kept    |
 | `gemini/generate-content-run-events.json`              | Gemini, the grouping of the three kept by event: the first two are one event                                      |

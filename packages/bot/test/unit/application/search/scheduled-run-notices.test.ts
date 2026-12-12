@@ -86,6 +86,16 @@ describe('what the admin chat is told of the scheduled runs', () => {
     expect(sent(notice)).toEqual(['postRejected'])
   })
 
+  it('tells a post a channel got only part of, after the later sends of the rest (I-33)', async () => {
+    const { notices, notice } = noticesOf(0)
+    const partly = PostResultOf.partlyDelivered()
+
+    await notices.finished(aSucceededRun(3, 3), partly)
+
+    expect(notice.postPartlyDelivered).toHaveBeenCalledWith(STARTED_AT, partly.post)
+    expect(sent(notice)).toEqual(['postPartlyDelivered'])
+  })
+
   it('tells a post no channel took, also when it tells that the runs work again', async () => {
     const { notices, notice } = noticesOf(2)
 

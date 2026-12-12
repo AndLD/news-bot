@@ -222,7 +222,7 @@ function messagesOf(post: RenderedPost): readonly OutgoingMessage[] {
 /** The code of a network error (`ECONNRESET`, `UND_ERR_SOCKET`…), which `fetch` puts in a cause of its error; undefined when there is none. */
 function codeOf(error: unknown): string | undefined {
   let current: unknown = error
-  for (let depth = 0; depth < CAUSE_DEPTH && current instanceof Object; depth++) {
+  for (let depth = 0; depth < CAUSE_DEPTH && typeof current === 'object' && current !== null; depth++) {
     const code = (current as { code?: unknown }).code
     if (typeof code === 'string') {
       return code

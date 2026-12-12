@@ -94,6 +94,16 @@ describe('the notices of the scheduled runs, over the stored runs and the Telegr
     ])
   })
 
+  it('tells a post a channel got only part of: how many of how many messages and why, and whether the last may have gone out (I-33)', async () => {
+    await record(runAt(0), PostResultOf.partlyDelivered())
+    await record(runAt(1), PostResultOf.partlyDelivered(true))
+
+    expect(messages()).toEqual([
+      'Пошук за розкладом (01.12, 07:00).\nДопис POST01 дійшов не повністю:\n-100777: надіслано 1 з 2 повідомлень (Telegram could not be reached for sendMessage (ECONNRESET), tries made: 3)\nНадіслати решту — /resend POST01.',
+      'Пошук за розкладом (01.12, 19:00).\nДопис POST01 дійшов не повністю:\n-100777: надіслано 1 з 2 повідомлень (Telegram could not be reached for sendMessage (ECONNRESET), tries made: 3). Останнє повідомлення могло дійти: перевірте канал перед /resend.\nНадіслати решту — /resend POST01.'
+    ])
+  })
+
   it('logs a message Telegram refuses, without the token, and does not fail the run', async () => {
     stub.failNext(TelegramMethod.SendMessage, { error_code: 403, description: 'Forbidden: bot was kicked' })
 

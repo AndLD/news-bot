@@ -23,6 +23,17 @@ describe('formatRunResult', () => {
     )
   })
 
+  it('names the channels that got only part of the post, with /resend for the rest (I-33)', () => {
+    expect(formatRunResult(aRunResult(aSucceededRun(7, 2), PostResultOf.partlyDelivered()))).toBe(
+      lines(
+        'Опубліковано допис POST01, новин у ньому: 2.',
+        'Допис POST01 дійшов не повністю:',
+        '-100777: надіслано 1 з 2 повідомлень (Telegram could not be reached for sendMessage (ECONNRESET), tries made: 3)',
+        'Надіслати решту — /resend POST01.'
+      )
+    )
+  })
+
   it('says a post no channel took was not published', () => {
     expect(formatRunResult(aRunResult(aSucceededRun(7, 2), PostResultOf.notDelivered()))).toBe(
       lines(AdminBotText.RunNotDelivered('POST01'))

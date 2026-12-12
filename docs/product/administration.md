@@ -23,11 +23,14 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
     take down, or of a post that reached no channel (shown as not delivered) to send again.
 - **Take a post down:** given a **post id**, the admin bot deletes the post from every network it was published to. The post stays in
   news-bot's store, marked as deleted, as after the [retention period](./publishing.md#deletion-after-the-retention-period).
-- **Send again a post that reached no channel:** given the **post id** of a post that no channel accepted (it stays composed, and the
+- **Send again a post that reached no channel, or the rest of one that reached a channel in part:** given the **post id** of a post that no channel accepted (it stays composed, and the
   answer of `/run` names `/resend <post id>`), the admin bot builds it again from its stored listed and skipped items as a run builds it
   ([publishing: no channel](./publishing.md#a-post-that-reached-no-channel)) and publishes it to every channel. It answers whether the post
-  was published (with its number of news items), rejected by the language check (with the reason) or again not delivered. A post that is
-  published, rejected or deleted is refused, and so is a resend while a run or another resend is working.
+  was published (with its number of news items), rejected by the language check (with the reason) or again not delivered. Given the post id
+  of a post that a channel got only part of, it sends that channel the rest, from its first unsent message on
+  ([publishing: in part](./publishing.md#a-post-that-reached-a-channel-only-in-part)), and answers that the post is whole in every channel
+  now, or which channels still got how many of how many messages and why. A post that is published whole, rejected or deleted is refused,
+  and so is a resend while a run or another resend is working.
 - **Clear a run:** given a run id, the admin bot shows what the run left and, once the same administrator confirms it, deletes all of it,
   the post in the channels included ([clearing a run](#clearing-a-run)).
 - **Pause and resume the schedule:** the scheduled search runs stop until an administrator resumes them; a restart of news-bot keeps the
@@ -40,7 +43,8 @@ them ends it; the admin bot ignores everyone else. It answers in Ukrainian.
   when it starts and what it published, and names the sources that failed in it. While another run is working, nothing starts.
 - **Learn that a scheduled run went wrong:** without being asked, the admin chat is told when a scheduled run fails (its time, the reason
   and how many scheduled runs in a row have failed), when its post is rejected by the language check (the post id and the reason), when no
-  channel takes its post (the post id and `/resend <post id>`), and when a run breaks off before it ends, as when the store is down. Of runs
+  channel takes its post (the post id and `/resend <post id>`), when a channel got only part of its post even after news-bot sent the rest
+  later (each such channel with how many of how many messages and why, and `/resend <post id>`), and when a run breaks off before it ends, as when the store is down. Of runs
   that fail one after another, the first, the third and then every sixth are told (the 6th, the 12th, …), and the first scheduled run that
   succeeds after them is told too, with how many failed. The count is the stored runs', so a restart does not forget it; a manual run that
   succeeds ends the row, and one that fails does not count. A manual run is only answered, as below. A message that fails on the network,

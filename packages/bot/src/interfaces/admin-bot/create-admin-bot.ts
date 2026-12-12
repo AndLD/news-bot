@@ -75,7 +75,7 @@ export interface AdminBotOptions {
 /**
  * The admin bot (tasks 5.3, 5.5): it answers its commands in Ukrainian, and only to a member of the admin chat; an update with no sender, or from
  * anyone else, gets no answer. `/stats`, `/runs`, `/channels` and `/posts` show the statistics, and `/delete <post id>` takes a post down from every
- * channel (task 5.6), and `/resend <post id>` sends again a post that reached no channel, answering when it is done (task 6.12); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
+ * channel (task 5.6), and `/resend <post id>` sends again a post that reached no channel, or the rest of one a channel got only part of (I-33), answering when it is done (task 6.12); `/pause` and `/resume` switch the schedule, and `/run` starts a run now and answers again when it ends (task 6.5);
  * `/schedule` shows the times of the schedule, `/schedule <times>` changes them and `/schedule reset` brings `SEARCH_SCHEDULE` back (task 6.9);
  * `/breakdown [run id]` shows what became of the candidates of the last run, or of the run named, by topic (issue I-11), and
  * `/breakdown help` what each of its counts means (task 6.15); `/sources` lists the

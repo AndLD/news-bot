@@ -1,10 +1,10 @@
 import { SearchFailed } from '../../application/search-failed.js'
 import type { NewsSearcher } from '../../application/news-searcher.js'
-import type { FoundNews } from '../../domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 import type { SearchLanguage } from '../../domain/news-source.js'
-import type { TimeWindow } from '../../domain/time-window.js'
-import { HttpStatus, isTransientStatus } from '../http/http-status.js'
-import { RetryableFailure, retryWithBackoff, wait } from '../http/retry-with-backoff.js'
+import type { TimeWindow } from '@news-bot/kernel'
+import { HttpStatus, isTransientStatus } from '../../../http/index.js'
+import { RetryableFailure, retryWithBackoff, wait } from '../../../http/index.js'
 import { candidatesInWindow, tavilySearchResponseSchema } from './tavily-results.js'
 
 const MAX_RESULTS = 20

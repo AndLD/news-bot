@@ -1,5 +1,5 @@
-import type { FoundNews } from '../domain/news-candidate.js'
-import type { TimeWindow } from '../domain/time-window.js'
+import type { FoundNews } from '@news-bot/kernel'
+import type { TimeWindow } from '@news-bot/kernel'
 
 /** The search of one source of the news (task 8.1: a run asks every enabled source). */
 export interface NewsSearcher {

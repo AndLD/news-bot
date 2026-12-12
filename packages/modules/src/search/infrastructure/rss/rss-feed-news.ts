@@ -1,6 +1,6 @@
-import type { FoundNews } from '../../domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 import { feedSourceIdOf } from '../../domain/news-source.js'
-import type { TimeWindow } from '../../domain/time-window.js'
+import type { TimeWindow } from '@news-bot/kernel'
 import { MAX_SUMMARY_LENGTH } from '../tavily/tavily-results.js'
 import type { RssItem } from './rss-feed.js'
 

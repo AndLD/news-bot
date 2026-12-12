@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
 import { SearchFailed } from '../../../../../src/search/application/search-failed.js'
-import { createTimeWindow } from '../../../../../src/search/domain/time-window.js'
+import { createTimeWindow } from '@news-bot/kernel'
 import {
   TavilyNewsSearcher,
   type TavilyNewsSearcherOptions

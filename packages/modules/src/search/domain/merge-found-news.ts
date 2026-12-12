@@ -1,6 +1,6 @@
-import type { FoundNews, NewsCandidate } from './news-candidate.js'
+import type { FoundNews, NewsCandidate } from '@news-bot/kernel'
 import { isBlockedDomain } from './news-source.js'
-import { normalizeLink } from './normalize-link.js'
+import { normalizeLink } from '@news-bot/kernel'
 
 /** What one source answered to one query. */
 export interface SourceAnswer {

@@ -13,5 +13,9 @@ export const environmentSchema = z.object({
   ...runSettingsEnvironment,
   /** Tavily's API, which the search stage asks with each user's key. */
   TAVILY_API_URL: z.url().default('https://api.tavily.com'),
+  /** Gemini's API and the names of its models, which the writing stage asks with each user's key; the second is asked when the first is not available. */
+  GEMINI_API_URL: z.url().default('https://generativelanguage.googleapis.com'),
+  GEMINI_MODEL: z.string().min(1).default('gemini-flash-lite-latest'),
+  GEMINI_FALLBACK_MODEL: z.string().min(1).optional(),
   LOG_LEVEL: logLevelSchema
 })

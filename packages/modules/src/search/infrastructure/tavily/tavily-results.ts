@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-import type { FoundNews } from '../../domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 import { isSectionPage } from '../../domain/section-page.js'
-import type { TimeWindow } from '../../domain/time-window.js'
+import type { TimeWindow } from '@news-bot/kernel'
 
 /** The longest snippet kept as the summary of a candidate, in characters (design record 0001). */
 export const MAX_SUMMARY_LENGTH = 500

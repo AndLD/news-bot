@@ -8,7 +8,7 @@ import type { NewsSearcher } from '../../../src/search/application/news-searcher
 import { SearchFailed } from '../../../src/search/application/search-failed.js'
 import { SearchStage } from '../../../src/search/application/search-stage.js'
 import type { SourceSettings } from '../../../src/search/domain/news-source.js'
-import type { FoundNews } from '../../../src/search/domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 import { GoogleNewsSearcher } from '../../../src/search/infrastructure/google-news/google-news-searcher.js'
 import { HttpSearchers } from '../../../src/search/infrastructure/http-searchers.js'
 import { RssFeedsSearcher } from '../../../src/search/infrastructure/rss/rss-feeds-searcher.js'

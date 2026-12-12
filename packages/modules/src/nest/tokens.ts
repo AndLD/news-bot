@@ -30,3 +30,6 @@ export const LOGGER = Symbol('Logger')
 
 /** The address of Tavily's API (a stub's in the tests). */
 export const TAVILY_API_URL = Symbol('TavilyApiUrl')
+
+/** The settings of the language model (`GeminiSettings` of the writing module): its address and the names of its models. */
+export const GEMINI_SETTINGS = Symbol('GeminiSettings')

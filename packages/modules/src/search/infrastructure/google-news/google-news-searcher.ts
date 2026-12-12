@@ -1,9 +1,9 @@
 import { SearchFailed } from '../../application/search-failed.js'
 import type { NewsSearcher } from '../../application/news-searcher.js'
-import type { FoundNews } from '../../domain/news-candidate.js'
+import type { FoundNews } from '@news-bot/kernel'
 import type { GoogleNewsEdition } from '../../domain/news-source.js'
-import type { TimeWindow } from '../../domain/time-window.js'
-import { wait } from '../http/retry-with-backoff.js'
+import type { TimeWindow } from '@news-bot/kernel'
+import { wait } from '../../../http/index.js'
 import { NotAFeed, rssItemsOf } from '../rss/rss-feed.js'
 import { googleNewsOf } from './google-news-items.js'
 

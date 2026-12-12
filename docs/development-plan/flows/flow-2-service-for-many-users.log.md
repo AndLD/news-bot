@@ -142,3 +142,6 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 04:40 — stop: usage
 - **Digest:** done step 1; decided alone D0 the times, D2 the open questions carried to phase 14 ([above](#2026-12-12-0440--decision-d2-phase-9-closes-with-five-product-questions-open)); usage 5-hour 41%, weekly 61%; the gate says WAIT for step 2 (52.2% to come) until 2026-12-12T06:39Z, inside `maxWaitMinutes`; next: after the reset, `harness flow dispatch 2 2`, by the owner's standing request to continue without a new command
+
+### 2026-12-12 04:50 — decision D3: Q27, the name of the service
+- **Choice:** Quaerentor Flow; the domain stays the name without "flow". Written into the website's specification and deleted from the product register; 10.10 (step 2) applies it · **Decided by:** owner (2026-12-12)

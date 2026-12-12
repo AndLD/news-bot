@@ -199,3 +199,21 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 07:40 — step 3 started
 - **Executor:** session · **Worker:** local_7ded79ae-f134-49ef-a5b6-e5fc15f1298d · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 1 SP, 0.7% (gate WAIT, started by the decision above: 5-hour 84% + 4.1%, weekly 67% + 0.8%)
 - **Usage before:** 5-hour 84% (resets 2026-12-12T06:39:59Z) · weekly 67% (resets 2026-12-15T06:59:59Z)
+
+### 2026-12-12 07:58 — step 3 ended: done
+- **Usage after:** 5-hour 91% (resets 2026-12-12T06:39:59Z) · weekly 68% (resets 2026-12-15T06:59:59Z) · **Used:** 5-hour +7%, weekly +1% against 4.1% and 0.8%; worker context 15%
+- **Report:** `release/0.2.0` cut from `origin/develop` at e17ab20, the version `0.2.0-dev.1` and its [migration note](https://github.com/AndLD/news-bot/blob/0.2.0-dev.1/docs/migrations/0.2.0-dev.1.md) at 9ac38c2, the release pull request #235 into `main` left open until the final `0.2.0` (a merge into `main` deploys to the VM); the changelog fragments stay for `0.2.0`
+
+### 2026-12-12 07:58 — decision D0: rerun the failed end-to-end job of #235
+- **Options:** rerun the failed jobs; stop the cut and hand the test to a worker
+- **Own analysis:** `controlled-clock` of `packages/bot` saw the process end by a signal (code `null`) at its stop, a race; the release branch changes nothing in `packages/bot`, and `develop` was green at e17ab20, the same code. A second failure would have stopped the cut
+- **Choice:** rerun; it passed, 16 checks green · **Decided by:** orchestrator
+
+### 2026-12-12 07:58 — decision D1: the cut of `0.2.0-dev.1`
+- **Own list, written before the note:** the bot unchanged; the new workspaces (the web app, the API, the runner, the shared packages) installed by `npm ci`; the compose stack of `deploy/service` with optional environment files per app; a container engine for the integration tests; a CI job per workspace with the same required checks `verify` and `pr-title`; the lint rule on outside SDKs
+- **Note reviewed:** [0.2.0-dev.1](https://github.com/AndLD/news-bot/blob/0.2.0-dev.1/docs/migrations/0.2.0-dev.1.md), read in full: it covers the list (the lint rule and the CI as "work on the repository"), adds the Node.js 24.7 warning and the bot's image installing only `packages/bot`; required actions "None", with the reason; no TODO
+- **Checks seen:** #235 at 9ac38c2, 16 green after the rerun above
+- **Choice:** tag `0.2.0-dev.1` (annotated, no `v`) at 9ac38c2 on `release/0.2.0`; #235 stays open, nothing merged into `main` · **Decided by:** orchestrator
+
+### 2026-12-12 07:58 — stop: usage
+- **Digest:** done: steps 2 and 3, `0.2.0-dev.1` tagged; decided alone: D2 10.6 by the CI's Podman run, D2 the recommendations of step 2 (review later), D0 the rerun, D1 the cut; usage 5-hour 91%, weekly 68%; the gate says WAIT for step 4 (64.8% to come) until 2026-12-12T06:39:59Z, and the window has no room left for the owner's "do not wait"; next: after the reset, `harness flow dispatch 2 4`, a fresh Sonnet 5.5 worker for phase 11's first half

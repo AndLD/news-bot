@@ -19,6 +19,7 @@ disagree; a decision that is small and local is made in the task and noted in it
 | Number | Title | Status | Date |
 | ------ | ----- | ------ | ---- |
 | [0001](./0001-search-selection-and-budget.md) | How the criteria become searches, and how the model selects, deduplicates and ranks within the free tiers | accepted | 2026-12-02 |
+| [0003](./0003-the-store.md) | The store: PostgreSQL on Neon with Prisma, its environments and migrations, and the move of the data of 0.1.0 | proposed | 2026-12-12 |
 
 ## Template
 

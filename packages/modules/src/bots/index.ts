@@ -1,3 +1,17 @@
-export { BotsModule } from './bots.module.js'
+export { BotSecretsModule, BotsModule } from './bots.module.js'
+export { BOT_SECRETS, BotSecrets } from './application/bot-secrets.js'
 export { BOTS, Bots, type BotOwner } from './application/bots.js'
-export { BOT_FAILURE, type BotFailure, type BotSummary, type StoredBot } from './application/stored-bot.js'
+export {
+  DESTINATION_TOKENS,
+  DestinationTokens,
+  TOKEN_FAILURE,
+  type TokenFailure
+} from './application/destination-tokens.js'
+export { tokenPlace } from './application/token-place.js'
+export {
+  BOT_FAILURE,
+  type BotFailure,
+  type BotSummary,
+  type StoredBot,
+  type TokenStatus
+} from './application/stored-bot.js'

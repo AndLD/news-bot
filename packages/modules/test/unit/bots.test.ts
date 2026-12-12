@@ -7,9 +7,14 @@ import { AccessTokenAuthenticator, AUTHENTICATOR } from '../../src/accounts/inde
 import { SIGN_IN, SignIn } from '../../src/accounts/application/sign-in.js'
 import {
   BOT_FAILURE,
+  BOT_SECRETS,
+  BotSecrets,
+  BotSecretsModule,
   BOTS,
   Bots,
   BotsModule,
+  DESTINATION_TOKENS,
+  DestinationTokens,
   type BotFailure,
   type BotSummary,
   type StoredBot
@@ -18,8 +23,11 @@ import type { BotRepository } from '../../src/bots/application/bot-repository.js
 import { withOwnerDefaults } from '../../src/bots/domain/bot-version.js'
 import { BotsController } from '../../src/bots/interfaces/bots.controller.js'
 import { createDatabase } from '../../src/database/index.js'
-import { CLOCK, DATABASE } from '../../src/nest/index.js'
+import { CLOCK, DATABASE, SECRET_CIPHER, SECRET_ENCRYPTER, TELEGRAM_API_URL } from '../../src/nest/index.js'
+import { API_KEYS, ApiKeys, USER_KEYS, UserKeys, UserKeysModule } from '../../src/accounts/index.js'
+import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
+import { MemoryTokens } from '../support/memory-tokens.js'
 
 const ANN = {
   id: '00000000-0000-4000-8000-00000000000a',
@@ -29,6 +37,9 @@ const ANN = {
 }
 const BOT_ID = '00000000-0000-4000-8000-0000000000b1'
 const at = new Date('2026-12-12T10:00:00Z')
+
+/** Accepts every token, as Telegram would a good one. */
+const acceptAll = { isAccepted: () => Promise.resolve(true) }
 
 /** The store of the bots in memory, with the rules of the repository's port. */
 class MemoryBots implements BotRepository {
@@ -118,12 +129,17 @@ describe('the bots', () => {
 
 describe('the controller of the bots', () => {
   it('answers by the contract, and turns a failure into its HTTP error', async () => {
-    const controller = new BotsController(botsOf())
+    const bots = botsOf()
+    const controller = new BotsController(
+      bots,
+      new DestinationTokens(bots, new MemoryTokens(), null, acceptAll, { now: () => at })
+    )
     const created = await controller.create(ANN, { name: 'News', configuration: ownerConfiguration })
     const save = { name: 'Renamed', version: 1, configuration: ownerConfiguration }
 
     expect(created).toMatchObject({ id: BOT_ID, createdAt: at.toISOString(), updatedAt: at.toISOString() })
     expect(created).not.toHaveProperty('userId')
+    expect(created.tokens).toEqual([])
     expect(await controller.list(ANN)).toEqual({
       bots: [{ id: BOT_ID, name: 'News', state: 'active', version: 1, updatedAt: at.toISOString() }]
     })
@@ -136,19 +152,22 @@ describe('the controller of the bots', () => {
   })
 })
 
-describe('the Nest module of the bots', () => {
-  it('makes its facade and the sign-in from the services of the process', async () => {
+describe('the Nest modules of the bots and the accounts', () => {
+  it("make their facades from the services of the process, the API's and the runner's", async () => {
     @Global()
     @Module({
       providers: [
         { provide: DATABASE, useValue: createDatabase('postgresql://nobody@localhost:9/none') },
         { provide: CLOCK, useValue: { now: () => at } },
-        { provide: AUTHENTICATOR, useValue: new AccessTokenAuthenticator('') }
+        { provide: AUTHENTICATOR, useValue: new AccessTokenAuthenticator('') },
+        { provide: SECRET_ENCRYPTER, useValue: new FakeCipher() },
+        { provide: SECRET_CIPHER, useValue: new FakeCipher() },
+        { provide: TELEGRAM_API_URL, useValue: 'http://localhost:9' }
       ],
-      exports: [DATABASE, CLOCK, AUTHENTICATOR]
+      exports: [DATABASE, CLOCK, AUTHENTICATOR, SECRET_ENCRYPTER, SECRET_CIPHER, TELEGRAM_API_URL]
     })
     class Services {}
-    @Module({ imports: [Services, BotsModule] })
+    @Module({ imports: [Services, BotsModule, BotSecretsModule, UserKeysModule] })
     class Root {}
     const quiet: Pick<NestApplicationContextOptions, 'logger'> = { logger: false }
 
@@ -156,6 +175,10 @@ describe('the Nest module of the bots', () => {
 
     expect(context.get(BOTS)).toBeInstanceOf(Bots)
     expect(context.get(SIGN_IN, { strict: false })).toBeInstanceOf(SignIn)
+    expect(context.get(DESTINATION_TOKENS, { strict: false })).toBeInstanceOf(DestinationTokens)
+    expect(context.get(API_KEYS, { strict: false })).toBeInstanceOf(ApiKeys)
+    expect(context.get(BOT_SECRETS)).toBeInstanceOf(BotSecrets)
+    expect(context.get(USER_KEYS)).toBeInstanceOf(UserKeys)
     await context.close()
   })
 })

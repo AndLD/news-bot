@@ -146,6 +146,23 @@ The website is then at <http://localhost:8080> (its API under `/api`); `HTTP_POR
 Every value has a default for this machine. To change one, copy the example file of the service to `.env` beside it (git ignores it):
 `apps/api/.env.example`, `apps/runner/.env.example` and `apps/web/.env.example` list them. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are read from your shell.
 
+Until the sign-in comes (task 12.1), the API takes a user by an access token of `API_ACCESS_TOKENS` (`<user id>:<token>`), sent as
+`Authorization: Bearer <token>`.
+
+### The keys of the secrets
+
+A bot's Telegram token and a user's keys are kept encrypted ([record 0008](docs/development-plan/cross-cutting/decisions/0008-secrets-and-costs-of-users-bots.md)):
+the API holds the public key (`SECRETS_PUBLIC_KEY`) and only encrypts, the runners hold the private key and open what they need. Each
+environment has its own key pair, made once with Node.js 24.7 or later after `npm run build`:
+
+```bash
+node -e "import('@news-bot/modules/secrets').then(({ generateSecretKeyPair }) => console.log(generateSecretKeyPair('2026-12')))"
+```
+
+The public key goes to the API's environment; the private key to the runners' only, and its backup, encrypted with a passphrase, stays with
+the owner outside the servers. A new pair gets a new id: the runners keep the old private key beside the new one until every record has
+moved to the new id.
+
 ## Working on this repository
 
 - The rules for agents and people: [AGENTS.md](./AGENTS.md).

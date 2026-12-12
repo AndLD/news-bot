@@ -1,4 +1,4 @@
-import type { Clock } from '@news-bot/kernel'
+import type { Clock, SecretEncrypter } from '@news-bot/kernel'
 import type { Authenticator } from '@news-bot/modules/accounts'
 import type { Database } from '@news-bot/modules/database'
 import type { Readiness } from './readiness.js'
@@ -9,4 +9,8 @@ export interface ApiServices {
   readonly database: Database
   readonly authenticator: Authenticator
   readonly clock: Clock
+  /** The public key's encrypter of the secrets (record 0008), or null when none is configured: saving a secret is refused then. */
+  readonly encrypter: SecretEncrypter | null
+  /** The address of Telegram's Bot API, which checks a destination's token. */
+  readonly telegramApiUrl: string
 }

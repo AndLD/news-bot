@@ -9,5 +9,7 @@ export const testServices = (overrides: Partial<ApiServices> = {}): ApiServices 
   database: createDatabase('postgresql://nobody@localhost:9/none'),
   authenticator: new AccessTokenAuthenticator(''),
   clock: systemClock,
+  encrypter: null,
+  telegramApiUrl: 'http://localhost:9',
   ...overrides
 })

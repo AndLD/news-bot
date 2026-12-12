@@ -40,3 +40,17 @@ export {
   PROMPT_PLACEHOLDERS,
   type PostTemplate
 } from './bots/template-schema.js'
+export {
+  API_KEY_PROVIDER,
+  apiKeyListSchema,
+  apiKeySchema,
+  apiKeyStatusSchema,
+  destinationTokenSchema,
+  destinationTokenStatusSchema,
+  type ApiKey,
+  type ApiKeyList,
+  type ApiKeyProvider,
+  type ApiKeyStatus,
+  type DestinationToken,
+  type DestinationTokenStatus
+} from './bots/secrets.js'

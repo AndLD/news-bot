@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { botConfigurationSchema, newBotConfigurationSchema } from './bot-configuration.js'
+import { destinationTokenStatusSchema } from './secrets.js'
 
 /** Whether a bot runs on its schedule. */
 export const BOT_STATE = { Active: 'active', Paused: 'paused' } as const
@@ -25,7 +26,9 @@ const botSummaryShape = {
 export const botSchema = z.object({
   ...botSummaryShape,
   createdAt: z.iso.datetime(),
-  configuration: botConfigurationSchema
+  configuration: botConfigurationSchema,
+  /** The destinations whose token is set, never the token. */
+  tokens: z.array(destinationTokenStatusSchema)
 })
 
 export const botListSchema = z.object({ bots: z.array(z.object(botSummaryShape)) })

@@ -71,6 +71,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bots/{botId}/destinations/{destinationId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Checks a destination's Telegram token with Telegram and keeps it encrypted; answers its hint only, 422 when Telegram refuses it */
+        put: operations["setDestinationToken"];
+        post?: never;
+        /** Deletes a destination's token */
+        delete: operations["deleteDestinationToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's keys of the search and the model, by their hints */
+        get: operations["listApiKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/keys/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keeps the signed-in user's key of a provider encrypted; answers its hint only */
+        put: operations["setApiKey"];
+        post?: never;
+        /** Deletes the signed-in user's key of a provider */
+        delete: operations["deleteApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -112,7 +165,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -152,7 +205,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -200,7 +253,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -814,6 +867,12 @@ export interface operations {
                                 };
                             }[];
                         };
+                        tokens: {
+                            destinationId: string;
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
                     };
                 };
             };
@@ -825,7 +884,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1149,6 +1208,12 @@ export interface operations {
                                 };
                             }[];
                         };
+                        tokens: {
+                            destinationId: string;
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
                     };
                 };
             };
@@ -1160,7 +1225,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1777,6 +1842,12 @@ export interface operations {
                                 };
                             }[];
                         };
+                        tokens: {
+                            destinationId: string;
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
                     };
                 };
             };
@@ -1788,7 +1859,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1830,7 +1901,239 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    setDestinationToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+                destinationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        destinationId: string;
+                        hint: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    deleteDestinationToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+                destinationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        deleted: true;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        keys: {
+                            /** @enum {string} */
+                            provider: "tavily" | "gemini";
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    setApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        provider: "tavily" | "gemini";
+                        hint: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    deleteApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        deleted: true;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;

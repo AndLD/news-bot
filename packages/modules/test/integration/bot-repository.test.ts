@@ -17,6 +17,7 @@ const bot = (id: string, userId = ANN): StoredBot => ({
   state: 'active',
   version: 1,
   configuration: ownerConfiguration,
+  tokens: [],
   createdAt: at,
   updatedAt: at
 })

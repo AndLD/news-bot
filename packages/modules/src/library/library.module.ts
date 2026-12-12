@@ -19,9 +19,9 @@ import { LibraryConsumer } from './interfaces/library.consumer.js'
   providers: [
     {
       provide: LIBRARY,
-      useFactory: (database: Database, queue: JobQueue, clock: Clock, log: Logger) =>
-        new Library(new PrismaLibraryRepository(database), queue, clock, randomUUID, log),
-      inject: [DATABASE, JOB_QUEUE, CLOCK, LOGGER]
+      useFactory: (database: Database, queue: JobQueue, clock: Clock) =>
+        new Library(new PrismaLibraryRepository(database), queue, clock, randomUUID),
+      inject: [DATABASE, JOB_QUEUE, CLOCK]
     }
   ],
   exports: [LIBRARY]

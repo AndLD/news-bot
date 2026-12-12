@@ -1,5 +1,5 @@
 import { LIBRARY_TASK, LIBRARY_VISIBILITY, libraryQueue, type LibraryKind } from '@news-bot/contracts'
-import { type Clock, failed, type JobQueue, type Logger, type Result, succeeded } from '@news-bot/kernel'
+import { type Clock, failed, type JobQueue, type Result, succeeded } from '@news-bot/kernel'
 import {
   isSuggested,
   isUsableBy,
@@ -44,8 +44,7 @@ export class Library {
     private readonly repository: LibraryRepository,
     private readonly queue: JobQueue,
     private readonly clock: Clock,
-    private readonly newId: () => string,
-    private readonly log: Logger
+    private readonly newId: () => string
   ) {}
 
   async add(userId: string, added: AddedEntry): Promise<Result<LibraryEntry, LibraryFailure>> {
@@ -70,12 +69,11 @@ export class Library {
     return succeeded(entry)
   }
 
-  /** An admin's review of a pending entry; its author is told by the notifications (15.1), logged until then. */
+  /** An admin's review of a pending entry; its author is told by the notifications (15.1). */
   async review(entryId: string, approved: boolean): Promise<Result<LibraryEntry, LibraryFailure>> {
     const verdict = approved ? LIBRARY_VISIBILITY.Approved : LIBRARY_VISIBILITY.Rejected
     const entry = await this.repository.review(entryId, verdict, this.clock.now())
     if (entry === null) return failed(LIBRARY_FAILURE.NotFound)
-    this.log.info({ entryId, verdict, addedBy: entry.addedBy }, 'a source of the library was reviewed')
     return succeeded(entry)
   }
 

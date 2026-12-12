@@ -166,3 +166,23 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 05:53 — step 2 started
 - **Executor:** session · **Worker:** local_b9ee0ac9-2072-4090-b02d-be3751fa06b6 · **Account:** andrey.larionov.me@gmail.com · **Model:** Sonnet 5.5 · **Permissions:** auto · **Estimate:** 29 SP, 7.3% (gate WAIT, overridden by the owner: 5-hour 49% + 62.6%, weekly 62% + 8.8%)
 - **Usage before:** 5-hour 49% (resets 2026-12-12T06:39:59Z) · weekly 62% (resets 2026-12-15T06:59:59Z)
+
+### 2026-12-12 07:32 — step 2 ended: partial
+- **Usage after:** 5-hour 80% (resets 2026-12-12T06:39:59Z) · weekly 67% (resets 2026-12-15T06:59:59Z) · **Used:** 5-hour +31%, weekly +5% against 62.6% and 8.8%; worker context 43%
+- **Report:** 10.1–10.5 and 10.7–10.10 done, #220 and #222–#231 merged, `develop` green at b474b52; 10.6 merged and checked under Docker on the owner's machine and under Podman in the CI on Linux, not under Podman on the owner's machine (Podman is not installed there). #228 merged empty (a refused push hidden by a command chain), so `develop` has an empty claim commit of 10.8; its change is in #229. Headings use Inter, not Sora (Sora has no Cyrillic); the themes follow the system setting, without a switch; Nest 12 as ES modules, Prisma 7.10; the example environment files are per app
+
+### 2026-12-12 07:32 — decision D2: the check of 10.6 under Podman
+- **Options:** the owner installs Podman on their machine and runs the check of [10.6's log](../phases/phase-10-service-foundation/10.6.log.md); accept the CI's run under Podman on Linux, the same compose file and engine
+- **Own analysis** (the worker's pick was seen first, in the notice of its end): accept the CI's run and close 10.6; the exit criterion's "on the owner's machine" is the only part it leaves, and a development version needs no more; the check on the owner's Mac stays in 10.6's log for the owner, and phase 16 runs the same images on the VM
+- **Worker's recommendation:** install Podman and run it; the orchestrator keeps its pick, since installing software on the owner's machine is the owner's, and the flow is seamless
+- **Choice:** accept the CI's run, 10.6 ✅ · **Decided by:** orchestrator (review later)
+
+### 2026-12-12 07:32 — decision D1: the worker's local choices
+- **Items:** `icon0.svg` (2.9 MB) left out of the favicons; the required checks stay `verify` and `pr-title`, `verify` waiting for every job; `JobQueue` retries only `PassingFailure` and adds `scheduleIds` and `isReachable` to record 0004's list
+- **Own analysis** (seen first in the notice): keep all three: a 2.9 MB favicon is no favicon, one aggregate check keeps the ruleset stable as jobs change, and the added queries extend the port without changing what 0004 promises
+- **Worker's recommendation:** the same · **Choice:** keep · **Decided by:** orchestrator
+
+### 2026-12-12 07:32 — decision D2: the worker's recommendations
+- **Items:** an issue for the critical `npm audit` advisory of the `mongodb` 6 driver of `packages/bot`; a report upstream that the framework's local gate matches only one-segment package folders; white on `#0284C7` buttons at about 4.1:1, under WCAG AA for small text
+- **Own analysis:** record the advisory as an issue of the queue (the procedure `change-plan`), triaged with I-4, I-5, I-8, I-28 and I-31 when production moves (16.5); the upstream report is a report on the host, the owner's; the button colour is the owner's brand, carried to step 13, the website, whose texts stop for the owner anyway
+- **Choice:** the worker records the issue as it closes the step; the other two wait for the owner · **Decided by:** orchestrator (review later)

@@ -128,7 +128,7 @@ session that continues the flow reads the flow file, the tail of this log and th
 ### 2026-12-12 03:00 — decision D3: cut `0.1.1`, done at the owner's approval
 - **Before the merge:** the note's action 1 on the VM: `/opt/news-bot/config` copied to `~/backup-0.1.0`, and `post-template.json` was unedited, so action 2 was skipped; the log of `0.1.0` kept in `~/backup-0.1.0/news-bot.log`. No run was working: the schedule is paused (the owner's pause, kept over a restart), its last tick the skipped 22:00 one
 - **Checks seen:** 7 of 7 green on #200
-- **Choice:** #200 merged into `main` by merge commit (2bba5bd) at the owner's "Approve the cut", the annotated tag `v0.1.1` on it, `main` brought back into `develop` by #202. **Decided by:** owner (2026-12-12), D3, carried out by the orchestrator
+- **Choice:** #200 merged into `main` by merge commit (2bba5bd) at the owner's "Approve the cut", the annotated tag `v0.1.1` on it, `main` brought back into `develop` by #204 (a branch from `main` with `develop` merged in, since #202 was behind `develop` and closed). **Decided by:** owner (2026-12-12), D3, carried out by the orchestrator
 
 ### 2026-12-12 03:00 — step 2 ended: done
 - **Report:** Deploy run 48909531478 succeeded: `Deployed`, `config: replaced post-template.json`; on the VM the image's version label is `0.1.1`, the log has `started` and `admin bot polling`, and the template has the new subheader and `{partOfDay}` (action 4 of the note). The checks of I-35, I-33, I-34 and I-36 on the VM need scheduled runs, which wait for the owner's `/resume`

@@ -1,6 +1,14 @@
-import { BOT_STATE, botConfigurationSchema, type BotConfiguration, type BotState } from '@news-bot/contracts'
+import {
+  BOT_STATE,
+  botConfigurationSchema,
+  PAUSE_REASON,
+  type BotConfiguration,
+  type BotState,
+  type PauseReason
+} from '@news-bot/contracts'
 import type { Database } from '../../database/index.js'
 import type { BotRepository } from '../application/bot-repository.js'
+import type { ScheduledBot } from '../application/bot-schedules.js'
 import { BOT_FAILURE, type BotFailure, type BotSummary, type StoredBot } from '../application/stored-bot.js'
 import { nextVersion } from '../domain/bot-version.js'
 
@@ -9,6 +17,7 @@ interface BotRow {
   readonly userId: string
   readonly name: string
   readonly state: string
+  readonly pauseReason: string | null
   readonly version: number
   readonly createdAt: Date
   readonly updatedAt: Date
@@ -16,13 +25,13 @@ interface BotRow {
 
 const stateOf = (state: string): BotState => (state === BOT_STATE.Paused ? BOT_STATE.Paused : BOT_STATE.Active)
 
-const summaryOf = ({ id, name, state, version, updatedAt }: BotRow): BotSummary => ({
-  id,
-  name,
-  state: stateOf(state),
-  version,
-  updatedAt
-})
+const pauseReasonOf = (reason: string | null): PauseReason | undefined =>
+  Object.values(PAUSE_REASON).find((known) => known === reason)
+
+const summaryOf = ({ id, name, state, pauseReason, version, updatedAt }: BotRow): BotSummary => {
+  const reason = pauseReasonOf(pauseReason)
+  return { id, name, state: stateOf(state), ...(reason && { pauseReason: reason }), version, updatedAt }
+}
 
 interface SecretRow {
   readonly destinationId: string
@@ -46,6 +55,7 @@ export class PrismaBotRepository implements BotRepository {
   constructor(private readonly database: Database) {}
 
   async create(bot: StoredBot): Promise<void> {
+    // A new bot is active: a pause comes later, by `setState`
     const { id, userId, name, state, version, configuration, createdAt, updatedAt } = bot
     await this.database.$transaction([
       this.database.bot.create({ data: { id, userId, name, state, version, createdAt, updatedAt } }),
@@ -113,5 +123,42 @@ export class PrismaBotRepository implements BotRepository {
       data: { deletedAt: at, updatedAt: at }
     })
     return count === 1
+  }
+
+  async setState(
+    userId: string | null,
+    botId: string,
+    change: { readonly state: BotState; readonly pauseReason: PauseReason | null; readonly at: Date }
+  ): Promise<StoredBot | null> {
+    const { count } = await this.database.bot.updateMany({
+      where: { id: botId, ...(userId !== null && { userId }), deletedAt: null },
+      data: { state: change.state, pauseReason: change.pauseReason, updatedAt: change.at }
+    })
+    if (count === 0) return null
+    const { userId: owner } = await this.database.bot.findUniqueOrThrow({
+      where: { id: botId },
+      select: { userId: true }
+    })
+    return this.find(owner, botId)
+  }
+
+  async activeSchedules(): Promise<ScheduledBot[]> {
+    const bots = await this.database.bot.findMany({
+      where: { state: BOT_STATE.Active, deletedAt: null },
+      select: { id: true, version: true }
+    })
+    const versions = await this.database.botVersion.findMany({
+      where: { OR: bots.map(({ id, version }) => ({ botId: id, version })) },
+      select: { botId: true, configuration: true }
+    })
+    return versions.map(({ botId, configuration }) => {
+      const { schedule, timeZone } = botConfigurationSchema.parse(configuration)
+      return { id: botId, times: schedule.times, timeZone }
+    })
+  }
+
+  async configurationOf(botId: string, version: number): Promise<BotConfiguration | null> {
+    const row = await this.database.botVersion.findUnique({ where: { botId_version: { botId, version } } })
+    return row && botConfigurationSchema.parse(row.configuration)
   }
 }

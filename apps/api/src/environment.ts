@@ -1,4 +1,5 @@
 import { logLevelSchema, portSchema } from '@news-bot/kernel'
+import { runSettingsEnvironment } from '@news-bot/modules/runs'
 import { z } from 'zod'
 
 export const environmentSchema = z.object({
@@ -13,5 +14,6 @@ export const environmentSchema = z.object({
   SECRETS_PUBLIC_KEY: z.string().default(''),
   /** Telegram's Bot API, which checks a destination's token when it is saved. */
   TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
+  ...runSettingsEnvironment,
   LOG_LEVEL: logLevelSchema
 })

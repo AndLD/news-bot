@@ -14,6 +14,12 @@ const CODE_OF_STATUS: Partial<Record<number, ApiErrorCode>> = {
   [HttpStatus.UNPROCESSABLE_ENTITY]: API_ERROR_CODE.SecretRefused
 }
 
+/** The code an exception of a handler names itself (`{ code, message }`), when it is one of the contract's. */
+function codeOf(response: unknown): ApiErrorCode | undefined {
+  const named = typeof response === 'object' && response !== null && 'code' in response ? response.code : undefined
+  return Object.values(API_ERROR_CODE).find((code) => code === named)
+}
+
 /** Turns every error of the API into the one shape of the contract. */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -34,10 +40,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus()
-      return {
-        status,
-        body: { code: CODE_OF_STATUS[status] ?? API_ERROR_CODE.RequestRefused, message: exception.message }
-      }
+      const code = codeOf(exception.getResponse()) ?? CODE_OF_STATUS[status] ?? API_ERROR_CODE.RequestRefused
+      return { status, body: { code, message: exception.message } }
     }
     this.logger.error(exception instanceof Error ? exception.stack : String(exception))
     return {

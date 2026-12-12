@@ -18,3 +18,9 @@ export const SECRET_CIPHER = Symbol('SecretCipher')
 
 /** The address of Telegram's Bot API (a stub's in the tests). */
 export const TELEGRAM_API_URL = Symbol('TelegramApiUrl')
+
+/** The process's `JobQueue` (record 0004). */
+export const JOB_QUEUE = Symbol('JobQueue')
+
+/** The settings of the runs (`RunSettings` of the runs module): the limit of 24 hours and the pause after failures. */
+export const RUN_SETTINGS = Symbol('RunSettings')

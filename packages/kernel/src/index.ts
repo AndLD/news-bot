@@ -27,3 +27,16 @@ export { currentContext, runInContext, type LogContext } from './log-context.js'
 export type { Logger } from './logger.js'
 export { REDACTED, secretCleaner, type CleanSecrets } from './secrets.js'
 export { hintOf, SecretRefused, type SecretCipher, type SecretEncrypter, type SecretPlace } from './secret-cipher.js'
+export {
+  FINISHED_RUN_STATES,
+  RUN_STAGES,
+  RUN_STATE,
+  RUN_TRIGGER,
+  SKIP_REASON,
+  STAGE_STATE,
+  type RunStage,
+  type RunState,
+  type RunTrigger,
+  type SkipReason,
+  type StageState
+} from './run-terms.js'

@@ -6,27 +6,34 @@ import type { BotConfiguration } from '@news-bot/contracts'
 import { AccessTokenAuthenticator, AUTHENTICATOR } from '../../src/accounts/index.js'
 import { SIGN_IN, SignIn } from '../../src/accounts/application/sign-in.js'
 import {
-  BOT_FAILURE,
   BOT_SECRETS,
   BotSecrets,
-  BotSecretsModule,
+  BotsRunnerModule,
   BOTS,
   Bots,
   BotsModule,
   DESTINATION_TOKENS,
-  DestinationTokens,
-  type BotFailure,
-  type BotSummary,
-  type StoredBot
+  DestinationTokens
 } from '../../src/bots/index.js'
-import type { BotRepository } from '../../src/bots/application/bot-repository.js'
 import { withOwnerDefaults } from '../../src/bots/domain/bot-version.js'
 import { BotsController } from '../../src/bots/interfaces/bots.controller.js'
 import { createDatabase } from '../../src/database/index.js'
-import { CLOCK, DATABASE, SECRET_CIPHER, SECRET_ENCRYPTER, TELEGRAM_API_URL } from '../../src/nest/index.js'
+import {
+  CLOCK,
+  DATABASE,
+  JOB_QUEUE,
+  RUN_SETTINGS,
+  SECRET_CIPHER,
+  SECRET_ENCRYPTER,
+  TELEGRAM_API_URL
+} from '../../src/nest/index.js'
 import { API_KEYS, ApiKeys, USER_KEYS, UserKeys, UserKeysModule } from '../../src/accounts/index.js'
 import { FakeCipher } from '../support/fake-cipher.js'
 import { ownerConfiguration } from '../support/owner-configuration.js'
+import { MemoryBots } from '../support/memory-bots.js'
+import { BotSchedules } from '../../src/bots/application/bot-schedules.js'
+import { InMemoryJobQueue } from '../../src/queue/index.js'
+import { RUNS, Runs, RunsModule, RunsRunnerModule } from '../../src/runs/index.js'
 import { MemoryTokens } from '../support/memory-tokens.js'
 
 const ANN = {
@@ -41,60 +48,12 @@ const at = new Date('2026-12-12T10:00:00Z')
 /** Accepts every token, as Telegram would a good one. */
 const acceptAll = { isAccepted: () => Promise.resolve(true) }
 
-/** The store of the bots in memory, with the rules of the repository's port. */
-class MemoryBots implements BotRepository {
-  readonly bots = new Map<string, StoredBot & { deleted?: boolean }>()
-
-  create(bot: StoredBot): Promise<void> {
-    this.bots.set(bot.id, bot)
-    return Promise.resolve()
-  }
-
-  list(userId: string): Promise<BotSummary[]> {
-    return Promise.resolve(
-      [...this.bots.values()]
-        .filter((bot) => bot.userId === userId && !bot.deleted)
-        .map(({ id, name, state, version, updatedAt }) => ({ id, name, state, version, updatedAt }))
-    )
-  }
-
-  find(userId: string, botId: string): Promise<StoredBot | null> {
-    const bot = this.bots.get(botId)
-    return Promise.resolve(bot && bot.userId === userId && !bot.deleted ? bot : null)
-  }
-
-  async saveVersion(
-    userId: string,
-    botId: string,
-    change: { version: number; name: string; configuration: BotConfiguration; at: Date }
-  ): Promise<StoredBot | BotFailure> {
-    const bot = await this.find(userId, botId)
-    if (bot === null) return BOT_FAILURE.NotFound
-    if (bot.version !== change.version) return BOT_FAILURE.StaleVersion
-    const saved = {
-      ...bot,
-      name: change.name,
-      configuration: change.configuration,
-      version: bot.version + 1,
-      updatedAt: change.at
-    }
-    this.bots.set(botId, saved)
-    return saved
-  }
-
-  async delete(userId: string, botId: string): Promise<boolean> {
-    const bot = await this.find(userId, botId)
-    if (bot !== null) this.bots.set(botId, { ...bot, deleted: true })
-    return bot !== null
-  }
-}
-
 const withoutDefaults = Object.fromEntries(
   Object.entries(ownerConfiguration).filter(([key]) => key !== 'language' && key !== 'timeZone')
 ) as Omit<BotConfiguration, 'language' | 'timeZone'>
 
 function botsOf(repository = new MemoryBots()): Bots {
-  return new Bots(repository, { now: () => at }, () => BOT_ID)
+  return new Bots(repository, new BotSchedules(new InMemoryJobQueue()), { now: () => at }, () => BOT_ID)
 }
 
 describe('the bots', () => {
@@ -162,12 +121,23 @@ describe('the Nest modules of the bots and the accounts', () => {
         { provide: AUTHENTICATOR, useValue: new AccessTokenAuthenticator('') },
         { provide: SECRET_ENCRYPTER, useValue: new FakeCipher() },
         { provide: SECRET_CIPHER, useValue: new FakeCipher() },
-        { provide: TELEGRAM_API_URL, useValue: 'http://localhost:9' }
+        { provide: TELEGRAM_API_URL, useValue: 'http://localhost:9' },
+        { provide: JOB_QUEUE, useValue: new InMemoryJobQueue() },
+        { provide: RUN_SETTINGS, useValue: { limit: 5, pauseAfterFailures: 3 } }
       ],
-      exports: [DATABASE, CLOCK, AUTHENTICATOR, SECRET_ENCRYPTER, SECRET_CIPHER, TELEGRAM_API_URL]
+      exports: [
+        DATABASE,
+        CLOCK,
+        AUTHENTICATOR,
+        SECRET_ENCRYPTER,
+        SECRET_CIPHER,
+        TELEGRAM_API_URL,
+        JOB_QUEUE,
+        RUN_SETTINGS
+      ]
     })
     class Services {}
-    @Module({ imports: [Services, BotsModule, BotSecretsModule, UserKeysModule] })
+    @Module({ imports: [Services, BotsModule, BotsRunnerModule, UserKeysModule, RunsModule, RunsRunnerModule] })
     class Root {}
     const quiet: Pick<NestApplicationContextOptions, 'logger'> = { logger: false }
 
@@ -179,6 +149,7 @@ describe('the Nest modules of the bots and the accounts', () => {
     expect(context.get(API_KEYS, { strict: false })).toBeInstanceOf(ApiKeys)
     expect(context.get(BOT_SECRETS)).toBeInstanceOf(BotSecrets)
     expect(context.get(USER_KEYS)).toBeInstanceOf(UserKeys)
+    expect(context.get(RUNS, { strict: false })).toBeInstanceOf(Runs)
     await context.close()
   })
 })

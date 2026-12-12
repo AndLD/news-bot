@@ -3,6 +3,8 @@ import { AccessTokenAuthenticator } from '@news-bot/modules/accounts'
 import { createDatabase, migrateDatabase } from '@news-bot/modules/database'
 import { createLogger, NestLogger } from '@news-bot/modules/logging'
 import { BullMqJobQueue } from '@news-bot/modules/queue'
+import { BOTS, type Bots } from '@news-bot/modules/bots'
+import { runSettingsOf } from '@news-bot/modules/runs'
 import { HybridSecretEncrypter } from '@news-bot/modules/secrets'
 import { createApp } from './create-app.js'
 import { environmentSchema } from './environment.js'
@@ -24,9 +26,13 @@ try {
       // The API holds the public key only: it encrypts a secret and can never open one (record 0008)
       encrypter:
         environment.SECRETS_PUBLIC_KEY === '' ? null : new HybridSecretEncrypter(environment.SECRETS_PUBLIC_KEY),
-      telegramApiUrl: environment.TELEGRAM_API_URL
+      telegramApiUrl: environment.TELEGRAM_API_URL,
+      queue,
+      runSettings: runSettingsOf(environment)
     }
   )
+  // The queue mirrors the schedules of the store: a lost Redis is a restart (record 0004)
+  await app.get<Bots>(BOTS).reconcileSchedules()
   await app.listen(environment.API_PORT)
 } catch (error) {
   logger.error({ err: error }, 'The API could not start')

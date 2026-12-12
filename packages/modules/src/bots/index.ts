@@ -1,4 +1,5 @@
-export { BotSecretsModule, BotsModule } from './bots.module.js'
+export { BotsModule, BotsRunnerModule } from './bots.module.js'
+export type { ScheduledBot } from './application/bot-schedules.js'
 export { BOT_SECRETS, BotSecrets } from './application/bot-secrets.js'
 export { BOTS, Bots, type BotOwner } from './application/bots.js'
 export {

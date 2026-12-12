@@ -71,6 +71,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bots/{botId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pauses a bot: its schedule stops until it is resumed */
+        post: operations["pauseBot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bots/{botId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resumes a paused bot and its schedule */
+        post: operations["resumeBot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bots/{botId}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bot's newest runs, with each stage's state */
+        get: operations["listRuns"];
+        put?: never;
+        /** Runs a bot now; 429 run_limit when the runs of 24 hours are used up, 409 run_in_progress or bot_paused */
+        post: operations["startRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bots/{botId}/destinations/{destinationId}/token": {
         parameters: {
             query?: never;
@@ -165,7 +217,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -205,7 +257,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -238,6 +290,8 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             state: "active" | "paused";
+                            /** @enum {string} */
+                            pauseReason?: "user" | "failures";
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -253,7 +307,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -577,6 +631,8 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         state: "active" | "paused";
+                        /** @enum {string} */
+                        pauseReason?: "user" | "failures";
                         version: number;
                         /** Format: date-time */
                         updatedAt: string;
@@ -884,7 +940,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -918,6 +974,8 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         state: "active" | "paused";
+                        /** @enum {string} */
+                        pauseReason?: "user" | "failures";
                         version: number;
                         /** Format: date-time */
                         updatedAt: string;
@@ -1225,7 +1283,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1552,6 +1610,8 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         state: "active" | "paused";
+                        /** @enum {string} */
+                        pauseReason?: "user" | "failures";
                         version: number;
                         /** Format: date-time */
                         updatedAt: string;
@@ -1859,7 +1919,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1901,7 +1961,881 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    pauseBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        state: "active" | "paused";
+                        /** @enum {string} */
+                        pauseReason?: "user" | "failures";
+                        version: number;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        configuration: {
+                            description: string;
+                            /** @enum {string} */
+                            language: "uk" | "en";
+                            timeZone: string;
+                            topics: {
+                                id: string;
+                                name: string;
+                                icon?: string;
+                                note?: string;
+                                /** @default [] */
+                                parts: {
+                                    id: string;
+                                    name: string;
+                                }[];
+                                /** @default [] */
+                                fixedItems: ({
+                                    id: string;
+                                    weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                                    /** @default 1 */
+                                    position: number;
+                                    emoji?: string;
+                                    text: string;
+                                    subject: string[];
+                                    /** @constant */
+                                    kind: "api";
+                                    link: string;
+                                    label: string;
+                                    /** @default 10000 */
+                                    timeoutMs: number;
+                                    /** @default 2 */
+                                    retries: number;
+                                    requests: {
+                                        /** @default main */
+                                        id: string;
+                                        /**
+                                         * @default GET
+                                         * @enum {string}
+                                         */
+                                        method: "GET" | "POST";
+                                        url: string;
+                                        /** @default {} */
+                                        query: {
+                                            [key: string]: string;
+                                        };
+                                        body?: {
+                                            [key: string]: string;
+                                        };
+                                    }[];
+                                    fields: ({
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "number";
+                                        min?: number;
+                                        max?: number;
+                                        decimals?: number;
+                                        /** @default false */
+                                        decimalComma: boolean;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "text";
+                                        maxLength?: number;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "date";
+                                        /** @default dd.MM.yyyy */
+                                        format: string;
+                                    })[];
+                                } | {
+                                    id: string;
+                                    weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                                    /** @default 1 */
+                                    position: number;
+                                    emoji?: string;
+                                    text: string;
+                                    subject: string[];
+                                    /** @constant */
+                                    kind: "search";
+                                    query: string;
+                                    description: string;
+                                    /** @default [] */
+                                    sources: string[];
+                                    /** @default 24 */
+                                    lookBackHours: number;
+                                    fields: ({
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "number";
+                                        min?: number;
+                                        max?: number;
+                                        decimals?: number;
+                                        /** @default false */
+                                        decimalComma: boolean;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "text";
+                                        maxLength?: number;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "date";
+                                        /** @default dd.MM.yyyy */
+                                        format: string;
+                                    })[];
+                                })[];
+                            }[];
+                            include: {
+                                topicId: string;
+                                partId?: string;
+                                words: string[];
+                                queries: string[];
+                            }[];
+                            /** @default [] */
+                            exclude: {
+                                group: string;
+                                words: string[];
+                            }[];
+                            /** @default [] */
+                            languageNotes: string[];
+                            sources: {
+                                sources: ({
+                                    id: string;
+                                    /** @constant */
+                                    kind: "tavily";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    searchesPerRun: number;
+                                    /** @default [] */
+                                    domains: string[];
+                                    language?: {
+                                        code: string;
+                                        /** @default false */
+                                        strict: boolean;
+                                    };
+                                } | {
+                                    id: string;
+                                    /** @constant */
+                                    kind: "google-news-rss";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    searchesPerRun: number;
+                                    edition: {
+                                        hl: string;
+                                        gl: string;
+                                        ceid: string;
+                                    };
+                                    /**
+                                     * Format: uri
+                                     * @default https://news.google.com/rss/search
+                                     */
+                                    url: string;
+                                    /** @default 2000 */
+                                    requestSpacingMs: number;
+                                } | {
+                                    id: string;
+                                    /** @constant */
+                                    kind: "rss";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    /** @default [] */
+                                    feeds: {
+                                        domain: string;
+                                        /** Format: uri */
+                                        url: string;
+                                    }[];
+                                })[];
+                                /** @default [] */
+                                blocked: string[];
+                                outlets: {
+                                    /** @default 3 */
+                                    minKeptRuns: number;
+                                    /** @default 30 */
+                                    maxAdded: number;
+                                    /** @default true */
+                                    findFeeds: boolean;
+                                    /** @default [] */
+                                    neverAdd: string[];
+                                };
+                            };
+                            schedule: {
+                                times: string[];
+                            };
+                            /** @default 24 */
+                            lookBackHours: number;
+                            /** @default 30 */
+                            itemLimit: number;
+                            retention: {
+                                enabled: boolean;
+                                days: number;
+                            };
+                            /** @default [] */
+                            destinations: {
+                                id: string;
+                                /** @constant */
+                                network: "telegram";
+                                channel: string;
+                                template: {
+                                    header: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    subheader?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    summary?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topic: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topicNote?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topicPart: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    item: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                        /** @enum {string} */
+                                        linked?: "title" | "source";
+                                        emoji?: string;
+                                    };
+                                    /** @default [] */
+                                    footer: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                        prompt?: string;
+                                        fallback?: string;
+                                        maxLength?: number;
+                                    }[];
+                                    media?: {
+                                        /** @enum {string} */
+                                        kind: "photo" | "video";
+                                        /** Format: uri */
+                                        url: string;
+                                    };
+                                };
+                            }[];
+                        };
+                        tokens: {
+                            destinationId: string;
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    resumeBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        state: "active" | "paused";
+                        /** @enum {string} */
+                        pauseReason?: "user" | "failures";
+                        version: number;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        configuration: {
+                            description: string;
+                            /** @enum {string} */
+                            language: "uk" | "en";
+                            timeZone: string;
+                            topics: {
+                                id: string;
+                                name: string;
+                                icon?: string;
+                                note?: string;
+                                /** @default [] */
+                                parts: {
+                                    id: string;
+                                    name: string;
+                                }[];
+                                /** @default [] */
+                                fixedItems: ({
+                                    id: string;
+                                    weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                                    /** @default 1 */
+                                    position: number;
+                                    emoji?: string;
+                                    text: string;
+                                    subject: string[];
+                                    /** @constant */
+                                    kind: "api";
+                                    link: string;
+                                    label: string;
+                                    /** @default 10000 */
+                                    timeoutMs: number;
+                                    /** @default 2 */
+                                    retries: number;
+                                    requests: {
+                                        /** @default main */
+                                        id: string;
+                                        /**
+                                         * @default GET
+                                         * @enum {string}
+                                         */
+                                        method: "GET" | "POST";
+                                        url: string;
+                                        /** @default {} */
+                                        query: {
+                                            [key: string]: string;
+                                        };
+                                        body?: {
+                                            [key: string]: string;
+                                        };
+                                    }[];
+                                    fields: ({
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "number";
+                                        min?: number;
+                                        max?: number;
+                                        decimals?: number;
+                                        /** @default false */
+                                        decimalComma: boolean;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "text";
+                                        maxLength?: number;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        request?: string;
+                                        path: string;
+                                        /** @constant */
+                                        type: "date";
+                                        /** @default dd.MM.yyyy */
+                                        format: string;
+                                    })[];
+                                } | {
+                                    id: string;
+                                    weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                                    /** @default 1 */
+                                    position: number;
+                                    emoji?: string;
+                                    text: string;
+                                    subject: string[];
+                                    /** @constant */
+                                    kind: "search";
+                                    query: string;
+                                    description: string;
+                                    /** @default [] */
+                                    sources: string[];
+                                    /** @default 24 */
+                                    lookBackHours: number;
+                                    fields: ({
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "number";
+                                        min?: number;
+                                        max?: number;
+                                        decimals?: number;
+                                        /** @default false */
+                                        decimalComma: boolean;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "text";
+                                        maxLength?: number;
+                                    } | {
+                                        name: string;
+                                        /** @enum {string} */
+                                        highlight?: "number" | "date";
+                                        description: string;
+                                        /** @constant */
+                                        type: "date";
+                                        /** @default dd.MM.yyyy */
+                                        format: string;
+                                    })[];
+                                })[];
+                            }[];
+                            include: {
+                                topicId: string;
+                                partId?: string;
+                                words: string[];
+                                queries: string[];
+                            }[];
+                            /** @default [] */
+                            exclude: {
+                                group: string;
+                                words: string[];
+                            }[];
+                            /** @default [] */
+                            languageNotes: string[];
+                            sources: {
+                                sources: ({
+                                    id: string;
+                                    /** @constant */
+                                    kind: "tavily";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    searchesPerRun: number;
+                                    /** @default [] */
+                                    domains: string[];
+                                    language?: {
+                                        code: string;
+                                        /** @default false */
+                                        strict: boolean;
+                                    };
+                                } | {
+                                    id: string;
+                                    /** @constant */
+                                    kind: "google-news-rss";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    searchesPerRun: number;
+                                    edition: {
+                                        hl: string;
+                                        gl: string;
+                                        ceid: string;
+                                    };
+                                    /**
+                                     * Format: uri
+                                     * @default https://news.google.com/rss/search
+                                     */
+                                    url: string;
+                                    /** @default 2000 */
+                                    requestSpacingMs: number;
+                                } | {
+                                    id: string;
+                                    /** @constant */
+                                    kind: "rss";
+                                    enabled: boolean;
+                                    maxCandidates: number;
+                                    /** @default [] */
+                                    feeds: {
+                                        domain: string;
+                                        /** Format: uri */
+                                        url: string;
+                                    }[];
+                                })[];
+                                /** @default [] */
+                                blocked: string[];
+                                outlets: {
+                                    /** @default 3 */
+                                    minKeptRuns: number;
+                                    /** @default 30 */
+                                    maxAdded: number;
+                                    /** @default true */
+                                    findFeeds: boolean;
+                                    /** @default [] */
+                                    neverAdd: string[];
+                                };
+                            };
+                            schedule: {
+                                times: string[];
+                            };
+                            /** @default 24 */
+                            lookBackHours: number;
+                            /** @default 30 */
+                            itemLimit: number;
+                            retention: {
+                                enabled: boolean;
+                                days: number;
+                            };
+                            /** @default [] */
+                            destinations: {
+                                id: string;
+                                /** @constant */
+                                network: "telegram";
+                                channel: string;
+                                template: {
+                                    header: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    subheader?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    summary?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topic: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topicNote?: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    topicPart: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                    };
+                                    item: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                        /** @enum {string} */
+                                        linked?: "title" | "source";
+                                        emoji?: string;
+                                    };
+                                    /** @default [] */
+                                    footer: {
+                                        text: string;
+                                        /** @enum {string} */
+                                        style: "plain" | "bold" | "italic" | "underline" | "spoiler";
+                                        upperCase?: boolean;
+                                        prompt?: string;
+                                        fallback?: string;
+                                        maxLength?: number;
+                                    }[];
+                                    media?: {
+                                        /** @enum {string} */
+                                        kind: "photo" | "video";
+                                        /** Format: uri */
+                                        url: string;
+                                    };
+                                };
+                            }[];
+                        };
+                        tokens: {
+                            destinationId: string;
+                            hint: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    listRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        runs: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            botId: string;
+                            /** @enum {string} */
+                            trigger: "scheduled" | "manual" | "preview";
+                            /** @enum {string} */
+                            state: "queued" | "searching" | "writing" | "publishing" | "published" | "rejected" | "not_delivered" | "failed" | "cleared" | "skipped";
+                            botVersion: number;
+                            /** @enum {string} */
+                            skipReason?: "limit" | "running" | "paused";
+                            timeWindow?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                            };
+                            stages: {
+                                search: {
+                                    /** @enum {string} */
+                                    state: "waiting" | "running" | "done" | "failed";
+                                    attempts: number;
+                                    error?: string;
+                                    /** Format: date-time */
+                                    startedAt?: string;
+                                    /** Format: date-time */
+                                    finishedAt?: string;
+                                };
+                                writing: {
+                                    /** @enum {string} */
+                                    state: "waiting" | "running" | "done" | "failed";
+                                    attempts: number;
+                                    error?: string;
+                                    /** Format: date-time */
+                                    startedAt?: string;
+                                    /** Format: date-time */
+                                    finishedAt?: string;
+                                };
+                                publishing: {
+                                    /** @enum {string} */
+                                    state: "waiting" | "running" | "done" | "failed";
+                                    attempts: number;
+                                    error?: string;
+                                    /** Format: date-time */
+                                    startedAt?: string;
+                                    /** Format: date-time */
+                                    finishedAt?: string;
+                                };
+                            };
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
+                        message: string;
+                        issues?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    startRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        botId: string;
+                        /** @enum {string} */
+                        trigger: "scheduled" | "manual" | "preview";
+                        /** @enum {string} */
+                        state: "queued" | "searching" | "writing" | "publishing" | "published" | "rejected" | "not_delivered" | "failed" | "cleared" | "skipped";
+                        botVersion: number;
+                        /** @enum {string} */
+                        skipReason?: "limit" | "running" | "paused";
+                        timeWindow?: {
+                            /** Format: date-time */
+                            from: string;
+                            /** Format: date-time */
+                            to: string;
+                        };
+                        stages: {
+                            search: {
+                                /** @enum {string} */
+                                state: "waiting" | "running" | "done" | "failed";
+                                attempts: number;
+                                error?: string;
+                                /** Format: date-time */
+                                startedAt?: string;
+                                /** Format: date-time */
+                                finishedAt?: string;
+                            };
+                            writing: {
+                                /** @enum {string} */
+                                state: "waiting" | "running" | "done" | "failed";
+                                attempts: number;
+                                error?: string;
+                                /** Format: date-time */
+                                startedAt?: string;
+                                /** Format: date-time */
+                                finishedAt?: string;
+                            };
+                            publishing: {
+                                /** @enum {string} */
+                                state: "waiting" | "running" | "done" | "failed";
+                                attempts: number;
+                                error?: string;
+                                /** Format: date-time */
+                                startedAt?: string;
+                                /** Format: date-time */
+                                finishedAt?: string;
+                            };
+                        };
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1952,7 +2886,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -1995,7 +2929,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -2040,7 +2974,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -2091,7 +3025,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;
@@ -2133,7 +3067,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "request_refused" | "internal";
+                        code: "validation_failed" | "not_found" | "unauthenticated" | "version_conflict" | "secret_refused" | "run_limit" | "run_in_progress" | "bot_paused" | "request_refused" | "internal";
                         message: string;
                         issues?: {
                             path: string;

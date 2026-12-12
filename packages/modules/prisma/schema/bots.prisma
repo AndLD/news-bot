@@ -1,19 +1,22 @@
 // The bots module (record 0002): a user's bots and every version of each one's configuration.
 model Bot {
-  id        String       @id @db.Uuid
-  userId    String       @map("user_id") @db.Uuid
-  user      User         @relation(fields: [userId], references: [id], onDelete: Restrict)
-  name      String
+  id          String       @id @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name        String
   /// active or paused
-  state     String
+  state       String
+  /// Who paused it: user, or failures (the service, after its scheduled runs kept failing)
+  pauseReason String?      @map("pause_reason")
   /// The newest version of the configuration; a save names it, and a save of an older one changes nothing (record 0002, rule 4)
-  version   Int
-  createdAt DateTime     @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime     @map("updated_at") @db.Timestamptz(3)
+  version     Int
+  createdAt   DateTime     @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @map("updated_at") @db.Timestamptz(3)
   /// Set when its user deleted it; its runs and posts keep naming it
-  deletedAt DateTime?    @map("deleted_at") @db.Timestamptz(3)
-  versions  BotVersion[]
-  secrets   BotSecret[]
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  versions    BotVersion[]
+  secrets     BotSecret[]
+  runs        Run[]
 
   @@index([userId])
   @@map("bots")

@@ -91,6 +91,11 @@ direct database URL in `DIRECT_DATABASE_URL`) and reviewed as SQL, its name in `
 module, and an integration test against the container. Migrations only add; a later release drops the old shape. The API applies them at its
 start; the runner refuses a schema older than it needs.
 
+**The queue** ([record 0004](../development-plan/cross-cutting/decisions/0004-the-queue.md)): the `JobQueue` port of `packages/kernel`, with
+`BullMqJobQueue` (the only importer of BullMQ and ioredis) and `InMemoryJobQueue` for unit tests, both of `packages/modules/src/queue/`. A
+handler is idempotent; only a `PassingFailure` is tried again, with an exponential backoff; any other error ends in the dead letters at once.
+A group's queue of a stage is `stageQueueName(stage, group)`.
+
 **The contract of the API** ([record 0007](../development-plan/cross-cutting/decisions/0007-the-web-application.md#the-apis-contract)):
 a route is an entry of `API_ROUTES` in `packages/contracts` with the zod schemas of its body and answer. The API validates a body with
 `ZodValidationPipe`, answers every error in the shape of `apiErrorSchema`, and publishes its OpenAPI document at `/api/openapi.json`. The web

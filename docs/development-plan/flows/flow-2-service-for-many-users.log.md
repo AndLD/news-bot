@@ -217,3 +217,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 07:58 — stop: usage
 - **Digest:** done: steps 2 and 3, `0.2.0-dev.1` tagged; decided alone: D2 10.6 by the CI's Podman run, D2 the recommendations of step 2 (review later), D0 the rerun, D1 the cut; usage 5-hour 91%, weekly 68%; the gate says WAIT for step 4 (64.8% to come) until 2026-12-12T06:39:59Z, and the window has no room left for the owner's "do not wait"; next: after the reset, `harness flow dispatch 2 4`, a fresh Sonnet 5.5 worker for phase 11's first half
+
+### 2026-12-12 08:43 — decision D0: step 4 cannot start on any executor without the owner
+- **Options:** session (refused: the app starts a session only on the owner's own words, and this turn was begun by the orchestrator's timer of the usage reset); cli, its fallback (the command line is not signed in, and signing in is the owner's); manual, the fallback of that
+- **Own analysis:** the gate said GO (5-hour 0% + 64.8%, weekly 68% + 9%); every task of step 4 is C3, so the worker is Opus 5.5. The session is proposed to the owner as a card ("Flow 2 step 4: phase 11, tasks 11.1–11.6 (Opus)") with the full prompt of `harness flow prompt 2 4`, which a click starts; that is the manual executor in its lightest form
+- **Choice:** wait for the owner's start · **Decided by:** orchestrator
+
+### 2026-12-12 08:43 — stop: waits for the owner
+- **Digest:** done: steps 1–3, `0.2.0-dev.1` tagged; decided alone since the last stop: none above D0; usage 5-hour 0% (the window reset at 06:39Z), weekly 68%; next: the owner starts the card of step 4 (or says "Continue flow 2"), then the orchestrator logs "step 4 started" with the worker's id and reads its report

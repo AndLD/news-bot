@@ -83,7 +83,7 @@ One app (T11, option 1), Socket.IO (T15, option 1), Playwright (T4, option 2). I
 - A notification is stored first and then pushed; a page that reconnects asks for what it missed since the last one it has, so a push lost
   on a reconnect is not lost. A notification raised in the runner reaches the gateway as a job of the `notify` queue (record 0004,
   [9.4](../../phases/phase-9-service-design/9.4.md)).
-- With more than one API process, Socket.IO's adapter on the queue's Valkey carries the rooms across them; with one, none is needed.
+- With more than one API process, Socket.IO's adapter on the queue's Redis carries the rooms across them; with one, none is needed.
 - The edge proxies the WebSocket upgrade; long polling is the fallback where a network refuses it.
 
 ### Measuring

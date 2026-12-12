@@ -129,6 +129,23 @@ describe('SendPostRest (I-33)', () => {
     expect(post.missed).toEqual([])
   })
 
+  it('ends the later sends when the wait is cut short by the stop of the bot, the post as it is stored', async () => {
+    const stopping = new SendPostRest({
+      posts: { save: () => Promise.reject(new Error('not used')) },
+      publisher: { sendRest: () => Promise.reject(new Error('not used')) },
+      log,
+      laterWaitsMs: REST_LATER_WAITS_MS,
+      sleep: () => Promise.reject(new Error('the bot stopped'))
+    })
+    const post = partlyDelivered(dropped)
+
+    expect(await stopping.later(post)).toBe(post)
+    expect(log.warn).toHaveBeenCalledWith(
+      { postId: 'EKT7AQ', reason: 'the bot stopped' },
+      'the rest of a post was not sent: the wait was cut short'
+    )
+  })
+
   it('leaves a post that is not partly delivered as it is', async () => {
     const whole = publishPost(composePost(fields), [{ channel: news, messageIds: ['1'] }], composedAt)
 

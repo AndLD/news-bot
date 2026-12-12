@@ -142,9 +142,9 @@ export class SearchRunner {
     if (run.counts.taken === 0) {
       return { run, post: { outcome: PublishOutcome.NoPost } }
     }
-    const post = await this.completed(await publishRunPost.publish(run.id, run.fixedItems))
-    logPost(log, run.id, post)
-    return { run, post }
+    const published = await publishRunPost.publish(run.id, run.fixedItems)
+    logPost(log, run.id, published)
+    return { run, post: await this.completed(published) }
   }
 
   /** The post once the rest of it went out later to the channels that got only part of it (I-33), if any did. */

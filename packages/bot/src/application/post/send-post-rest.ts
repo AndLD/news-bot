@@ -22,7 +22,7 @@ export interface SendPostRestDependencies {
   readonly log: SendPostRestLog
   /** The waits before the later sends, in order. */
   readonly laterWaitsMs: readonly number[]
-  /** Waits; it rejects when the bot stops. */
+  /** Waits; it rejects when the bot stops, which ends the later sends. */
   readonly sleep: (ms: number) => Promise<void>
 }
 
@@ -30,7 +30,7 @@ export interface SendPostRestDependencies {
  * Sends the rest of a post that some channel got only part of (I-33), to each such channel from its first unsent message on, in order, the
  * post as it was rendered; what went out is stored with the post. The bot does so itself after a run (`later`): after each wait while a
  * channel still misses a part, but never to a channel whose last message got no answer in time, as it may have gone out and only an
- * administrator can see that. An administrator's `/resend` does so at once (`now`), to every channel that misses a part. A failure of the
+ * administrator can see that; a stop of the bot during a wait ends them, the post left as it is stored. An administrator's `/resend` does so at once (`now`), to every channel that misses a part. A failure of the
  * store is a `StoreFailed`, left to the caller.
  */
 export class SendPostRest {
@@ -49,7 +49,16 @@ export class SendPostRest {
         break
       }
       this.deps.log.info({ postId: post.id, waitMinutes: waitMs / MINUTE_MS }, 'the rest of a post is sent later')
-      await this.deps.sleep(waitMs)
+      try {
+        await this.deps.sleep(waitMs)
+      } catch (error) {
+        // The bot stops: the post stays partly delivered, as stored, for /resend
+        this.deps.log.warn(
+          { postId: post.id, reason: error instanceof Error ? error.message : String(error) },
+          'the rest of a post was not sent: the wait was cut short'
+        )
+        return current
+      }
       current = await this.send(current, false)
     }
     return current

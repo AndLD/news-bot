@@ -256,3 +256,11 @@ session that continues the flow reads the flow file, the tail of this log and th
 
 ### 2026-12-12 14:02 — stop: escalation
 - **Digest:** done: steps 1–4, `0.2.0-dev.1` tagged, phase 11's first half merged; decided alone since the last stop: D2 sign-in before 12.1, D2 the scope moved by step 4, D2 the recommendations (review later), D1 the worker's choices; usage 5-hour 27%, weekly 85% (resets 2026-12-15T07:00Z); step 4 used 16% of the week against 7.5%, over twice its estimate (the procedure run-flow, step 7, stops for the owner); the gate says GO for step 5 at 85% + 4.8%, within 0.2% of the 90% threshold; next: the owner says whether step 5 (11.7–11.11, Opus 5.5 for 11.10 and 11.11) runs now or after the weekly reset, then a fresh worker (step 4's is at 77% of its context)
+
+### 2026-12-12 14:21 — decision D2: step 5 takes the post's time zone and the Node version
+- **Options:** for the post's dates in Kyiv time: a task of phase 11 in step 5, an issue of the queue, or a part of 11.10; for the Node version: an issue now, or one filed by step 5's worker
+- **Own analysis:** the gap is a part of phase 11's exit criteria (a bot's run as the product describes it), not a defect found in use, so it is a task of phase 11, `11.12` (C2, 2 SP, needs 11.5); it touches the writing stage that 11.10 fills the fixed items in, so step 5 runs it before 11.10; the Node version is a defect of the checkout's tooling, so an issue, `I-39` (C1, 1 SP), first in step 5, because the step's own gate needs Node 24.7
+- **Choice:** step 5 is `I-39`, `11.7`, `11.8`, `11.9`, `11.12`, `11.10`, `11.11` (19 SP, 4.8%); this replaces the two issues that the decision of 14:02 gave step 5's worker to file; phase 11 is 48 SP; `0.2.0-dev.2` holds phase 11 and `I-39` · **Decided by:** the owner ("add this issue to the scope of step 5 or find more appropriate place for it"), the place by the orchestrator
+
+### 2026-12-12 14:21 — decision D4: the defect of `harness branch update` reported to the framework
+- **Choice:** filed as [AndLD/harness-framework#273](https://github.com/AndLD/harness-framework/issues/273) with its reproduction and a possible fix; Node 24 is the default of nvm on the owner's Mac · **Decided by:** the owner
